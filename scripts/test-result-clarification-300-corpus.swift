@@ -97,4 +97,18 @@ guard newGoalResetIDs == [298, 299, 300] else {
     fail("newGoalReset IDs must be [298, 299, 300], got \(newGoalResetIDs)")
 }
 
+let expectedPriorTurnsByID: [Int: [String]] = [
+    298: ["我要考公"],
+    299: ["我想有钱", "A"],
+    300: ["我要考公"],
+]
+for (id, expectedPriorTurns) in expectedPriorTurnsByID {
+    guard let item = cases.first(where: { $0.id == id }) else {
+        fail("missing case \(id) while checking priorTurns")
+    }
+    guard item.priorTurns == expectedPriorTurns else {
+        fail("case \(id) priorTurns must be \(expectedPriorTurns), got \(item.priorTurns)")
+    }
+}
+
 print("PASS 300 result clarification cases")
