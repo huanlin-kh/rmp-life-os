@@ -47,11 +47,46 @@ guard actualIDs == expectedIDs else {
     fail("IDs must be exactly 1...300; missing=\(missing), unexpected=\(unexpected)")
 }
 
-guard cases.allSatisfy({ !$0.input.isEmpty && !$0.expectedCategories.isEmpty }) else {
-    let invalidIDs = cases
-        .filter { $0.input.isEmpty || $0.expectedCategories.isEmpty }
-        .map(\.id)
-    fail("input and expectedCategories must be non-empty for IDs \(invalidIDs)")
+let allowedModes: Set<String> = ["singleTurn", "convergence", "newGoalReset"]
+let invalidModeCases = cases.filter { !allowedModes.contains($0.mode) }
+guard invalidModeCases.isEmpty else {
+    let details = invalidModeCases.map { "\($0.id):\($0.mode)" }
+    fail("mode must be one of \(allowedModes.sorted()); invalid cases \(details)")
+}
+
+func isBlank(_ value: String) -> Bool {
+    value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+}
+
+var blankFieldErrors: [String] = []
+for item in cases {
+    if isBlank(item.input) {
+        blankFieldErrors.append("\(item.id)/input")
+    }
+    if isBlank(item.expectation) {
+        blankFieldErrors.append("\(item.id)/expectation")
+    }
+
+    let arrayFields: [(String, [String])] = [
+        ("expectedCategories", item.expectedCategories),
+        ("requiredTerms", item.requiredTerms),
+        ("forbiddenTerms", item.forbiddenTerms),
+        ("priorTurns", item.priorTurns),
+    ]
+    for (field, values) in arrayFields {
+        for (index, value) in values.enumerated() where isBlank(value) {
+            blankFieldErrors.append("\(item.id)/\(field)[\(index)]")
+        }
+    }
+}
+
+guard blankFieldErrors.isEmpty else {
+    fail("trimmed string values must be non-empty: \(blankFieldErrors)")
+}
+
+let emptyCategoryCases = cases.filter(\.expectedCategories.isEmpty).map(\.id)
+guard emptyCategoryCases.isEmpty else {
+    fail("expectedCategories arrays must be non-empty for IDs \(emptyCategoryCases)")
 }
 
 let newGoalResetIDs = cases
