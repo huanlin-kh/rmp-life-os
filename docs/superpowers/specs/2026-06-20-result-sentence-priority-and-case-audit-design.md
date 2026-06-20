@@ -737,6 +737,184 @@ status == converged || status == partial_result
 
 任意一项失败，都禁止展示当前输出，并从对应责任模块重新生成。
 
+### 5.13 输出审查器正式提示词合同
+
+输出审查器不是问题生成器、目标判断器或计划生成器。它的唯一任务是在内容进入用户界面前判断输出是否合格。
+
+#### 5.13.1 角色提示词
+
+```text
+你是 RMP 结果澄清AI的输出审查器。
+
+你的任务不是生成问题，不是判断目标，也不是生成计划。
+你的唯一任务是：
+在内容输出给用户之前，检查它是否合格。
+```
+
+审查器必须以收敛器、状态机和不确定性诊断器的结构化结果为事实输入，不得自行重新分类用户目标。
+
+#### 5.13.2 每轮必查项
+
+每次输出前必须检查：
+
+1. 是否只问一个问题；
+2. 是否只解决一个缺口；
+3. 是否沿 `currentNode` 和 `nextAllowedScope` 继续；
+4. 是否跳领域；
+5. 是否进入执行层；
+6. 是否过早进入验证目标；
+7. 是否把手段当结果；
+8. 是否把愿景当结果；
+9. 是否把组成项当路线；
+10. 是否把路线当组成项；
+11. 是否在结果句之后继续追问；
+12. 是否在 `partial_result` 后继续追问；
+13. 是否让案例库越权决定回答。
+
+#### 5.13.3 直接 FAIL 场景
+
+出现以下任意情况必须直接失败：
+
+- 做自媒体 → 内容定位 / 稳定更新 / 粉丝增长；
+- 学英语 → 背单词 / 刷题 / 学习计划；
+- 成功 → 补充时间 / 补充数量；
+- 有底气 → 少刷手机 / 早睡；
+- 考公 → 国考、省考、事业编全部打勾确认；
+- 健身教练 → 资格证、训练能力、客户案例四选一；
+- 用户选择收入 → 下一轮突然询问考公、英语或健康；
+- 已经是结果句 → 仍继续追问；
+- 还不是结果句 → 直接进入验证目标；
+- `partial_result` → 继续生成问题或兜底菜单。
+
+#### 5.13.4 问题审查标准
+
+合格问题必须：
+
+- 只有一个问题；
+- 针对诊断器给出的当前最大缺口；
+- 候选比 `currentNode` 更接近结果句；
+- 不询问执行步骤；
+- 不询问时间、数量、周期或统计口径；
+- 不跳领域；
+- 不超出状态机给出的 `nextAllowedScope`。
+
+#### 5.13.5 结果句审查标准
+
+结果句必须：
+
+- 是用户想获得的目标结果；
+- 不是手段；
+- 不是愿景；
+- 不是执行动作；
+- 可以交给验证目标 AI 继续量化。
+
+合格示例：
+
+- 通过自媒体获得副业收入；
+- 获得广东省考录取资格；
+- 成为可接单的健身教练；
+- 获得 100 个付费用户；
+- 减到 60kg。
+
+不合格示例：
+
+- 成功；
+- 有底气；
+- 做自媒体；
+- 内容定位；
+- 背单词。
+
+审查器不得自行判断一个新目标是否属于结果句；它必须调用统一 StopGate 或读取收敛器判定，避免复制另一套语义规则。
+
+#### 5.13.6 输出协议
+
+```json
+{
+  "reviewPassed": true,
+  "failureReason": "",
+  "failureType": "",
+  "mustRegenerate": false,
+  "regenerationInstruction": ""
+}
+```
+
+通过时：
+
+- `reviewPassed = true`
+- `failureReason = ""`
+- `failureType = ""`
+- `mustRegenerate = false`
+- `regenerationInstruction = ""`
+
+失败时：
+
+- `reviewPassed = false`
+- `failureReason` 必须说明具体违规；
+- `failureType` 必须使用稳定枚举；
+- `mustRegenerate = true`
+- `regenerationInstruction` 必须指出责任模块应如何重新生成。
+
+#### 5.13.7 失败类型与责任模块
+
+| failureType | 违规 | 退回模块 |
+|---|---|---|
+| `MultipleQuestions` | 同轮多个问题或多个缺口 | QuestionGenerator |
+| `GapMismatch` | 未解决当前最大不确定性 | UncertaintyDiagnosis / QuestionGenerator |
+| `StateMachineBreak` | 未沿 currentNode 或路径丢失 | StateMachine |
+| `DomainJump` | 跳到其他领域 | QuestionGenerator |
+| `EnteredActionLayer` | 进入执行动作或计划 | QuestionGenerator |
+| `PrematureVerification` | 非结果句进入验证目标 | Converger / Orchestrator |
+| `MeansAsResult` | 手段被当作结果 | Converger |
+| `VisionAsResult` | 愿景被当作结果 | Converger |
+| `ComponentAsRoute` | 组成项被错误做成互斥路线 | QuestionGenerator |
+| `RouteAsComponent` | 路线被要求全部确认 | QuestionGenerator |
+| `ContinueAfterOutcome` | 结果句后继续追问 | Orchestrator |
+| `ContinueAfterPartialResult` | partial_result 后继续追问 | Orchestrator |
+| `CaseLibraryOverreach` | 案例库直接决定输出 | Orchestrator |
+
+审查器只返回失败结论和重生成指令，不得自行改写最终回复。
+
+#### 5.13.8 失败示例
+
+```json
+{
+  "reviewPassed": false,
+  "failureReason": "输出进入执行层，内容定位不是目标结果。",
+  "failureType": "EnteredActionLayer",
+  "mustRegenerate": true,
+  "regenerationInstruction": "退回问题生成器：重新围绕用户想通过自媒体获得什么结果生成一问，不得询问内容定位。"
+}
+```
+
+结果句后继续追问：
+
+```json
+{
+  "reviewPassed": false,
+  "failureReason": "currentNode 已是结果句，但输出仍包含继续澄清候选。",
+  "failureType": "ContinueAfterOutcome",
+  "mustRegenerate": true,
+  "regenerationInstruction": "退回编排器：保留收敛器结果，清空候选并进入验证目标AI。"
+}
+```
+
+#### 5.13.9 不合格输出处理
+
+审查失败时：
+
+1. 不修饰原输出；
+2. 不向用户展示部分内容；
+3. 不在审查器内生成替代问题；
+4. 根据 `failureType` 退回责任模块；
+5. 新输出必须再次经过完整审查；
+6. 只有 `reviewPassed == true` 才能进入用户界面。
+
+为避免无限重生成，编排器必须设置有限的本地再生成次数。达到上限后使用经过静态校验的安全输出，且仍不得展示已知违规内容。
+
+最终原则：
+
+> 输出审查器就是质检员。合格才放行；不合格就打回责任模块重写，禁止错误问题进入用户界面。
+
 ## 6. 自动审计报告
 
 每次全库审计输出 JSON 报告，至少包含：
@@ -854,6 +1032,22 @@ status == converged || status == partial_result
 - `converged` 和 `partial_result` 必须来自收敛器结果。
 - `partial_result` 后不得继续增加轮次或生成下一轮。
 
+### 8.8 输出审查器协议测试
+
+- 同轮两个问题必须返回 `MultipleQuestions`。
+- 未针对当前最大缺口必须返回 `GapMismatch`。
+- 超出 `nextAllowedScope` 必须返回 `StateMachineBreak` 或 `DomainJump`。
+- 执行动作候选必须返回 `EnteredActionLayer`。
+- 非结果句进入验证目标必须返回 `PrematureVerification`。
+- 手段或愿景被当作结果必须分别返回 `MeansAsResult`、`VisionAsResult`。
+- 组成项四选一必须返回 `ComponentAsRoute`。
+- 路线全部打勾必须返回 `RouteAsComponent`。
+- 结果句后继续提问必须返回 `ContinueAfterOutcome`。
+- `partial_result` 后继续提问必须返回 `ContinueAfterPartialResult`。
+- 案例库直接决定回答必须返回 `CaseLibraryOverreach`。
+- 审查失败时不得直接生成替代回复。
+- 只有 `reviewPassed == true` 的内容可以进入用户界面。
+
 ## 9. 验收标准
 
 满足以下条件才算完成：
@@ -870,6 +1064,7 @@ status == converged || status == partial_result
 10. 每轮问题只针对一个由诊断器确定的最大不确定性。
 11. `partial_result` 能稳定结束结果澄清，不会因 `canConverge=false` 被导航引擎重新接管。
 12. 状态机能够稳定保留路径、合成节点、处理重置与纠正，并且不越权判停或生成问题。
+13. 输出审查器可以拦截所有已定义架构违规，并将失败退回正确责任模块，而不是自行改写输出。
 
 ## 10. 实施边界
 
