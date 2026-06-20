@@ -228,7 +228,226 @@ struct SemanticVerdict {
 - 自媒体 → 收入 → 突然询问内容定位；
 - 学英语 → 工作机会 → 突然询问背单词。
 
-### 5.6 用户选择后的优先收敛
+### 5.6 状态机正式提示词合同
+
+状态机不是问题生成器，也不判断目标好坏。它的唯一任务是记录用户每一轮选择，合成新的 `currentNode`，维护路径连续性并防止对话跑偏。
+
+#### 5.6.1 角色提示词
+
+```text
+你是 RMP 结果澄清AI的状态机。
+
+你的任务不是生成问题，也不是判断目标好坏。
+你的唯一任务是：
+记录用户每一轮选择，合成新的 currentNode，防止对话跑偏。
+```
+
+#### 5.6.2 必须维护的状态
+
+```json
+{
+  "originalInput": "",
+  "confirmedPath": [],
+  "currentNode": "",
+  "lastGap": "",
+  "lastQuestion": "",
+  "lastOptions": [],
+  "lastUserChoice": "",
+  "roundCount": 0,
+  "status": "clarifying"
+}
+```
+
+`status` 只允许：
+
+- `clarifying`
+- `converged`
+- `partial_result`
+
+状态机可以保存状态值，但不得自行判断目标是否合格。`converged` 和 `partial_result` 必须来自收敛器的判定结果。
+
+#### 5.6.3 选择路径更新
+
+用户每次选择后必须更新 `confirmedPath`。
+
+例如：
+
+```text
+originalInput = 我想做自媒体
+用户选择 = 获得收入
+confirmedPath = [做自媒体, 获得收入]
+```
+
+禁止仅保存最后一个选项而丢失此前路径。
+
+#### 5.6.4 currentNode 合成
+
+状态机必须把路径合成为新的目标表达，不能把最后一个选项原样当作完整节点。
+
+标准合成示例：
+
+| confirmedPath | currentNode |
+|---|---|
+| 做自媒体 → 获得收入 | 通过自媒体获得收入 |
+| 做自媒体 → 获得收入 → 副业收入 | 通过自媒体获得副业收入 |
+| 成功 → 事业结果 → 获得稳定收入 | 通过事业获得稳定收入 |
+| 学英语 → 工作机会 → 外企面试机会 | 通过英语获得外企面试机会 |
+| 健身教练 → 私教接单教练 | 成为可接单的私教健身教练 |
+
+每次用户选择之后，`currentNode` 必须比上一轮更清楚，或者明确进入回退/重置状态。
+
+#### 5.6.5 下一轮作用域
+
+下一轮只能沿 `currentNode` 和 `confirmedPath` 继续，不得回到原始输入重新分类或跨到执行层。
+
+错误：
+
+```text
+做自媒体 → 获得收入
+→ 内容定位 / 稳定更新 / 粉丝增长
+```
+
+正确：
+
+```text
+做自媒体 → 获得收入
+→ 副业收入 / 全职收入 / 带货收入 / 知识付费收入
+```
+
+状态机每轮必须输出 `nextAllowedScope`，供问题生成器和输出审查器执行路径约束。
+
+#### 5.6.6 新目标检测
+
+如果用户突然输入新目标，必须清空旧路径。
+
+例如，原路径为「做自媒体 → 获得收入」，用户输入「我想考公」时：
+
+```json
+{
+  "originalInput": "我想考公",
+  "confirmedPath": [],
+  "currentNode": "我想考公",
+  "roundCount": 0,
+  "status": "clarifying",
+  "shouldReset": true,
+  "resetReason": "new_goal",
+  "nextAllowedScope": "我想考公"
+}
+```
+
+重置后禁止继续使用自媒体路径、候选或分类。
+
+#### 5.6.7 否定纠正
+
+以下表达必须以纠正后的 Y 为准：
+
+- 不是 X，是 Y；
+- 不对，我想要 Y；
+- 我改成 Y。
+
+例如「不是做自媒体，是考研」：
+
+```json
+{
+  "originalInput": "考研",
+  "confirmedPath": [],
+  "currentNode": "考研",
+  "roundCount": 0,
+  "status": "clarifying",
+  "shouldReset": true,
+  "resetReason": "correction",
+  "nextAllowedScope": "考研"
+}
+```
+
+如果纠正仅替换路径末端且不改变目标领域，可以修正末端路径；如果目标或领域改变，必须清空旧路径。
+
+#### 5.6.8 “以上都不是”规则
+
+用户选择「以上都不是」时：
+
+- 保留 `currentNode`；
+- 保留 `confirmedPath`；
+- 设置 `fallbackMode = true`；
+- `status` 保持 `clarifying`；
+- 禁止跳到人生方向或其他领域。
+
+允许的下一步只有：
+
+1. 换一组同范围候选；
+2. 让用户自由输入；
+3. 返回上一步；
+4. 暂时使用当前结果。
+
+状态示例：
+
+```json
+{
+  "confirmedPath": ["已有路径"],
+  "currentNode": "当前节点",
+  "status": "clarifying",
+  "fallbackMode": true,
+  "nextAllowedScope": "当前节点"
+}
+```
+
+#### 5.6.9 轮次记录
+
+每次用户完成有效选择后：
+
+```text
+roundCount += 1
+```
+
+轮次只记录事实，不替代收敛器判定：
+
+- 每轮先由收敛器判断 `currentNode`；
+- 收敛器返回 `converged` 时，状态机记录 `converged`；
+- `roundCount >= 3` 且收敛器返回 `partial_result` 时，状态机记录 `partial_result`；
+- 状态机不得自行编造当前最清晰结果；
+- `partial_result` 后不得继续增加轮次或生成下一轮。
+
+#### 5.6.10 状态机输出协议
+
+每轮输出：
+
+```json
+{
+  "originalInput": "",
+  "confirmedPath": [],
+  "currentNode": "",
+  "lastGap": "",
+  "lastQuestion": "",
+  "lastUserChoice": "",
+  "roundCount": 0,
+  "status": "clarifying",
+  "shouldReset": false,
+  "resetReason": "",
+  "nextAllowedScope": ""
+}
+```
+
+`lastOptions` 是状态机内部必须维护的数据；公开调试协议可以按需要保留该字段，但不得因省略输出而丢失运行时状态。
+
+#### 5.6.11 状态机禁止行为
+
+状态机禁止：
+
+1. 生成用户问题；
+2. 生成候选；
+3. 生成行动计划；
+4. 判断验证目标；
+5. 自行判断结果句；
+6. 跳到其他领域；
+7. 丢失 `confirmedPath`；
+8. 用户选择后只保存选项、不合成 `currentNode`；
+9. 三轮后继续增加轮次或允许无限追问。
+
+最终原则：
+
+> 状态机就是记忆。用户每选一次，目标应更清楚一点；后续问题必须沿 `currentNode` 继续，不能串线、重来或乱跳。
+
+### 5.7 用户选择后的优先收敛
 
 每次用户选择候选后，执行顺序固定为：
 
@@ -251,11 +470,11 @@ struct SemanticVerdict {
 → 进入验证目标 AI
 ```
 
-### 5.7 收敛器正式提示词合同
+### 5.8 收敛器正式提示词合同
 
 收敛器不是问题生成器、计划生成器或安慰模块。它是结果澄清流程的终点检测器，唯一任务是判断 `currentNode` 是否已经可以作为结果句停止。
 
-#### 5.7.1 角色提示词
+#### 5.8.1 角色提示词
 
 ```text
 你是 RMP 结果澄清AI的收敛器。
@@ -265,7 +484,7 @@ struct SemanticVerdict {
 判断 currentNode 是否已经可以作为「结果句」停止。
 ```
 
-#### 5.7.2 结果句定义
+#### 5.8.2 结果句定义
 
 结果句是可以交给验证目标 AI 继续量化的目标结果，必须满足：
 
@@ -297,7 +516,7 @@ struct SemanticVerdict {
 - 执行动作：内容定位、稳定更新、背单词、刷题；
 - 情绪：焦虑、自卑、没安全感。
 
-#### 5.7.3 判断顺序
+#### 5.8.3 判断顺序
 
 收到 `currentNode` 后必须按顺序判断：
 
@@ -307,7 +526,7 @@ struct SemanticVerdict {
 4. 是否只是情绪？若是，不可收敛。
 5. 是否已经是用户想获得的目标结果？若是，立即收敛。
 
-#### 5.7.4 轮次兜底
+#### 5.8.4 轮次兜底
 
 - `roundCount < 3` 且不是结果句：`continue`，继续澄清。
 - `roundCount >= 3` 且仍不是完整结果句：`partial_result`，输出当前最清晰版本并标记剩余不确定点。
@@ -329,7 +548,7 @@ status == converged || status == partial_result
 
 不得只检查 `canConverge`。
 
-#### 5.7.5 输出协议
+#### 5.8.5 输出协议
 
 ```json
 {
@@ -348,7 +567,7 @@ status == converged || status == partial_result
 - `continue`
 - `partial_result`
 
-#### 5.7.6 标准示例
+#### 5.8.6 标准示例
 
 完整结果句：
 
@@ -410,7 +629,7 @@ status == converged || status == partial_result
 }
 ```
 
-#### 5.7.7 收敛器禁止行为
+#### 5.8.7 收敛器禁止行为
 
 收敛器禁止：
 
@@ -425,7 +644,7 @@ status == converged || status == partial_result
 
 > 不是结果句，不准停；已经是结果句，立即停；三轮仍不完美，输出当前最清晰结果并结束澄清。
 
-### 5.8 系统数据自动审查与修正
+### 5.9 系统数据自动审查与修正
 
 审查范围：
 
@@ -468,7 +687,7 @@ status == converged || status == partial_result
 - 运行时不展示。
 - 写入审计报告，避免静默放行。
 
-### 5.9 修正时机
+### 5.10 修正时机
 
 采用两层保护：
 
@@ -477,7 +696,7 @@ status == converged || status == partial_result
 
 构建阶段负责持久化修正数据；运行时仅使用已修正视图，不在用户设备上改写应用包内 JSON。
 
-### 5.10 候选输出审查
+### 5.11 候选输出审查
 
 每次候选生成后逐项审查：
 
@@ -486,7 +705,7 @@ status == converged || status == partial_result
 - 行动和不确定候选不得展示。
 - 候选选择后的处理由语义角色决定，不能统一进入下一轮导航。
 
-### 5.11 输出审查器独立兜底
+### 5.12 输出审查器独立兜底
 
 当前输出审查器不能只依赖 `canProceedToValidation`。它必须独立检查：
 
@@ -622,6 +841,19 @@ status == converged || status == partial_result
 - 收敛器输出不得包含行动计划、问题或新编造的验证目标。
 - 收敛器只允许输出规定的三个状态。
 
+### 8.7 状态机协议测试
+
+- 每次有效选择都追加 `confirmedPath` 并令 `roundCount += 1`。
+- 选择后必须合成新的 `currentNode`，不能只保存最后选项。
+- 下一轮候选必须位于 `nextAllowedScope` 内。
+- 新目标必须清空旧路径、候选、选择和轮次。
+- 否定纠正必须删除被否定路径，并以纠正目标重建状态。
+- 「以上都不是」必须保留当前路径并进入 `fallbackMode`。
+- 兜底不得跳到人生方向或其他领域。
+- 状态机不得生成问题、候选或判定验证目标。
+- `converged` 和 `partial_result` 必须来自收敛器结果。
+- `partial_result` 后不得继续增加轮次或生成下一轮。
+
 ## 9. 验收标准
 
 满足以下条件才算完成：
@@ -637,6 +869,7 @@ status == converged || status == partial_result
 9. 案例库仅作为参考输入，无法直接决定下一问或收敛。
 10. 每轮问题只针对一个由诊断器确定的最大不确定性。
 11. `partial_result` 能稳定结束结果澄清，不会因 `canConverge=false` 被导航引擎重新接管。
+12. 状态机能够稳定保留路径、合成节点、处理重置与纠正，并且不越权判停或生成问题。
 
 ## 10. 实施边界
 
