@@ -15,6 +15,7 @@ let requiredSnippets = [
     "islandPageDots(scale: s)",
     "displayModulePill(icon: \"\u{1F4DD}\", title: \"复盘\"",
     "displayModulePill(icon: \"⚔️\", title: \"竞技\"",
+    ".frame(width: 8 * s, height: 8 * s)\n                        .frame(width: 44 * s, height: 44 * s)",
 ]
 
 for snippet in requiredSnippets where !text.contains(snippet) {
