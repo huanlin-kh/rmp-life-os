@@ -17,6 +17,8 @@ let requiredSnippets = [
     "routeStepNodeCount + 1",
     "ForEach(0..<routeNodeCount",
     "index == routeNodeCount - 1",
+    "CGFloat(index + 1) / CGFloat(routeStepNodeCount + 1)",
+    "if index == routeNodeCount - 1",
 ]
 
 for snippet in requiredSnippets where !text.contains(snippet) {
