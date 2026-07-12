@@ -12,9 +12,8 @@ let requiredSnippets = [
     "@State private var selectedIsland = 0",
     "TabView(selection: $selectedIsland)",
     ".tabViewStyle(.page(indexDisplayMode: .never))",
-    "backgroundWidth: backgroundWidth",
-    "backgroundYOffset - pagerOriginY",
-    ".clipped() // Keep duplicated artwork inside the island viewport.",
+    "Image(\"myWorldOceanBackground\")",
+    "Image(\"myWorldIsland\")",
     "firstIslandModules(scale: s)",
     "secondIslandModules(scale: s)",
     "islandPageDots(scale: s)",
@@ -29,6 +28,10 @@ for snippet in requiredSnippets where !text.contains(snippet) {
 
 if text.contains("这是你正在创造的世界") {
     fail("stale subtitle must not leave text traces above the island")
+}
+
+if text.contains("islandBackdrop(") {
+    fail("island paging must move the island layer, not a cropped background image")
 }
 
 print("PASS my world island paging")
