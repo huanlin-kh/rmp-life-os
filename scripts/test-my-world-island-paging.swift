@@ -10,8 +10,9 @@ func fail(_ message: String) -> Never {
 
 let requiredSnippets = [
     "@State private var selectedIsland = 0",
-    "TabView(selection: $selectedIsland)",
-    ".tabViewStyle(.page(indexDisplayMode: .never))",
+    "if selectedIsland == 0",
+    "firstIslandModules(scale: s)",
+    "secondIslandModules(scale: s)",
     "islandPageDots(scale: s)",
     "displayModulePill(icon: \"\u{1F4DD}\", title: \"复盘\"",
     "displayModulePill(icon: \"⚔️\", title: \"竞技\"",
@@ -20,6 +21,10 @@ let requiredSnippets = [
 
 for snippet in requiredSnippets where !text.contains(snippet) {
     fail("missing island paging snippet: \(snippet)")
+}
+
+if text.contains("TabView(selection: $selectedIsland)") {
+    fail("scheme A must not use a swipeable TabView")
 }
 
 print("PASS my world island paging")
