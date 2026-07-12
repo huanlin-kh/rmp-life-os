@@ -12,9 +12,14 @@ let requiredSnippets = [
     "private var routeVisualProgressFraction: CGFloat {\n        if allStepsComplete {\n            return 1",
     "@State private var crystalHarvestPulse = false",
     "@State private var crystalHarvestBurst = false",
+    "@State private var crystalAbsorbing = false",
+    "@State private var crystalCollected = false",
     ".onChange(of: allStepsComplete)",
     "triggerCrystalHarvest()",
     "ActionCrystalRewardSFX.play()",
+    "if !crystalCollected",
+    "crystalAbsorbing ? 0.16",
+    "crystalCollected = true",
     ".animation(.spring(response: 0.82, dampingFraction: 0.82), value: routeVisualProgressFraction)",
 ]
 
