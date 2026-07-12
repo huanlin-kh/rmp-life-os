@@ -27,4 +27,8 @@ for snippet in requiredSnippets where !text.contains(snippet) {
     fail("missing island paging snippet: \(snippet)")
 }
 
+if text.contains("这是你正在创造的世界") {
+    fail("stale subtitle must not leave text traces above the island")
+}
+
 print("PASS my world island paging")
