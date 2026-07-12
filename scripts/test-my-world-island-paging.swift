@@ -1,0 +1,24 @@
+import Foundation
+
+let path = "mylifeos/mylifeos/Views/MyWorldOverviewPage.swift"
+let text = try String(contentsOfFile: path, encoding: .utf8)
+
+func fail(_ message: String) -> Never {
+    fputs("FAIL: \(message)\n", stderr)
+    exit(1)
+}
+
+let requiredSnippets = [
+    "@State private var selectedIsland = 0",
+    "TabView(selection: $selectedIsland)",
+    ".tabViewStyle(.page(indexDisplayMode: .never))",
+    "islandPageDots(scale: s)",
+    "displayModulePill(icon: \"\u{1F4DD}\", title: \"复盘\"",
+    "displayModulePill(icon: \"⚔️\", title: \"竞技\"",
+]
+
+for snippet in requiredSnippets where !text.contains(snippet) {
+    fail("missing island paging snippet: \(snippet)")
+}
+
+print("PASS my world island paging")
