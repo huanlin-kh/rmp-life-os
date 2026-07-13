@@ -1,0 +1,192 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-ai-candidate-list",
+  "expected": "valid",
+  "expectedErrorCodes": [],
+  "value": [
+    {
+      "responsibility": "goal_analysis",
+      "originalText": "上架应用",
+      "normalizedText": "在 180 天内上架应用",
+      "successDefinition": "应用可下载",
+      "domain": "product_delivery",
+      "pathType": "linear",
+      "confidence": 0.9,
+      "warnings": [],
+      "stages": [
+        {
+          "id": "stage-1",
+          "title": "阶段 1",
+          "summary": "摘要 1",
+          "stateBefore": "前 1",
+          "stateAfter": "后 1",
+          "goalContribution": "贡献 1",
+          "entryEvidence": [
+            "进入 1"
+          ],
+          "completionEvidence": [
+            "完成 1"
+          ],
+          "dependencyIds": [],
+          "parallelStageIds": [],
+          "order": 1
+        },
+        {
+          "id": "stage-2",
+          "title": "阶段 2",
+          "summary": "摘要 2",
+          "stateBefore": "前 2",
+          "stateAfter": "后 2",
+          "goalContribution": "贡献 2",
+          "entryEvidence": [
+            "进入 2"
+          ],
+          "completionEvidence": [
+            "完成 2"
+          ],
+          "dependencyIds": [
+            "stage-1"
+          ],
+          "parallelStageIds": [],
+          "order": 2
+        },
+        {
+          "id": "stage-3",
+          "title": "阶段 3",
+          "summary": "摘要 3",
+          "stateBefore": "前 3",
+          "stateAfter": "后 3",
+          "goalContribution": "贡献 3",
+          "entryEvidence": [
+            "进入 3"
+          ],
+          "completionEvidence": [
+            "完成 3"
+          ],
+          "dependencyIds": [
+            "stage-2"
+          ],
+          "parallelStageIds": [],
+          "order": 3
+        }
+      ],
+      "summaryPath": [
+        {
+          "id": "summary-1",
+          "title": "摘要 1",
+          "summary": "内容 1",
+          "sourceStageIds": [
+            "stage-1"
+          ],
+          "order": 1
+        },
+        {
+          "id": "summary-2",
+          "title": "摘要 2",
+          "summary": "内容 2",
+          "sourceStageIds": [
+            "stage-2"
+          ],
+          "order": 2
+        },
+        {
+          "id": "summary-3",
+          "title": "摘要 3",
+          "summary": "内容 3",
+          "sourceStageIds": [
+            "stage-3"
+          ],
+          "order": 3
+        }
+      ]
+    },
+    {
+      "responsibility": "positioning",
+      "completedStageIds": [
+        "stage-1"
+      ],
+      "currentStageId": "stage-2",
+      "upcomingStageIds": [
+        "stage-3"
+      ],
+      "confidence": 0.9,
+      "followUpReason": null,
+      "questions": []
+    },
+    {
+      "responsibility": "current_quest",
+      "quest": {
+        "title": "当前关卡",
+        "objective": "完成当前阶段",
+        "whyNow": "当前瓶颈",
+        "estimatedEffort": "3 天",
+        "completionCriteria": [
+          "验收通过"
+        ]
+      }
+    },
+    {
+      "responsibility": "milestones",
+      "milestones": [
+        {
+          "id": "milestone-1",
+          "title": "里程碑 1",
+          "objective": "结果 1",
+          "completionEvidence": [
+            "证据 1"
+          ],
+          "dependencyIds": [],
+          "order": 1
+        },
+        {
+          "id": "milestone-2",
+          "title": "里程碑 2",
+          "objective": "结果 2",
+          "completionEvidence": [
+            "证据 2"
+          ],
+          "dependencyIds": [
+            "milestone-1"
+          ],
+          "order": 2
+        },
+        {
+          "id": "milestone-3",
+          "title": "里程碑 3",
+          "objective": "结果 3",
+          "completionEvidence": [
+            "证据 3"
+          ],
+          "dependencyIds": [
+            "milestone-2"
+          ],
+          "order": 3
+        }
+      ]
+    },
+    {
+      "responsibility": "steps",
+      "steps": [
+        {
+          "id": "step-1",
+          "title": "步骤 1",
+          "instruction": "执行 1",
+          "completionCriterion": "完成 1",
+          "estimatedMinutes": 15,
+          "order": 1,
+          "isRecommended": true
+        },
+        {
+          "id": "step-2",
+          "title": "步骤 2",
+          "instruction": "执行 2",
+          "completionCriterion": "完成 2",
+          "estimatedMinutes": 15,
+          "order": 2,
+          "isRecommended": false
+        }
+      ]
+    }
+  ]
+}
+

@@ -1,0 +1,279 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-aggregate",
+  "expected": "invalid",
+  "expectedErrorCodes": [
+    "CURRENT_STAGE_COUNT"
+  ],
+  "value": {
+    "id": "goal-1",
+    "schemaVersion": "1.0.0",
+    "aggregateVersion": 8,
+    "goal": {
+      "id": "goal-1",
+      "schemaVersion": "1.0.0",
+      "entityVersion": 1,
+      "createdAt": "2026-07-13T12:00:00.000Z",
+      "updatedAt": "2026-07-13T12:00:00.000Z",
+      "originalText": "上架应用",
+      "normalizedText": "在 180 天内上架应用",
+      "successDefinition": "应用可下载",
+      "deadline": "2027-01-09",
+      "optionalContext": null,
+      "status": "active",
+      "activeRoadmapVersionId": "roadmap-version-1"
+    },
+    "roadmapVersions": [
+      {
+        "id": "roadmap-version-1",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "goalId": "goal-1",
+        "roadmapId": "roadmap-1",
+        "parentVersionId": null,
+        "changeReason": "initial",
+        "creationSource": "ai",
+        "confirmedAt": "2026-07-13T12:00:00.000Z",
+        "isActive": true,
+        "snapshot": {}
+      }
+    ],
+    "roadmaps": [
+      {
+        "id": "roadmap-1",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "goalId": "goal-1",
+        "versionId": "roadmap-version-1",
+        "pathType": "linear",
+        "status": "active",
+        "confidence": 0.9,
+        "warnings": [],
+        "tracks": [],
+        "loop": null,
+        "activeStageId": "stage-2"
+      }
+    ],
+    "stages": [
+      {
+        "id": "stage-1",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "roadmapId": "roadmap-1",
+        "title": "阶段 1",
+        "summary": "摘要 1",
+        "stateBefore": "前 1",
+        "stateAfter": "后 1",
+        "goalContribution": "贡献 1",
+        "entryEvidence": [
+          "进入 1"
+        ],
+        "completionEvidence": [
+          "完成 1"
+        ],
+        "dependencyIds": [],
+        "parallelStageIds": [],
+        "status": "completed",
+        "order": 1
+      },
+      {
+        "id": "stage-2",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "roadmapId": "roadmap-1",
+        "title": "阶段 2",
+        "summary": "摘要 2",
+        "stateBefore": "前 2",
+        "stateAfter": "后 2",
+        "goalContribution": "贡献 2",
+        "entryEvidence": [
+          "进入 2"
+        ],
+        "completionEvidence": [
+          "完成 2"
+        ],
+        "dependencyIds": [
+          "stage-1"
+        ],
+        "parallelStageIds": [],
+        "status": "current",
+        "order": 2
+      },
+      {
+        "id": "stage-3",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "roadmapId": "roadmap-1",
+        "title": "阶段 3",
+        "summary": "摘要 3",
+        "stateBefore": "前 3",
+        "stateAfter": "后 3",
+        "goalContribution": "贡献 3",
+        "entryEvidence": [
+          "进入 3"
+        ],
+        "completionEvidence": [
+          "完成 3"
+        ],
+        "dependencyIds": [
+          "stage-2"
+        ],
+        "parallelStageIds": [],
+        "status": "current",
+        "order": 3
+      }
+    ],
+    "quests": [
+      {
+        "id": "quest-1",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "goalId": "goal-1",
+        "roadmapVersionId": "roadmap-version-1",
+        "stageId": "stage-2",
+        "title": "当前关卡",
+        "objective": "完成当前阶段",
+        "whyNow": "当前瓶颈",
+        "estimatedEffort": "3 天",
+        "completionCriteria": [
+          "验收通过"
+        ],
+        "status": "active",
+        "generationId": "generation-quest"
+      }
+    ],
+    "milestones": [
+      {
+        "id": "milestone-1",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "questId": "quest-1",
+        "title": "里程碑 1",
+        "objective": "结果 1",
+        "completionEvidence": [
+          "证据 1"
+        ],
+        "dependencyIds": [],
+        "status": "active",
+        "order": 1,
+        "generationId": "generation-milestones"
+      },
+      {
+        "id": "milestone-2",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "questId": "quest-1",
+        "title": "里程碑 2",
+        "objective": "结果 2",
+        "completionEvidence": [
+          "证据 2"
+        ],
+        "dependencyIds": [
+          "milestone-1"
+        ],
+        "status": "locked",
+        "order": 2,
+        "generationId": "generation-milestones"
+      },
+      {
+        "id": "milestone-3",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "questId": "quest-1",
+        "title": "里程碑 3",
+        "objective": "结果 3",
+        "completionEvidence": [
+          "证据 3"
+        ],
+        "dependencyIds": [
+          "milestone-2"
+        ],
+        "status": "locked",
+        "order": 3,
+        "generationId": "generation-milestones"
+      }
+    ],
+    "steps": [
+      {
+        "id": "step-1",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "milestoneId": "milestone-1",
+        "title": "步骤 1",
+        "instruction": "执行 1",
+        "completionCriterion": "完成 1",
+        "estimatedMinutes": 15,
+        "order": 1,
+        "status": "pending",
+        "isRecommended": true,
+        "generationId": "generation-steps"
+      },
+      {
+        "id": "step-2",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "milestoneId": "milestone-1",
+        "title": "步骤 2",
+        "instruction": "执行 2",
+        "completionCriterion": "完成 2",
+        "estimatedMinutes": 15,
+        "order": 2,
+        "status": "pending",
+        "isRecommended": false,
+        "generationId": "generation-steps"
+      }
+    ],
+    "positioningSessions": [
+      {
+        "id": "positioning-1",
+        "schemaVersion": "1.0.0",
+        "entityVersion": 1,
+        "createdAt": "2026-07-13T12:00:00.000Z",
+        "updatedAt": "2026-07-13T12:00:00.000Z",
+        "goalId": "goal-1",
+        "roadmapVersionId": "roadmap-version-1",
+        "primarySelectionStageId": "stage-2",
+        "answers": [],
+        "currentQuestionIndex": 0,
+        "completedStageIds": [
+          "stage-1"
+        ],
+        "currentStageId": "stage-2",
+        "upcomingStageIds": [
+          "stage-3"
+        ],
+        "confidence": 0.9,
+        "followUpReason": null,
+        "status": "resolved"
+      }
+    ],
+    "aiGenerations": [],
+    "userCorrections": [],
+    "events": [],
+    "todayActionLinks": [],
+    "processedCommandIds": []
+  }
+}
+

@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "plugins": []
+  },
+  "include": [
+    "src/core/planning-knowledge-library/**/*.ts",
+    "src/core/planning-contract/**/*.ts",
+    "src/core/planning-state-machine/**/*.ts",
+    "tests/kernel/planning-*.test.ts",
+    "scripts/check-milestone-gate.ts",
+    "scripts/check-milestone-gate.test.ts",
+    "vitest.config.ts",
+    "vitest.setup.ts"
+  ],
+  "exclude": ["node_modules"]
+}

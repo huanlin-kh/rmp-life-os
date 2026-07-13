@@ -33,12 +33,23 @@ export const PLANNING_ENTITY_KINDS = [
   "ai_generation",
 ] as const satisfies readonly PlanningEntityKind[];
 
+export const PLANNING_STATUS_VALUES = {
+  goal: ["draft", "analyzing", "ready_for_positioning", "active", "paused", "completed"],
+  roadmap: ["generating", "ready", "active", "replanning", "failed", "archived"],
+  stage: ["upcoming", "current", "completed", "skipped"],
+  quest: ["generating", "ready", "active", "blocked", "completed", "replaced"],
+  milestone: ["locked", "ready", "active", "completed", "skipped"],
+  step: ["pending", "today", "in_progress", "completed", "blocked"],
+  positioning_session: ["collecting", "needs_follow_up", "resolved", "failed", "cancelled"],
+  ai_generation: ["queued", "running", "succeeded", "invalid", "retrying", "failed", "cancelled", "stale"],
+} as const;
+
 export const PLANNING_KNOWLEDGE_LIBRARY: PlanningKnowledgeLibrary = {
   hierarchy: [...PLANNING_HIERARCHY],
   pathTypes: [...PLANNING_PATH_TYPES],
   lifecycles: {
     goal: {
-      statuses: ["draft", "analyzing", "ready_for_positioning", "active", "paused", "completed"],
+      statuses: [...PLANNING_STATUS_VALUES.goal],
       initialStatuses: ["draft"],
       terminalStatuses: ["completed"],
       transitions: [
@@ -52,7 +63,7 @@ export const PLANNING_KNOWLEDGE_LIBRARY: PlanningKnowledgeLibrary = {
       ],
     },
     roadmap: {
-      statuses: ["generating", "ready", "active", "replanning", "failed", "archived"],
+      statuses: [...PLANNING_STATUS_VALUES.roadmap],
       initialStatuses: ["generating"],
       terminalStatuses: ["failed", "archived"],
       transitions: [
@@ -67,7 +78,7 @@ export const PLANNING_KNOWLEDGE_LIBRARY: PlanningKnowledgeLibrary = {
       ],
     },
     stage: {
-      statuses: ["upcoming", "current", "completed", "skipped"],
+      statuses: [...PLANNING_STATUS_VALUES.stage],
       initialStatuses: ["upcoming"],
       terminalStatuses: ["completed", "skipped"],
       transitions: [
@@ -78,7 +89,7 @@ export const PLANNING_KNOWLEDGE_LIBRARY: PlanningKnowledgeLibrary = {
       ],
     },
     quest: {
-      statuses: ["generating", "ready", "active", "blocked", "completed", "replaced"],
+      statuses: [...PLANNING_STATUS_VALUES.quest],
       initialStatuses: ["generating"],
       terminalStatuses: ["completed", "replaced"],
       transitions: [
@@ -95,7 +106,7 @@ export const PLANNING_KNOWLEDGE_LIBRARY: PlanningKnowledgeLibrary = {
       ],
     },
     milestone: {
-      statuses: ["locked", "ready", "active", "completed", "skipped"],
+      statuses: [...PLANNING_STATUS_VALUES.milestone],
       initialStatuses: ["locked"],
       terminalStatuses: ["completed", "skipped"],
       transitions: [
@@ -107,7 +118,7 @@ export const PLANNING_KNOWLEDGE_LIBRARY: PlanningKnowledgeLibrary = {
       ],
     },
     step: {
-      statuses: ["pending", "today", "in_progress", "completed", "blocked"],
+      statuses: [...PLANNING_STATUS_VALUES.step],
       initialStatuses: ["pending"],
       terminalStatuses: ["completed"],
       transitions: [
@@ -122,7 +133,7 @@ export const PLANNING_KNOWLEDGE_LIBRARY: PlanningKnowledgeLibrary = {
       ],
     },
     positioning_session: {
-      statuses: ["collecting", "needs_follow_up", "resolved", "failed", "cancelled"],
+      statuses: [...PLANNING_STATUS_VALUES.positioning_session],
       initialStatuses: ["collecting"],
       terminalStatuses: ["resolved", "failed", "cancelled"],
       transitions: [
@@ -136,7 +147,7 @@ export const PLANNING_KNOWLEDGE_LIBRARY: PlanningKnowledgeLibrary = {
       ],
     },
     ai_generation: {
-      statuses: ["queued", "running", "succeeded", "invalid", "retrying", "failed", "cancelled", "stale"],
+      statuses: [...PLANNING_STATUS_VALUES.ai_generation],
       initialStatuses: ["queued"],
       terminalStatuses: ["succeeded", "failed", "cancelled", "stale"],
       transitions: [

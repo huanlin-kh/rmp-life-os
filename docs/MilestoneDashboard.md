@@ -10,16 +10,12 @@
 | M4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP1 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| CBP1 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
 ### CBP1
-- Contract: missing docs/PlanningSystemContract.md
-- Contract: missing src/core/planning-contract/validate-planning-patch.ts
-- Contract: missing src/core/planning-contract/planning-contract.test.ts
-- Contract: missing tests/kernel/planning-contract.acceptance.test.ts
 - Engine: missing src/core/planning-state-machine/planning-state-machine.ts
 - Engine: missing src/core/planning-state-machine/planning-state-machine.test.ts
 - Unit: missing src/core/planning-state-machine/planning-state-machine.test.ts

@@ -1,0 +1,18 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-view-state-list",
+  "expected": "valid",
+  "expectedErrorCodes": [],
+  "value": [
+    {
+      "status": "content",
+      "screen": "goal_understanding",
+      "aggregateVersion": 8,
+      "data": {
+        "normalizedGoal": "在 180 天内上架应用"
+      },
+      "error": null
+    }
+  ]
+}
+
