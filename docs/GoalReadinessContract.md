@@ -1,6 +1,6 @@
 # Goal Readiness Contract
 
-Status: READY
+Status: FROZEN FOR CLOSED BETA
 
 ## Input Profile
 
@@ -78,3 +78,27 @@ Validation:
 - 澄清服务不生成路径、不保存状态。
 - 只有通过就绪门的 Profile 可以传入 Architect。
 - 只有通过 Quality Gate 的 Architecture 可以写正式路径状态。
+
+## Accepted Persistence
+
+唯一正式写入方法为 `updateAcceptedGoalPathArchitecture`，一次写入：
+
+- `goalReadinessProfile`
+- `goalFingerprint`
+- `goalPathArchitecture`
+- `goalDecomposition` 兼容投影
+- `summaryGrowthPath` 前台投影
+- `ultimateGoal` 与 `pathMilestones`
+
+目标发生编辑时，旧 Request ID、档案、问题、候选架构和摘要全部失效。失败或未通过 Critic 的候选不得调用此方法。
+
+## Legal Flow
+
+```text
+analyzing → clarifying → readyForArchitecture
+readyForArchitecture → generatingArchitecture → reviewingArchitecture
+reviewingArchitecture → accepted | clarifying | failed
+accepted → atomic persistence → route generation
+```
+
+禁止从 `failed`、解析失败、超时或 Critic 拒绝状态直接进入成功。
