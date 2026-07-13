@@ -23,31 +23,36 @@ The system must never claim to understand an underspecified goal such as “学�
 
 ## 3. System Boundaries
 
-The flow is split into five bounded units:
+The flow is split into six bounded units:
 
-1. `GoalReadinessEngine`
+1. `GoalProfileAnalysisService`
+   - Extracts only facts explicitly stated in the original goal into a contract-valid profile patch.
+   - Marks unsupported dimensions unresolved instead of inferring an answer.
+   - Does not decide readiness, generate questions, generate paths, or save state.
+
+2. `GoalReadinessEngine`
    - Reads a structured goal profile.
    - Uses deterministic readiness rules from the knowledge library.
    - Selects the single highest-value unresolved dimension.
    - Does not call an LLM and does not save state.
 
-2. `GoalClarificationQuestionService`
+3. `GoalClarificationQuestionService`
    - Receives one unresolved dimension and the current goal profile.
    - Produces one question, 3–5 options, and structured patches.
    - Does not decide whether the goal is ready.
 
-3. `GoalPathArchitectAIService`
+4. `GoalPathArchitectAIService`
    - Runs only after readiness passes.
    - Produces a complete path architecture with explicit state transitions and evidence.
    - Does not save state.
 
-4. `GoalPathQualityGate`
+5. `GoalPathQualityGate`
    - Runs deterministic structural validation.
    - Calls a fresh-context semantic Critic after structure passes.
    - Returns `accept`, `repair`, or `clarify`.
    - Allows at most one architect repair.
 
-5. `ExpeditionBlueprintStore`
+6. `ExpeditionBlueprintStore`
    - Is the only final persistence entry.
    - Atomically stores the accepted architecture and all compatibility projections.
    - Never persists a draft or rejected path as a formal architecture.
@@ -241,8 +246,8 @@ Every displayed node must trace to backend state changes and completion evidence
 On the current goal-entry page:
 
 1. The user enters a goal and taps the understanding action.
-2. Readiness is evaluated without navigation.
-3. If incomplete, one clarification question appears beneath the retained goal input.
+2. Explicit facts are extracted into the goal profile, then readiness is evaluated without navigation.
+3. If incomplete, the readiness engine selects one missing dimension and one clarification question appears beneath the retained goal input.
 4. The user selects one of 3–5 options or enters a custom answer.
 5. The profile patch is merged and the next readiness decision runs.
 6. When ready, the primary action becomes “生成我的成长路径”.
@@ -263,6 +268,7 @@ Failures show retry or rewrite actions. The UI never displays “AI 已理解你
 ### Unit tests
 
 - readiness profiles for learning, project, career, income, health, relationship, exploratory, and maintenance goals;
+- fact extraction rejects invented outcomes, contexts, and success evidence;
 - structured patch validation and merge behavior;
 - one-dimension-per-question enforcement;
 - no repeated questions;
