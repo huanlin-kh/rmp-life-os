@@ -39,3 +39,31 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Xcode / agent build caches (keep on SSD, never commit)
+.derivedData*/
+.build/
+tmp/
+artifacts/
+.superpowers/
+.cursor/
+*.log
+*.xcresult/
+**/xcuserdata/
+**/*.xcuserstate
+.derived_agent_build/
+.derived_agent_codesign/
+.derived_probe/
+.derived_probe_build.log
+.derived_probe_ios/
+.derived_probe_ios_build.log
+mylifeos/.derivedData/
+mylifeos/.build-test/
+mylifeos/build.log
+mylifeos/.build_last.txt
+mylifeos/.derived_agent_build/
+mylifeos/.derived_verify/
+mylifeos/build/
+
+# one-off local image exports
+/*_bottom_clean.png

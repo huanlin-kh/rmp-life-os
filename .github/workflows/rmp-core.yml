@@ -1,0 +1,121 @@
+name: RMP Core
+
+on:
+  push:
+    paths:
+      - "rmp-core/**"
+      - "src/core/stage-library/**"
+      - "src/core/stage-contract/**"
+      - "src/core/stage-retrieval-engine/**"
+      - "src/core/position-knowledge-library/**"
+      - "src/core/position-contract/**"
+      - "src/core/position-evaluation-engine/**"
+      - "src/core/blueprint-knowledge-library/**"
+      - "src/core/blueprint-contract/**"
+      - "src/core/blueprint-retrieval-engine/**"
+      - "src/core/action-knowledge-library/**"
+      - "src/core/action-contract/**"
+      - "src/core/action-retrieval-engine/**"
+      - "src/core/action-loop/**"
+      - "tests/kernel/stage.integration.test.ts"
+      - "tests/kernel/position.integration.test.ts"
+      - "tests/kernel/blueprint.integration.test.ts"
+      - "tests/kernel/action.integration.test.ts"
+      - "tests/kernel/architecture.acceptance.test.ts"
+      - "tests/kernel/roadmap-governance.acceptance.test.ts"
+      - "tests/kernel/m4-freeze.acceptance.test.ts"
+      - "tests/kernel/m5-freeze.acceptance.test.ts"
+      - "tests/kernel/m6-freeze.acceptance.test.ts"
+      - "docs/StageLibrary.md"
+      - "docs/StageContract.md"
+      - "docs/PositionKnowledgeLibrary.md"
+      - "docs/PositionContract.md"
+      - "docs/BlueprintKnowledgeLibrary.md"
+      - "docs/BlueprintContract.md"
+      - "docs/ActionKnowledgeLibrary.md"
+      - "docs/ActionContract.md"
+      - "docs/FreezePolicy.md"
+      - "docs/FreezeTemplate.md"
+      - "docs/RMP-Roadmap.md"
+      - "docs/CHANGELOG.md"
+      - "docs/Legacy.md"
+      - "docs/Milestones/**"
+      - "mylifeos/mylifeos/Models/RMPCore/**"
+      - "mylifeos/mylifeos/Models/TerritoryPlanningDraft.swift"
+      - "mylifeos/mylifeos/Views/BlueprintPageLayout.swift"
+      - "scripts/run-rmp-core-*.sh"
+      - "scripts/rmp-core-bridge-test-main.swift"
+      - "package.json"
+  pull_request:
+    paths:
+      - "rmp-core/**"
+      - "src/core/stage-library/**"
+      - "src/core/stage-contract/**"
+      - "src/core/stage-retrieval-engine/**"
+      - "src/core/position-knowledge-library/**"
+      - "src/core/position-contract/**"
+      - "src/core/position-evaluation-engine/**"
+      - "src/core/blueprint-knowledge-library/**"
+      - "src/core/blueprint-contract/**"
+      - "src/core/blueprint-retrieval-engine/**"
+      - "src/core/action-knowledge-library/**"
+      - "src/core/action-contract/**"
+      - "src/core/action-retrieval-engine/**"
+      - "src/core/action-loop/**"
+      - "tests/kernel/stage.integration.test.ts"
+      - "tests/kernel/position.integration.test.ts"
+      - "tests/kernel/blueprint.integration.test.ts"
+      - "tests/kernel/action.integration.test.ts"
+      - "tests/kernel/architecture.acceptance.test.ts"
+      - "tests/kernel/roadmap-governance.acceptance.test.ts"
+      - "tests/kernel/m4-freeze.acceptance.test.ts"
+      - "tests/kernel/m5-freeze.acceptance.test.ts"
+      - "tests/kernel/m6-freeze.acceptance.test.ts"
+      - "docs/StageLibrary.md"
+      - "docs/StageContract.md"
+      - "docs/PositionKnowledgeLibrary.md"
+      - "docs/PositionContract.md"
+      - "docs/BlueprintKnowledgeLibrary.md"
+      - "docs/BlueprintContract.md"
+      - "docs/ActionKnowledgeLibrary.md"
+      - "docs/ActionContract.md"
+      - "docs/FreezePolicy.md"
+      - "docs/FreezeTemplate.md"
+      - "docs/RMP-Roadmap.md"
+      - "docs/CHANGELOG.md"
+      - "docs/Legacy.md"
+      - "docs/Milestones/**"
+      - "mylifeos/mylifeos/Models/RMPCore/**"
+      - "mylifeos/mylifeos/Models/TerritoryPlanningDraft.swift"
+      - "mylifeos/mylifeos/Views/BlueprintPageLayout.swift"
+      - "scripts/run-rmp-core-*.sh"
+      - "scripts/rmp-core-bridge-test-main.swift"
+      - "package.json"
+
+jobs:
+  rmp-core:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - run: npm ci
+
+      - name: RMP Core regression (TS + Swift)
+        run: ./scripts/run-rmp-core-ci.sh
+
+      - name: M3 Freeze regression
+        run: npm run test:m3
+
+      - name: M4 Freeze regression
+        run: npm run test:m4
+
+      - name: M5 Freeze regression
+        run: npm run test:m5
+
+      - name: M6 Freeze regression
+        run: npm run test:m6

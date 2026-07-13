@@ -110,44 +110,24 @@ enum ResultClarificationRefinement {
     除此之外，任何超过3个字且表达新的目标、愿望、计划、方向的输入，优先判定为新目标，重新开始结果澄清。
     """
 
-    static let v5StateMachineGuard = """
-    【V5 状态机总规则】
-    最高优先级：具体目标优先识别引擎（SPECIFIC_GOAL = TRUE 时覆盖一切）。
-    分类优先级：具体目标 > 半具体目标 > 抽象表达。
-    数字/城市/学校/考试名称/证书名称/奖项名称 → 优先级高于一级分类、歧义树、抽象表达库、人生方向。
-    每轮先判断是否 NEW_GOAL；只有 A/B/C/D/E、确认、调整、继续、返回视为回答。
-    命中国奖、考公、考研、雅思、收入、存款、减肥、产品时，必须先按对应具体领域处理。
-    自检必须确认：没有错误进入人生方向领域，没有重复上一轮问题，当前问题比上一轮更具体。
-    """
+    static let v5StateMachineGuard = ResultClarificationStateMachine.stateMachinePrompt
 
-    /// 歧义节点 / 结果精炼铁律（注入 AI system 与本地收敛逻辑）
+    /// 结果句门槛铁律（注入 AI system 与本地收敛逻辑）
     static let noEarlyFinishRule = """
-    【禁止提前结束】
-    用户选择某个候选结果后，禁止直接把该候选结果作为 finalResult 或进入 confirm。
-    必须先判断该结果是否同时满足：
-    1. 对象明确
-    2. 指标明确
-    3. 数量明确
-    4. 时间明确
-    5. 统计口径明确
-    任意一项缺失 → currentStage 必须保持 clarify，继续调用该领域歧义树，继续提问，继续收敛。
-    直到对象+指标+数量+时间+统计口径均明确 → 才允许 currentStage=confirm。
+    【结果句门槛 · 禁止提前结束】
+    所有输入必须先过结果句门槛。不是结果句 → 禁止输出「结果澄清完成」「进入验证目标」。
+    不是结果句 → 禁止补充时间/数量/范围/验证标准（那是验证目标模块职责）。
+    必须继续澄清，直到当前候选成为可交给验证目标 AI 的结果句。
 
-    错误流程（禁止）：我想有钱 → 用户选 A 存款更多 → 最终结果：存款更多 → 结束
-    正确流程：找到最接近答案 → 继续消除歧义 → 继续消除歧义 → 直到可验证 → 才进入确认
+    禁止停在：愿景、方向、手段、执行、情绪、身份、困境、纯心理感受。
 
-    示例——用户选「存款更多」后禁止结束，必须继续：
-    我理解你更接近：存款增加
-    A 存款达到1万元 / B 存款达到10万元 / C 存款达到50万元 / D 存款达到100万元 / E 以上都不是
-    → 用户选 C → 继续问时间 → 最终「1年内存款达到50万元」→ 才 confirm
+    用户选择某个候选后，禁止直接把候选当作 finalResult，除非该候选已是结果句。
+    结果句 = 用户得到会觉得「达成了」的现实成果，能被验证目标 AI 继续量化（不必已含时间盒/数量）。
 
-    领域收敛链（歧义树须逐层走完，第一层不是终点）：
-    · 财富：有钱 → 收入 → 月收入 → 月收入1万 → 持续6个月 → 确认
-    · 学习：学好英语 → 考试 → 雅思 → 7分 → 2027年6月前 → 确认
-    · 产品：做好RMP → 获得用户 → 付费用户 → 100个付费用户 → 2027年内 → 确认
+    错误流程（禁止）：我想成功 → 用户选「赚到钱」→ 补充时间/数量 → 进入验证目标
+    正确流程：我想成功 → 赚到钱 → 获得稳定副业收入 → 结果澄清完成 → 交给验证目标 AI
 
-    「存款更多」「收入更高」「有人使用」等仅消了一层歧义，仍缺数量或时间 → 禁止 confirm。
-    第一层歧义选项只是歧义树第一层，不是最终结果。
+    第一层歧义选项（收入更高、存款更多）不是终点，须继续澄清到结果句。
     """
 
     static func hasActiveFlow(
@@ -156,7 +136,9 @@ enum ResultClarificationRefinement {
         selectedPath: [String]
     ) -> Bool {
         let stage = stage.trimmingCharacters(in: .whitespacesAndNewlines)
-        if stage == "navigation" || stage == "clarify" { return true }
+        if stage == "navigation" || stage == "clarify" || stage == "confirm" || stage == "goal_switch" {
+            return true
+        }
         if !pendingOptions.isEmpty { return true }
         if !selectedPath.isEmpty { return true }
         return false
@@ -173,6 +155,16 @@ enum ResultClarificationRefinement {
         let lower = text.lowercased()
         guard !text.isEmpty else {
             return .init(objectClear: false, metricClear: false, quantityClear: false, timeClear: false, caliberClear: false)
+        }
+
+        let vagueSingleResults = [
+            "成功录取", "录取", "考试过线",
+            "被动收入覆盖全部支出", "赚钱", "赚很多钱", "不缺钱", "不用上班", "不打工",
+            "有人陪", "不孤独", "建立被爱的恋爱关系", "建立陪伴型恋爱关系",
+            "体检指标全部正常", "完成第一个项目", "获得第一个客户",
+        ]
+        if vagueSingleResults.contains(where: { lower == $0.lowercased() }) {
+            return .init(objectClear: true, metricClear: true, quantityClear: false, timeClear: false, caliberClear: false)
         }
 
         let vagueComparatives = [
@@ -240,6 +232,48 @@ enum ResultClarificationRefinement {
         isVerifiableResult(goal)
     }
 
+    private static func isAffirmativeConfirmation(_ message: String) -> Bool {
+        if ResultClarificationGlobalRules.isAffirmativeYes(message) { return true }
+        let m = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !m.isEmpty else { return false }
+        let phrases = [
+            "没问题", "就这个", "就是这个", "按你说的", "都可以", "尽快定",
+            "是，这就是我的目标", "这就是我的目标", "好", "继续", "就选第一个",
+            "第一个", "第二个", "第三个", "不限岗位", "不限地区", "不限",
+        ]
+        if phrases.contains(where: { m.localizedCaseInsensitiveContains($0) }) { return true }
+        if m == "确认" || (m.contains("确认") && !m.contains("不")) { return true }
+        return false
+    }
+
+    private static func finalizeConfirmedGoal(
+        _ goal: String,
+        initialWish: String,
+        priorCurrentNode: String,
+        priorSelectedPath: [String]
+    ) -> TurnOutcome {
+        let reply = """
+        结果澄清完成：\(goal)
+        下一步进入验证目标AI。
+        """
+        return TurnOutcome(
+            reply: reply,
+            draftGoal: goal,
+            currentStage: .confirm,
+            refinementStep: "confirm.final",
+            pendingOptions: [],
+            canProceed: true,
+            resultType: "结果",
+            isAbstract: false,
+            judgmentBasis: [
+                "从「\(initialWish)」沿歧义树精炼为「\(goal)」",
+                "用户已确认，进入验证目标",
+            ],
+            currentNode: priorCurrentNode.isEmpty ? goal : priorCurrentNode,
+            selectedPath: priorSelectedPath
+        )
+    }
+
     static func processTurn(
         userMessage: String,
         priorDraftGoal: String,
@@ -248,46 +282,208 @@ enum ResultClarificationRefinement {
         priorPendingOptions: [String],
         priorCurrentNode: String,
         priorSelectedPath: [String],
-        initialWish: String
+        initialWish: String,
+        priorRoundCount: Int = 0,
+        priorGoalType: String = "",
+        priorLastUserChoice: String = "",
+        priorDomain: String = ""
     ) -> TurnOutcome? {
         let message = userMessage.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty else { return nil }
 
         let stage = Stage(rawValue: priorStage) ?? .navigation
         let letter = parseLetterChoice(message)
+        let domain = priorDomain.isEmpty
+            ? (priorSelectedPath.first ?? ResultClarificationClassifier.classify(userInput: initialWish).primaryCategory)
+            : priorDomain
+
+        if ResultClarificationFallback.isFallbackMenu(priorPendingOptions),
+           let fallback = ResultClarificationFallback.processChoice(
+               letter: letter,
+               draftGoal: priorDraftGoal,
+               initialWish: initialWish,
+               selectedPath: priorSelectedPath,
+               currentNode: priorCurrentNode,
+               domain: domain,
+               pendingOptions: priorPendingOptions
+           ) {
+            return fallback
+        }
+
+        if ResultClarificationFallback.isNoneOfAboveSelection(message) {
+            return ResultClarificationFallback.buildFreeInputOutcome(
+                draftGoal: priorDraftGoal,
+                stage: stage,
+                step: "fallback.freeinput",
+                currentNode: priorCurrentNode,
+                selectedPath: priorSelectedPath
+            )
+        }
+
+        if ResultClarificationFallback.isNonSelectionTrigger(message) {
+            return ResultClarificationFallback.buildMenuOutcome(
+                draftGoal: priorDraftGoal,
+                stage: stage,
+                step: priorRefinementStep,
+                currentNode: priorCurrentNode,
+                selectedPath: priorSelectedPath,
+                domain: domain
+            )
+        }
+
+        let trimmedDraft = priorDraftGoal.trimmingCharacters(in: .whitespacesAndNewlines)
+        if ResultClarificationGlobalRules.isAwaitingGoalConfirmation(
+            stage: priorStage,
+            refinementStep: priorRefinementStep,
+            pendingOptions: priorPendingOptions
+        ),
+           let confirmChoice = ResultClarificationGlobalRules.resolveGoalConfirmChoice(
+               message: message,
+               pendingOptions: priorPendingOptions,
+               refinementStep: priorRefinementStep
+           ) {
+            switch confirmChoice {
+            case .affirm:
+                if let channelOutcome = channelBreakdownOutcomeIfNeeded(
+                    goal: priorDraftGoal,
+                    initialWish: initialWish,
+                    priorCurrentNode: priorCurrentNode,
+                    priorSelectedPath: priorSelectedPath
+                ) {
+                    return channelOutcome
+                }
+                return finalizeConfirmedGoal(
+                    priorDraftGoal,
+                    initialWish: initialWish,
+                    priorCurrentNode: priorCurrentNode,
+                    priorSelectedPath: priorSelectedPath
+                )
+            case .adjust:
+                return continueConvergence(
+                    refined: priorDraftGoal,
+                    completedNodeId: "",
+                    initialWish: initialWish,
+                    prefix: "用户选择调整",
+                    currentNode: priorCurrentNode,
+                    selectedPath: priorSelectedPath
+                )
+            }
+        }
+
+        if isAffirmativeConfirmation(message), !trimmedDraft.isEmpty {
+            if isVerifiableResult(trimmedDraft) || detailStandardReady(trimmedDraft) {
+                return finalizeConfirmedGoal(
+                    trimmedDraft,
+                    initialWish: initialWish,
+                    priorCurrentNode: priorCurrentNode,
+                    priorSelectedPath: priorSelectedPath
+                )
+            }
+            if priorRoundCount >= 1 || priorSelectedPath.count >= 2 {
+                let composed = trimmedDraft.isEmpty
+                    ? priorSelectedPath.joined(separator: " · ")
+                    : trimmedDraft
+                return finalizeConfirmedGoal(
+                    composed,
+                    initialWish: initialWish,
+                    priorCurrentNode: priorCurrentNode,
+                    priorSelectedPath: priorSelectedPath
+                )
+            }
+        }
 
         switch stage {
         case .navigation:
-            return processNavigationTurn(
-                message: message,
-                letter: letter,
-                priorPendingOptions: priorPendingOptions,
-                priorRefinementStep: priorRefinementStep,
-                priorCurrentNode: priorCurrentNode,
-                priorSelectedPath: priorSelectedPath,
-                initialWish: initialWish
+            return applyConvergenceIfNeeded(
+                outcome: processNavigationTurn(
+                    message: message,
+                    letter: letter,
+                    priorPendingOptions: priorPendingOptions,
+                    priorRefinementStep: priorRefinementStep,
+                    priorCurrentNode: priorCurrentNode,
+                    priorSelectedPath: priorSelectedPath,
+                    initialWish: initialWish
+                ),
+                roundCount: priorRoundCount,
+                initialWish: initialWish,
+                goalType: priorGoalType,
+                lastUserChoice: priorLastUserChoice,
+                domain: domain
             )
         case .clarify:
-            return processClarifyTurn(
-                message: message,
-                letter: letter,
-                draftGoal: priorDraftGoal,
-                refinementStep: priorRefinementStep,
-                priorPendingOptions: priorPendingOptions,
-                priorCurrentNode: priorCurrentNode,
-                priorSelectedPath: priorSelectedPath,
-                initialWish: initialWish
+            return applyConvergenceIfNeeded(
+                outcome: processClarifyTurn(
+                    message: message,
+                    letter: letter,
+                    draftGoal: priorDraftGoal,
+                    refinementStep: priorRefinementStep,
+                    priorPendingOptions: priorPendingOptions,
+                    priorCurrentNode: priorCurrentNode,
+                    priorSelectedPath: priorSelectedPath,
+                    initialWish: initialWish
+                ),
+                roundCount: priorRoundCount,
+                initialWish: initialWish,
+                goalType: priorGoalType,
+                lastUserChoice: priorLastUserChoice,
+                domain: domain
             )
         case .confirm:
             return processConfirmTurn(
                 message: message,
                 letter: letter,
                 draftGoal: priorDraftGoal,
+                priorPendingOptions: priorPendingOptions,
                 priorCurrentNode: priorCurrentNode,
                 priorSelectedPath: priorSelectedPath,
                 initialWish: initialWish
             )
         }
+    }
+
+    private static func applyConvergenceIfNeeded(
+        outcome: TurnOutcome?,
+        roundCount: Int,
+        initialWish: String,
+        goalType: String,
+        lastUserChoice: String,
+        domain: String
+    ) -> TurnOutcome? {
+        guard let outcome, !outcome.canProceed else { return outcome }
+        let decision = ResultClarificationConvergence.shouldBlockNextQuestion(
+            roundCount: roundCount,
+            selectedPath: outcome.selectedPath,
+            draftGoal: outcome.draftGoal,
+            initialWish: initialWish,
+            proposedOptions: outcome.pendingOptions,
+            proposedReply: outcome.reply,
+            domain: domain,
+            goalType: goalType,
+            lastUserChoice: lastUserChoice
+        )
+        guard decision.shouldStop, let final = decision.finalResult else { return outcome }
+        return forcedFinalOutcome(final, basis: decision.reason, path: outcome.selectedPath, node: outcome.currentNode)
+    }
+
+    static func forcedFinalOutcome(
+        _ final: ResultClarificationConvergence.FinalResult,
+        basis: String,
+        path: [String],
+        node: String
+    ) -> TurnOutcome {
+        TurnOutcome(
+            reply: ResultClarificationConvergence.finalizeReply(for: final),
+            draftGoal: final.finalResult,
+            currentStage: .confirm,
+            refinementStep: "awaiting_goal_confirm",
+            pendingOptions: ResultClarificationGlobalRules.standardGoalConfirmMenu(),
+            canProceed: false,
+            resultType: "结果",
+            isAbstract: false,
+            judgmentBasis: ["收敛规则：\(basis)", "finalResult=\(final.finalResult)"],
+            currentNode: node,
+            selectedPath: path
+        )
     }
 
     static func buildConfirmReply(
@@ -308,7 +504,7 @@ enum ResultClarificationRefinement {
             draftGoal: refined,
             currentStage: .confirm,
             refinementStep: "",
-            pendingOptions: ["确认", "调整"],
+            pendingOptions: ResultClarificationGlobalRules.standardGoalConfirmMenu(),
             canProceed: false,
             resultType: "结果",
             isAbstract: false,
@@ -366,8 +562,74 @@ enum ResultClarificationRefinement {
     ) -> TurnOutcome? {
         if let letter {
             if letter == "E" {
-                return supplementPrompt(draftGoal: "", stage: .navigation, step: priorRefinementStep)
+                return ResultClarificationFallback.buildFreeInputOutcome(
+                    draftGoal: "",
+                    stage: .navigation,
+                    step: priorRefinementStep.isEmpty ? "fallback.freeinput" : priorRefinementStep,
+                    currentNode: priorCurrentNode,
+                    selectedPath: priorSelectedPath
+                )
             }
+
+            if ResultClarificationNextStepMap.isTargetConfirmTurn(initialWish: initialWish, letter: letter) {
+                let parentCategory = priorSelectedPath.first
+                    ?? ResultClarificationClassifier.classify(userInput: initialWish).primaryCategory
+                if letter == "A" {
+                    let options = ResultClarificationNextStepMap.targetConvergenceOptions(for: initialWish)
+                    let path = advancePath(
+                        priorSelectedPath,
+                        fromNode: priorCurrentNode,
+                        selection: goalLabel(from: initialWish),
+                        fallbackCategory: parentCategory
+                    )
+                    return convergenceOutcome(
+                        goal: goalLabel(from: initialWish),
+                        questionLead: "已确认目标。请继续选择你更接近哪一种可验证结果：",
+                        options: options,
+                        stepKey: "converge.target.\(parentCategory)",
+                        basis: [
+                            "目标型确认：用户确认完整目标",
+                            "从「\(initialWish)」进入结果收敛",
+                            pathInheritanceRule,
+                        ],
+                        currentNode: goalLabel(from: initialWish),
+                        selectedPath: path
+                    )
+                }
+                let adjustOptions = [
+                    "调整目标表述",
+                    "补充目标范围",
+                    "缩小目标范围",
+                    "重新描述目标",
+                ]
+                let path = advancePath(
+                    priorSelectedPath,
+                    fromNode: priorCurrentNode,
+                    selection: "调整目标",
+                    fallbackCategory: parentCategory
+                )
+                return convergenceOutcome(
+                    goal: goalLabel(from: initialWish),
+                    questionLead: "好的，你想调整目标。请继续选择：",
+                    options: adjustOptions,
+                    stepKey: "converge.target.adjust.\(parentCategory)",
+                    basis: ["目标型：用户选择调整", pathInheritanceRule],
+                    currentNode: priorCurrentNode,
+                    selectedPath: path
+                )
+            }
+
+            if ResultClarificationNextStepMap.isDetailStandardTurn(initialWish: initialWish, letter: letter),
+               let index = letterIndex(letter),
+               index < priorPendingOptions.count {
+                return afterDetailStandardSelected(
+                    priorPendingOptions[index],
+                    initialWish: initialWish,
+                    priorCurrentNode: priorCurrentNode,
+                    priorSelectedPath: priorSelectedPath
+                )
+            }
+
             if let index = letterIndex(letter), index < priorPendingOptions.count {
                 return afterGoalSelected(
                     priorPendingOptions[index],
@@ -399,13 +661,15 @@ enum ResultClarificationRefinement {
         priorCurrentNode: String,
         priorSelectedPath: [String]
     ) -> TurnOutcome {
-        let selected = goal.trimmingCharacters(in: .whitespacesAndNewlines)
+        let selected = normalizeExamPlaceSelection(goal.trimmingCharacters(in: .whitespacesAndNewlines))
+            ?? goal.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parentCategory = priorSelectedPath.first
+            ?? ResultClarificationClassifier.classify(userInput: initialWish).primaryCategory
         let path = advancePath(
             priorSelectedPath,
             fromNode: priorCurrentNode,
             selection: selected,
-            fallbackCategory: ResultClarificationClarifyTree.detectCategory(for: selected)
-                ?? ResultClarificationClassifier.classify(userInput: initialWish).primaryCategory
+            fallbackCategory: parentCategory
         )
         return continueConvergence(
             refined: selected,
@@ -413,8 +677,120 @@ enum ResultClarificationRefinement {
             initialWish: initialWish,
             prefix: "从「\(initialWish)」导航至「\(selected)」",
             currentNode: selected,
-            selectedPath: path
+            selectedPath: path,
+            parentCategory: parentCategory,
+            lastUserChoice: selected
         )
+    }
+
+    private static func afterDetailStandardSelected(
+        _ standard: String,
+        initialWish: String,
+        priorCurrentNode: String,
+        priorSelectedPath: [String]
+    ) -> TurnOutcome {
+        let picked = standard.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parentCategory = priorSelectedPath.first
+            ?? ResultClarificationClassifier.classify(userInput: initialWish).primaryCategory
+        let path = advancePath(
+            priorSelectedPath,
+            fromNode: priorCurrentNode,
+            selection: picked,
+            fallbackCategory: parentCategory
+        )
+
+        if isLongTermDreamShell(picked) || isAbstractOutcomeShell(picked) {
+            let question = isLongTermDreamShell(picked)
+                ? "对你来说，「\(picked)」具体是什么梦想？"
+                : "你说的「\(picked)」具体指什么现实结果？"
+            return convergenceOutcome(
+                goal: picked,
+                questionLead: question,
+                options: [
+                    "完成一个具体作品或项目",
+                    "获得一个明确职业或身份结果",
+                    "达成一个具体收入或事业结果",
+                    "实现一种可观察的生活状态",
+                ],
+                stepKey: "converge.abstract_outcome_shell_open_clarification",
+                basis: [
+                    "抽象结果壳：必须先询问具体对象，禁止横跳奖项/证书/泛目标",
+                    pathInheritanceRule,
+                ],
+                currentNode: picked,
+                selectedPath: path,
+                domain: parentCategory,
+                lastUserChoice: picked,
+                initialWish: initialWish
+            )
+        }
+
+        if isVerifiableResult(picked) || detailStandardReady(picked) {
+            if ResultClarificationConvergence.shouldConvergeFromSelection(
+                draftGoal: picked,
+                selectedPath: path,
+                initialWish: initialWish
+            ) {
+                let domain = parentCategory
+                let final = ResultClarificationConvergence.buildFinalResult(
+                    initialWish: initialWish,
+                    selectedPath: path,
+                    draftGoal: picked,
+                    domain: domain,
+                    goalType: ""
+                )
+                return forcedFinalOutcome(final, basis: "对象+方向/结果+时间/范围已齐", path: path, node: picked)
+            }
+            return buildConfirmReply(for: picked, currentNode: picked, selectedPath: path)
+        }
+
+        if let followUp = ResultClarificationNextStepMap.detailFollowUpOptions(for: picked, initialWish: initialWish),
+           !followUp.isEmpty {
+            return convergenceOutcome(
+                goal: picked,
+                questionLead: "我理解为：\n\(picked)\n\n请继续确认：",
+                options: followUp,
+                stepKey: "converge.detail.\(parentCategory)",
+                basis: ["细节型：确认达成标准后继续收敛", pathInheritanceRule],
+                currentNode: picked,
+                selectedPath: path
+            )
+        }
+
+        if ResultClarificationConvergence.shouldConvergeFromSelection(
+            draftGoal: picked,
+            selectedPath: path,
+            initialWish: initialWish
+        ) {
+            let final = ResultClarificationConvergence.buildFinalResult(
+                initialWish: initialWish,
+                selectedPath: path,
+                draftGoal: picked,
+                domain: parentCategory,
+                goalType: ""
+            )
+            return forcedFinalOutcome(final, basis: "对象+方向/结果+时间/范围已齐", path: path, node: picked)
+        }
+
+        return buildConfirmReply(for: picked, currentNode: picked, selectedPath: path)
+    }
+
+    private static func detailStandardReady(_ goal: String) -> Bool {
+        let lower = goal.lowercased()
+        let hasTime = lower.contains("连续") || lower.contains("工作日") || lower.contains("周内") || lower.contains("个月内")
+        let hasQuantity = lower.range(of: #"\d+"#, options: .regularExpression) != nil
+        return hasTime && (hasQuantity || lower.contains("每天") || lower.contains("每周"))
+    }
+
+    private static func goalLabel(from input: String) -> String {
+        var s = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        for prefix in ["我要", "我想", "想要", "希望", "目标是", "计划"] {
+            if s.hasPrefix(prefix) {
+                s = String(s.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+                break
+            }
+        }
+        return s.isEmpty ? input : s
     }
 
     private static func advancePath(
@@ -451,7 +827,13 @@ enum ResultClarificationRefinement {
         guard !draftGoal.isEmpty else { return nil }
 
         if letter == "E" {
-            return supplementPrompt(draftGoal: draftGoal, stage: .clarify, step: refinementStep)
+            return ResultClarificationFallback.buildFreeInputOutcome(
+                draftGoal: draftGoal,
+                stage: .clarify,
+                step: refinementStep.isEmpty ? "fallback.freeinput" : refinementStep,
+                currentNode: priorCurrentNode,
+                selectedPath: priorSelectedPath
+            )
         }
 
         var refined = draftGoal
@@ -513,10 +895,51 @@ enum ResultClarificationRefinement {
 
     // MARK: - Confirm
 
+    private static func channelBreakdownOutcomeIfNeeded(
+        goal: String,
+        initialWish: String,
+        priorCurrentNode: String,
+        priorSelectedPath: [String]
+    ) -> TurnOutcome? {
+        guard let plan = ResultClarificationResultCandidateGenerator.startupChannelBreakdownPlan(
+            resultSentence: goal,
+            initialWish: initialWish,
+            confirmedPath: priorSelectedPath
+        ) else { return nil }
+
+        let node = priorCurrentNode.isEmpty ? goal : priorCurrentNode
+        let letters = ["A", "B", "C", "D"]
+        let block = plan.options.prefix(letters.count).enumerated()
+            .map { "\(letters[$0.offset]) \($0.element)" }
+            .joined(separator: "\n")
+
+        return TurnOutcome(
+            reply: "\(plan.questionLead)\n\(block)\nE 以上都不是",
+            draftGoal: goal,
+            currentStage: .clarify,
+            refinementStep: "gap:\(plan.gapLabel)",
+            pendingOptions: Array(plan.options.prefix(4)),
+            canProceed: false,
+            resultType: "愿望",
+            isAbstract: true,
+            judgmentBasis: [
+                "创业结果已确认，继续澄清实现渠道",
+                "currentNode=\(node)",
+            ],
+            currentNode: node,
+            selectedPath: priorSelectedPath
+        )
+    }
+
+    private static func isConfirmAdjustMenu(_ options: [String]) -> Bool {
+        ResultClarificationGlobalRules.isConfirmYesAdjustMenu(options)
+    }
+
     private static func processConfirmTurn(
         message: String,
         letter: String?,
         draftGoal: String,
+        priorPendingOptions: [String],
         priorCurrentNode: String,
         priorSelectedPath: [String],
         initialWish: String
@@ -524,8 +947,32 @@ enum ResultClarificationRefinement {
         let goal = draftGoal.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !goal.isEmpty else { return nil }
 
-        if letter == "A" || message.contains("确认") && !message.contains("不") {
-            if !isVerifiableResult(goal) {
+        // 误进 confirm 但 pendingOptions 仍是方向候选时，按 navigation 路径继承用户选择。
+        if !isConfirmAdjustMenu(priorPendingOptions),
+           let letter,
+           let index = letterIndex(letter),
+           index < priorPendingOptions.count {
+            return afterGoalSelected(
+                priorPendingOptions[index],
+                initialWish: initialWish,
+                completedNodeId: "",
+                priorCurrentNode: priorCurrentNode,
+                priorSelectedPath: priorSelectedPath
+            )
+        }
+
+        if letter == "A" || (message.contains("确认") && !message.contains("不")) || isAffirmativeConfirmation(message) {
+            if let channelOutcome = channelBreakdownOutcomeIfNeeded(
+                goal: goal,
+                initialWish: initialWish,
+                priorCurrentNode: priorCurrentNode,
+                priorSelectedPath: priorSelectedPath
+            ) {
+                return channelOutcome
+            }
+            guard GoalClarificationStopGate.passesResultSentenceGate(currentNode: goal),
+                  ResultClarificationGoalSessionManager.passesConfirmConvergenceCheck(resultSentence: goal).isClean
+            else {
                 return continueConvergence(
                     refined: goal,
                     completedNodeId: "",
@@ -535,24 +982,30 @@ enum ResultClarificationRefinement {
                     selectedPath: priorSelectedPath
                 )
             }
-            return TurnOutcome(
-                reply: "结果澄清完成。最终结果：\(goal)。进入验证目标。",
-                draftGoal: goal,
-                currentStage: .confirm,
-                refinementStep: "",
-                pendingOptions: [],
-                canProceed: true,
-                resultType: "结果",
-                isAbstract: false,
-                judgmentBasis: [
-                    "从「\(initialWish)」沿歧义树精炼为「\(goal)」",
-                    "用户已确认",
-                ],
-                currentNode: priorCurrentNode,
-                selectedPath: priorSelectedPath
+            if !isVerifiableResult(goal) && !detailStandardReady(goal) {
+                return continueConvergence(
+                    refined: goal,
+                    completedNodeId: "",
+                    initialWish: initialWish,
+                    prefix: "确认前仍缺可验证要素",
+                    currentNode: priorCurrentNode,
+                    selectedPath: priorSelectedPath
+                )
+            }
+            return finalizeConfirmedGoal(
+                goal,
+                initialWish: initialWish,
+                priorCurrentNode: priorCurrentNode,
+                priorSelectedPath: priorSelectedPath
             )
         }
-        if letter == "B" || message.contains("调整") {
+        if letter == "B"
+            || ResultClarificationGlobalRules.resolveGoalConfirmChoice(
+                message: message,
+                pendingOptions: priorPendingOptions,
+                refinementStep: ""
+            ) == .adjust
+            || message.contains("调整") {
             return continueConvergence(
                 refined: goal,
                 completedNodeId: "",
@@ -565,16 +1018,209 @@ enum ResultClarificationRefinement {
         return nil
     }
 
+    private static func anchorPresetOptions(
+        initialWish: String,
+        refined: String,
+        parentCategory: String = ""
+    ) -> (category: String, options: [String])? {
+        let anchor = initialWish.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !anchor.isEmpty else { return nil }
+        let anchors = [
+            "拿证", "拿奖", "考上", "考证", "赚钱", "不缺钱", "不用上班", "不打工",
+            "有人陪", "不孤独", "项目", "身体", "自由职业", "副业", "创业",
+        ]
+        guard anchors.contains(where: { anchor.localizedCaseInsensitiveContains($0) }) else { return nil }
+        let category = parentCategory.isEmpty
+            ? ResultClarificationClassifier.classify(userInput: anchor).primaryCategory
+            : parentCategory
+        let options = ResultClarificationCaseLibrary.focusedCandidates(
+            primaryCategory: category,
+            userInput: "\(anchor) \(refined)",
+            preferredTarget: refined,
+            limit: 6
+        )
+        .filter { !ResultClarificationNextStepMap.isPolluted($0, initialWish: initialWish) }
+        .filter { !ResultClarificationGoalStructure.containsExecutionTerm($0) }
+        guard options.count >= 2 else { return nil }
+        return (category, Array(options.prefix(4)))
+    }
+
+    private static func normalizeExamPlaceSelection(_ raw: String) -> String? {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        let lower = text.lowercased()
+        if lower == "深圳" || lower.contains("深圳市") { return "深圳市考" }
+        if lower == "北京" || lower.contains("北京市") { return "北京" }
+        if lower == "广东" || lower.contains("广东省") { return "广东省考" }
+        return nil
+    }
+
     private static func continueConvergence(
         refined: String,
         completedNodeId: String,
         initialWish: String,
         prefix: String,
         currentNode: String = "",
-        selectedPath: [String] = []
+        selectedPath: [String] = [],
+        parentCategory: String = "",
+        lastUserChoice: String = "",
+        lastOptions: [String] = []
     ) -> TurnOutcome {
-        if isVerifiableResult(refined) {
-            return buildConfirmReply(for: refined, currentNode: currentNode, selectedPath: selectedPath)
+        let normalizedCity = normalizeExamPlaceSelection(refined)
+        let effectiveRefined = normalizedCity ?? refined
+
+        let category = parentCategory.isEmpty
+            ? (selectedPath.first ?? ResultClarificationClassifier.classify(userInput: initialWish).primaryCategory)
+            : parentCategory
+        let followUpContext = ResultClarificationNextStepMap.FollowUpContext(
+            currentDomain: category,
+            currentNode: currentNode.isEmpty ? effectiveRefined : currentNode,
+            confirmedPath: selectedPath,
+            lastUserChoice: lastUserChoice.isEmpty ? effectiveRefined : lastUserChoice,
+            lastOptions: lastOptions,
+            initialWish: initialWish,
+            lastSelection: effectiveRefined
+        )
+
+        let abstractShellNode = [effectiveRefined, currentNode, lastUserChoice]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { isLongTermDreamShell($0) || isAbstractOutcomeShell($0) }
+
+        if let abstractShellNode {
+            let shellQuestion = isLongTermDreamShell(abstractShellNode)
+                ? "对你来说，「\(abstractShellNode)」具体是什么梦想？"
+                : "你说的「\(abstractShellNode)」具体指什么现实结果？"
+            return convergenceOutcome(
+                goal: effectiveRefined.isEmpty ? initialWish : effectiveRefined,
+                questionLead: shellQuestion,
+                options: [
+                    "完成一个具体作品或项目",
+                    "获得一个明确职业或身份结果",
+                    "达成一个具体收入或事业结果",
+                    "实现一种可观察的生活状态",
+                ],
+                stepKey: "converge.abstract_outcome_shell_open_clarification",
+                basis: [
+                    "抽象结果壳：必须先询问具体对象，禁止横跳奖项/证书/泛目标",
+                    prefix,
+                    pathInheritanceRule,
+                ],
+                currentNode: abstractShellNode,
+                selectedPath: selectedPath,
+                priorOptions: lastOptions,
+                domain: category,
+                lastUserChoice: lastUserChoice.isEmpty ? effectiveRefined : lastUserChoice,
+                initialWish: initialWish
+            )
+        }
+
+        if ResultClarificationConvergence.shouldConvergeFromSelection(
+            draftGoal: effectiveRefined,
+            selectedPath: selectedPath,
+            initialWish: initialWish
+        ) {
+            let category = parentCategory.isEmpty
+                ? (selectedPath.first ?? ResultClarificationClassifier.classify(userInput: initialWish).primaryCategory)
+                : parentCategory
+            let final = ResultClarificationConvergence.buildFinalResult(
+                initialWish: initialWish,
+                selectedPath: selectedPath,
+                draftGoal: effectiveRefined,
+                domain: category,
+                goalType: ""
+            )
+            return forcedFinalOutcome(final, basis: "考公/省考路径已齐备，强制收敛", path: selectedPath, node: currentNode.isEmpty ? effectiveRefined : currentNode)
+        }
+
+        if isVerifiableResult(effectiveRefined) {
+            return buildConfirmReply(for: effectiveRefined, currentNode: currentNode, selectedPath: selectedPath)
+        }
+
+        let inFollowUp = ResultClarificationNextStepMap.userChoiceCount(in: selectedPath) >= 1
+            || !currentNode.isEmpty
+            || !lastUserChoice.isEmpty
+
+        if isLongTermDreamShell(effectiveRefined) || isLongTermDreamShell(currentNode) || isLongTermDreamShell(lastUserChoice),
+           let dreamPlan = ResultClarificationResultCandidateGenerator.generate(
+               currentNode: currentNode.isEmpty ? effectiveRefined : currentNode,
+               context: followUpContext
+           ) {
+            return convergenceOutcome(
+                goal: effectiveRefined.isEmpty ? initialWish : effectiveRefined,
+                questionLead: dreamPlan.questionLead,
+                options: dreamPlan.options,
+                stepKey: "converge.\(dreamPlan.patternId)",
+                basis: [
+                    "长期梦想：必须先询问具体梦想对象，禁止横跳奖项/证书/泛目标",
+                    prefix,
+                    pathInheritanceRule,
+                ],
+                currentNode: currentNode.isEmpty ? effectiveRefined : currentNode,
+                selectedPath: selectedPath,
+                priorOptions: lastOptions,
+                domain: category,
+                lastUserChoice: lastUserChoice.isEmpty ? effectiveRefined : lastUserChoice,
+                initialWish: initialWish
+            )
+        }
+
+        if let mapped = ResultClarificationNextStepMap.nextOptionsForState(followUpContext), mapped.count >= 2 {
+            let lead: String
+            let decision = ResultClarificationLocalDecisionEngine.decide(
+                userInput: refined.isEmpty ? initialWish : refined,
+                context: followUpContext
+            )
+            if let plan = decision.plan {
+                lead = plan.questionLead
+            } else {
+                lead = "从「\(followUpContext.currentNode.isEmpty ? effectiveRefined : followUpContext.currentNode)」继续，请确认你更接近哪一种可验证结果："
+            }
+            return convergenceOutcome(
+                goal: effectiveRefined.isEmpty ? initialWish : effectiveRefined,
+                questionLead: lead,
+                options: mapped,
+                stepKey: "converge.node.\(followUpContext.currentNode)",
+                basis: [
+                    "nextStepMap：currentNode=\(followUpContext.currentNode)",
+                    "confirmedPath=\(selectedPath.joined(separator: "→"))",
+                    prefix,
+                    pathInheritanceRule,
+                ],
+                currentNode: currentNode.isEmpty ? effectiveRefined : currentNode,
+                selectedPath: selectedPath,
+                priorOptions: lastOptions,
+                domain: category,
+                lastUserChoice: lastUserChoice.isEmpty ? effectiveRefined : lastUserChoice,
+                initialWish: initialWish
+            )
+        }
+
+        if inFollowUp {
+            return buildPathStuckReply(
+                refined: effectiveRefined,
+                initialWish: initialWish,
+                prefix: prefix,
+                currentNode: currentNode.isEmpty ? effectiveRefined : currentNode,
+                selectedPath: selectedPath,
+                context: followUpContext
+            )
+        }
+
+        if let anchor = anchorPresetOptions(initialWish: initialWish, refined: effectiveRefined, parentCategory: category) {
+            return convergenceOutcome(
+                goal: effectiveRefined.isEmpty ? initialWish : effectiveRefined,
+                questionLead: "请继续确认你更接近哪一种可验证结果：",
+                options: anchor.options,
+                stepKey: "converge.anchor.\(anchor.category)",
+                basis: [
+                    "原话锚点：\(initialWish)",
+                    "\(prefix)：\(refined)",
+                    noEarlyFinishRule,
+                    pathInheritanceRule,
+                ],
+                currentNode: currentNode.isEmpty ? refined : currentNode,
+                selectedPath: selectedPath
+            )
         }
 
         // 已有 completedNodeId 时禁止回到根节点重新分类
@@ -611,8 +1257,9 @@ enum ResultClarificationRefinement {
             for: refined,
             initialWish: initialWish,
             currentNode: currentNode.isEmpty ? refined : currentNode,
-            selectedPath: selectedPath
-        ) {
+            selectedPath: selectedPath,
+            parentCategory: category
+        ), !inFollowUp {
             return convergence
         }
 
@@ -625,31 +1272,55 @@ enum ResultClarificationRefinement {
         )
     }
 
+    private static func isLongTermDreamShell(_ text: String) -> Bool {
+        let lower = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !lower.isEmpty else { return false }
+        return lower.contains("长期梦想")
+            || lower.contains("实现梦想")
+            || lower == "梦想"
+            || lower == "实现长期梦想"
+    }
+
+    private static func isAbstractOutcomeShell(_ text: String) -> Bool {
+        let lower = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !lower.isEmpty else { return false }
+        let markers = [
+            "社会认可",
+            "个人突破结果",
+            "重要挑战",
+            "一年目标",
+            "长期结果",
+            "同行认可",
+            "行业认可",
+            "专业成就",
+            "事业成就",
+            "人生体验",
+        ]
+        return markers.contains { lower.contains($0) }
+    }
+
     private static func buildCaseLibraryConvergenceReply(
         for goal: String,
         initialWish: String,
         currentNode: String,
-        selectedPath: [String]
+        selectedPath: [String],
+        parentCategory: String = ""
     ) -> TurnOutcome? {
         let text = goal.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
 
+        if GoalClarificationStopGate.mustBlockVerificationQuantification(currentNode: text) {
+            return nil
+        }
+
         let dimensions = assessVerifiability(text)
-        let category = ResultClarificationClarifyTree.detectCategory(for: text)
-            ?? ResultClarificationClassifier.classify(userInput: text).primaryCategory
+        let category = parentCategory.isEmpty
+            ? (selectedPath.first ?? ResultClarificationClassifier.classify(userInput: initialWish).primaryCategory)
+            : parentCategory
         guard !category.isEmpty else { return nil }
 
         if dimensions.quantityClear, !dimensions.timeClear {
-            let options = ["1年内\(text)", "3年内\(text)", "5年内\(text)", "自定义时间"]
-            return convergenceOutcome(
-                goal: text,
-                questionLead: "我理解为：\n\(text)\n\n请继续确认：",
-                options: options,
-                stepKey: "converge.time.\(category)",
-                basis: ["数量已明确，继续确认时间范围", noEarlyFinishRule, pathInheritanceRule],
-                currentNode: currentNode,
-                selectedPath: selectedPath
-            )
+            return nil
         }
 
         if text.contains("存款") && (text.contains("更多") || text.contains("增加")) {
@@ -668,7 +1339,9 @@ enum ResultClarificationRefinement {
         let pool = ResultClarificationCaseLibrary.specificResults(for: category)
         guard !pool.isEmpty else { return nil }
 
-        let ranked = rankSpecificResults(goal: text, category: category, pool: pool)
+        let ranked = rankSpecificResults(goal: "\(initialWish) \(text)", category: category, pool: pool)
+            .filter { !ResultClarificationNextStepMap.isPolluted($0, initialWish: initialWish) }
+            .filter { !ResultClarificationGoalStructure.containsExecutionTerm($0) }
         let options = Array(ranked.prefix(4))
         guard options.count >= 2 else { return nil }
 
@@ -692,6 +1365,102 @@ enum ResultClarificationRefinement {
         )
     }
 
+    private static func buildPathStuckReply(
+        refined: String,
+        initialWish: String,
+        prefix: String,
+        currentNode: String,
+        selectedPath: [String],
+        context: ResultClarificationNextStepMap.FollowUpContext
+    ) -> TurnOutcome {
+        let goal = refined.isEmpty ? initialWish : refined
+
+        if GoalClarificationStopGate.canHandOffToVerificationModule(currentNode: goal) {
+            let final = ResultClarificationConvergence.buildFinalResult(
+                initialWish: initialWish,
+                selectedPath: selectedPath,
+                draftGoal: goal,
+                domain: context.currentDomain,
+                goalType: ""
+            )
+            return forcedFinalOutcome(final, basis: "StopGate：已达可交接结果句", path: selectedPath, node: currentNode)
+        }
+
+        let level = ResultClarificationGoalLadder.currentLevel(
+            initialWish: initialWish,
+            selectedPath: selectedPath,
+            draftGoal: refined,
+            lastChoice: context.lastUserChoice
+        )
+        if ResultClarificationGoalLadder.mustBlockSupplementPrompt(level: level),
+           let options = ResultClarificationGoalLadder.nextLadderOptions(
+               initialWish: initialWish,
+               selectedPath: selectedPath,
+               currentNode: currentNode,
+               lastSelection: refined
+           ), options.count >= 2 {
+            return convergenceOutcome(
+                goal: goal,
+                questionLead: ResultClarificationGoalLadder.ladderQuestionLead(
+                    level: level,
+                    anchor: goal
+                ),
+                options: options,
+                stepKey: "ladder.\(level.rawValue)",
+                basis: [prefix, "宪法：禁止过早验证，继续澄清目标结果", pathInheritanceRule],
+                currentNode: currentNode,
+                selectedPath: selectedPath
+            )
+        }
+
+        if let clarification = constitutionClarificationFallback(
+            goal: goal,
+            initialWish: initialWish,
+            prefix: prefix,
+            currentNode: currentNode,
+            selectedPath: selectedPath,
+            context: context
+        ) {
+            return clarification
+        }
+
+        if ResultClarificationConvergence.shouldConvergeFromSelection(
+            draftGoal: refined,
+            selectedPath: selectedPath,
+            initialWish: initialWish
+        ) {
+            let final = ResultClarificationConvergence.buildFinalResult(
+                initialWish: initialWish,
+                selectedPath: selectedPath,
+                draftGoal: refined,
+                domain: context.currentDomain,
+                goalType: ""
+            )
+            return forcedFinalOutcome(final, basis: "对象+方向/结果+时间/范围已齐", path: selectedPath, node: currentNode)
+        }
+
+        return constitutionClarificationFallback(
+            goal: goal,
+            initialWish: initialWish,
+            prefix: prefix,
+            currentNode: currentNode,
+            selectedPath: selectedPath,
+            context: context
+        ) ?? TurnOutcome(
+            reply: ResultClarificationFallback.freeInputPrompt,
+            draftGoal: goal,
+            currentStage: .clarify,
+            refinementStep: "fallback.freeinput",
+            pendingOptions: [],
+            canProceed: false,
+            resultType: "结果",
+            isAbstract: false,
+            judgmentBasis: [prefix, "宪法兜底：等待用户自由说明，禁止系统操作菜单", pathInheritanceRule],
+            currentNode: currentNode,
+            selectedPath: selectedPath
+        )
+    }
+
     private static func buildMissingDimensionReply(
         for goal: String,
         initialWish: String,
@@ -699,37 +1468,117 @@ enum ResultClarificationRefinement {
         currentNode: String,
         selectedPath: [String]
     ) -> TurnOutcome {
-        let dimensions = assessVerifiability(goal)
-        let missing = dimensions.missingLabels.joined(separator: "、")
-        return TurnOutcome(
-            reply: """
-            我暂时理解为：
-            \(goal)
+        if GoalClarificationStopGate.canHandOffToVerificationModule(currentNode: goal) {
+            let final = ResultClarificationConvergence.buildFinalResult(
+                initialWish: initialWish,
+                selectedPath: selectedPath,
+                draftGoal: goal,
+                domain: selectedPath.first ?? "",
+                goalType: ""
+            )
+            return forcedFinalOutcome(final, basis: "StopGate：已达可交接结果句", path: selectedPath, node: currentNode)
+        }
 
-            还需要继续确认：\(missing.isEmpty ? "数量与时间" : missing)。
-            请补充一句可验证结果（需含对象、数量、时间），或从 A/B/C/D 选择：
-            A 补充数量（如具体金额/人数/分数）
-            B 补充时间（如1年内/6个月内/2027年前）
-            C 补充统计口径（如到手/税前/营业额）
-            D 以上都需要补充
-            E 以上都不是
-            """,
+        let context = ResultClarificationNextStepMap.FollowUpContext(
+            currentNode: currentNode,
+            confirmedPath: selectedPath,
+            initialWish: initialWish,
+            lastSelection: goal
+        )
+
+        if let clarification = constitutionClarificationFallback(
+            goal: goal,
+            initialWish: initialWish,
+            prefix: prefix,
+            currentNode: currentNode,
+            selectedPath: selectedPath,
+            context: context
+        ) {
+            return clarification
+        }
+
+        let level = ResultClarificationGoalLadder.currentLevel(
+            initialWish: initialWish,
+            selectedPath: selectedPath,
+            draftGoal: goal
+        )
+        if ResultClarificationGoalLadder.mustBlockSupplementPrompt(level: level),
+           let options = ResultClarificationGoalLadder.nextLadderOptions(
+               initialWish: initialWish,
+               selectedPath: selectedPath,
+               currentNode: currentNode,
+               lastSelection: goal
+           ), options.count >= 2 {
+            return convergenceOutcome(
+                goal: goal,
+                questionLead: ResultClarificationGoalLadder.ladderQuestionLead(level: level, anchor: goal),
+                options: options,
+                stepKey: "ladder.\(level.rawValue)",
+                basis: [prefix, "宪法：禁止过早验证，继续澄清目标结果", pathInheritanceRule],
+                currentNode: currentNode,
+                selectedPath: selectedPath
+            )
+        }
+
+        return TurnOutcome(
+            reply: ResultClarificationFallback.freeInputPrompt,
             draftGoal: goal,
             currentStage: .clarify,
-            refinementStep: "converge.manual",
-            pendingOptions: [
-                "补充数量（如具体金额/人数/分数）",
-                "补充时间（如1年内/6个月内/2027年前）",
-                "补充统计口径（如到手/税前/营业额）",
-                "以上都需要补充",
-            ],
+            refinementStep: "fallback.freeinput",
+            pendingOptions: [],
             canProceed: false,
             resultType: "结果",
             isAbstract: false,
-            judgmentBasis: ["\(prefix)：\(goal)", "禁止提前结束，缺失：\(missing)", noEarlyFinishRule, pathInheritanceRule],
+            judgmentBasis: ["\(prefix)：\(goal)", "宪法兜底：等待用户自由说明，禁止系统操作菜单", noEarlyFinishRule, pathInheritanceRule],
             currentNode: currentNode,
             selectedPath: selectedPath
         )
+    }
+
+    /// 宪法兜底：非结果句 → 用推进规则澄清，禁止补充时间/数量/验证目标
+    private static func constitutionClarificationFallback(
+        goal: String,
+        initialWish: String,
+        prefix: String,
+        currentNode: String,
+        selectedPath: [String],
+        context: ResultClarificationNextStepMap.FollowUpContext
+    ) -> TurnOutcome? {
+        guard GoalClarificationStopGate.mustBlockVerificationQuantification(currentNode: goal) else {
+            return nil
+        }
+
+        let input = initialWish.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? goal : initialWish
+        if let plan = ResultClarificationProgressRuleEngine.planStep(context: context)
+            ?? ResultClarificationProgressRuleEngine.planFirstRound(userInput: input) {
+            return convergenceOutcome(
+                goal: goal,
+                questionLead: plan.questionLead,
+                options: plan.options,
+                stepKey: "constitution.clarify.\(plan.nodeKey)",
+                basis: [prefix, "宪法：继续澄清目标结果", pathInheritanceRule],
+                currentNode: currentNode.isEmpty ? plan.nodeKey : currentNode,
+                selectedPath: selectedPath,
+                initialWish: initialWish
+            )
+        }
+
+        let decision = ResultClarificationLocalDecisionEngine.decide(userInput: input, context: context)
+        if !decision.options.isEmpty,
+           !GoalClarificationStopGate.isPrematureVerificationPrompt(options: decision.options, reply: decision.questionLead) {
+            return convergenceOutcome(
+                goal: goal,
+                questionLead: decision.questionLead,
+                options: decision.options,
+                stepKey: "constitution.decision.\(decision.nature.rawValue)",
+                basis: [prefix, decision.reason, pathInheritanceRule],
+                currentNode: currentNode,
+                selectedPath: selectedPath,
+                initialWish: initialWish
+            )
+        }
+
+        return nil
     }
 
     private static func convergenceOutcome(
@@ -739,12 +1588,49 @@ enum ResultClarificationRefinement {
         stepKey: String,
         basis: [String],
         currentNode: String,
-        selectedPath: [String]
+        selectedPath: [String],
+        priorOptions: [String] = [],
+        domain: String = "",
+        lastUserChoice: String = "",
+        initialWish: String = ""
     ) -> TurnOutcome {
+        let dialogue = ResultClarificationGlobalRules.DialogueState(
+            currentDomain: domain.isEmpty ? (selectedPath.first ?? "") : domain,
+            currentNode: currentNode,
+            confirmedPath: selectedPath,
+            lastOptions: priorOptions,
+            lastUserChoice: lastUserChoice,
+            initialWish: initialWish.isEmpty ? goal : initialWish
+        )
+
+        let validated = ResultClarificationGlobalRules.sanitizeCandidates(
+            options,
+            state: dialogue,
+            priorOptions: priorOptions
+        ) ?? options.filter {
+            !ResultClarificationConvergence.wouldAskExecutionDetail(options: [$0], reply: questionLead)
+        }
+
+        let safeOptions = validated.filter {
+            !ResultClarificationConvergence.wouldAskExecutionDetail(options: [$0], reply: questionLead)
+        }
+        if safeOptions.count < 2 {
+            let domainLabel = selectedPath.first ?? domain
+            let final = ResultClarificationConvergence.buildFinalResult(
+                initialWish: goal,
+                selectedPath: selectedPath,
+                draftGoal: goal,
+                domain: domainLabel,
+                goalType: ""
+            )
+            return forcedFinalOutcome(final, basis: "候选未通过污染检测或含执行细节，强制收敛", path: selectedPath, node: currentNode)
+        }
         let letters = ["A", "B", "C", "D"]
-        let block = options.prefix(letters.count).enumerated()
+        let block = safeOptions.prefix(letters.count).enumerated()
             .map { "\(letters[$0.offset]) \($0.element)" }
             .joined(separator: "\n")
+        var judgment = basis
+        judgment.append("全局污染检测已通过")
         return TurnOutcome(
             reply: """
             \(questionLead)
@@ -754,11 +1640,11 @@ enum ResultClarificationRefinement {
             draftGoal: goal,
             currentStage: .clarify,
             refinementStep: stepKey,
-            pendingOptions: Array(options.prefix(4)),
+            pendingOptions: Array(safeOptions.prefix(4)),
             canProceed: false,
             resultType: "结果",
             isAbstract: false,
-            judgmentBasis: basis,
+            judgmentBasis: judgment,
             currentNode: currentNode,
             selectedPath: selectedPath
         )

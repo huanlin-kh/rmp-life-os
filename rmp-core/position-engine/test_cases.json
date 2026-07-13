@@ -1,0 +1,17 @@
+[
+  {
+    "id": "default_stage1",
+    "description": "无证据时默认阶段1",
+    "input": {
+      "verificationGoal": "90天内副业月收入达到3000元并可核对",
+      "result": "获得副业收入"
+    },
+    "expect": { "status": "ok", "currentStage": "position" }
+  },
+  {
+    "id": "empty_goal",
+    "description": "空验证目标 → NEED_MORE_INPUT",
+    "input": { "verificationGoal": "" },
+    "expect": { "status": "NEED_MORE_INPUT", "missing": ["verificationGoal"] }
+  }
+]

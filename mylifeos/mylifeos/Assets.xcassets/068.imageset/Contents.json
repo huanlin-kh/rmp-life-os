@@ -1,0 +1,21 @@
+{
+  "images" : [
+    {
+      "filename" : "已移除背景的068de8e0-23e6-4dc1-b014-a34b1c0a2b66.png",
+      "idiom" : "universal",
+      "scale" : "1x"
+    },
+    {
+      "idiom" : "universal",
+      "scale" : "2x"
+    },
+    {
+      "idiom" : "universal",
+      "scale" : "3x"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "empty_input",
+    "description": "空输入 → NEED_MORE_INPUT",
+    "input": { "userInput": "" },
+    "expect": { "status": "NEED_MORE_INPUT", "missing": ["userInput"] }
+  },
+  {
+    "id": "direct_standard_result",
+    "description": "标准结果句直接确认",
+    "input": { "userInput": "获得副业收入" },
+    "expect": {
+      "status": "ok",
+      "outputType": "result_confirmed",
+      "resultId": "wealth.side_income",
+      "domain": "wealth_income",
+      "currentStage": "result_clarification"
+    }
+  },
+  {
+    "id": "vision_success",
+    "description": "愿景「成功」→ 候选选择",
+    "input": { "userInput": "我想成功" },
+    "expect": {
+      "status": "ok",
+      "outputType": "candidate_selection",
+      "domain": "life_direction"
+    }
+  },
+  {
+    "id": "method_media",
+    "description": "手段「做自媒体」→ 创业领域候选",
+    "input": { "userInput": "做自媒体" },
+    "expect": {
+      "status": "ok",
+      "outputType": "candidate_selection",
+      "domain": "startup_career"
+    }
+  },
+  {
+    "id": "choice_a",
+    "description": "A 选择映射到标准结果",
+    "input": {
+      "userInput": "A",
+      "candidates": ["获得副业收入", "增加月收入（+3000以上）", "获得第一桶金（1万+）", "获得稳定现金流"],
+      "lockedDomain": "wealth_income"
+    },
+    "expect": {
+      "status": "ok",
+      "outputType": "result_confirmed",
+      "resultId": "wealth.side_income"
+    }
+  },
+  {
+    "id": "wealth_get_rich",
+    "description": "发财 → 财富领域候选",
+    "input": { "userInput": "我想发财" },
+    "expect": {
+      "status": "ok",
+      "outputType": "candidate_selection",
+      "domain": "wealth_income"
+    }
+  },
+  {
+    "id": "job_offer_direct",
+    "description": "获得Offer 直接确认",
+    "input": { "userInput": "获得Offer" },
+    "expect": {
+      "status": "ok",
+      "outputType": "result_confirmed",
+      "resultId": "job.offer",
+      "domain": "job_hunting"
+    }
+  },
+  {
+    "id": "relationship_single",
+    "description": "脱单直接确认",
+    "input": { "userInput": "脱单" },
+    "expect": {
+      "status": "ok",
+      "outputType": "result_confirmed",
+      "resultId": "relationship.single",
+      "domain": "relationship"
+    }
+  }
+]

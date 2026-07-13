@@ -1,0 +1,20 @@
+[
+  {
+    "id": "advance_after_result",
+    "description": "结果确认后进入 verification_goal",
+    "input": {
+      "currentStage": "result_clarification",
+      "event": "result_confirmed"
+    },
+    "expect": { "status": "ok", "currentStage": "verification_goal" }
+  },
+  {
+    "id": "no_backward",
+    "description": "不可回退阶段",
+    "input": {
+      "currentStage": "verification_goal",
+      "event": "result_confirmed"
+    },
+    "expect": { "status": "ok", "currentStage": "verification_goal" }
+  }
+]

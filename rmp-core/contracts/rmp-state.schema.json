@@ -1,0 +1,138 @@
+#!/usr/bin/env node
+/**
+ * Shared JSON contract — rmp-core/shared-types/rmp-state.ts
+ * Swift: RMPStateModels.swift
+ */
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RMPState",
+  "type": "object",
+  "required": ["currentStage"],
+  "properties": {
+    "goalId": { "type": "string" },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "wealth_income",
+        "job_hunting",
+        "startup_career",
+        "health_management",
+        "appearance",
+        "relationship",
+        "discipline",
+        "life_direction"
+      ]
+    },
+    "rawInput": { "type": "string" },
+    "normalizedGoal": { "type": "string" },
+    "result": { "type": "string" },
+    "resultId": { "type": "string" },
+    "verificationGoal": { "type": "string" },
+    "currentStage": {
+      "type": "string",
+      "enum": [
+        "goal_identity",
+        "result_clarification",
+        "verification_goal",
+        "position",
+        "blueprint",
+        "action",
+        "complete"
+      ]
+    },
+    "currentPosition": {
+      "type": "object",
+      "required": ["stageIndex", "label"],
+      "properties": {
+        "stageIndex": { "type": "integer" },
+        "label": { "type": "string" },
+        "reason": { "type": "string" }
+      }
+    },
+    "blueprint": { "$ref": "#/definitions/BlueprintSnapshot" },
+    "action": { "$ref": "#/definitions/ActionSnapshot" }
+  },
+  "definitions": {
+    "BlueprintSnapshot": {
+      "type": "object",
+      "required": [
+        "goalResult",
+        "verificationGoal",
+        "stages",
+        "currentPosition",
+        "positionReason",
+        "currentGap",
+        "evidenceStages",
+        "currentEvidenceGate",
+        "keySteps",
+        "firstFlag",
+        "causalReason",
+        "newEvidenceAfterDone",
+        "riskPrediction",
+        "routeAdjustment",
+        "gateStateChange"
+      ],
+      "properties": {
+        "goalResult": { "type": "string" },
+        "verificationGoal": { "type": "string" },
+        "stages": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/BlueprintStage" }
+        },
+        "currentPosition": { "type": "string" },
+        "positionReason": { "type": "string" },
+        "currentGap": { "type": "string" },
+        "evidenceStages": { "type": "array", "items": { "type": "string" } },
+        "currentEvidenceGate": { "type": "string" },
+        "keySteps": { "type": "array", "items": { "type": "string" } },
+        "firstFlag": { "type": "string" },
+        "causalReason": { "type": "string" },
+        "newEvidenceAfterDone": { "type": "string" },
+        "riskPrediction": { "type": "string" },
+        "routeAdjustment": { "type": "string" },
+        "gateStateChange": { "type": "string" }
+      }
+    },
+    "BlueprintStage": {
+      "type": "object",
+      "required": ["title", "gates"],
+      "properties": {
+        "title": { "type": "string" },
+        "gates": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/BlueprintGate" }
+        }
+      }
+    },
+    "BlueprintGate": {
+      "type": "object",
+      "required": ["title", "keySteps", "completionEvidence"],
+      "properties": {
+        "title": { "type": "string" },
+        "keySteps": { "type": "array", "items": { "type": "string" } },
+        "completionEvidence": { "type": "string" }
+      }
+    },
+    "ActionSnapshot": {
+      "type": "object",
+      "required": [
+        "title",
+        "target",
+        "completionStandard",
+        "estimatedMinutes",
+        "causalReason",
+        "evidenceGained",
+        "feedbackPrompt"
+      ],
+      "properties": {
+        "title": { "type": "string" },
+        "target": { "type": "string" },
+        "completionStandard": { "type": "string" },
+        "estimatedMinutes": { "type": "integer" },
+        "causalReason": { "type": "string" },
+        "evidenceGained": { "type": "string" },
+        "feedbackPrompt": { "type": "string" }
+      }
+    }
+  }
+}

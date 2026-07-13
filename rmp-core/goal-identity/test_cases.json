@@ -1,0 +1,30 @@
+[
+  {
+    "id": "normalize_trim",
+    "description": "trim 并生成 goalId",
+    "input": { "rawInput": "  我想发财  " },
+    "expect": {
+      "status": "ok",
+      "isDuplicate": false,
+      "currentStage": "goal_identity"
+    }
+  },
+  {
+    "id": "duplicate_detect",
+    "description": "检测重复 goal",
+    "input": {
+      "rawInput": "我想发财",
+      "existingGoalKeys": ["我想发财"]
+    },
+    "expect": {
+      "status": "ok",
+      "isDuplicate": true
+    }
+  },
+  {
+    "id": "empty_input",
+    "description": "空输入 → NEED_MORE_INPUT",
+    "input": { "rawInput": "" },
+    "expect": { "status": "NEED_MORE_INPUT", "missing": ["rawInput"] }
+  }
+]

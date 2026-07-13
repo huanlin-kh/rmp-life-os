@@ -1,3 +1,28 @@
+## 工作区路径（外置 SSD）
+
+- 正式仓库：**`/Volumes/SSD/MyProjects/my-life-os真身`**（所有源码修改在此路径）
+- 勿使用 `~/Desktop/my-life-os*`；新子项目放在 `/Volumes/SSD/MyProjects/`
+- 初始化 SSD 工作区：`./scripts/setup-ssd-workspace.sh`
+
+## RMP Module Development Standard（MDS）
+
+- 任何开发前，必须先读取：`docs/MilestoneDashboard.md`
+- Dashboard 是唯一项目入口；必须根据 `Allowed Next Step` 决定下一步。
+- 任何新模块开发前，必须先读取：`docs/RMP-Module-Development-Standard.md`
+- MDS 高于 Prompt。
+- MDS 高于 Engine。
+- MDS 高于 AI。
+- 禁止跳步骤。
+- 禁止直接开发 Engine。
+- 禁止绕过测试。
+
+## Bug 排查原则
+
+- 任何 Bug，先查是不是绕过了唯一入口。
+- 再查是不是状态没有闭环。
+- 最后才查 Prompt。
+- 禁止在未确认唯一入口和状态闭环之前修改 Prompt。
+
 <!-- BEGIN:nextjs-agent-rules -->
 # This is NOT the Next.js you know
 

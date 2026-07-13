@@ -1,0 +1,422 @@
+[
+  {
+    "abstractInput": "翻身",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "逆袭",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "证明自己",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "不想平庸",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "人生开挂",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "重新开始",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "摆脱现状",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "找到人生主线",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "活得有价值",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "不再迷茫",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "收入翻倍",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "存到第一桶金",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "摆脱贫穷",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "实现资产增长",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "拥有现金流",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "赚到第一桶金",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "提高赚钱能力",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "财务安全",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "不用为生活费发愁",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "改善家庭经济条件",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "事业起飞",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "建立商业模式",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "获得客户",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "稳定盈利",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "做长期项目",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "拥有自己的品牌",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "获得行业认可",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "把项目做起来",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "做出成绩",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "形成业务闭环",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "产品成功",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "获得用户",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "获得付费用户",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "提升留存",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "验证需求",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "打磨产品",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "完成核心功能",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "形成产品闭环",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "提升用户体验",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "实现商业化",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "跳槽成功",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "找到稳定工作",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "进入理想公司",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "摆脱低薪工作",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "获得更高职位",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "提升职场价值",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "成为核心员工",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "工作更稳定",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "找到职业方向",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "摆脱职场焦虑",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "提升思维能力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "提升表达能力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "系统学习",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "读更多书",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "建立方法论",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "提高判断力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "提升逻辑能力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "学会深度思考",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "认知升级",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "提高学习效率",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "通过面试",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "拿到证书",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "提升分数",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "冲刺上岸",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "拿到录取通知",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "提升写作能力",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "提升设计能力",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "提升编程能力",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "提升沟通能力",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "形成专业壁垒",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "改善睡眠",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "增强体质",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "减少疲劳",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "规律作息",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "恢复精力",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "变美",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "身材变好",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "体态变好",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "控制体重",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "不再暴食",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "被喜欢",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "拥有稳定关系",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "遇到合适的人",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "修复亲密关系",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "摆脱错误关系",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "不再孤独",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "融入圈子",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "提升人缘",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "建立高质量人脉",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "有人支持我",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "让父母安心",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "修复家庭关系",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "减少家庭矛盾",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "陪伴家人",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "改善家庭氛围",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "减少痛苦",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "不再崩溃",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "摆脱负能量",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "停止内耗",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "恢复生活状态",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "涨粉",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "获得流量",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "内容变现",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "提高影响力",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "做出爆款",
+    "category": "内容创作"
+  }
+]

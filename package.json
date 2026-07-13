@@ -6,21 +6,44 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "gate": "tsx scripts/check-milestone-gate.ts",
+    "test": "vitest run",
+    "test:m1": "vitest run tests/kernel/conversation-state.acceptance.test.ts tests/kernel/state-transition.acceptance.test.ts tests/kernel/engine-contract.acceptance.test.ts tests/kernel/architecture.acceptance.test.ts tests/kernel/result-clarification.integration.test.ts",
+    "test:m2": "vitest run src/core/verification-engine/verification-engine.test.ts tests/kernel/verification.integration.test.ts",
+    "test:m3": "npm run test:m1 && npm run test:m2 && vitest run src/core/stage-library/library.test.ts src/core/stage-library/stage-library.test.ts src/core/stage-contract/stage-contract.test.ts src/core/stage-retrieval-engine/stage-retrieval-engine.test.ts tests/kernel/stage.integration.test.ts tests/kernel/architecture.acceptance.test.ts tests/kernel/roadmap-governance.acceptance.test.ts",
+    "test:m4": "npm run test:m3 && vitest run src/core/position-knowledge-library/position-knowledge-library.test.ts src/core/position-contract/PositionContract.test.ts src/core/position-evaluation-engine/position-evaluation-engine.test.ts tests/kernel/position.integration.test.ts tests/kernel/architecture.acceptance.test.ts tests/kernel/m4-freeze.acceptance.test.ts",
+    "test:m5": "npm run test:m4 && vitest run src/core/blueprint-knowledge-library/blueprint-knowledge-library.test.ts src/core/blueprint-contract/blueprint-contract.test.ts src/core/blueprint-retrieval-engine/blueprint-retrieval-engine.test.ts tests/kernel/blueprint.integration.test.ts tests/kernel/architecture.acceptance.test.ts tests/kernel/m5-freeze.acceptance.test.ts",
+    "test:m6": "npm run test:m5 && vitest run src/core/action-knowledge-library/action-knowledge-library.test.ts src/core/action-contract/action-contract.test.ts src/core/action-retrieval-engine/action-retrieval-engine.test.ts src/core/action-loop/action-loop.test.ts tests/kernel/action.integration.test.ts tests/kernel/architecture.acceptance.test.ts tests/kernel/m6-freeze.acceptance.test.ts",
+    "test:rmp-core": "vitest run rmp-core",
+    "test:rmp-core-pipeline-20": "npx tsx scripts/run-rmp-core-pipeline.mjs",
+    "test:rmp-core-bridge": "./scripts/run-rmp-core-bridge-test.sh",
+    "test:rmp-core-ci": "./scripts/run-rmp-core-ci.sh",
+    "test:ai-result-clarification": "node scripts/run-ai-result-clarification-tests.mjs",
+    "test:golden-dataset": "vitest run tests/dogfooding/golden-dataset.test.ts"
   },
   "dependencies": {
+    "@capacitor/cli": "^7.6.2",
+    "@capacitor/core": "^8.3.1",
+    "@capacitor/ios": "^8.3.1",
     "next": "16.2.4",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "tsx": "^4.22.4",
+    "typescript": "^5",
+    "vitest": "^4.1.8"
   }
 }

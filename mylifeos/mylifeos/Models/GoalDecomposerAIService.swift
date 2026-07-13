@@ -142,7 +142,7 @@ struct GoalDecomposerAIService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONEncoder().encode(payload)
-        request.timeoutInterval = 60
+        request.timeoutInterval = 2.2
 
         let data: Data
         let response: URLResponse

@@ -1,6 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RMP
+
+RMP is a Human Action Operating System.
+
+This repository is governed by the RMP Module Development Standard (MDS).
+
+## Module Development Standard
+
+Before any module development, read:
+
+- `docs/RMP-Module-Development-Standard.md`
+
+MDS is above Prompt.
+
+MDS is above Engine.
+
+MDS is above AI.
+
+Any new module must follow:
+
+```text
+Knowledge Library
+↓
+Contract
+↓
+Engine Implementation
+↓
+Unit Test
+↓
+Integration Test
+↓
+Architecture Review
+↓
+Freeze
+```
+
+Do not skip steps.
+
+Do not develop Engine directly.
+
+Do not bypass tests.
 
 ## Getting Started
+
+This is a [Next.js](https://nextjs.org) project.
 
 First, run the development server:
 
@@ -16,7 +58,7 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Before editing code for a module, follow MDS first.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 

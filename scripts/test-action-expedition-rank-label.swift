@@ -11,7 +11,7 @@ func fail(_ message: String) -> Never {
 let requiredSnippets = [
     "let display = rankDisplay(forRankIndex: model.rankIndex)",
     "Text(display.title)",
-    ".accessibilityLabel(\"当前段位：\\(display.title)\")",
+    ".accessibilityLabel(\"打开段位详情，当前段位：\\(display.title)\")",
 ]
 
 for snippet in requiredSnippets where !text.contains(snippet) {

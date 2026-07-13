@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ResultSelectionInput",
+  "type": "object",
+  "required": ["userInput"],
+  "additionalProperties": false,
+  "properties": {
+    "userInput": { "type": "string", "minLength": 1 },
+    "candidates": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "maxItems": 4
+    },
+    "lockedDomain": {
+      "type": "string",
+      "enum": [
+        "wealth_income",
+        "job_hunting",
+        "startup_career",
+        "health_management",
+        "appearance",
+        "relationship",
+        "discipline",
+        "life_direction"
+      ]
+    },
+    "alternateSet": { "type": "integer", "minimum": 0 }
+  }
+}

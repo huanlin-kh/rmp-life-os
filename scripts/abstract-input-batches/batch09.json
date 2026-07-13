@@ -1,0 +1,354 @@
+[
+  {
+    "abstractInput": "想脱胎换骨",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想把烂牌打好",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想活出翻盘感",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想给自己争气",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想从低配人生里出来",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想成为能掌控局面的人",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想让自己有未来",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想不再原地踏步",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想收入有增长曲线",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "想钱生钱",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "想有长期资产",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "想提高抗风险能力",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "想不用被钱卡住选择",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "想每月稳定结余",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "想拥有可积累的财富池",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "想让事业有基本盘",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "想做出可被购买的服务",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "想建立稳定成交路径",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "想把客户信任建立起来",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "想从零散收入变成稳定业务",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "想让项目有复利",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "想形成自己的商业阵地",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "想产品不只是想法",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "想让用户第一次体验就信任",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "想核心流程跑顺",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "想AI回答有洞察",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "想用户觉得真的有帮助",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "想产品具备留存理由",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "想产品能进入真实测试",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "想职场不再被动",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "想有更强议价能力",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "想找到职业第二曲线",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "想从边缘岗位进入核心位置",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "想工作成果被看见",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "想职业发展更稳",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "想拥有可迁移的职场能力",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "想把脑子里的东西整理出来",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "想提升提问能力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "想学会判断优先级",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "想建立自己的认知地图",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "想减少想法打架",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "想提升洞察力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "想把混乱变清晰",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "想考试稳一点",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "想答题不慌",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "想把薄弱科目补上",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "想复习有结果",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "想拿到合格成绩",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "想把能力练成作品",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "想把技能练到能用",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "想摆脱纸上谈兵",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "想提升实战能力",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "想做出专业水准",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "想身体更耐用",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "想减少身体不确定感",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "想每天有稳定能量",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "想不再被健康问题吓到",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "想把身体养回来",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "想体型更轻盈",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "想线条更明显",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "想减少肚腩",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "想穿衣更有型",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "想不再被体重影响心情",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "想有双向奔赴的关系",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "想找到认真经营关系的人",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "想摆脱感情不确定感",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "想拥有被选择的确定性",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "想遇到能一起走远的人",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "想有人一起努力",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想建立同伴关系",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想被群体接住",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想有互相成就的人脉",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想减少社交孤岛感",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想让家里更有奔头",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "想减少对父母的亏欠感",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "想成为家里的支撑",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "想让家庭关系有缓冲",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "想让家人看到希望",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "想内心不再拉扯",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想停止反复自责",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想从恐惧里缓下来",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想不再被念头拖走",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想恢复一点生活掌控感",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想内容有持续生命力",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "想把表达变成影响力",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "想形成自己的内容资产",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "想让作品持续被人看到",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "想通过内容获得信任",
+    "category": "内容创作"
+  }
+]

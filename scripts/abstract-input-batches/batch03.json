@@ -1,0 +1,422 @@
+[
+  {
+    "abstractInput": "活得有底气",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "不想被看不起",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "争一口气",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "摆脱失败感",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "获得尊重",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "人生翻盘",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "不想后悔",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "找到使命",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "成为重要的人",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "留下自己的作品",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "收入稳定",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "现金流稳定",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "不用依赖别人养活",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "有安全感的钱",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "经济上有退路",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "存够启动资金",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "赚到人生第一桶金",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "摆脱月光",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "减少经济压力",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "让家里经济变好",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "事业稳定发展",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "开创自己的事业",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "拥有长期项目",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "让项目跑起来",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "获得商业正反馈",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "找到赚钱模式",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "完成商业闭环",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "建立客户来源",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "打造可持续业务",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "把副业做成主业",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "产品有人用",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "产品有人付费",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "产品闭环跑通",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "上线第一个版本",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "做出最小可用版本",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "验证核心需求",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "提升AI准确率",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "提升产品爽感",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "完成用户测试",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "跑通付费场景",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "工作不再痛苦",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "找到更适合的岗位",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "进入更好的平台",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "获得职业安全感",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "摆脱被替代焦虑",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "建立职场优势",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "成为不可替代的人",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "获得更好发展机会",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "找到长期职业路线",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "让工作收入更稳定",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "学得更快",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "理解能力变强",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "思路更清晰",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "表达更清楚",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "提升复盘能力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "建立思考框架",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "提升决策能力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "解决思维混乱",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "提升分析能力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "形成自己的知识库",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "备考成功",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "考试不焦虑",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "成绩提升",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "进入复试",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "通过资格认证",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "技术变强",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "设计变强",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "写作变强",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "剪辑变强",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "销售能力提升",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "睡得更好",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "不再总是疲惫",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "精神状态变好",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "生活规律起来",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "身体指标变好",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "瘦下来",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "肚子变小",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "脸变小",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "穿衣显瘦",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "改善体型",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "有人爱我",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "找到归宿",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "被坚定选择",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "拥有稳定陪伴",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "建立亲密关系",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "不再一个人",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "有人理解我",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "找到同频朋友",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "融入高质量圈子",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "获得人际支持",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "和父母关系变好",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "让妈妈放心",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "减少和家人争吵",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "家庭更有安全感",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "照顾好家里人",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "心里舒服一点",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "不再胡思乱想",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "减少恐惧感",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "不再反复纠结",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "心态稳定下来",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "账号做起来",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "内容有人看",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "建立粉丝群体",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "形成内容定位",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "靠内容赚钱",
+    "category": "内容创作"
+  }
+]

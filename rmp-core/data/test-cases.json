@@ -1,0 +1,17 @@
+[
+  {
+    "input": "我想赚钱",
+    "expectedDomain": "wealth",
+    "expectedResult": "获得副业收入"
+  },
+  {
+    "input": "我想变美",
+    "expectedDomain": "health",
+    "expectedResult": "减重5kg"
+  },
+  {
+    "input": "我想成功",
+    "expectedType": "vision",
+    "mustNotConverge": true
+  }
+]

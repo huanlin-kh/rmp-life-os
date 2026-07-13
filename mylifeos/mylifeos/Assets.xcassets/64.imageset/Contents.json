@@ -1,0 +1,21 @@
+{
+  "images" : [
+    {
+      "filename" : "640508a6-32d3-4e84-bc9b-3423b9f9fc2b.png",
+      "idiom" : "universal",
+      "scale" : "1x"
+    },
+    {
+      "idiom" : "universal",
+      "scale" : "2x"
+    },
+    {
+      "idiom" : "universal",
+      "scale" : "3x"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

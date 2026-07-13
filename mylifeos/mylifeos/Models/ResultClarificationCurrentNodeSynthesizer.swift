@@ -148,21 +148,33 @@ enum ResultClarificationCurrentNodeSynthesizer {
     private static func synthesizeVisionPath(original: String, path: [String]) -> String? {
         let corpus = (original + " " + path.joined(separator: " ")).lowercased()
         guard corpus.contains("成功") || corpus.contains("优秀") || corpus.contains("有底气")
-            || corpus.contains("证明自己") || path.contains(where: { $0.contains("结果") })
+            || corpus.contains("证明自己") || corpus.contains("发财") || corpus.contains("逆袭")
+            || corpus.contains("改变命运") || corpus.contains("翻身")
+            || corpus.contains("有钱") || corpus.contains("赚钱")
+            || path.contains(where: { $0.contains("结果") })
         else { return nil }
 
         let last = normalizeSelectionLabel(path.last ?? "")
+        if last.contains("赚钱") || last.contains("收入") || last.contains("有钱") {
+            if last.contains("不知道") || last.contains("不清楚") || last.contains("什么好") {
+                return "待澄清的收入结果"
+            }
+            return "获得收入"
+        }
         if last == "实现某个具体目标" {
             return "待澄清的具体目标方向"
         }
-        if last.contains("财富") {
-            return last.contains("结果") ? "待澄清的财富结果方向" : "实现明确的财富结果"
+        if last.contains("财富") || last == "收入" || last == "赚钱" {
+            if last.contains("被动收入") || last.contains("覆盖生活费") {
+                return normalizeFinalResult(last)
+            }
+            return "获得财富结果"
         }
         if last.contains("事业") {
             if path.count >= 2, incomeIntent(path[path.count - 2]) || last.contains("稳定收入") {
                 return "通过事业获得稳定收入"
             }
-            return "获得事业上的成功"
+            return "获得事业结果"
         }
         if last.contains("关系") { return "获得关系上的成功" }
         if last.contains("健康") { return "获得健康上的成功" }
@@ -202,11 +214,25 @@ enum ResultClarificationCurrentNodeSynthesizer {
     private static func synthesizeRepairPath(original: String, path: [String]) -> String? {
         let corpus = original + " " + path.joined(separator: " ")
         let last = normalizeSelectionLabel(path.last ?? "")
-        if last.contains("赚钱方向") {
-            return "找到适合自己的赚钱方向"
+        if isMoneyIntent(corpus) {
+            if last.contains("主业提收") {
+                return "通过主业提收增加收入"
+            }
+            if last.contains("低风险副业") {
+                return "通过低风险副业获得收入"
+            }
+            if last.contains("技能变现") {
+                return "通过技能变现获得收入"
+            }
+            if last.contains("小生意") || last.contains("产品") {
+                return "通过小生意或产品获得收入"
+            }
+        }
+        if last.contains("赚钱方向") || last.contains("副业方向") || last.contains("工作方向") {
+            return "待澄清的收入结果"
         }
         if last.contains("低门槛") && last.contains("接单") {
-            return "找到低门槛自由职业接单方向"
+            return "待澄清的自由职业收入结果"
         }
         if last.contains("第一笔") && last.contains("收入") {
             return corpus.contains("自由职业")
@@ -214,9 +240,16 @@ enum ResultClarificationCurrentNodeSynthesizer {
                 : "获得第一笔可验证收入"
         }
         if last.contains("适合") && last.contains("技能") {
-            return "找到适合学习的自由职业技能"
+            return "待澄清的可验证能力结果"
         }
         return nil
+    }
+
+    private static func isMoneyIntent(_ text: String) -> Bool {
+        let c = text.lowercased()
+        return c.contains("赚钱") || c.contains("搞钱") || c.contains("挣钱") || c.contains("赚到钱")
+            || c.contains("副业") || c.contains("收入") || c.contains("提收") || c.contains("涨薪")
+            || c.contains("月入") || c.contains("月薪") || c.contains("变现")
     }
 
     private static func composeFallback(original: String, path: [String]) -> String {
@@ -286,12 +319,13 @@ enum ResultClarificationCurrentNodeSynthesizer {
     }
 
     private static func normalizeFinalResult(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("获得") || trimmed.hasPrefix("通过") {
+            return trimmed
+        }
         let normalized = normalizeSelectionLabel(raw)
         if normalized == "被动收入覆盖生活费" {
             return "获得足以覆盖生活费的被动收入"
-        }
-        if normalized == "找到赚钱方向" {
-            return "找到适合自己的赚钱方向"
         }
         return normalized
     }
@@ -310,10 +344,11 @@ enum ResultClarificationCurrentNodeSynthesizer {
         let hasCoverageOutcome = lower.contains("收入")
             && lower.contains("覆盖")
             && ["生活费", "基本生活", "房租", "支出", "开销"].contains(where: lower.contains)
-        return lower.contains("副业收入") || lower.contains("全职收入")
+        return lower.contains("副业收入")
+            || lower.contains("全职收入")
+            || lower.contains("稳定收入")
             || lower.contains("知识付费") || lower.contains("带货")
             || lower.contains("广告收入") || lower.contains("第一笔")
-            || lower.contains("稳定收入")
             || hasQuantifiedIncome
             || hasCoverageOutcome
     }

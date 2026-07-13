@@ -1,0 +1,65 @@
+# Changelog
+
+## 0.6.0 - RMP Milestone M6
+
+Version: 0.6.0
+
+Milestone: M6
+
+Status: Frozen
+
+Description: Execution / Action System Stable
+
+Notes:
+- Execution / Action System Stable.
+- Action Knowledge Library, Action Contract, Action Retrieval Engine, Action Loop, Action Unit Test, and Action Integration Test are frozen.
+- Architecture Review, Kernel, M1, M2, M3, M4, and M5 are verified PASS.
+- Next allowed module: Closed Beta Preparation.
+
+## 0.5.0 - RMP Milestone M5
+
+Status: Frozen
+
+Milestone: M5
+
+Notes:
+- Blueprint System Stable.
+- Blueprint Knowledge Library, Blueprint Contract, Blueprint Retrieval Engine, Blueprint Unit Test, and Blueprint Integration Test are frozen.
+- Architecture Review, Kernel, M1, M2, M3, and M4 are verified PASS.
+- Next allowed module: Action Knowledge Library.
+
+## 0.4.0 - RMP Milestone M4
+
+Status: Frozen
+
+Milestone: M4
+
+Notes:
+- Position System Stable.
+- Position Knowledge Library, Position Contract, Position Evaluation Engine, Position Unit Test, and Position Integration Test are frozen.
+- Architecture Review, Kernel, M1, M2, and M3 are verified PASS.
+- Next allowed module: Blueprint Knowledge Library.
+
+## 0.3.0 - RMP Milestone M3
+
+Status: Frozen
+
+Milestone: M3
+
+Notes:
+- Stage System Stable.
+- Stage Library, Stage Contract, Stage Retrieval Engine, Stage Unit Test, and Stage Integration Test are frozen.
+- Architecture Review, Kernel, M1, and M2 are verified PASS.
+- Next allowed module: Position Library.
+
+## 0.1.0 - RMP Core Milestone M1
+
+Status: Frozen
+
+Kernel: Stable
+
+Notes:
+- First formal freeze of RMP Core Milestone M1.
+- Conversation State Engine, EngineContract, Intent Engine, Result Retrieval Engine, and Result Confirm Engine are frozen.
+- Result Clarification integration is verified.
+- Next allowed module: Verification Engine.

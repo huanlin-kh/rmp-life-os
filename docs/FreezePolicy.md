@@ -1,0 +1,140 @@
+# Freeze Policy
+
+## M1 Frozen
+
+RMP Core Milestone M1 is frozen.
+
+The following areas must not be modified freely:
+- ConversationState
+- StateTransition
+- EngineContract
+- Intent Engine
+- Result Retrieval Engine
+- Result Confirm Engine
+
+## Exception Rule
+
+M1 frozen modules may be modified only when at least one condition is true:
+- Kernel Test fails.
+- Architecture Review fails.
+- Regression Test fails.
+- A P0 bug is found.
+
+If none of these conditions is true, modifying M1 frozen modules is forbidden.
+
+## M3 Frozen
+
+RMP Milestone M3 Stage System is frozen.
+
+The following areas must not be modified freely:
+- Stage Library
+- Stage Contract
+- Stage Retrieval Engine
+
+M3 frozen modules may be modified only when at least one condition is true:
+- Kernel Test fails.
+- Architecture Review fails.
+- Regression Test fails.
+- A P0 bug is found.
+
+If none of these conditions is true, modifying M3 frozen modules is forbidden.
+
+## M4 Frozen
+
+RMP Milestone M4 Position System is frozen.
+
+The following areas must not be modified freely:
+- Position Knowledge Library
+- Position Contract
+- Position Evaluation Engine
+
+M4 frozen modules may be modified only when at least one condition is true:
+- Kernel Test fails.
+- Architecture Review fails.
+- Regression Test fails.
+- A P0 bug is found.
+
+If none of these conditions is true, modifying M4 frozen modules is forbidden.
+
+## M5 Frozen
+
+RMP Milestone M5 Blueprint System is frozen.
+
+The following areas must not be modified freely:
+- Blueprint Knowledge Library
+- Blueprint Contract
+- Blueprint Retrieval Engine
+
+M5 frozen modules may be modified only when at least one condition is true:
+- Kernel Test fails.
+- Architecture Review fails.
+- Regression Test fails.
+- A P0 bug is found.
+
+If none of these conditions is true, modifying M5 frozen modules is forbidden.
+
+## M6 Frozen
+
+M6 Status: Frozen
+
+RMP Milestone M6 Execution / Action System is frozen.
+
+The following areas must not be modified freely:
+- Action Knowledge Library
+- Action Contract
+- Action Retrieval Engine
+- Action Loop
+
+M6 frozen modules may be modified only when at least one condition is true:
+- Kernel Test fails.
+- Architecture Review fails.
+- Regression Test fails.
+- A P0 bug is found.
+
+If none of these conditions is true, modifying M6 frozen modules is forbidden.
+
+## Merge Rule
+
+Any pull request that modifies M1 frozen modules must run:
+
+```bash
+npm run test:m1
+```
+
+All M1 tests must pass. Otherwise, the pull request must not merge.
+
+Any pull request that modifies M3 Stage modules must run:
+
+```bash
+npm run test:m3
+```
+
+All M3 tests must pass. Otherwise, the pull request must not merge.
+
+Any pull request that modifies M4 Position modules must run:
+
+```bash
+npm run test:m4
+```
+
+All M4 tests must pass. Otherwise, the pull request must not merge.
+
+Any pull request that modifies M5 Blueprint modules must run:
+
+```bash
+npm run test:m5
+```
+
+All M5 tests must pass. Otherwise, the pull request must not merge.
+
+Any pull request that modifies Action / Execution related modules must run:
+
+```bash
+npm run test:m6
+```
+
+All M6 tests must pass. Otherwise, the pull request must not merge.
+
+## Development Rule
+
+New modules must build on top of frozen milestones. Closed Beta Preparation must build on M6 Action. New feature work must not weaken ConversationState, engine contracts, Stage Retrieval guarantees, Position Evaluation guarantees, Blueprint Retrieval guarantees, Action Retrieval guarantees, Action Loop guarantees, result clarification integration, history, versioning, or state-transition guarantees.

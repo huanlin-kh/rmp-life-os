@@ -1,0 +1,4 @@
+.derivedData/
+.build-test/
+build.log
+.build_last.txt

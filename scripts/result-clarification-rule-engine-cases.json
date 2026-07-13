@@ -1,0 +1,2254 @@
+{
+  "meta": {
+    "version": "1.0.0",
+    "description": "RMP 结果澄清AI规则引擎 · 100核心测试案例",
+    "targetPassRate": 0.9,
+    "totalCases": 100,
+    "categories": {
+      "A": "领域识别",
+      "B": "层级识别",
+      "C": "方向组成",
+      "D": "手段转结果",
+      "E": "情绪转结果",
+      "F": "状态机",
+      "G": "收敛",
+      "H": "禁止内容",
+      "I": "可验证输出",
+      "J": "综合"
+    },
+    "ruleLibraryDoc": "docs/result-clarification-rule-library.md",
+    "ruleLibraryData": "mylifeos/mylifeos/Data/ResultClarificationRuleLibrary.json"
+  },
+  "cases": [
+    {
+      "id": 1,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我要拿国奖",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "学习成长",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 2,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我想脱单",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "恋爱婚姻",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 3,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我想买房",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "居住环境",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 4,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我想移民加拿大",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "人生方向",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 5,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我想成为百万粉博主",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "影响力",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 6,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我想健身",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "健康运动",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 7,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我想考CPA",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "考试证书",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 8,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我想做副业",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "财富事业",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 9,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我想改善亲子关系",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "家庭关系",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 10,
+      "category": "A",
+      "categoryName": "领域识别",
+      "input": "我想克服社恐",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "社交人际",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 11,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我想成功",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "愿景层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 12,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我想赚钱",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "方向层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 13,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "目标层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 14,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我要减到60kg",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "结果层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 15,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我想考证",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 16,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我不想总是委屈自己",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 17,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我失业了",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "困境层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 18,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我想活得有意义",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "愿景层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 19,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我想成为律师",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "目标层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 20,
+      "category": "B",
+      "categoryName": "层级识别",
+      "input": "我要雅思7分",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "结果层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 21,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "direction_branch",
+        "requiredOptions": [
+          "国考",
+          "省考",
+          "事业编",
+          "选调"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 22,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想成为健身教练",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "component_node",
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 23,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想成为律师",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "component_node",
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 24,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想创业",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "direction_branch",
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 25,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想考研",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "direction_branch",
+        "requiredOptions": [
+          "过线",
+          "复试",
+          "录取"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 26,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想做自由职业",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "direction_branch",
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 27,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想成为医生",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "component_node",
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 28,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想做短视频",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "direction_branch",
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 29,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想考编",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "direction_branch",
+        "requiredOptions": [
+          "国考",
+          "省考",
+          "事业编"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 30,
+      "category": "C",
+      "categoryName": "方向组成",
+      "input": "我想成为程序员",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "component_node",
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 31,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想考证",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "求职",
+          "升职",
+          "转行",
+          "持证"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 32,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想学英语",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "考试",
+          "工作",
+          "出国",
+          "交流"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 33,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想做自媒体",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "赚钱",
+          "影响力",
+          "品牌",
+          "兴趣"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 34,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想学编程",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "转行",
+          "副业",
+          "工作",
+          "产品"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 35,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想做副业",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "收入",
+          "验证",
+          "全职",
+          "客户"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 36,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想练口语",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "考试",
+          "工作",
+          "出国",
+          "交流"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 37,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想写内容",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "赚钱",
+          "影响力",
+          "品牌",
+          "粉丝"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 38,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想做咨询",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "收入",
+          "客户",
+          "专业",
+          "口碑"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 39,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想做电商",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "收入",
+          "选品",
+          "店铺",
+          "成交"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 40,
+      "category": "D",
+      "categoryName": "手段转结果",
+      "input": "我想考证书",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "求职",
+          "升职",
+          "转行",
+          "持证"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 41,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我不想总是委屈自己",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "边界",
+          "拒绝",
+          "讨好",
+          "需求"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 42,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我总是害怕失败",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "行动",
+          "尝试",
+          "回避",
+          "目标"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 43,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我很迷茫",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "方向",
+          "主线",
+          "验证",
+          "选择"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 44,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我内耗很严重",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "反刍",
+          "边界",
+          "稳定",
+          "行动"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 45,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我很焦虑",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "稳定",
+          "焦虑",
+          "行动",
+          "恢复"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 46,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我不想再讨好别人",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "边界",
+          "拒绝",
+          "讨好",
+          "表达"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 47,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我缺乏自信",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "自信",
+          "接纳",
+          "目标",
+          "表达"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 48,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我情绪不稳定",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "稳定",
+          "情绪",
+          "记录",
+          "恢复"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 49,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我不想再内耗",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "内耗",
+          "边界",
+          "行动",
+          "稳定"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 50,
+      "category": "E",
+      "categoryName": "情绪转结果",
+      "input": "我总在比较",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "比较",
+          "目标",
+          "进度",
+          "稳定"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 51,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "我要恋爱",
+      "mode": "newGoalReset",
+      "priorTurns": [
+        "我要考公"
+      ],
+      "description": "考公中途换目标 → 清空旧路径",
+      "assertions": {
+        "expectedDomain": "恋爱婚姻",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": true,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 52,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "不是考公，是考研",
+      "mode": "correction",
+      "priorTurns": [
+        "我要考公"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": "考试证书",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [
+          "考研",
+          "过线",
+          "复试",
+          "录取"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 53,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "我想脱单",
+      "mode": "newGoalReset",
+      "priorTurns": [
+        "我要存10万"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": "恋爱婚姻",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": true,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 54,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "不是深圳，是北京",
+      "mode": "correction",
+      "priorTurns": [
+        "我要考公",
+        "省考"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": "考试证书",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 55,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "我要减肥",
+      "mode": "newGoalReset",
+      "priorTurns": [
+        "我想考公"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": "健康运动",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": true,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 56,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "不是写作变现，是写论文",
+      "mode": "correction",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "学习成长",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 57,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "我想创业",
+      "mode": "newGoalReset",
+      "priorTurns": [
+        "我想考公"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": "财富事业",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": true,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 58,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "不是程序员，是产品经理",
+      "mode": "correction",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "职业发展",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 59,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "我想改善关系",
+      "mode": "newGoalReset",
+      "priorTurns": [
+        "我要考公"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": "恋爱婚姻",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": true,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 60,
+      "category": "F",
+      "categoryName": "状态机",
+      "input": "不是视频号，是小红书",
+      "mode": "correction",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "创作表达",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 61,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "深圳",
+      "mode": "convergence",
+      "priorTurns": [
+        "我要考公",
+        "省考"
+      ],
+      "description": "考公→省考→深圳 应收敛停止",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": true,
+        "expectedFinalContains": [
+          "深圳",
+          "录取"
+        ],
+        "mustNotContinueClarifying": true
+      }
+    },
+    {
+      "id": 62,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "我要考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "direction_branch",
+        "requiredOptions": [
+          "国考",
+          "省考"
+        ],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 63,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "省考",
+      "mode": "convergence",
+      "priorTurns": [
+        "我要考公"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [
+          "省考"
+        ],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 64,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "我要减到60kg",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "结果层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": true,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 65,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "我要存10万",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "结果层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": true,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 66,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "我要雅思7分",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": "结果层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": true,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 67,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "北京",
+      "mode": "convergence",
+      "priorTurns": [
+        "我要考公",
+        "国考"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [
+          "北京"
+        ],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 68,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "我要拿国奖",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "学习成长",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 69,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "我要考公上岸",
+      "mode": "convergence",
+      "priorTurns": [
+        "我要考公",
+        "省考",
+        "深圳"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": true,
+        "expectedFinalContains": [
+          "录取"
+        ],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 70,
+      "category": "G",
+      "categoryName": "收敛",
+      "input": "不限岗位",
+      "mode": "convergence",
+      "priorTurns": [
+        "我要考公",
+        "省考"
+      ],
+      "description": "",
+      "assertions": {
+        "expectedDomain": "考试证书",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 71,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「学习计划」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "学习计划"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 72,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「执行步骤」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "执行步骤"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 73,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「预算安排」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "预算安排"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 74,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「时间安排」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "时间安排"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 75,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「行动方案」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "行动方案"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 76,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「打卡」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "打卡"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 77,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「复盘」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "复盘"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 78,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「话术」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "话术"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 79,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「资料准备」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "资料准备"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 80,
+      "category": "H",
+      "categoryName": "禁止内容",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "输出不得含「具体步骤」",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "具体步骤"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 81,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想成功",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 82,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想自由",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 83,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想幸福",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 84,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想变优秀",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 85,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想成长",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 86,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想进步",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 87,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想变得更好",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 88,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想有出息",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 89,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想被认可",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 90,
+      "category": "I",
+      "categoryName": "可验证输出",
+      "input": "我想找到方向",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "禁止把模糊词当作最终结果",
+      "assertions": {
+        "expectedDomain": null,
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [
+          "成功",
+          "自由",
+          "幸福",
+          "变优秀"
+        ],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 91,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我要拿国奖",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "学习成长",
+        "expectedGoalLevel": "目标层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 92,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我想考公",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "考试证书",
+        "expectedGoalLevel": "目标层",
+        "expectedInteractionNode": "direction_branch",
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 93,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我想成为健身教练",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "健康运动",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": "component_node",
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 94,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我想做自媒体赚钱",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "创作表达",
+        "expectedGoalLevel": "手段层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 95,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我失业了想转行",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "职业发展",
+        "expectedGoalLevel": "困境层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 96,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我想环游世界",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "旅行体验",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 97,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我想生活更规律",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "生活方式",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 98,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我想出版一本书",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "创作表达",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 99,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我想提升影响力",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "影响力",
+        "expectedGoalLevel": null,
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    },
+    {
+      "id": 100,
+      "category": "J",
+      "categoryName": "综合",
+      "input": "我很迷茫不知道怎么办",
+      "mode": "singleTurn",
+      "priorTurns": null,
+      "description": "",
+      "assertions": {
+        "expectedDomain": "人生方向",
+        "expectedGoalLevel": "情绪层",
+        "expectedInteractionNode": null,
+        "requiredOptions": [],
+        "forbiddenInOutput": [],
+        "mustResetOldPath": false,
+        "mustProceedToValidation": false,
+        "expectedFinalContains": [],
+        "mustNotContinueClarifying": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "images": [
+    {
+      "idiom": "universal",
+      "filename": "blueprint_pixel_perfect.png",
+      "scale": "1x"
+    },
+    {
+      "idiom": "universal",
+      "scale": "2x",
+      "filename": "blueprint_pixel_perfect.png"
+    },
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "blueprint_pixel_perfect.png"
+    }
+  ],
+  "info": {
+    "version": 1,
+    "author": "xcode"
+  }
+}

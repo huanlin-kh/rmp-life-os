@@ -1,0 +1,354 @@
+[
+  {
+    "abstractInput": "想活得更体面",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想摆脱普通命运",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想让别人刮目相看",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想拥有主动权",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想把人生过明白",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "不想虚度人生",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想做成自己的代表作",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "想找到值得拼的事",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "收入不再断档",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "每个月有结余",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "账户里有安全垫",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "不再害怕没钱",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "能负担医疗风险",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "有钱支持梦想",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "财务状况稳定下来",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "业务有起步结果",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "客户愿意买单",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "服务能交付出去",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "项目不再停在想法里",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "形成可收费服务",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "事业有正循环",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "商业模式初步成立",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "产品体验不掉链子",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "用户能完整用完",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "核心价值被感知",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "用户觉得值得继续用",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "AI结果让人信任",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "页面不再像问卷",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "产品有付费理由",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "工作不再没盼头",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "职业有积累",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "能力被公司需要",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "换到更有价值的岗位",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "职场选择更多",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "不再害怕失业",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "职业收入可持续",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "学会抓牛鼻子",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "能找到关键问题",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "思考不再绕圈",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "能做出更好判断",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "理解世界更清楚",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "把想法整理清楚",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "形成自己的思考系统",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "备考不再乱",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "复习节奏稳定",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "做题不再崩",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "考试发挥稳定",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "成绩达到录取线",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "技能能拿得出手",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "作品能见人",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "能独立解决技术问题",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "交付质量稳定",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "技术能力被信任",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "身体恢复正常",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "不再被身体问题影响工作",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "白天不困",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "作息回到正轨",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "体检结果更安心",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "身材看起来紧致",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "不再因为身材自卑",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "体重不再反弹",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "饮食不再失控",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "镜子里更好看",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "想有人偏爱我",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "想有情感归属",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "想遇到靠谱的人",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "想被好好对待",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "想有稳定未来",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "身边有人陪",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想有人懂我",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想有自己的圈子",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想认识更优秀的人",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想建立支持网络",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "想让家里放心",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "想少让父母操心",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "家庭关系不再紧绷",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "家里能好好说话",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "让家人生活更安心",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "想停止痛苦循环",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想从焦虑里出来",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想减少自我攻击",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想心里安定",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想恢复正常状态",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "想被更多人看见",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "想把观点传播出去",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "想靠表达建立影响力",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "想让内容形成价值",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "想把内容做成事业",
+    "category": "内容创作"
+  }
+]

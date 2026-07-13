@@ -1,0 +1,23 @@
+{
+  "images": [
+    {
+      "filename": "已移除背景的983dddf20619bddbee60ce10989e496b.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "idiom": "universal",
+      "scale": "2x",
+      "filename": "已移除背景的983dddf20619bddbee60ce10989e496b.png"
+    },
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "已移除背景的983dddf20619bddbee60ce10989e496b.png"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

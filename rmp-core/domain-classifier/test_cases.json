@@ -1,0 +1,20 @@
+[
+  {
+    "id": "wealth_domain",
+    "description": "发财 → wealth_income",
+    "input": { "userInput": "我想发财" },
+    "expect": { "status": "ok", "domain": "wealth_income" }
+  },
+  {
+    "id": "startup_domain",
+    "description": "做自媒体 → startup_career",
+    "input": { "userInput": "做自媒体" },
+    "expect": { "status": "ok", "domain": "startup_career" }
+  },
+  {
+    "id": "empty_input",
+    "description": "空输入 → NEED_MORE_INPUT",
+    "input": { "userInput": "" },
+    "expect": { "status": "NEED_MORE_INPUT", "missing": ["userInput"] }
+  }
+]

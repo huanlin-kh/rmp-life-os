@@ -1,0 +1,1104 @@
+[
+  {
+    "id": "W001",
+    "steps": [
+      "我想赚钱"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income",
+      "noSwitch": true,
+      "candidateDomain": "wealth_income",
+      "forbidPatterns": [
+        "减肥",
+        "变美",
+        "穿搭",
+        "体重"
+      ]
+    }
+  },
+  {
+    "id": "W002",
+    "steps": [
+      "我想赚钱",
+      "我想赚钱但不知道做什么"
+    ],
+    "expect": {
+      "type": "duplicate_goal",
+      "domain": "wealth_income",
+      "noSwitch": true
+    }
+  },
+  {
+    "id": "W003",
+    "steps": [
+      "我想增加收入"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income",
+      "candidateDomain": "wealth_income"
+    }
+  },
+  {
+    "id": "W004",
+    "steps": [
+      "我想搞钱"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income",
+      "candidateDomain": "wealth_income"
+    }
+  },
+  {
+    "id": "W005",
+    "steps": [
+      "我想有副业收入"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income",
+      "candidateDomain": "wealth_income"
+    }
+  },
+  {
+    "id": "W006",
+    "steps": [
+      "我想存到10万"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income",
+      "candidateDomain": "wealth_income"
+    }
+  },
+  {
+    "id": "W007",
+    "steps": [
+      "我想每月多赚5000"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income",
+      "candidateDomain": "wealth_income"
+    }
+  },
+  {
+    "id": "W008",
+    "steps": [
+      "我想还清3万债务"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income",
+      "candidateDomain": "wealth_income"
+    }
+  },
+  {
+    "id": "W009",
+    "steps": [
+      "我想有稳定现金流"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income"
+    }
+  },
+  {
+    "id": "W010",
+    "steps": [
+      "我想财务自由"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result",
+      "domain": "wealth_income"
+    }
+  },
+  {
+    "id": "W011",
+    "steps": [
+      "我想赚钱",
+      "A"
+    ],
+    "expect": {
+      "type": "result_confirmation",
+      "stage": "confirming_result",
+      "notRepeatPrompt": true
+    }
+  },
+  {
+    "id": "W012",
+    "steps": [
+      "我想赚钱",
+      "B"
+    ],
+    "expect": {
+      "type": "result_confirmation",
+      "stage": "confirming_result",
+      "notRepeatPrompt": true
+    }
+  },
+  {
+    "id": "W013",
+    "steps": [
+      "我想赚钱",
+      "C"
+    ],
+    "expect": {
+      "type": "result_confirmation",
+      "stage": "confirming_result",
+      "notRepeatPrompt": true
+    }
+  },
+  {
+    "id": "W014",
+    "steps": [
+      "我想赚钱",
+      "D"
+    ],
+    "expect": {
+      "type": "result_confirmation",
+      "stage": "confirming_result",
+      "notRepeatPrompt": true
+    }
+  },
+  {
+    "id": "W015",
+    "steps": [
+      "我想赚钱",
+      "我想变美"
+    ],
+    "expect": {
+      "type": "goal_switch_confirmation",
+      "stage": "goal_switch_pending",
+      "pendingDomain": "appearance"
+    }
+  },
+  {
+    "id": "A001",
+    "steps": [
+      "我想变美"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "candidateDomain": "appearance",
+      "forbidPatterns": [
+        "副业",
+        "收入",
+        "存款",
+        "还清"
+      ]
+    }
+  },
+  {
+    "id": "A002",
+    "steps": [
+      "我想变好看"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "candidateDomain": "appearance"
+    }
+  },
+  {
+    "id": "A003",
+    "steps": [
+      "我想提升形象"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "candidateDomain": "appearance"
+    }
+  },
+  {
+    "id": "A004",
+    "steps": [
+      "我想改善皮肤"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "candidateDomain": "appearance"
+    }
+  },
+  {
+    "id": "A005",
+    "steps": [
+      "我想瘦到55kg"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "candidateDomain": "appearance"
+    }
+  },
+  {
+    "id": "A006",
+    "steps": [
+      "我想皮肤稳定不爆痘"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "candidateDomain": "appearance"
+    }
+  },
+  {
+    "id": "A007",
+    "steps": [
+      "我想建立通勤穿搭"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "candidateDomain": "appearance"
+    }
+  },
+  {
+    "id": "A008",
+    "steps": [
+      "我想拍照更上镜"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance"
+    }
+  },
+  {
+    "id": "A009",
+    "steps": [
+      "我想变美",
+      "我想变美一点"
+    ],
+    "expect": {
+      "type": "duplicate_goal",
+      "domain": "appearance",
+      "noSwitch": true
+    }
+  },
+  {
+    "id": "A010",
+    "steps": [
+      "我想变美",
+      "A"
+    ],
+    "expect": {
+      "type": "result_confirmation",
+      "stage": "confirming_result",
+      "notRepeatPrompt": true
+    }
+  },
+  {
+    "id": "A011",
+    "steps": [
+      "我想变美",
+      "D"
+    ],
+    "expect": {
+      "type": "result_confirmation",
+      "stage": "confirming_result",
+      "notRepeatPrompt": true
+    }
+  },
+  {
+    "id": "A012",
+    "steps": [
+      "我想变美",
+      "我想赚钱"
+    ],
+    "expect": {
+      "type": "goal_switch_confirmation",
+      "stage": "goal_switch_pending",
+      "pendingDomain": "wealth_income"
+    }
+  },
+  {
+    "id": "V001",
+    "steps": [
+      "我想成功"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "V002",
+    "steps": [
+      "我想改变命运"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "V003",
+    "steps": [
+      "我想自由"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "V004",
+    "steps": [
+      "我想出人头地"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "V005",
+    "steps": [
+      "我想人生逆袭"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "V006",
+    "steps": [
+      "我想变厉害"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "V007",
+    "steps": [
+      "我想过上更好的生活"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "V008",
+    "steps": [
+      "我想不再迷茫"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "V009",
+    "steps": [
+      "我想成为更好的自己"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "V010",
+    "steps": [
+      "我想有安全感"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result"
+    }
+  },
+  {
+    "id": "M001",
+    "steps": [
+      "我想创业"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "M002",
+    "steps": [
+      "我想做自媒体"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "M003",
+    "steps": [
+      "我想健身"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "M004",
+    "steps": [
+      "我想学习编程"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "M005",
+    "steps": [
+      "我想考证"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "M006",
+    "steps": [
+      "我想学英语"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "M007",
+    "steps": [
+      "我想开店"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "M008",
+    "steps": [
+      "我想直播带货"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "M009",
+    "steps": [
+      "我想每天跑步"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "M010",
+    "steps": [
+      "我想读很多书"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result"
+    }
+  },
+  {
+    "id": "H001",
+    "steps": [
+      "我想减肥"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "health_management",
+      "candidateDomain": "health_management",
+      "forbidPatterns": [
+        "副业",
+        "收入",
+        "穿搭"
+      ]
+    }
+  },
+  {
+    "id": "H002",
+    "steps": [
+      "我想睡得更好"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "health_management"
+    }
+  },
+  {
+    "id": "H003",
+    "steps": [
+      "我想体脂降到20%"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "health_management",
+      "candidateDomain": "health_management"
+    }
+  },
+  {
+    "id": "H004",
+    "steps": [
+      "我想每晚睡7小时"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "health_management",
+      "candidateDomain": "health_management"
+    }
+  },
+  {
+    "id": "H005",
+    "steps": [
+      "我想规律作息"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "health_management"
+    }
+  },
+  {
+    "id": "L001",
+    "steps": [
+      "我想考研"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "learning_growth",
+      "candidateDomain": "learning_growth"
+    }
+  },
+  {
+    "id": "L002",
+    "steps": [
+      "我想雅思7分"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "learning_growth",
+      "candidateDomain": "learning_growth"
+    }
+  },
+  {
+    "id": "L003",
+    "steps": [
+      "我想拿奖学金"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "learning_growth"
+    }
+  },
+  {
+    "id": "L004",
+    "steps": [
+      "我想通过CPA一科"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "learning_growth",
+      "candidateDomain": "learning_growth"
+    }
+  },
+  {
+    "id": "L005",
+    "steps": [
+      "我想提高成绩"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "learning_growth"
+    }
+  },
+  {
+    "id": "J001",
+    "steps": [
+      "我想找工作"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "job_hunting",
+      "candidateDomain": "job_hunting"
+    }
+  },
+  {
+    "id": "J002",
+    "steps": [
+      "我想拿到offer"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "job_hunting"
+    }
+  },
+  {
+    "id": "J003",
+    "steps": [
+      "我想拿到产品经理offer"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "job_hunting",
+      "candidateDomain": "job_hunting"
+    }
+  },
+  {
+    "id": "J004",
+    "steps": [
+      "我想跳槽涨薪30%"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "job_hunting",
+      "candidateDomain": "job_hunting"
+    }
+  },
+  {
+    "id": "J005",
+    "steps": [
+      "我想转行互联网"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "job_hunting"
+    }
+  },
+  {
+    "id": "R001",
+    "steps": [
+      "我想脱单"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "dating",
+      "candidateDomain": "dating"
+    }
+  },
+  {
+    "id": "R002",
+    "steps": [
+      "我想谈恋爱"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "dating"
+    }
+  },
+  {
+    "id": "R003",
+    "steps": [
+      "我想每周认识2个新对象"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "dating",
+      "candidateDomain": "dating"
+    }
+  },
+  {
+    "id": "R004",
+    "steps": [
+      "我想和喜欢的人稳定约会"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "dating",
+      "candidateDomain": "dating"
+    }
+  },
+  {
+    "id": "R005",
+    "steps": [
+      "我想提升亲密关系"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "dating"
+    }
+  },
+  {
+    "id": "E001",
+    "steps": [
+      "我想情绪稳定"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "emotion_psychology",
+      "candidateDomain": "emotion_psychology"
+    }
+  },
+  {
+    "id": "E002",
+    "steps": [
+      "我想不内耗"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "emotion_psychology"
+    }
+  },
+  {
+    "id": "E003",
+    "steps": [
+      "我想一周内情绪记录5天"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "emotion_psychology",
+      "candidateDomain": "emotion_psychology"
+    }
+  },
+  {
+    "id": "E004",
+    "steps": [
+      "我想减少焦虑发作"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "emotion_psychology"
+    }
+  },
+  {
+    "id": "E005",
+    "steps": [
+      "我想建立边界感"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "emotion_psychology"
+    }
+  },
+  {
+    "id": "S001",
+    "steps": [
+      "我想自律"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "discipline",
+      "candidateDomain": "discipline"
+    }
+  },
+  {
+    "id": "S002",
+    "steps": [
+      "我想早起"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "discipline"
+    }
+  },
+  {
+    "id": "S003",
+    "steps": [
+      "我想连续30天早起"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "discipline",
+      "candidateDomain": "discipline"
+    }
+  },
+  {
+    "id": "S004",
+    "steps": [
+      "我想每天完成三件事"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "discipline",
+      "candidateDomain": "discipline"
+    }
+  },
+  {
+    "id": "S005",
+    "steps": [
+      "我想戒掉拖延"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "discipline"
+    }
+  },
+  {
+    "id": "T001",
+    "steps": [
+      "我想管理时间"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "time_management",
+      "candidateDomain": "time_management"
+    }
+  },
+  {
+    "id": "T002",
+    "steps": [
+      "我想提高效率"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "time_management"
+    }
+  },
+  {
+    "id": "T003",
+    "steps": [
+      "我想每天有2小时深度工作"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "time_management",
+      "candidateDomain": "time_management"
+    }
+  },
+  {
+    "id": "T004",
+    "steps": [
+      "我想减少刷手机"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "time_management"
+    }
+  },
+  {
+    "id": "T005",
+    "steps": [
+      "我想每周按时完成计划"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "time_management"
+    }
+  },
+  {
+    "id": "C001",
+    "steps": [
+      "我想做内容"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "content_creation",
+      "candidateDomain": "content_creation"
+    }
+  },
+  {
+    "id": "C002",
+    "steps": [
+      "我想写公众号"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "content_creation"
+    }
+  },
+  {
+    "id": "C003",
+    "steps": [
+      "我想一个月发8篇文章"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "content_creation",
+      "candidateDomain": "content_creation"
+    }
+  },
+  {
+    "id": "C004",
+    "steps": [
+      "我想小红书涨粉1000"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "content_creation",
+      "candidateDomain": "content_creation"
+    }
+  },
+  {
+    "id": "C005",
+    "steps": [
+      "我想稳定输出"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "content_creation"
+    }
+  },
+  {
+    "id": "X001",
+    "steps": [
+      "我想赚钱",
+      "继续当前"
+    ],
+    "expect": {
+      "type": "duplicate_goal",
+      "domain": "wealth_income",
+      "noSwitch": true
+    }
+  },
+  {
+    "id": "X002",
+    "steps": [
+      "我想赚钱",
+      "我想变美",
+      "A"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income",
+      "stage": "choosing_result"
+    }
+  },
+  {
+    "id": "X003",
+    "steps": [
+      "我想赚钱",
+      "我想变美",
+      "B"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "stage": "choosing_result"
+    }
+  },
+  {
+    "id": "X004",
+    "steps": [
+      "我想赚钱",
+      "我想变美",
+      "C"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "stage": "choosing_result"
+    }
+  },
+  {
+    "id": "X005",
+    "steps": [
+      "我想赚钱",
+      "我想变美",
+      "换成这个"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "appearance",
+      "stage": "choosing_result"
+    }
+  },
+  {
+    "id": "X006",
+    "steps": [
+      "我想赚钱",
+      "我想找工作"
+    ],
+    "expect": {
+      "type": "goal_switch_confirmation",
+      "pendingDomain": "job_hunting"
+    }
+  },
+  {
+    "id": "X007",
+    "steps": [
+      "我想赚钱",
+      "我想创业"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "means_is_not_result",
+      "stage": "goal_switch_pending"
+    }
+  },
+  {
+    "id": "X008",
+    "steps": [
+      "我想变美",
+      "我想减肥"
+    ],
+    "expect": {
+      "type": "goal_switch_confirmation",
+      "pendingDomain": "health_management"
+    }
+  },
+  {
+    "id": "X009",
+    "steps": [
+      "我想成功",
+      "我想赚钱"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income"
+    }
+  },
+  {
+    "id": "X010",
+    "steps": [
+      "我想创业",
+      "我想每月副业多赚5000"
+    ],
+    "expect": {
+      "type": "candidate_selection",
+      "domain": "wealth_income",
+      "candidateDomain": "wealth_income"
+    }
+  },
+  {
+    "id": "X011",
+    "steps": [
+      "我想赚钱",
+      "我想赚钱不知道怎么做"
+    ],
+    "expect": {
+      "type": "duplicate_goal",
+      "domain": "wealth_income",
+      "noSwitch": true
+    }
+  },
+  {
+    "id": "X012",
+    "steps": [
+      "我想变美",
+      "我想提升形象"
+    ],
+    "expect": {
+      "type": "duplicate_goal",
+      "domain": "appearance",
+      "noSwitch": true
+    }
+  },
+  {
+    "id": "X013",
+    "steps": [
+      "我想赚钱",
+      "我想成功"
+    ],
+    "expect": {
+      "type": "clarification_needed",
+      "reason": "vision_is_not_result",
+      "stage": "goal_switch_pending"
+    }
+  }
+]

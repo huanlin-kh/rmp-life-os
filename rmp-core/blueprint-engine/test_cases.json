@@ -1,0 +1,19 @@
+[
+  {
+    "id": "wealth_blueprint",
+    "description": "财富类生成全量蓝图",
+    "input": {
+      "result": "获得副业收入",
+      "verificationGoal": "90天内副业月收入达到3000元并可核对",
+      "currentPosition": "明确变现方向",
+      "positionReason": "默认阶段1"
+    },
+    "expect": { "status": "ok", "currentStage": "blueprint" }
+  },
+  {
+    "id": "missing_goal",
+    "description": "缺少 verificationGoal",
+    "input": { "result": "获得副业收入", "verificationGoal": "" },
+    "expect": { "status": "NEED_MORE_INPUT", "missing": ["verificationGoal"] }
+  }
+]

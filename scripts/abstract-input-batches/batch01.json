@@ -1,0 +1,414 @@
+[
+  {
+    "abstractInput": "财富自由",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "财务自由",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "赚大钱",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "变有钱",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "不缺钱",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "提高收入",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "增加存款",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "被动收入",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "经济独立",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "不为钱焦虑",
+    "category": "财富"
+  },
+  {
+    "abstractInput": "创业成功",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "做出一番事业",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "成为老板",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "拥有自己的事业",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "做大做强",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "商业成功",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "建立公司",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "打造品牌",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "获得市场认可",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "做成一件大事",
+    "category": "事业"
+  },
+  {
+    "abstractInput": "做APP",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "开发产品",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "做软件",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "打造产品",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "验证想法",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "创造工具",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "打造平台",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "完成MVP",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "产品上线",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "做出作品",
+    "category": "产品"
+  },
+  {
+    "abstractInput": "升职加薪",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "职业成功",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "找到好工作",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "转行成功",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "进入大公司",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "成为管理者",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "职业发展",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "摆脱现在的工作",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "找到适合的工作",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "提升职场竞争力",
+    "category": "职业"
+  },
+  {
+    "abstractInput": "提升自己",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "成长",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "变优秀",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "提高认知",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "变聪明",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "学习新知识",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "终身学习",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "成为更好的自己",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "提升理解力",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "建立知识体系",
+    "category": "学习"
+  },
+  {
+    "abstractInput": "考研成功",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "考公上岸",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "通过考试",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "考证成功",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "进入理想学校",
+    "category": "考试"
+  },
+  {
+    "abstractInput": "掌握技能",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "成为专家",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "提升专业能力",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "拥有核心竞争力",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "学会一门技术",
+    "category": "技能"
+  },
+  {
+    "abstractInput": "身体变好",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "恢复健康",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "保持健康",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "活得更久",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "提高精力",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "远离疾病",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "身体状态更好",
+    "category": "健康"
+  },
+  {
+    "abstractInput": "减肥",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "变瘦",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "减脂",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "拥有好身材",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "穿衣好看",
+    "category": "减肥"
+  },
+  {
+    "abstractInput": "脱单",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "找到对象",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "谈恋爱",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "拥有爱情",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "找到伴侣",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "遇见真爱",
+    "category": "恋爱"
+  },
+  {
+    "abstractInput": "扩大圈子",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "交朋友",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "提升社交能力",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "拥有人脉",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "认识更多人",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "建立关系网",
+    "category": "社交"
+  },
+  {
+    "abstractInput": "家庭幸福",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "改善亲子关系",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "照顾父母",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "家庭和睦",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "承担家庭责任",
+    "category": "家庭"
+  },
+  {
+    "abstractInput": "快乐",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "开心",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "减少焦虑",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "减少内耗",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "获得平静",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "情绪稳定",
+    "category": "情绪"
+  },
+  {
+    "abstractInput": "做自媒体",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "成为博主",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "打造个人IP",
+    "category": "内容创作"
+  },
+  {
+    "abstractInput": "改变命运",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "找到人生方向",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "找到意义",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "知道自己要什么",
+    "category": "人生方向"
+  },
+  {
+    "abstractInput": "活出价值",
+    "category": "人生方向"
+  }
+]

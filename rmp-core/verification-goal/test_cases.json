@@ -1,0 +1,23 @@
+[
+  {
+    "id": "side_income",
+    "description": "副业收入 → 标准验证目标",
+    "input": { "result": "获得副业收入", "resultId": "wealth.side_income" },
+    "expect": {
+      "status": "ok",
+      "currentStage": "verification_goal"
+    }
+  },
+  {
+    "id": "job_offer",
+    "description": "Offer → 求职验证目标",
+    "input": { "result": "获得Offer", "resultId": "job.offer" },
+    "expect": { "status": "ok", "currentStage": "verification_goal" }
+  },
+  {
+    "id": "empty_result",
+    "description": "空 result → NEED_MORE_INPUT",
+    "input": { "result": "" },
+    "expect": { "status": "NEED_MORE_INPUT", "missing": ["result"] }
+  }
+]

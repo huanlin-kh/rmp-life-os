@@ -1,0 +1,18 @@
+[
+  {
+    "id": "from_first_flag",
+    "description": "firstFlag → 15分钟行动",
+    "input": {
+      "firstFlag": "列出3个可能付费对象并写出各自痛点",
+      "causalReason": "需要明确变现方向",
+      "newEvidenceAfterDone": "变现方向被写清"
+    },
+    "expect": { "status": "ok", "currentStage": "action" }
+  },
+  {
+    "id": "empty_flag",
+    "description": "空 firstFlag",
+    "input": { "firstFlag": "" },
+    "expect": { "status": "NEED_MORE_INPUT", "missing": ["firstFlag"] }
+  }
+]

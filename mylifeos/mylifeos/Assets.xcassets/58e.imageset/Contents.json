@@ -1,0 +1,23 @@
+{
+  "images": [
+    {
+      "filename": "58e6774c-5df2-4f87-8358-2b1a24f022c2.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "idiom": "universal",
+      "scale": "2x",
+      "filename": "58e6774c-5df2-4f87-8358-2b1a24f022c2.png"
+    },
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "58e6774c-5df2-4f87-8358-2b1a24f022c2.png"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

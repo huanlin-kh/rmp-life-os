@@ -1,0 +1,4626 @@
+[
+  {
+    "abstractInput": "想从边缘岗位进入核心位置",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想从零散收入变成稳定业务",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想把脑子里的东西整理出来",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想让用户第一次体验就信任",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "不再被身体问题影响工作",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想找到可以一起生活的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想找到能长期发展的岗位",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想找到认真经营关系的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想拥有可迁移的职场能力",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想让工作不再只是混日子",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "提升理解复杂问题的能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想不再被体重影响心情",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想不再被健康问题吓到",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想产品能进入真实测试",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想做出可被购买的服务",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想减少对父母的亏欠感",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想和家人相处舒服一点",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想建立自己的认知地图",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想形成自己的内容资产",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想形成自己的商业阵地",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想恢复一点生活掌控感",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想成为能掌控局面的人",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想成为让自己骄傲的人",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想把客户信任建立起来",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想拥有可积累的财富池",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想拥有被选择的确定性",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想有能一起成长的朋友",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想活成自己想要的样子",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想用户觉得真的有帮助",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想让作品持续被人看到",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想遇到能一起走远的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "做点真正有意义的事",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "功能能真正解决问题",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "可以负担更好的生活",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "工作收入更匹配付出",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "建立互相支持的圈子",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "建立能走下去的关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "形成自己的思考系统",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想AI模块不再敷衍",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想不用被钱卡住选择",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想产品具备留存理由",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想产品形成闭环体验",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想产品能真正帮到人",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想从低配人生里出来",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想做出能交付的东西",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想做成自己的代表作",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想内容有持续生命力",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想减少身体不确定感",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想建立稳定成交路径",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想建立稳定更新节奏",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想建立长期客户关系",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想找到职业第二曲线",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想承担起家里的期待",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想把个人能力商业化",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想把经验沉淀成系统",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想把表达变成影响力",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想提升问题定义能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想摆脱感情不确定感",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想有互相成就的人脉",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想有双向奔赴的关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想有自己的商业系统",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想职业路线不再摇摆",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想让家庭关系有缓冲",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想过上不一样的人生",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想通过内容获得信任",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想遇到真正合适的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想靠表达建立影响力",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "找到自己擅长的职业",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "拥有安全的亲密关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "换到更有价值的岗位",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "有一个真正懂我的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "有人坚定站在我这边",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "用户觉得值得继续用",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "能买自己想买的东西",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "能独立解决技术问题",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "项目不再停在想法里",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "AI结果让人信任",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "MVP能验证成功",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "不再因为身材自卑",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "不用为生活费发愁",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "不用依赖别人养活",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "产品体验不掉链子",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "做出最小可用版本",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "商业模式初步成立",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "家庭关系不再紧绷",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "建立长期内容阵地",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "形成稳定内容栏目",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "形成自己的知识库",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想AI回答有洞察",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想不再为身材发愁",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想不再社交边缘化",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想不再被念头拖走",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想不再被情绪控制",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想不再被过去折磨",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想业务能自动运转",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想产品不只是想法",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想从低落里走出来",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想从恐惧里缓下来",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想做出可持续项目",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想冲进目标分数线",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想减少崩溃边缘感",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想减少社交孤岛感",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想学会判断优先级",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想家里关系松一点",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想工作成果被看见",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想工作更有价值感",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想建立稳定社交圈",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想恢复以前的身材",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想成为家里的支撑",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想成为有分量的人",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想找到人生突破口",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想找到值得拼的事",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想找到活着的动力",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想技能不再半吊子",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想把内容做成事业",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想把技能练到能用",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想把能力练成作品",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想把薄弱科目补上",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想把观点传播出去",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想拥有踏实的关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想控制住体重反弹",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想提升结构化能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想提高抗风险能力",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想摆脱原来的自己",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想收入有增长曲线",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想有更强议价能力",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想有稳定收入底盘",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想核心功能打磨好",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想每天有稳定能量",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想用户愿意长期用",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想精力能撑住一天",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想给人生一个交代",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想能力被市场认可",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想认识更优秀的人",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想让事业有基本盘",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想让内容形成价值",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想让别人刮目相看",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想让家人看到希望",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想让家庭更有希望",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想让家里更有奔头",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想输出自己的观点",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想靠内容获得机会",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "成为不可替代的人",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "找到可以依靠的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "找到可以结婚的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "找到更适合的岗位",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "找到稳定收入来源",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "找到长期职业路线",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "技能达到接单水平",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "提升系统思考能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "改善家庭经济条件",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "获得更好发展机会",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "让家人生活更安心",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "让工作收入更稳定",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "财务状况稳定下来",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "赚到人生第一桶金",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "靠作品建立影响力",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "上线第一个版本",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "不再为房租焦虑",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "不再被职场消耗",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "不再被领导拿捏",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "不想一辈子这样",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "不想被命运摆布",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "专业水平被认可",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "业务有起步结果",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "业务能持续运转",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "事业能养活自己",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "产品有付费理由",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品能解决痛点",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "体检结果更安心",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "做出自己的招牌",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "减少和家人争吵",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "刷题正确率提高",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "和父母关系变好",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "处理好家庭关系",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "处理好父母关系",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "家庭更有安全感",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "家里氛围轻松点",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "家里能好好说话",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "工作不再没盼头",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "工作能学到东西",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "建立自己的理论",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "建立高质量人脉",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "开创自己的事业",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "形成可收费服务",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想不再原地踏步",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想不再浑浑噩噩",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想不用担心账单",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想产品更有价值",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想从焦虑里出来",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想作品有认可度",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想做出专业水准",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想停止反复自责",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想停止痛苦循环",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想内容有辨识度",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想内心不再拉扯",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想减少健康焦虑",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想减少想法打架",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想减少自我攻击",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想复习更有把握",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想学会复盘自己",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想学会独立思考",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想少让父母操心",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想建立同伴关系",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想建立支持网络",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想心里不那么堵",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想恢复正常状态",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想把人生过明白",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想把技术练扎实",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想把日子过起来",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想把混乱变清晰",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想把身体养回来",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想拿到入场资格",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想拿到合格成绩",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想提升实战能力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想提升抽象能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想提升提问能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想摆脱收入太低",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想摆脱普通命运",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想摆脱纸上谈兵",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想摆脱被动人生",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想摆脱重复劳动",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想有人一起努力",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想有人主动找我",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想有人认真爱我",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想有抗风险的钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想有自己的圈子",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想核心流程跑顺",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想每月稳定结余",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想生活作息稳定",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想用户觉得惊喜",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "想瘦得明显一点",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想看清事情本质",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想经济上更自由",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想结束感情空窗",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想职业发展更稳",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想职场不再被动",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想获得更高职级",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想被更多人看见",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "想让人生有盼头",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想让努力有方向",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想让客户认可我",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想让父母少失望",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想让自己有未来",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想让项目有复利",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想身体别再报警",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想身体状态可控",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想进入核心业务",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "想遇到靠谱的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想重新掌控人生",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "成为更好的自己",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "成绩达到录取线",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "打造可持续业务",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "找到职业突破口",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "找到适合的工作",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "技术能力被信任",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "技能能拿得出手",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "把副业做成主业",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "把复杂事讲清楚",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "把想法变成生意",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "把想法整理清楚",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "把能力变成收入",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "拥有核心竞争力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "拥有自己的事业",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "拥有自己的品牌",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "换到喜欢的工作",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "换到更好的工作",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "提升AI准确率",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "提升职场竞争力",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "摆脱低价值岗位",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "摆脱现在的工作",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "摆脱被替代焦虑",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "收入和能力匹配",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "有稳定客户来源",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "有自己的客户群",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "服务能交付出去",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "核心价值被感知",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "核心功能有价值",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "父母不再担心我",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "理解世界更清楚",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "用户愿意留下来",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "用户能完整用完",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "留下自己的作品",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "知道自己要什么",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "考试通过率提高",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "职业收入可持续",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "职业有上升空间",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "职业路径更清晰",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "职场更有话语权",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "职场能力被看见",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "能交付客户作品",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "能从痛苦里出来",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "能做出更好判断",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "能力被公司需要",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "能找到关键问题",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "能承担家庭开销",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "能独立完成作品",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "能负担医疗风险",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "获得商业正反馈",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "获得职业安全感",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "融入高质量圈子",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "让家人过得更好",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "让家里经济变好",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "账户里有安全垫",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "身材看起来紧致",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "进入更好的平台",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "靠自己养活自己",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "页面不再像问卷",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "AI不再拉跨",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "AI输出更准",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "不再反复纠结",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "不再天天焦虑",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "不再害怕失业",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "不再害怕没钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "不再思路混乱",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "不再总不舒服",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "不再总是疲惫",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "不再想不清楚",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "不再胡思乱想",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "不再那么痛苦",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "不想虚度人生",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "不想被看不起",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "不用精打细算",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "不被情绪拖垮",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "事业有正循环",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "事业稳定发展",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "交付质量稳定",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "产品值得付费",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品有人付费",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品有人喜欢",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品能卖出去",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品能留住人",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品闭环跑通",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "体重不再反弹",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "作息回到正轨",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "修复亲密关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "修复家庭关系",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "做出一番事业",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "做出商业结果",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "做成一件大事",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "健康风险降低",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "内容持续更新",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "减少失控时刻",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "减少家庭矛盾",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "减少社交尴尬",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "减少精神消耗",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "减少经济压力",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "减少金钱压力",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "别再精神内耗",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "别再那么焦虑",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "和家人少冲突",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "增加现金储备",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "复习节奏稳定",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "存到第一桶金",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "存够启动资金",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "存钱速度变快",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "学会一门技术",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "学会抓牛鼻子",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "学会深度思考",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "学会解决问题",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "完成商业闭环",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "完成核心功能",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "完成用户测试",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "实现资产增长",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "客户愿意买单",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "客户愿意复购",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "家人关系缓和",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "家庭更有秩序",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "家庭生活变好",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "对家里有贡献",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "工作不再痛苦",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "工作不再迷茫",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "工具用得熟练",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "建立亲密关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "建立可信服务",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "建立商业信任",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "建立商业模式",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "建立客户来源",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "建立思考框架",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "建立知识体系",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "建立粉丝群体",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "建立职场优势",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "建立赚钱项目",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "形成专业壁垒",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "形成业务闭环",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "形成个人风格",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "形成产品闭环",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "形成内容定位",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "形成判断标准",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "形成思考习惯",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "形成服务体系",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "心态稳定下来",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "心情稳定一点",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "心里舒服一点",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "心里踏实一点",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "思考不再绕圈",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "恢复正常精力",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "恢复生活状态",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "情绪别那么崩",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想体型更利落",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想体型更轻盈",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想复习有结果",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想把事业做稳",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "想把烂牌打好",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想拥有主动权",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想拥有选择权",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想提升存在感",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想提升洞察力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想摆脱无力感",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想有一技之长",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "想有人偏爱我",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想有情感归属",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想有稳定未来",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想有长期资产",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想活出翻盘感",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想活得更体面",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想穿衣更有型",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想线条更明显",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想给自己争气",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想考试稳一点",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想考过这一关",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想被好好对待",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想被群体接住",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想被认真对待",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想让家里放心",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "想证明我可以",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想身体更耐用",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想钱越来越多",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "成为核心员工",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "成为重要的人",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "打造个人IP",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "扩大人际资源",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "找到人生主线",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "找到人生方向",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "找到同频朋友",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "找到奋斗目标",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "找到稳定工作",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "找到职业方向",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "找到赚钱模式",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "找到长期价值",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "承担家庭责任",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "把生意做起来",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "把知识用起来",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "把项目做起来",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "拥有稳定关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "拥有稳定陪伴",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "拥有赚钱底气",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "拥有长期项目",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "拿到录取资格",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "拿到录取通知",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "指标稳定下来",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "掌握底层逻辑",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升专业能力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "提升产品爽感",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "提升写作能力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "提升决策能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升分析能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升复盘能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升思维能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升总结能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升战略思维",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升拆解能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升沟通能力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "提升用户体验",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "提升社交能力",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "提升编程能力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "提升职场价值",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "提升表达能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升认知水平",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提升设计能力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "提升逻辑能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提高学习效率",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提高赚钱能力",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "摆脱低薪工作",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "摆脱打工痛苦",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "摆脱职场焦虑",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "摆脱错误关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "攒够应急资金",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "收入不再断档",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "收入来源更多",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "收入超过支出",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "改善亲子关系",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "改善家庭氛围",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "有人可以求助",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "有人可以聊天",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "有安全感的钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "有稳定副收入",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "有钱应对意外",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "有钱支持梦想",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "核心体验跑通",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "核心模块可用",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "每个月有结余",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "活得像个人样",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "照顾好家里人",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "理解能力变强",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "生活规律起来",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "用户体验顺畅",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "用户愿意付钱",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "用户愿意回来",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "用户愿意推荐",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "用户觉得有用",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "粉丝愿意互动",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "精神状态变好",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "经济上有退路",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "经济压力变小",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "结束单身状态",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "考上目标院校",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "考试发挥稳定",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "职场选择更多",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "能快速抓重点",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "能独立接项目",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "能让家人依靠",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "能靠技能赚钱",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "脑子不再卡住",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "获得人际支持",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "获得付费用户",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "获得市场认可",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "获得晋升机会",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "获得更高职位",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "获得行业认可",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "衣服穿得进去",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "解决思维混乱",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "认识优秀的人",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "让事业活下来",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "让项目跑起来",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "账号有人关注",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "账号有影响力",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "账户余额变多",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "赚到第一桶金",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "跑通付费场景",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "身体不再难受",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "身体不拖后腿",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "身体恢复正常",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "身体指标变好",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "身体更有活力",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "身体状态更好",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "身体轻松一点",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "身材不再失控",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "进入理想公司",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "进入理想学校",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "通过资格认证",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "通过面试考核",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "遇到合适的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "重建人生秩序",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "销售能力提升",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "镜子里更好看",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "面试表现稳定",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "项目有现金流",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "饮食不再失控",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "验证核心需求",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "上镜更好看",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "不为钱焦虑",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "不再一个人",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "不再爱错人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "不再胖下去",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "业务有增长",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "事业有希望",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "事业有起色",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "产品不拉跨",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品变好用",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品有人用",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品有口碑",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品有复购",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "体脂降下来",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "体重降下来",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "作品有传播",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "作品能见人",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "作品被看见",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "做出代表作",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "做判断更准",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "做长期项目",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "做题不再崩",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "内容有人看",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "内容能变现",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "写出好内容",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "减少恐惧感",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "备考不再乱",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "学习新知识",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "完成MVP",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "实现商业化",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "家里少吵架",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "家里更稳定",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "岗位更稳定",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "工作更稳定",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "工作更轻松",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "工作有前途",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "工作有尊严",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "工作有成长",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "工资不够花",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "建立关系网",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "建立方法论",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "心里有力量",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "思路更清晰",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想不再裸考",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想减少肚腩",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "想多攒点钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想心里安定",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想改变现状",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想明白问题",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "想有人懂我",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "想积累资产",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "想稳定下来",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想答题不慌",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "想脱胎换骨",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想走出困境",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想重新振作",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "成为管理者",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "手里有余钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "找到好工作",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "把项目做成",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "拍照不显胖",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "拥有好身材",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "拥有现金流",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "拿到资格证",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "控制住食欲",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "提升理解力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提高判断力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提高影响力",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "摆脱失败感",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "摆脱负能量",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "收入有保障",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "文章有人读",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "有人一起玩",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "有人在乎我",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "有人支持我",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "有人理解我",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "有固定玩伴",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "有存款兜底",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "有持续订单",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "有稳定成交",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "朋友多一点",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "活得有价值",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "活得有底气",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "照片更好看",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "父母更安心",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "现金流稳定",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "生活费稳定",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "白天有精神",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "看起来更瘦",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "看问题更透",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "精神更稳定",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "线条更好看",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "考到目标分",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "考试不焦虑",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "职业有积累",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "职场被认可",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "能力能变现",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "能平静做事",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "能抓住重点",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "能照顾家人",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "能睡得安稳",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "能自然聊天",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "能融入别人",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "脑子更清楚",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "表达更清楚",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "被圈子接纳",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "被坚定选择",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "视频有人看",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "认识同路人",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "认识更多人",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "让妈妈放心",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "让父母安心",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "账号做起来",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "身边有人陪",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "进入下一轮",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "进入大公司",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "靠内容赚钱",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "页面更可信",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "不再借钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "不再孤独",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "不再崩溃",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "不再暴食",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "不再熬夜",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "不再社恐",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "不再迷茫",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "不想再输",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "不想后悔",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "不想平庸",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "业务跑通",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "争一口气",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "事业起飞",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "产品上线",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "产品成功",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "人生开挂",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "人生翻盘",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "会做产品",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "会做设计",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "会做运营",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "会做销售",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "会写代码",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "体力恢复",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "体态变好",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "体验变顺",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "作息正常",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "保持健康",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "做APP",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "做出作品",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "做出成绩",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "做出爆款",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "做大做强",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "做自媒体",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "停止内耗",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "内容变现",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "写作变强",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "冲刺上岸",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "减少内耗",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "减少焦虑",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "减少疲劳",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "减少痛苦",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "减少自责",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "分数够用",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "创业成功",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "创造工具",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "剪辑变强",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "功能跑通",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "升职加薪",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "商业成功",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "增加存款",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "增强体质",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "备考成功",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "复习有效",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "学会取舍",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "学得更快",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "客户稳定",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "家庭和睦",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "家庭幸福",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "建立公司",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "开发产品",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "思考更深",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "恢复健康",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "恢复精力",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "情绪稳定",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "想有出息",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想混出头",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想被珍惜",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "想被认可",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想赢一次",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "想钱生钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "成为专家",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "成为博主",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "成为老板",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "成绩提升",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "手艺变好",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "打磨产品",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "打造产品",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "打造品牌",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "打造平台",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "扩大圈子",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "找到伴侣",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "找到使命",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "找到对象",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "找到归宿",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "找到意义",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "技术变强",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "拥有人脉",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "拥有爱情",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "拿到证书",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "掌握技能",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "控制体重",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "提升人缘",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "提升分数",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "提升留存",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "提升自己",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "提高收入",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "提高精力",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "提高认知",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "摆脱低谷",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "摆脱月光",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "摆脱现状",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "摆脱贫穷",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "收入稳定",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "收入翻倍",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "改变命运",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "改善体型",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "改善睡眠",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "早睡早起",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "有人爱我",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "有人陪我",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "活出价值",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "活得更久",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "照顾父母",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "白天不困",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "睡得更好",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "稳定盈利",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "穿衣好看",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "穿衣显瘦",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "笔试过线",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "系统学习",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "终身学习",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "经济独立",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "考公上岸",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "考研成功",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "考证成功",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "职业发展",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "职业成功",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "肚子变小",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "能力变强",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "腰细一点",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "腿瘦一点",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "获得客户",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "获得尊重",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "获得平静",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "获得流量",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "获得用户",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "融入圈子",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "融入集体",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "被动收入",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "规律作息",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "认知升级",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "设计变强",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "证明自己",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "读更多书",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "财务安全",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "财务自由",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "财富自由",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "跳槽成功",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "身体变好",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "身形更好",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "身材变好",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "转行成功",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "进入复试",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "远离疾病",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "通过考试",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "通过面试",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "遇见真爱",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "重新开始",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "陪伴家人",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "项目盈利",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "顺利上岸",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "验证想法",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "验证需求",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "不挂科",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "不缺钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "交朋友",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "做软件",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "变优秀",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "变有钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "变聪明",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "变苗条",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "少生病",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "想结婚",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "拿高分",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "瘦下来",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "脸变小",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "被喜欢",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "谈恋爱",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "赚大钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "钱够花",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "减肥",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "减脂",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "变瘦",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "变美",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "开心",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "快乐",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "成长",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "涨粉",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "翻身",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "脱单",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "被爱",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "逆袭",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想赚钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想收入更高",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想有钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想财务自由",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想赚100万",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想存钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想提高生活质量",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想有被动收入",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想经济独立",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想不为钱焦虑",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想增加现金流",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想还债",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想增加资产",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想靠副业赚钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想靠投资赚钱",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想工资更高",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想改善家庭经济",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想买房",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想退休更早",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想钱够花",
+    "categoryId": "wealth"
+  },
+  {
+    "abstractInput": "我想创业成功",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想做出一番事业",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想开公司",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想做生意",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想扩大业务",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想找到商业模式",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想获得客户",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想业务稳定",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想建立品牌",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想项目盈利",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想把副业做成主业",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想有长期项目",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想提升成交",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想交付更稳",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想建立团队",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想做长期事业",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想获得市场认可",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想做个人事业",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想有自己的客户群",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想把能力商业化",
+    "categoryId": "career"
+  },
+  {
+    "abstractInput": "我想把产品做好",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想把App做好",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想上线",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想获得用户",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想提升体验",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想提高留存",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想验证产品",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想获得付费用户",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想提高AI准确率",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想产品有爽感",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想做MVP",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想优化页面",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想产品闭环",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想验证需求",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想提升转化",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想做国民级产品",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想产品不拉跨",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想产品能赚钱",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想用户觉得有用",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想做长期产品",
+    "categoryId": "product"
+  },
+  {
+    "abstractInput": "我想工作更好",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想升职加薪",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想找工作",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想跳槽",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想转行",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想职场有竞争力",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想摆脱低薪",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想进入大公司",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想工作稳定",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想职业发展",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想成为管理者",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想被领导认可",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想工作不痛苦",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想找到适合的工作",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想职业安全",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想有职场话语权",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想摆脱打工痛苦",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想建立作品集",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想获得面试",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想年薪提高",
+    "categoryId": "career_development"
+  },
+  {
+    "abstractInput": "我想学好",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想提升自己",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想提升认知",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想提高学习能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想系统学习",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想读更多书",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想学会思考",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想不再思路混乱",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想提高表达",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想提升逻辑",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想成长",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想掌握知识体系",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想提高判断力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想学习新领域",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想提高复盘能力",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想建立方法论",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想学得更快",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想提升写作",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想提升阅读理解",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想学会解决问题",
+    "categoryId": "learning"
+  },
+  {
+    "abstractInput": "我想考好",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想考雅思",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想考托福",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想过四级",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想过六级",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想考研",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想考公",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想考证",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想提高分数",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想通过面试",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想不挂科",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想进入目标学校",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想拿证书",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想刷题有效",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想复习有结果",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想冲刺考试",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想考试不紧张",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想上岸",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想拿高分",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想备考成功",
+    "categoryId": "exam"
+  },
+  {
+    "abstractInput": "我想学编程",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想学设计",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想学AI",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想提升销售",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想学剪辑",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想学运营",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想提升沟通",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想掌握技能",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想靠技能赚钱",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想做作品集",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想成为专家",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想提升专业能力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想学会一门技术",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想接单",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想提高实战能力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想提升管理能力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想学会工具",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想形成核心竞争力",
+    "categoryId": "skill"
+  },
+  {
+    "abstractInput": "我想身体变好",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想睡眠改善",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想提高精力",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想健康生活",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想少生病",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想改善肠胃",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想控制血压",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想控制血糖",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想体检正常",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想减少疲劳",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想早睡早起",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想运动",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想饮食健康",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想减少久坐",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想活得更久",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想恢复状态",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想身体不拖后腿",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想健康可控",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想白天有精神",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想降低健康风险",
+    "categoryId": "health"
+  },
+  {
+    "abstractInput": "我想减肥",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想变瘦",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想减脂",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想身材好",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想肚子变小",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想控制体重",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想不暴食",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想少吃夜宵",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想穿衣好看",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想拍照好看",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想体重下降",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想体脂下降",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想改善体态",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想恢复以前身材",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想不反弹",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想饮食控制",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想运动减肥",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想瘦脸",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想瘦腿",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想更自信",
+    "categoryId": "weight_loss"
+  },
+  {
+    "abstractInput": "我想脱单",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想谈恋爱",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想找对象",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想找到真爱",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想被爱",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想结婚",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想有人陪",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想修复关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想摆脱错误关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想提升恋爱能力",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想确定关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想被坚定选择",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想有安全感",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想提升吸引力",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想遇到合适的人",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想减少情感内耗",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想长期关系",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想不再单身",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想有人懂我",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想关系稳定",
+    "categoryId": "dating"
+  },
+  {
+    "abstractInput": "我想扩大社交圈",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想交朋友",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想提升社交能力",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想有人脉",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想不孤独",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想融入圈子",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想认识优秀的人",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想有人支持",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想减少社恐",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想提升人缘",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想加入社群",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想有朋友一起努力",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想建立深度关系",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想主动邀约",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想社交不尴尬",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想公开表达",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想合作",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想建立关系网",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想被圈子接纳",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想找同频朋友",
+    "categoryId": "social"
+  },
+  {
+    "abstractInput": "我想改善家庭关系",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想让父母放心",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想照顾父母",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想家庭和睦",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想承担家庭责任",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想和父母沟通",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想减少家庭矛盾",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想让家里经济好点",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想陪伴家人",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想修复误会",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想建立边界",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想家庭更稳定",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想帮家人",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想让妈妈放心",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想家庭少吵架",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想改善亲子关系",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想改善伴侣关系",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想管理家庭财务",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想家庭有希望",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想让家人过得好",
+    "categoryId": "family"
+  },
+  {
+    "abstractInput": "我想开心一点",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想减少焦虑",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想减少内耗",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想情绪稳定",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想不痛苦",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想不再崩溃",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想心里平静",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想停止自责",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想摆脱负能量",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想不再胡思乱想",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想缓解恐惧",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想减少短剧逃避",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想建立情绪管理",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想睡前稳定",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想减少精神消耗",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想有力量",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想走出低谷",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想不被过去影响",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想获得平静",
+    "categoryId": "emotion"
+  },
+  {
+    "abstractInput": "我想做好自媒体",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想涨粉",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想内容变现",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想做博主",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想打造个人IP",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想作品被看见",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想写出好内容",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想视频有人看",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想账号做起来",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想获得流量",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想做爆款",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想稳定更新",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想建立内容定位",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想获得互动",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想靠内容赚钱",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想写作赚钱",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想靠短视频赚钱",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想建立粉丝群",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想做内容事业",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想靠表达建立影响力",
+    "categoryId": "content_creation"
+  },
+  {
+    "abstractInput": "我想找到人生方向",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想改变命运",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想证明自己",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想成为优秀的人",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想成功",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想翻身",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想不平庸",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想活出价值",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想知道自己要什么",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想不迷茫",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想有出息",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想争一口气",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想重新开始",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想拥有选择权",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想成为重要的人",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想留下作品",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想建立人生主线",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想做成大事",
+    "categoryId": "life_direction"
+  },
+  {
+    "abstractInput": "我想找到值得拼的事",
+    "categoryId": "life_direction"
+  }
+]

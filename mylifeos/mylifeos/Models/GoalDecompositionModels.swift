@@ -1,20 +1,20 @@
 import Foundation
 
-struct GoalDecomposition: Codable, Equatable {
+struct GoalDecomposition: Codable, Equatable, Sendable {
     let goalDomain: String
     let goalType: String
     let capabilityTree: [GoalCapabilityNode]
     let milestones: [GoalMilestone]
     let positionSeeds: [String]
 }
-struct GoalCapabilityNode: Codable, Equatable, Identifiable {
+struct GoalCapabilityNode: Codable, Equatable, Identifiable, Sendable {
     let id: String
     let title: String
     let description: String
     let dependsOn: String?
 }
 
-struct GoalMilestone: Codable, Equatable, Identifiable {
+struct GoalMilestone: Codable, Equatable, Identifiable, Sendable {
     let id: String
     let title: String
     let completionCriteria: String

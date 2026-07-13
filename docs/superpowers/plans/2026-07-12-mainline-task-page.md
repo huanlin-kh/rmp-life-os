@@ -257,3 +257,46 @@ Launch the Debug simulator, open 「主线任务」, and compare against the sup
 - [ ] **Step 4: Check formatting and ownership**
 
 Run whitespace checks for the new test, new Swift file, and two modified Swift files. Inspect `git status --short`; do not stage the pre-existing untracked source files without explicit authorization.
+
+### Task 6: Match the 853×1844 reference while preserving live data
+
+**Files:**
+- Modify: `app/action-mainline-task-page.test.ts`
+- Modify: `mylifeos/mylifeos/Views/ActionMainlineTaskPage.swift`
+
+- [ ] **Step 1: Add a failing structural visual contract**
+
+Require five independent layers and forbid the obsolete reward footer:
+
+```ts
+for (const symbol of ["topBar(scale:", "targetCard(scale:", "phaseOverviewCard(scale:", "currentStageCard(scale:", "actionCard(scale:", "bottomActions(scale:"]) {
+  expect(pageSource).toContain(symbol);
+}
+expect(pageSource).not.toContain("rewardFooter(scale:");
+expect(pageSource).not.toContain("rewardItem(");
+```
+
+- [ ] **Step 2: Verify RED**
+
+Run `npx vitest run app/action-mainline-task-page.test.ts -t "matches the latest reference card hierarchy"`.
+
+Expected: FAIL because milestones and actions are still nested in `stageCard`, and reward footer code remains.
+
+- [ ] **Step 3: Split and restyle the cards**
+
+Change the scroll hierarchy to `topBar`, `targetCard`, `phaseOverviewCard`, `currentStageCard`, `actionCard`, and `bottomActions`. Keep all text and row state driven by `model`; remove `rewardFooter` and `rewardItem`. Match the reference with 18pt horizontal margins, 10–12pt gaps, warm-white 18pt cards, 52pt task rows, a blue active outline, and a 61pt bottom action row.
+
+- [ ] **Step 4: Verify tests and compile**
+
+Run:
+
+```bash
+npx vitest run app/action-mainline-task-page.test.ts
+xcodebuild -project mylifeos/mylifeos.xcodeproj -scheme mylifeos -sdk iphonesimulator -configuration Debug -derivedDataPath tmp/DerivedData-mainline-reference CODE_SIGNING_ALLOWED=NO build
+```
+
+Expected: 4 feature tests PASS and `** BUILD SUCCEEDED **`.
+
+- [ ] **Step 5: Capture and compare**
+
+Open the page on the iPhone simulator, capture a screenshot, and compare it with the 853×1844 reference. Iterate only spacing, sizes, colors, and crop constants in `ActionMainlineTaskPage.swift`; do not change live-data mapping.

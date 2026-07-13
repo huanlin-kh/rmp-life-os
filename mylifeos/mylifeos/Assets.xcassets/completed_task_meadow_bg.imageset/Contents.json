@@ -1,0 +1,23 @@
+{
+  "images": [
+    {
+      "filename": "completed_task_meadow_bg.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "idiom": "universal",
+      "scale": "2x",
+      "filename": "completed_task_meadow_bg.png"
+    },
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "completed_task_meadow_bg.png"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
