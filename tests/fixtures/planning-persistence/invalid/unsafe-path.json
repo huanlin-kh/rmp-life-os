@@ -1,0 +1,11 @@
+{
+  "fixtureVersion": 1, "caseId": "invalid-unsafe-path", "scenario": "unsafe_path", "expected": { "valid": false, "code": "ENCODING_FAILED" },
+  "documents": { "commitPlan": {
+    "storageFormatVersion": 1, "goalId": "goal-a", "targetAggregateVersion": 1, "parentAggregateVersion": null, "parentCommitHash": null, "aggregateHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "eventDeltaHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "eventVersionStart": 1, "eventVersionEnd": 1,
+    "metadata": { "storageFormatVersion": 1, "schemaVersion": "1.0.0", "goalId": "goal-a", "aggregateVersion": 1, "parentAggregateVersion": null, "parentCommitHash": null, "aggregateHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "eventDeltaHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "eventVersionStart": 1, "eventVersionEnd": 1, "normalizedText": "Goal A", "goalStatus": "active", "updatedAt": "2026-07-13T01:00:00.000Z", "committedAt": "2026-07-13T01:00:01.000Z", "commitHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+    "head": { "storageFormatVersion": 1, "goalId": "goal-a", "aggregateVersion": 1, "commitDirectory": "v00000001", "commitHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+    "artifacts": { "commitDirectory": "../v00000001", "aggregate": "commits/v00000001/aggregate.json", "events": "commits/v00000001/events.jsonl", "metadata": "commits/v00000001/metadata.json", "primaryHead": "HEAD.json", "backupHead": "HEAD.backup.json", "index": "index.json", "backupIndex": "index.backup.json" },
+    "indexEntry": { "goalId": "goal-a", "aggregateVersion": 1, "commitDirectory": "v00000001", "commitHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "normalizedText": "Goal A", "goalStatus": "active", "updatedAt": "2026-07-13T01:00:00.000Z" }
+  } },
+  "evidence": { "storedVersion": null, "eventVersions": [1], "recoverySelectedVersion": null, "createdEmptyReplacement": false }
+}

@@ -1,0 +1,8 @@
+{
+  "fixtureVersion": 1, "caseId": "valid-recovered-load", "scenario": "recovered_load", "expected": { "valid": true },
+  "documents": { "loadResult": {
+    "aggregate": { "id": "goal-a", "schemaVersion": "1.0.0", "aggregateVersion": 2, "goal": { "id": "goal-a", "schemaVersion": "1.0.0", "entityVersion": 1, "createdAt": "2026-07-13T01:00:00.000Z", "updatedAt": "2026-07-13T02:00:00.000Z", "originalText": "Goal A", "normalizedText": "Goal A", "successDefinition": "Done", "deadline": "2026-12-31", "optionalContext": null, "status": "active", "activeRoadmapVersionId": null }, "roadmapVersions": [], "roadmaps": [], "stages": [], "quests": [], "milestones": [], "steps": [], "positioningSessions": [], "aiGenerations": [], "userCorrections": [], "events": [], "todayActionLinks": [], "processedCommandIds": [] },
+    "source": "recovered", "recoveredFromVersion": 2, "warnings": [{ "code": "RECOVERED_FROM_BACKUP_HEAD", "context": { "goalId": "goal-a", "recoveredFromVersion": 2 } }]
+  } },
+  "evidence": { "storedVersion": 3, "eventVersions": [], "recoverySelectedVersion": 2, "createdEmptyReplacement": false }
+}

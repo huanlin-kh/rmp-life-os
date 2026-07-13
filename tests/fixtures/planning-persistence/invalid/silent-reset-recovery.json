@@ -1,0 +1,5 @@
+{
+  "fixtureVersion": 1, "caseId": "invalid-silent-reset-recovery", "scenario": "silent_reset_recovery", "expected": { "valid": false, "code": "STORE_CORRUPTED" },
+  "documents": { "recoveryResult": { "goalId": "goal-a", "restoredVersion": 1, "quarantinedArtifactIds": [], "indexRebuilt": false, "warnings": [] } },
+  "evidence": { "storedVersion": 3, "eventVersions": [], "recoverySelectedVersion": null, "createdEmptyReplacement": true }
+}

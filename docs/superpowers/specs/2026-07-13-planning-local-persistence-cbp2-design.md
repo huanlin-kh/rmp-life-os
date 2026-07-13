@@ -122,7 +122,9 @@ The pure Engine receives:
 - deterministic encoded Aggregate bytes;
 - deterministic encoded new Event lines.
 
-It returns a `PlanningCommitPlan` containing the target version, parent version/hash, snapshot hash, Event delta hash, metadata bytes, final relative paths, and index summary. It rejects stale versions, no-op versions, invalid Aggregate structure, missing or non-contiguous Events, mismatched Goal IDs, unsupported schemas, and size violations.
+It returns a `PlanningCommitPlan` containing the target version, parent version/hash, snapshot hash, Event delta hash, strongly typed metadata/head, final relative paths, and index summary. A deterministic encoder shared by the future Engine and Repository produces persisted bytes. It rejects stale versions, no-op versions, invalid Aggregate structure, missing or non-contiguous Events, mismatched Goal IDs, unsupported schemas, and size violations.
+
+Decision clarification: 2026-07-13, option A confirmed.
 
 The Engine does not know the absolute Application Support path and does not import `FileManager`.
 

@@ -1,0 +1,5 @@
+{
+  "fixtureVersion": 1, "caseId": "invalid-event-gap", "scenario": "event_gap", "expected": { "valid": false, "code": "EVENT_SEQUENCE_INVALID" },
+  "documents": { "metadata": { "storageFormatVersion": 1, "schemaVersion": "1.0.0", "goalId": "goal-a", "aggregateVersion": 4, "parentAggregateVersion": 1, "parentCommitHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "aggregateHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "eventDeltaHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "eventVersionStart": 2, "eventVersionEnd": 4, "normalizedText": "Goal A", "goalStatus": "active", "updatedAt": "2026-07-13T04:00:00.000Z", "committedAt": "2026-07-13T04:00:01.000Z", "commitHash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" } },
+  "evidence": { "storedVersion": 1, "eventVersions": [2, 4], "recoverySelectedVersion": null, "createdEmptyReplacement": false }
+}

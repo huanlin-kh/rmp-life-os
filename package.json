@@ -11,6 +11,7 @@
     "gate:planning": "tsx scripts/check-milestone-gate.ts CBP1",
     "gate:planning:persistence": "tsx scripts/check-milestone-gate.ts CBP2",
     "test:planning:swift": "./scripts/run-planning-contract-swift-tests.sh",
+    "test:planning:persistence:contract:swift": "./scripts/run-planning-persistence-contract-tests.sh",
     "test": "vitest run",
     "test:planning:phase1": "vitest run src/core/planning-knowledge-library src/core/planning-contract src/core/planning-state-machine tests/kernel/planning-contract.acceptance.test.ts tests/kernel/planning-state-machine.integration.test.ts tests/kernel/planning-architecture.acceptance.test.ts",
     "test:planning:persistence": "vitest run src/core/planning-persistence-knowledge-library src/core/planning-persistence-contract tests/kernel/planning-persistence-contract.acceptance.test.ts tests/kernel/planning-persistence-engine.acceptance.test.ts tests/kernel/planning-persistence-repository.integration.test.ts tests/kernel/planning-persistence-architecture.acceptance.test.ts",
