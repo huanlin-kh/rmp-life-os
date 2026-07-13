@@ -10,15 +10,12 @@
 | M4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP1 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| CBP1 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
 ### CBP1
-- Library: missing docs/PlanningSystemKnowledgeLibrary.md
-- Library: missing src/core/planning-knowledge-library
-- Library: missing src/core/planning-knowledge-library/planning-knowledge-library.test.ts
 - Contract: missing docs/PlanningSystemContract.md
 - Contract: missing src/core/planning-contract/validate-planning-patch.ts
 - Contract: missing src/core/planning-contract/planning-contract.test.ts
