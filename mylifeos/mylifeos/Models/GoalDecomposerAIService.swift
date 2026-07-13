@@ -64,7 +64,6 @@ enum GoalDecomposerPrompt {
         """
     }
 }
-
 enum GoalDecomposerServiceError: Error, Equatable, LocalizedError {
     case missingAPIKey
     case invalidEndpoint
@@ -176,4 +175,3 @@ struct GoalDecomposerAIService {
         }
     }
 }
-

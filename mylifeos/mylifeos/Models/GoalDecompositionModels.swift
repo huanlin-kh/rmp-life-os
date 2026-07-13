@@ -7,7 +7,6 @@ struct GoalDecomposition: Codable, Equatable {
     let milestones: [GoalMilestone]
     let positionSeeds: [String]
 }
-
 struct GoalCapabilityNode: Codable, Equatable, Identifiable {
     let id: String
     let title: String
@@ -189,4 +188,3 @@ private extension String {
         isEmpty ? nil : self
     }
 }
-

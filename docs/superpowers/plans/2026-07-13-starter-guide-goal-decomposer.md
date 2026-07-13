@@ -223,4 +223,3 @@ Use the Task 4 build command and expect BUILD SUCCEEDED.
 - [ ] **Step 4: Audit the design acceptance list**
 
 Confirm automatic call, complete persistence, 5–10 milestone validation, Evidence, Position Seeds, no fallback, retry states, route gate, route-only retry, stale-request protection, and legacy decoding.
-

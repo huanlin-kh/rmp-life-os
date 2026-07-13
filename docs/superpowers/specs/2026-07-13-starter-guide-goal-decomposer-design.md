@@ -1,7 +1,7 @@
 # Starter Guide Goal Decomposer Design
 
-**Date:** 2026-07-13  
-**Status:** Proposed  
+**Date:** 2026-07-13
+**Status:** Proposed
 **Scope:** 新手引导“正在生成远征路线”页面的目标拆解与后续路线生成衔接
 
 ## 1. 背景与问题
