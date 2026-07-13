@@ -38,26 +38,26 @@ enum GoalPathCriticValidationError: Error, Equatable, LocalizedError {
 
 enum GoalPathCriticParser {
     static func parse(_ raw: String) throws -> GoalPathCriticReview {
-        let cleaned = stripMarkdownFence(raw)
-        guard let data = cleaned.data(using: .utf8),
-              let decoded = try? JSONDecoder().decode(GoalPathCriticReview.self, from: data)
-        else {
-            throw GoalPathCriticValidationError.invalidJSON
+        for candidate in jsonCandidates(in: raw) {
+            guard let data = candidate.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode(GoalPathCriticReview.self, from: data)
+            else { continue }
+            let value = GoalPathCriticReview(
+                decision: decoded.decision,
+                issues: decoded.issues.map {
+                    GoalPathCriticIssue(
+                        stageId: $0.stageId?.trimmed.nilIfEmpty,
+                        type: $0.type,
+                        reason: $0.reason.trimmed
+                    )
+                },
+                missingSuccessEvidence: decoded.missingSuccessEvidence.map(\.trimmed).filter { !$0.isEmpty },
+                repairInstructions: decoded.repairInstructions.map(\.trimmed).filter { !$0.isEmpty }
+            )
+            try validate(value)
+            return value
         }
-        let value = GoalPathCriticReview(
-            decision: decoded.decision,
-            issues: decoded.issues.map {
-                GoalPathCriticIssue(
-                    stageId: $0.stageId?.trimmed.nilIfEmpty,
-                    type: $0.type,
-                    reason: $0.reason.trimmed
-                )
-            },
-            missingSuccessEvidence: decoded.missingSuccessEvidence.map(\.trimmed).filter { !$0.isEmpty },
-            repairInstructions: decoded.repairInstructions.map(\.trimmed).filter { !$0.isEmpty }
-        )
-        try validate(value)
-        return value
+        throw GoalPathCriticValidationError.invalidJSON
     }
 
     static func validate(_ value: GoalPathCriticReview) throws {
@@ -89,6 +89,19 @@ enum GoalPathCriticParser {
         }
         if text.hasSuffix("```") { text.removeLast(3) }
         return text.trimmed
+    }
+
+    private static func jsonCandidates(in raw: String) -> [String] {
+        let text = stripMarkdownFence(raw)
+        var candidates = [text]
+        guard let closingBrace = text.lastIndex(of: "}") else { return candidates }
+        var cursor = text.startIndex
+        while cursor < closingBrace,
+              let openingBrace = text[cursor...].firstIndex(of: "{") {
+            candidates.append(String(text[openingBrace ... closingBrace]))
+            cursor = text.index(after: openingBrace)
+        }
+        return Array(candidates.reversed())
     }
 }
 

@@ -130,27 +130,27 @@ enum GoalClarificationQuestionParser {
         _ raw: String,
         expectedDimension: GoalReadinessDimension
     ) throws -> GoalClarificationQuestion {
-        let cleaned = stripMarkdownFence(raw)
-        guard let data = cleaned.data(using: .utf8),
-              let decoded = try? JSONDecoder().decode(GoalClarificationQuestion.self, from: data)
-        else {
-            throw GoalClarificationValidationError.invalidJSON
+        for candidate in jsonCandidates(in: raw) {
+            guard let data = candidate.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode(GoalClarificationQuestion.self, from: data)
+            else { continue }
+            let value = GoalClarificationQuestion(
+                questionId: decoded.questionId.trimmed,
+                targetDimension: decoded.targetDimension,
+                question: decoded.question.trimmed,
+                options: decoded.options.map {
+                    GoalClarificationOption(
+                        id: $0.id.trimmed,
+                        title: $0.title.trimmed,
+                        profilePatch: $0.profilePatch
+                    )
+                },
+                customAnswerAllowed: decoded.customAnswerAllowed
+            )
+            try validate(value, expectedDimension: expectedDimension)
+            return value
         }
-        let value = GoalClarificationQuestion(
-            questionId: decoded.questionId.trimmed,
-            targetDimension: decoded.targetDimension,
-            question: decoded.question.trimmed,
-            options: decoded.options.map {
-                GoalClarificationOption(
-                    id: $0.id.trimmed,
-                    title: $0.title.trimmed,
-                    profilePatch: $0.profilePatch
-                )
-            },
-            customAnswerAllowed: decoded.customAnswerAllowed
-        )
-        try validate(value, expectedDimension: expectedDimension)
-        return value
+        throw GoalClarificationValidationError.invalidJSON
     }
 
     static func validate(
@@ -194,6 +194,19 @@ enum GoalClarificationQuestionParser {
         }
         if text.hasSuffix("```") { text.removeLast(3) }
         return text.trimmed
+    }
+
+    private static func jsonCandidates(in raw: String) -> [String] {
+        let text = stripMarkdownFence(raw)
+        var candidates = [text]
+        guard let closingBrace = text.lastIndex(of: "}") else { return candidates }
+        var cursor = text.startIndex
+        while cursor < closingBrace,
+              let openingBrace = text[cursor...].firstIndex(of: "{") {
+            candidates.append(String(text[openingBrace ... closingBrace]))
+            cursor = text.index(after: openingBrace)
+        }
+        return Array(candidates.reversed())
     }
 }
 

@@ -104,15 +104,15 @@ enum GoalPathArchitectureParser {
     ]
 
     static func parse(_ raw: String) throws -> GoalPathArchitecture {
-        let cleaned = stripMarkdownFence(raw)
-        guard let data = cleaned.data(using: .utf8),
-              let decoded = try? JSONDecoder().decode(GoalPathArchitecture.self, from: data)
-        else {
-            throw GoalPathArchitectureValidationError.invalidJSON
+        for candidate in jsonCandidates(in: raw) {
+            guard let data = candidate.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode(GoalPathArchitecture.self, from: data)
+            else { continue }
+            let value = normalized(decoded)
+            try validate(value)
+            return value
         }
-        let value = normalized(decoded)
-        try validate(value)
-        return value
+        throw GoalPathArchitectureValidationError.invalidJSON
     }
 
     static func validate(_ value: GoalPathArchitecture) throws {
@@ -363,6 +363,19 @@ enum GoalPathArchitectureParser {
         }
         if text.hasSuffix("```") { text.removeLast(3) }
         return text.trimmed
+    }
+
+    private static func jsonCandidates(in raw: String) -> [String] {
+        let text = stripMarkdownFence(raw)
+        var candidates = [text]
+        guard let closingBrace = text.lastIndex(of: "}") else { return candidates }
+        var cursor = text.startIndex
+        while cursor < closingBrace,
+              let openingBrace = text[cursor...].firstIndex(of: "{") {
+            candidates.append(String(text[openingBrace ... closingBrace]))
+            cursor = text.index(after: openingBrace)
+        }
+        return Array(candidates.reversed())
     }
 
     private static func isHanText(_ value: String) -> Bool {

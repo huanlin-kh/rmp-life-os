@@ -35,6 +35,9 @@ enum GoalPathQualityGateTests {
         let repair = try GoalPathCriticParser.parse(repairJSON)
         expect(repair.decision == .repair, "generic path requests repair")
         expect(repair.issues.first?.type == .genericStage, "issue type is preserved")
+        let wrappedRepair = "审查完成。```json\n\(repairJSON)\n```"
+        let relayRepair = try GoalPathCriticParser.parse(wrappedRepair)
+        expect(relayRepair.decision == .repair, "extract relay-wrapped critic JSON")
 
         let blockingIssue = GoalPathCriticIssue(
             stageId: "stage_2",

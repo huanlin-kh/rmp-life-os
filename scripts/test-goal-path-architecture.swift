@@ -97,6 +97,11 @@ enum GoalPathArchitectureTests {
             let data = try JSONEncoder().encode(value)
             let parsed = try GoalPathArchitectureParser.parse(String(data: data, encoding: .utf8)!)
             expect(parsed.pathArchitecture.pathType == type, "preserve \(type.rawValue)")
+            if type == .linear {
+                let wrapped = "已按要求生成。```json\n\(String(data: data, encoding: .utf8)!)\n```"
+                let relayParsed = try GoalPathArchitectureParser.parse(wrapped)
+                expect(relayParsed.pathArchitecture.pathType == .linear, "extract relay-wrapped architecture JSON")
+            }
         }
 
         try GoalPathArchitectureParser.validate(makeArchitecture(type: .linear, stageCount: 3))

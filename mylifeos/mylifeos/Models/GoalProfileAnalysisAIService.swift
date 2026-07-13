@@ -41,6 +41,32 @@ enum GoalProfileAnalysisError: Error, LocalizedError {
     var errorDescription: String? { "目标事实分析失败，请重试。" }
 }
 
+enum GoalProfileAnalysisParser {
+    static func parse(_ raw: String) throws -> GoalProfilePatch {
+        for candidate in jsonCandidates(in: raw) {
+            guard let data = candidate.data(using: .utf8),
+                  let patch = try? JSONDecoder().decode(GoalProfilePatch.self, from: data),
+                  patch.source == .explicitGoal
+            else { continue }
+            return patch
+        }
+        throw GoalProfileAnalysisError.invalidPatch
+    }
+
+    private static func jsonCandidates(in raw: String) -> [String] {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        var candidates = [text]
+        guard let closingBrace = text.lastIndex(of: "}") else { return candidates }
+        var cursor = text.startIndex
+        while cursor < closingBrace,
+              let openingBrace = text[cursor...].firstIndex(of: "{") {
+            candidates.append(String(text[openingBrace ... closingBrace]))
+            cursor = text.index(after: openingBrace)
+        }
+        return Array(candidates.reversed())
+    }
+}
+
 struct GoalProfileAnalysisAIService {
     private struct Message: Codable { let role: String; let content: String }
     private struct Request: Encodable { let model: String; let temperature: Double; let messages: [Message] }
@@ -54,14 +80,7 @@ struct GoalProfileAnalysisAIService {
 
     func analyze(goal: String, deadline: String) async throws -> GoalProfilePatch {
         let raw = try await request(goal: goal, deadline: deadline)
-        let cleaned = stripMarkdownFence(raw)
-        guard let data = cleaned.data(using: .utf8),
-              let patch = try? JSONDecoder().decode(GoalProfilePatch.self, from: data),
-              patch.source == .explicitGoal
-        else {
-            throw GoalProfileAnalysisError.invalidPatch
-        }
-        return patch
+        return try GoalProfileAnalysisParser.parse(raw)
     }
 
     private func request(goal: String, deadline: String) async throws -> String {
@@ -102,15 +121,6 @@ struct GoalProfileAnalysisAIService {
         return content
     }
 
-    private func stripMarkdownFence(_ raw: String) -> String {
-        var text = raw.trimmed
-        guard text.hasPrefix("```") else { return text }
-        if let lineBreak = text.firstIndex(of: "\n") {
-            text = String(text[text.index(after: lineBreak)...])
-        }
-        if text.hasSuffix("```") { text.removeLast(3) }
-        return text.trimmed
-    }
 }
 
 private extension String {

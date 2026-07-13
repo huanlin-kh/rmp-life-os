@@ -60,6 +60,14 @@ enum GoalReadinessTests {
         expect(GoalProfileAnalysisPrompt.system.contains("不得生成成长路径"), "analysis cannot generate a path")
         expect(GoalClarificationPrompt.system.contains("只询问一个缺口"), "one dimension per question")
 
+        let relayWrappedAnalysis = #"""
+        I'll return the requested structure now.```json
+        {"normalizedGoal":"学会编程","goalDomain":null,"intendedOutcome":null,"applicationContext":null,"successEvidence":[],"source":"explicitGoal"}
+        ```
+        """#
+        let relayPatch = try GoalProfileAnalysisParser.parse(relayWrappedAnalysis)
+        expect(relayPatch.normalizedGoal == "学会编程", "extract JSON from relay prose")
+
         let questionJSON = #"""
         {
           "questionId": "programming_purpose",
@@ -110,6 +118,12 @@ enum GoalReadinessTests {
             questionJSON,
             expectedDimension: .applicationContext
         )
+        let wrappedQuestion = "下面是问题。```json\n\(questionJSON)\n```"
+        let relayQuestion = try GoalClarificationQuestionParser.parse(
+            wrappedQuestion,
+            expectedDimension: .applicationContext
+        )
+        expect(relayQuestion.options.count == 3, "extract relay-wrapped question JSON")
         expect(question.options.count == 3, "three options accepted")
         expect(question.customAnswerAllowed, "custom answer is required")
         expectThrows("reject wrong target dimension") {
