@@ -10,14 +10,12 @@
 | M4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP1 | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | 🟡 |
+| CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
 ### CBP1
-- Integration: missing tests/kernel/planning-state-machine.integration.test.ts
-- Architecture: missing tests/kernel/planning-architecture.acceptance.test.ts
 - Freeze: missing docs/Milestones/CBP1.md
 
 
