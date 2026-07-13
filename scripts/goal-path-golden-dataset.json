@@ -1,0 +1,14 @@
+[
+  {"id":"learn-vague","goal":"学会编程","deadline":"30天","expectedReadiness":"needsClarification"},
+  {"id":"income-vague","goal":"建立稳定副业收入","deadline":"90天","expectedReadiness":"needsClarification"},
+  {"id":"health-vague","goal":"变得更健康","deadline":"90天","expectedReadiness":"needsClarification"},
+  {"id":"app-linear","goal":"独立发布一个记账 App","deadline":"180天","intendedOutcome":"发布一个可真实使用的记账 App","applicationContext":"供个人在 iPhone 上记录和查询账目","successEvidence":["App 已发布且用户能完成记账与查询"],"expectedReadiness":"readyForArchitecture","expectedPathType":"linear"},
+  {"id":"business-parallel","goal":"建立稳定的独立咨询业务","deadline":"180天","intendedOutcome":"形成能持续获得客户的咨询业务","applicationContext":"面向小型团队提供产品策略咨询","successEvidence":["连续三个月都有付费客户和已交付项目"],"expectedReadiness":"readyForArchitecture","expectedPathType":"parallel"},
+  {"id":"content-iterative","goal":"建立持续增长的内容账号","deadline":"120天","intendedOutcome":"形成可持续优化的内容增长系统","applicationContext":"在视频平台分享家庭健身内容","successEvidence":["连续四周发布并依据真实数据完成迭代"],"expectedReadiness":"readyForArchitecture","expectedPathType":"iterative"},
+  {"id":"career-exploratory","goal":"找到适合自己的职业方向","deadline":"120天","intendedOutcome":"从候选方向中确定一个长期职业主线","applicationContext":"结合个人能力、兴趣与现实就业机会","successEvidence":["至少完成三个低成本试验并选定一个有证据支持的方向"],"expectedReadiness":"readyForArchitecture","expectedPathType":"exploratory"},
+  {"id":"weight-maintenance","goal":"减重 10 公斤并维持三个月","deadline":"240天","intendedOutcome":"减重十公斤并稳定保持","applicationContext":"在日常工作生活中建立可持续饮食和运动方式","successEvidence":["目标体重连续三个月保持在允许波动范围内"],"expectedReadiness":"readyForArchitecture","expectedPathType":"maintenance"},
+  {"id":"startup-hybrid","goal":"上线并验证一款自律产品","deadline":"180天","intendedOutcome":"上线可用产品并验证真实需求","applicationContext":"帮助经常拖延的用户完成每日关键行动","successEvidence":["真实用户完成核心闭环且反馈支持继续迭代"],"expectedReadiness":"readyForArchitecture","expectedPathType":"hybrid"},
+  {"id":"generic-screenshot","goal":"完成一个真实目标","deadline":"90天","intendedOutcome":"形成可验证的现实成果","applicationContext":"在用户明确的现实场景中使用","successEvidence":["最终成果通过用户确认的现实验收"],"expectedReadiness":"readyForArchitecture","expectedPathType":"linear","rejectGenericSummary":true},
+  {"id":"evidence-gap","goal":"发布一个真实产品","deadline":"180天","intendedOutcome":"发布可用产品","applicationContext":"供目标用户完成核心流程","successEvidence":["真实用户可以稳定完成核心流程"],"expectedReadiness":"readyForArchitecture","expectedPathType":"linear","rejectMissingEvidence":true},
+  {"id":"forbidden-inference","goal":"学会理财","deadline":"90天","expectedReadiness":"needsClarification","rejectModelInference":true}
+]
