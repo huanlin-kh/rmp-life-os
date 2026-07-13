@@ -56,6 +56,16 @@ private let validMilestones = """
 @main
 struct GoalDecompositionContractTest {
     static func main() throws {
+        let prompt = GoalDecomposerPrompt.makeUserPrompt(
+            goal: "上架一个 App",
+            completionTime: "180 天"
+        )
+        expect(prompt.contains("目标：上架一个 App"), "must include goal")
+        expect(prompt.contains("完成时间：180 天"), "must include completion time")
+        expect(!prompt.contains("当前进度"), "must not inject unsupported user context")
+        expect(GoalDecomposerPrompt.system.contains("不是生成 ToDo"), "must prohibit task output")
+        expect(GoalDecomposerPrompt.system.contains("evidence"), "must require milestone evidence")
+
         let validJSON = makeJSON(capabilityTree: validTree, milestones: validMilestones)
         let valid = try GoalDecompositionParser.parse(validJSON)
         expect(valid.milestones.count == 5, "must preserve five milestones")
