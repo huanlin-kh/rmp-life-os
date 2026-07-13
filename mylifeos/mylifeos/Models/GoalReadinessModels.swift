@@ -97,6 +97,106 @@ struct GoalReadinessDecision: Codable, Equatable, Sendable {
     let nextDimension: GoalReadinessDimension?
 }
 
+struct GoalClarificationOption: Codable, Equatable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let profilePatch: GoalProfilePatch
+}
+
+struct GoalClarificationQuestion: Codable, Equatable, Sendable {
+    let questionId: String
+    let targetDimension: GoalReadinessDimension
+    let question: String
+    let options: [GoalClarificationOption]
+    let customAnswerAllowed: Bool
+}
+
+enum GoalClarificationValidationError: Error, Equatable, LocalizedError {
+    case invalidJSON
+    case invalidField(String)
+    case optionCount(Int)
+    case duplicateOption(String)
+    case wrongDimension
+    case invalidPatch
+    case customAnswerRequired
+
+    var errorDescription: String? {
+        "AI 返回的澄清问题不符合目标就绪契约，请重试。"
+    }
+}
+
+enum GoalClarificationQuestionParser {
+    static func parse(
+        _ raw: String,
+        expectedDimension: GoalReadinessDimension
+    ) throws -> GoalClarificationQuestion {
+        let cleaned = stripMarkdownFence(raw)
+        guard let data = cleaned.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode(GoalClarificationQuestion.self, from: data)
+        else {
+            throw GoalClarificationValidationError.invalidJSON
+        }
+        let value = GoalClarificationQuestion(
+            questionId: decoded.questionId.trimmed,
+            targetDimension: decoded.targetDimension,
+            question: decoded.question.trimmed,
+            options: decoded.options.map {
+                GoalClarificationOption(
+                    id: $0.id.trimmed,
+                    title: $0.title.trimmed,
+                    profilePatch: $0.profilePatch
+                )
+            },
+            customAnswerAllowed: decoded.customAnswerAllowed
+        )
+        try validate(value, expectedDimension: expectedDimension)
+        return value
+    }
+
+    static func validate(
+        _ value: GoalClarificationQuestion,
+        expectedDimension: GoalReadinessDimension
+    ) throws {
+        guard value.targetDimension == expectedDimension else {
+            throw GoalClarificationValidationError.wrongDimension
+        }
+        guard !value.questionId.isEmpty, !value.question.isEmpty else {
+            throw GoalClarificationValidationError.invalidField("question")
+        }
+        guard (3 ... 5).contains(value.options.count) else {
+            throw GoalClarificationValidationError.optionCount(value.options.count)
+        }
+        guard value.customAnswerAllowed else {
+            throw GoalClarificationValidationError.customAnswerRequired
+        }
+        var ids = Set<String>()
+        var titles = Set<String>()
+        for option in value.options {
+            guard !option.id.isEmpty, !option.title.isEmpty else {
+                throw GoalClarificationValidationError.invalidField("option")
+            }
+            guard ids.insert(option.id).inserted, titles.insert(option.title).inserted else {
+                throw GoalClarificationValidationError.duplicateOption(option.id)
+            }
+            guard option.profilePatch.source == .userAnswer,
+                  option.profilePatch.changedDimensions == [expectedDimension]
+            else {
+                throw GoalClarificationValidationError.invalidPatch
+            }
+        }
+    }
+
+    private static func stripMarkdownFence(_ raw: String) -> String {
+        var text = raw.trimmed
+        guard text.hasPrefix("```") else { return text }
+        if let lineBreak = text.firstIndex(of: "\n") {
+            text = String(text[text.index(after: lineBreak)...])
+        }
+        if text.hasSuffix("```") { text.removeLast(3) }
+        return text.trimmed
+    }
+}
+
 enum GoalReadinessError: Error, Equatable, LocalizedError {
     case forbiddenPatchSource
     case invalidUserAnswerPatch

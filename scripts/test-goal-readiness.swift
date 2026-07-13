@@ -56,6 +56,69 @@ enum GoalReadinessTests {
         exhausted.questionCount = 5
         expect(GoalReadinessEngine.evaluate(exhausted).status == .clarificationLimitReached, "stop after five questions")
 
+        expect(GoalProfileAnalysisPrompt.system.contains("只提取用户明确表达"), "analysis cannot invent facts")
+        expect(GoalProfileAnalysisPrompt.system.contains("不得生成成长路径"), "analysis cannot generate a path")
+        expect(GoalClarificationPrompt.system.contains("只询问一个缺口"), "one dimension per question")
+
+        let questionJSON = #"""
+        {
+          "questionId": "programming_purpose",
+          "targetDimension": "applicationContext",
+          "question": "你最希望用编程完成什么？",
+          "options": [
+            {
+              "id": "build_app",
+              "title": "开发一个 App",
+              "profilePatch": {
+                "normalizedGoal": null,
+                "goalDomain": null,
+                "intendedOutcome": null,
+                "applicationContext": "独立开发可运行的 App",
+                "successEvidence": [],
+                "source": "userAnswer"
+              }
+            },
+            {
+              "id": "career",
+              "title": "找到开发工作",
+              "profilePatch": {
+                "normalizedGoal": null,
+                "goalDomain": null,
+                "intendedOutcome": null,
+                "applicationContext": "达到初级开发岗位要求",
+                "successEvidence": [],
+                "source": "userAnswer"
+              }
+            },
+            {
+              "id": "automation",
+              "title": "自动处理工作",
+              "profilePatch": {
+                "normalizedGoal": null,
+                "goalDomain": null,
+                "intendedOutcome": null,
+                "applicationContext": "用程序自动处理重复工作",
+                "successEvidence": [],
+                "source": "userAnswer"
+              }
+            }
+          ],
+          "customAnswerAllowed": true
+        }
+        """#
+        let question = try GoalClarificationQuestionParser.parse(
+            questionJSON,
+            expectedDimension: .applicationContext
+        )
+        expect(question.options.count == 3, "three options accepted")
+        expect(question.customAnswerAllowed, "custom answer is required")
+        expectThrows("reject wrong target dimension") {
+            _ = try GoalClarificationQuestionParser.parse(
+                questionJSON,
+                expectedDimension: .successEvidence
+            )
+        }
+
         print("goal readiness assertions passed")
     }
 }
