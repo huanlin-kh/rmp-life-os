@@ -15,6 +15,7 @@ type GateOptions = {
 type MilestoneSpec = {
   id: string;
   name: string;
+  contractValidatorSymbols?: [string, ...string[]];
   docs: {
     library: string[];
     contract: string[];
@@ -224,6 +225,29 @@ const SPECS: MilestoneSpec[] = [
     },
   },
   {
+    id: "CBP2",
+    name: "Planning Local Persistence",
+    contractValidatorSymbols: ["validatePersistenceFixture"],
+    docs: {
+      library: ["docs/PlanningPersistenceKnowledgeLibrary.md"],
+      contract: ["docs/PlanningPersistenceContract.md"],
+      freeze: "docs/Milestones/CBP2.md",
+    },
+    paths: {
+      library: ["src/core/planning-persistence-knowledge-library"],
+      contract: ["src/core/planning-persistence-contract/validate-persistence-fixture.ts"],
+      engine: ["mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceEngine.swift"],
+    },
+    tests: {
+      library: ["src/core/planning-persistence-knowledge-library/planning-persistence-knowledge-library.test.ts"],
+      contract: ["tests/kernel/planning-persistence-contract.acceptance.test.ts"],
+      engine: ["tests/kernel/planning-persistence-engine.acceptance.test.ts"],
+      unit: ["tests/kernel/planning-persistence-engine.acceptance.test.ts"],
+      integration: ["tests/kernel/planning-persistence-repository.integration.test.ts"],
+      architecture: ["tests/kernel/planning-persistence-architecture.acceptance.test.ts"],
+    },
+  },
+  {
     id: "M7",
     name: "Feedback",
     docs: {
@@ -312,9 +336,14 @@ export function renderDashboard(results: MilestoneGateResult[]): string {
   const m6 = results.find((result) => result.milestone === "M6");
   if (m6?.gate === "GREEN") {
     const cbp1 = results.find((result) => result.milestone === "CBP1");
+    const cbp2 = results.find((result) => result.milestone === "CBP2");
     const allowedNextStep =
       cbp1?.gate === "GREEN"
-        ? "Planning Local Persistence (CBP2)"
+        ? cbp2?.gate === "GREEN"
+          ? "Planning Mock Flow (CBP3)"
+          : cbp2
+            ? "CBP2: Planning Local Persistence"
+            : "Planning Local Persistence (CBP2)"
         : cbp1
           ? "CBP1: Planning Data Foundation"
           : "Closed Beta Preparation";
@@ -388,11 +417,17 @@ function checkContract(cwd: string, spec: MilestoneSpec, runCommands: boolean, f
     return "FAIL";
   }
 
-  const validatePatchFiles = spec.paths.contract.filter((path) => path.includes("validate-"));
-  for (const path of validatePatchFiles) {
+  const validatorFiles = spec.paths.contract.filter((path) => path.includes("validate-"));
+  for (const path of validatorFiles) {
     const source = readFileSync(join(cwd, path), "utf8");
-    if (!/validate[A-Za-z]*Patch/.test(source) && !/validatePatch/.test(source)) {
-      failedItems.push(`Contract: ${path} must export or define validatePatch`);
+    const expectedSymbols = spec.contractValidatorSymbols;
+    const hasExpectedValidator = expectedSymbols
+      ? expectedSymbols.every((symbol) => new RegExp(`\\b${escapeRegExp(symbol)}\\b`).test(source))
+      : /validate[A-Za-z]*Patch/.test(source) || /validatePatch/.test(source);
+
+    if (!hasExpectedValidator) {
+      const expectedValidator = expectedSymbols?.join(", ") ?? "validatePatch";
+      failedItems.push(`Contract: ${path} must export or define ${expectedValidator}`);
       return "FAIL";
     }
   }
@@ -562,13 +597,21 @@ function addMissing(label: string, paths: string[], failedItems: string[]): void
   }
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function nextMilestone(milestone: string): string {
   if (milestone.toUpperCase() === "M6") {
     return "CBP1";
   }
 
   if (milestone.toUpperCase() === "CBP1") {
-    return "Planning Local Persistence (CBP2)";
+    return "CBP2";
+  }
+
+  if (milestone.toUpperCase() === "CBP2") {
+    return "Planning Mock Flow (CBP3)";
   }
 
   const current = Number(milestone.replace(/^M/i, ""));

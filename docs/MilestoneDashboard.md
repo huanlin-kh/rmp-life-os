@@ -11,11 +11,25 @@
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
-- None
+### CBP2
+- Library: missing docs/PlanningPersistenceKnowledgeLibrary.md
+- Library: missing src/core/planning-persistence-knowledge-library
+- Library: missing src/core/planning-persistence-knowledge-library/planning-persistence-knowledge-library.test.ts
+- Contract: missing docs/PlanningPersistenceContract.md
+- Contract: missing src/core/planning-persistence-contract/validate-persistence-fixture.ts
+- Contract: missing tests/kernel/planning-persistence-contract.acceptance.test.ts
+- Engine: missing mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceEngine.swift
+- Engine: missing tests/kernel/planning-persistence-engine.acceptance.test.ts
+- Unit: missing tests/kernel/planning-persistence-engine.acceptance.test.ts
+- Integration: missing tests/kernel/planning-persistence-repository.integration.test.ts
+- Architecture: missing tests/kernel/planning-persistence-architecture.acceptance.test.ts
+- Freeze: missing docs/Milestones/CBP2.md
+
 
 ## Golden Dataset
 
@@ -25,7 +39,7 @@
 
 ## Allowed Next Step
 
-- Planning Local Persistence (CBP2)
+- CBP2: Planning Local Persistence
 
 ## Forbidden
 
