@@ -9,6 +9,7 @@
     "lint": "eslint",
     "gate": "tsx scripts/check-milestone-gate.ts",
     "gate:planning": "tsx scripts/check-milestone-gate.ts CBP1",
+    "test:planning:swift": "./scripts/run-planning-contract-swift-tests.sh",
     "test": "vitest run",
     "test:planning:phase1": "vitest run src/core/planning-knowledge-library src/core/planning-contract src/core/planning-state-machine tests/kernel/planning-contract.acceptance.test.ts tests/kernel/planning-state-machine.integration.test.ts tests/kernel/planning-architecture.acceptance.test.ts",
     "test:m1": "vitest run tests/kernel/conversation-state.acceptance.test.ts tests/kernel/state-transition.acceptance.test.ts tests/kernel/engine-contract.acceptance.test.ts tests/kernel/architecture.acceptance.test.ts tests/kernel/result-clarification.integration.test.ts",
