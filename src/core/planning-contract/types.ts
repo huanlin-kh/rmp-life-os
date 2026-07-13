@@ -332,8 +332,10 @@ export type PlanningCommand =
   | PlanningCommandEnvelope<"request_current_quest", { generationId: string; requestFingerprint: string }>
   | PlanningCommandEnvelope<"accept_current_quest_candidate", { generationId: string; requestFingerprint: string; candidate: QuestCandidate }>
   | PlanningCommandEnvelope<"activate_quest", { questId: string }>
+  | PlanningCommandEnvelope<"request_milestones", { generationId: string; requestFingerprint: string; questId: string }>
   | PlanningCommandEnvelope<"accept_milestone_candidate", { generationId: string; requestFingerprint: string; questId: string; candidate: MilestoneCandidate }>
   | PlanningCommandEnvelope<"activate_milestone", { milestoneId: string }>
+  | PlanningCommandEnvelope<"request_steps", { generationId: string; requestFingerprint: string; milestoneId: string }>
   | PlanningCommandEnvelope<"accept_step_candidate", { generationId: string; requestFingerprint: string; milestoneId: string; candidate: StepCandidate }>
   | PlanningCommandEnvelope<"link_today_action", { linkId: string; stepId: string; taskItemId: string }>
   | PlanningCommandEnvelope<"record_verified_completion", { entityType: "step" | "milestone" | "quest" | "stage"; entityId: string; evidenceId: string }>
