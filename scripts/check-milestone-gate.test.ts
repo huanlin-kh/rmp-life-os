@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
-import { checkMilestoneGate, inferCurrentMilestone, renderDashboard } from "./check-milestone-gate";
+import {
+  checkMilestoneGate,
+  inferCurrentMilestone,
+  nextMilestone,
+  parseRoadmapSections,
+  renderDashboard,
+  type MilestoneGateResult,
+} from "./check-milestone-gate";
 
 function makeRepo(): string {
   const root = join(tmpdir(), `rmp-gate-${Date.now()}-${Math.random().toString(16).slice(2)}`);
@@ -124,7 +131,7 @@ describe("Milestone Gate Checker", () => {
     expect(inferCurrentMilestone(root)).toBe("M6");
   });
 
-  test("M6 GREEN opens Closed Beta Preparation instead of a new core milestone", () => {
+  test("M6 GREEN opens CBP1 instead of a new core milestone", () => {
     const root = makeRepo();
     for (const dir of [
       "src/core/action-knowledge-library",
@@ -157,7 +164,7 @@ describe("Milestone Gate Checker", () => {
     });
 
     expect(result.gate, result.failedItems.join("\n")).toBe("GREEN");
-    expect(result.nextMilestone).toBe("Closed Beta Preparation");
+    expect(result.nextMilestone).toBe("CBP1");
   });
 
   test("renders failed items as YELLOW dashboard rows", () => {
@@ -202,5 +209,73 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("Closed Beta Preparation");
     expect(dashboard).toContain("## Forbidden");
     expect(dashboard).toContain("修改 M1-M6 Frozen 模块，除非 Exception Rule。");
+  });
+});
+
+
+function milestoneResult(
+  milestone: string,
+  gate: MilestoneGateResult["gate"],
+): MilestoneGateResult {
+  const status = gate === "GREEN" ? "PASS" : gate === "YELLOW" ? "FAIL" : "PENDING";
+
+  return {
+    milestone,
+    gate,
+    status:
+      gate === "GREEN"
+        ? "READY_FOR_NEXT_MILESTONE"
+        : gate === "YELLOW"
+          ? "KEEP_WORKING"
+          : "DO_NOT_START",
+    library: status,
+    contract: status,
+    engine: status,
+    unit: status,
+    integration: status,
+    architecture: status,
+    freeze: status,
+    failedItems: [],
+  };
+}
+
+describe("Closed Beta milestone gate", () => {
+  test("parses CBP roadmap sections", () => {
+    const roadmap = [
+      "## M6: Action",
+      "Status: Frozen",
+      "## CBP1: Planning Data Foundation",
+      "Status: Current",
+    ].join("\n");
+
+    expect(parseRoadmapSections(roadmap)).toContainEqual({
+      id: "CBP1",
+      status: "Current",
+    });
+  });
+
+  test("routes M6 to CBP1 and CBP1 to the next Closed Beta phase", () => {
+    expect(nextMilestone("M6")).toBe("CBP1");
+    expect(nextMilestone("CBP1")).toBe("Closed Beta Phase 2");
+  });
+
+  test("keeps CBP1 as the allowed work while its gate is yellow", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "YELLOW"),
+    ]);
+
+    expect(dashboard).toContain("| CBP1 |");
+    expect(dashboard).toContain("- CBP1: Planning Data Foundation");
+    expect(dashboard).not.toContain("- Closed Beta Phase 2");
+  });
+
+  test("allows Phase 2 only after CBP1 is green", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+    ]);
+
+    expect(dashboard).toContain("- Closed Beta Phase 2");
   });
 });

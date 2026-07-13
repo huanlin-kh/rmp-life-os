@@ -10,11 +10,26 @@
 | M4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP1 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
-- None
+### CBP1
+- Library: missing docs/PlanningSystemKnowledgeLibrary.md
+- Library: missing src/core/planning-knowledge-library
+- Library: missing src/core/planning-knowledge-library/planning-knowledge-library.test.ts
+- Contract: missing docs/PlanningSystemContract.md
+- Contract: missing src/core/planning-contract/validate-planning-patch.ts
+- Contract: missing src/core/planning-contract/planning-contract.test.ts
+- Contract: missing tests/kernel/planning-contract.acceptance.test.ts
+- Engine: missing src/core/planning-state-machine/planning-state-machine.ts
+- Engine: missing src/core/planning-state-machine/planning-state-machine.test.ts
+- Unit: missing src/core/planning-state-machine/planning-state-machine.test.ts
+- Integration: missing tests/kernel/planning-state-machine.integration.test.ts
+- Architecture: missing tests/kernel/planning-architecture.acceptance.test.ts
+- Freeze: missing docs/Milestones/CBP1.md
+
 
 ## Golden Dataset
 
@@ -24,7 +39,7 @@
 
 ## Allowed Next Step
 
-- Closed Beta Preparation
+- CBP1: Planning Data Foundation
 
 ## Forbidden
 

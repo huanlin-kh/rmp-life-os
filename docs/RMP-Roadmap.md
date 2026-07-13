@@ -216,11 +216,25 @@ Freeze requirement:
 
 ## Closed Beta Preparation
 
-Status: Current
+Status: Active
 
 Goal:
 
 - Prepare the frozen M1-M6 RMP core loop for closed beta validation.
+
+## CBP1: Planning Data Foundation
+
+Status: Current
+
+Goal:
+
+- Establish planning knowledge, contracts, JSON Schemas, state transitions, and cross-language fixtures.
+
+Rules:
+
+- Build beside frozen M1-M6 modules.
+- Do not implement persistence, UI, or AI in CBP1.
+- CBP1 must pass `npm run gate:planning` before Phase 2 begins.
 
 ## M7: Feedback
 

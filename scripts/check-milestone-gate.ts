@@ -199,6 +199,31 @@ const SPECS: MilestoneSpec[] = [
     },
   },
   {
+    id: "CBP1",
+    name: "Planning Data Foundation",
+    docs: {
+      library: ["docs/PlanningSystemKnowledgeLibrary.md"],
+      contract: ["docs/PlanningSystemContract.md"],
+      freeze: "docs/Milestones/CBP1.md",
+    },
+    paths: {
+      library: ["src/core/planning-knowledge-library"],
+      contract: ["src/core/planning-contract/validate-planning-patch.ts"],
+      engine: ["src/core/planning-state-machine/planning-state-machine.ts"],
+    },
+    tests: {
+      library: ["src/core/planning-knowledge-library/planning-knowledge-library.test.ts"],
+      contract: [
+        "src/core/planning-contract/planning-contract.test.ts",
+        "tests/kernel/planning-contract.acceptance.test.ts",
+      ],
+      engine: ["src/core/planning-state-machine/planning-state-machine.test.ts"],
+      unit: ["src/core/planning-state-machine/planning-state-machine.test.ts"],
+      integration: ["tests/kernel/planning-state-machine.integration.test.ts"],
+      architecture: ["tests/kernel/planning-architecture.acceptance.test.ts"],
+    },
+  },
+  {
     id: "M7",
     name: "Feedback",
     docs: {
@@ -286,6 +311,14 @@ export function renderDashboard(results: MilestoneGateResult[]): string {
 
   const m6 = results.find((result) => result.milestone === "M6");
   if (m6?.gate === "GREEN") {
+    const cbp1 = results.find((result) => result.milestone === "CBP1");
+    const allowedNextStep =
+      cbp1?.gate === "GREEN"
+        ? "Closed Beta Phase 2"
+        : cbp1
+          ? "CBP1: Planning Data Foundation"
+          : "Closed Beta Preparation";
+
     lines.push(
       "",
       "## Golden Dataset",
@@ -296,7 +329,7 @@ export function renderDashboard(results: MilestoneGateResult[]): string {
       "",
       "## Allowed Next Step",
       "",
-      "- Closed Beta Preparation",
+      `- ${allowedNextStep}`,
       "",
       "## Forbidden",
       "",
@@ -529,9 +562,13 @@ function addMissing(label: string, paths: string[], failedItems: string[]): void
   }
 }
 
-function nextMilestone(milestone: string): string {
+export function nextMilestone(milestone: string): string {
   if (milestone.toUpperCase() === "M6") {
-    return "Closed Beta Preparation";
+    return "CBP1";
+  }
+
+  if (milestone.toUpperCase() === "CBP1") {
+    return "Closed Beta Phase 2";
   }
 
   const current = Number(milestone.replace(/^M/i, ""));
@@ -592,8 +629,8 @@ export function inferCurrentMilestone(cwd: string): string {
   return frozen.at(-1) ?? "M1";
 }
 
-function parseRoadmapSections(source: string): Array<{ id: string; status?: string }> {
-  const headingMatches = [...source.matchAll(/^##\s+(M\d+)\b.*$/gim)];
+export function parseRoadmapSections(source: string): Array<{ id: string; status?: string }> {
+  const headingMatches = [...source.matchAll(/^##\s+((?:M|CBP)\d+)\b.*$/gim)];
 
   return headingMatches.map((match, index) => {
     const start = match.index ?? 0;
