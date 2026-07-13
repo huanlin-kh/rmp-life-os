@@ -11,15 +11,12 @@
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| CBP2 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
 ### CBP2
-- Library: missing docs/PlanningPersistenceKnowledgeLibrary.md
-- Library: missing src/core/planning-persistence-knowledge-library
-- Library: missing src/core/planning-persistence-knowledge-library/planning-persistence-knowledge-library.test.ts
 - Contract: missing docs/PlanningPersistenceContract.md
 - Contract: missing src/core/planning-persistence-contract/validate-persistence-fixture.ts
 - Contract: missing tests/kernel/planning-persistence-contract.acceptance.test.ts
