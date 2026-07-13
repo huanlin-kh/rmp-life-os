@@ -2,7 +2,7 @@
 
 Status: PASS
 
-Review date: 2026-07-13  
+Review date: 2026-07-13
 Baseline: `38e660f7` (`chore: establish complete repository baseline`)
 
 ## MDS sequence evidence

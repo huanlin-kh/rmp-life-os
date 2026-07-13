@@ -1,6 +1,5 @@
 import type {
   GoalAnalysisCandidate,
-  PlanningAICandidate,
   PlanningBusinessValidationResult,
   PlanningValidationIssue,
 } from "./types";

@@ -60,4 +60,3 @@ No unlisted transition is legal.
 ## Validation
 
 `validatePlanningKnowledgeLibrary` rejects hierarchy/path drift, duplicate statuses, missing initial states, unknown transition endpoints, duplicate edges, invalid generation bounds, and eager future-Quest generation.
-

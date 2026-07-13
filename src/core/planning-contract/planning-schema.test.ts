@@ -116,8 +116,8 @@ describe("Planning JSON Schemas", () => {
 });
 
 function makeMinimalAggregate(): {
-  [key: string]: any;
-  goal: Record<string, any>;
+  [key: string]: unknown;
+  goal: Record<string, unknown> & { status: string; entityVersion?: number };
 } {
   return {
     id: "goal-1",

@@ -314,7 +314,7 @@ export function renderDashboard(results: MilestoneGateResult[]): string {
     const cbp1 = results.find((result) => result.milestone === "CBP1");
     const allowedNextStep =
       cbp1?.gate === "GREEN"
-        ? "Closed Beta Phase 2"
+        ? "Planning Local Persistence (CBP2)"
         : cbp1
           ? "CBP1: Planning Data Foundation"
           : "Closed Beta Preparation";
@@ -568,7 +568,7 @@ export function nextMilestone(milestone: string): string {
   }
 
   if (milestone.toUpperCase() === "CBP1") {
-    return "Closed Beta Phase 2";
+    return "Planning Local Persistence (CBP2)";
   }
 
   const current = Number(milestone.replace(/^M/i, ""));

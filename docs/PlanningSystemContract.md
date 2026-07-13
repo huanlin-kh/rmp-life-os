@@ -55,4 +55,3 @@ Public ViewState contains status, screen, aggregate version, display data, and a
 ## Deferred work
 
 Coordinator, repositories, SwiftData, migration, UI, AI adapters, prompts, and dynamic replanning are outside Phase 1.
-

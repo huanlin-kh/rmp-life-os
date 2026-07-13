@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0 - Closed Beta Preparation CBP1
+
+Version: 0.7.0
+
+Milestone: CBP1
+
+Status: Frozen
+
+Description: Planning Data Foundation Stable
+
+Notes:
+- Planning Knowledge Library, Contract, JSON Schemas, pure state machine, fixtures, and Swift mirrors are frozen.
+- Planning unit, integration, cross-language, and Architecture Review checks are verified PASS.
+- Frozen M1-M6 source remains unchanged.
+- Next allowed module: Planning Local Persistence (CBP2).
+
 ## 0.6.0 - RMP Milestone M6
 
 Version: 0.6.0

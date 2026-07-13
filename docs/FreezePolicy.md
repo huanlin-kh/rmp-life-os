@@ -93,6 +93,21 @@ M6 frozen modules may be modified only when at least one condition is true:
 
 If none of these conditions is true, modifying M6 frozen modules is forbidden.
 
+## CBP1 Frozen
+
+CBP1 Status: Frozen
+
+Planning Data Foundation is frozen.
+
+The following areas must not be modified freely:
+- Planning Knowledge Library
+- Planning Contract and JSON Schemas
+- Planning fixtures and validators
+- Planning state machine
+- Swift Planning Contract mirrors
+
+CBP1 frozen artifacts may be modified only for a failed Planning regression, a failed Architecture Review, or a confirmed P0 contract defect.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
@@ -134,6 +149,14 @@ npm run test:m6
 ```
 
 All M6 tests must pass. Otherwise, the pull request must not merge.
+
+Any pull request that modifies CBP1 Planning Library, Contract, schemas, fixtures, state machine, or Swift mirrors must run:
+
+```bash
+npm run test:planning:phase1
+```
+
+The Planning Phase 1 pipeline must pass before merge.
 
 ## Development Rule
 

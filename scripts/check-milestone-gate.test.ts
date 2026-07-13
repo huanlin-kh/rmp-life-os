@@ -256,7 +256,7 @@ describe("Closed Beta milestone gate", () => {
 
   test("routes M6 to CBP1 and CBP1 to the next Closed Beta phase", () => {
     expect(nextMilestone("M6")).toBe("CBP1");
-    expect(nextMilestone("CBP1")).toBe("Closed Beta Phase 2");
+    expect(nextMilestone("CBP1")).toBe("Planning Local Persistence (CBP2)");
   });
 
   test("keeps CBP1 as the allowed work while its gate is yellow", () => {
@@ -267,7 +267,7 @@ describe("Closed Beta milestone gate", () => {
 
     expect(dashboard).toContain("| CBP1 |");
     expect(dashboard).toContain("- CBP1: Planning Data Foundation");
-    expect(dashboard).not.toContain("- Closed Beta Phase 2");
+    expect(dashboard).not.toContain("- Planning Local Persistence (CBP2)");
   });
 
   test("allows Phase 2 only after CBP1 is green", () => {
@@ -276,6 +276,6 @@ describe("Closed Beta milestone gate", () => {
       milestoneResult("CBP1", "GREEN"),
     ]);
 
-    expect(dashboard).toContain("- Closed Beta Phase 2");
+    expect(dashboard).toContain("- Planning Local Persistence (CBP2)");
   });
 });

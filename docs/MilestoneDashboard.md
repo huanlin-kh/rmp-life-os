@@ -10,14 +10,12 @@
 | M4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 🟡 |
+| CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
-### CBP1
-- Freeze: missing docs/Milestones/CBP1.md
-
+- None
 
 ## Golden Dataset
 
@@ -27,7 +25,7 @@
 
 ## Allowed Next Step
 
-- CBP1: Planning Data Foundation
+- Planning Local Persistence (CBP2)
 
 ## Forbidden
 

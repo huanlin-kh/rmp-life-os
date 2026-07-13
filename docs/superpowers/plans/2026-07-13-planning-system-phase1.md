@@ -718,4 +718,3 @@ npm run gate:planning
 ```
 
 Expected: clean branch, the required commit sequence is visible, and `CBP1` remains green. Stop here; do not start persistence or UI work without a new Dashboard-authorized task.
-

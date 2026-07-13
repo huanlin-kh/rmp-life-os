@@ -216,7 +216,7 @@ Freeze requirement:
 
 ## Closed Beta Preparation
 
-Status: Active
+Status: Current
 
 Goal:
 
@@ -224,7 +224,7 @@ Goal:
 
 ## CBP1: Planning Data Foundation
 
-Status: Current
+Status: Frozen
 
 Goal:
 
@@ -235,6 +235,24 @@ Rules:
 - Build beside frozen M1-M6 modules.
 - Do not implement persistence, UI, or AI in CBP1.
 - CBP1 must pass `npm run gate:planning` before Phase 2 begins.
+
+Freeze requirement:
+
+- `npm run test:planning:phase1`
+
+## CBP2: Planning Local Persistence
+
+Status: Current
+
+Goal:
+
+- Persist the frozen Planning aggregate, Events, versions, and generation audit records locally without changing CBP1 semantics.
+
+Rules:
+
+- Follow the Dashboard and MDS sequence before implementation.
+- Build only on the frozen CBP1 Contract and state machine.
+- Do not add Planning UI or real AI in CBP2.
 
 ## M7: Feedback
 
