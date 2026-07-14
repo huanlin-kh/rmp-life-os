@@ -248,6 +248,29 @@ const SPECS: MilestoneSpec[] = [
     },
   },
   {
+    id: "CBP3",
+    name: "Planning Mock Flow",
+    contractValidatorSymbols: ["validatePlanningMockFlowCommand", "validatePlanningMockFlowViewState"],
+    docs: {
+      library: ["docs/PlanningMockFlowKnowledgeLibrary.md"],
+      contract: ["docs/PlanningMockFlowContract.md"],
+      freeze: "docs/Milestones/CBP3.md",
+    },
+    paths: {
+      library: ["src/core/planning-mock-flow-knowledge-library"],
+      contract: ["src/core/planning-mock-flow-contract/validate-contract.ts"],
+      engine: ["src/core/planning-mock-flow-engine/planning-mock-flow-engine.ts"],
+    },
+    tests: {
+      library: ["src/core/planning-mock-flow-knowledge-library/planning-mock-flow-knowledge-library.test.ts"],
+      contract: ["tests/kernel/planning-mock-flow-contract.acceptance.test.ts"],
+      engine: ["tests/kernel/planning-mock-flow-engine.acceptance.test.ts"],
+      unit: ["src/core/planning-mock-flow-engine/planning-mock-flow-engine.test.ts"],
+      integration: ["tests/kernel/planning-mock-flow.integration.test.ts"],
+      architecture: ["tests/kernel/planning-mock-flow-architecture.acceptance.test.ts"],
+    },
+  },
+  {
     id: "M7",
     name: "Feedback",
     docs: {
@@ -337,10 +360,15 @@ export function renderDashboard(results: MilestoneGateResult[]): string {
   if (m6?.gate === "GREEN") {
     const cbp1 = results.find((result) => result.milestone === "CBP1");
     const cbp2 = results.find((result) => result.milestone === "CBP2");
+    const cbp3 = results.find((result) => result.milestone === "CBP3");
     const allowedNextStep =
       cbp1?.gate === "GREEN"
         ? cbp2?.gate === "GREEN"
-          ? "Planning Mock Flow (CBP3)"
+          ? cbp3?.gate === "GREEN"
+            ? "Growth Path AI (CBP4)"
+            : cbp3
+              ? "CBP3: Planning Mock Flow"
+              : "Planning Mock Flow (CBP3)"
           : cbp2
             ? "CBP2: Planning Local Persistence"
             : "Planning Local Persistence (CBP2)"
@@ -611,7 +639,11 @@ export function nextMilestone(milestone: string): string {
   }
 
   if (milestone.toUpperCase() === "CBP2") {
-    return "Planning Mock Flow (CBP3)";
+    return "CBP3";
+  }
+
+  if (milestone.toUpperCase() === "CBP3") {
+    return "Growth Path AI (CBP4)";
   }
 
   const current = Number(milestone.replace(/^M/i, ""));

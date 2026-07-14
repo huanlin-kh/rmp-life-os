@@ -10,6 +10,7 @@
     "src/core/planning-state-machine/**/*.ts",
     "src/core/planning-persistence-knowledge-library/**/*.ts",
     "src/core/planning-persistence-contract/**/*.ts",
+    "src/core/planning-mock-flow-*/**/*.ts",
     "tests/kernel/planning-*.test.ts",
     "scripts/check-milestone-gate.ts",
     "scripts/check-milestone-gate.test.ts",

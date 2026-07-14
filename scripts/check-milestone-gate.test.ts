@@ -296,10 +296,26 @@ describe("Closed Beta milestone gate", () => {
     });
   });
 
-  test("routes M6 to CBP1, CBP1 to CBP2, and CBP2 to the next Closed Beta phase", () => {
+  test("routes M6 to CBP1, CBP1 to CBP2, and CBP2 to CBP3", () => {
     expect(nextMilestone("M6")).toBe("CBP1");
     expect(nextMilestone("CBP1")).toBe("CBP2");
-    expect(nextMilestone("CBP2")).toBe("Planning Mock Flow (CBP3)");
+    expect(nextMilestone("CBP2")).toBe("CBP3");
+  });
+
+  test("routes frozen CBP2 to CBP3 and keeps CBP3 yellow", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+      milestoneResult("CBP2", "GREEN"),
+      milestoneResult("CBP3", "YELLOW"),
+    ]);
+
+    expect(dashboard).toContain("- CBP3: Planning Mock Flow");
+    expect(dashboard).not.toContain("- Growth Path AI (CBP4)");
+  });
+
+  test("opens CBP4 only after CBP3 is green", () => {
+    expect(nextMilestone("CBP3")).toBe("Growth Path AI (CBP4)");
   });
 
   test("keeps CBP1 as the allowed work while its gate is yellow", () => {

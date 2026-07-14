@@ -12,11 +12,25 @@
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP3 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
-- None
+### CBP3
+- Library: missing docs/PlanningMockFlowKnowledgeLibrary.md
+- Library: missing src/core/planning-mock-flow-knowledge-library
+- Library: missing src/core/planning-mock-flow-knowledge-library/planning-mock-flow-knowledge-library.test.ts
+- Contract: missing docs/PlanningMockFlowContract.md
+- Contract: missing src/core/planning-mock-flow-contract/validate-contract.ts
+- Contract: missing tests/kernel/planning-mock-flow-contract.acceptance.test.ts
+- Engine: missing src/core/planning-mock-flow-engine/planning-mock-flow-engine.ts
+- Engine: missing tests/kernel/planning-mock-flow-engine.acceptance.test.ts
+- Unit: missing src/core/planning-mock-flow-engine/planning-mock-flow-engine.test.ts
+- Integration: missing tests/kernel/planning-mock-flow.integration.test.ts
+- Architecture: missing tests/kernel/planning-mock-flow-architecture.acceptance.test.ts
+- Freeze: missing docs/Milestones/CBP3.md
+
 
 ## Golden Dataset
 
@@ -26,7 +40,7 @@
 
 ## Allowed Next Step
 
-- Planning Mock Flow (CBP3)
+- CBP3: Planning Mock Flow
 
 ## Forbidden
 
