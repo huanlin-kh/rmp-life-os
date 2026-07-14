@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 - Closed Beta Preparation CBP2
+
+Version: 0.8.0
+
+Milestone: CBP2
+
+Status: Frozen
+
+Description: Planning Local Persistence Stable
+
+Notes:
+- Planning Persistence Knowledge Library, Contract, schemas, fixtures, pure Engine, local Repository, immutable history, and recovery behavior are frozen.
+- Unit, real-filesystem integration, cross-language, timeout, strict-concurrency, and Architecture Review checks are verified PASS.
+- The only CBP1 change is the reviewed concurrency-annotation exception; CBP1 semantics and M1-M6 frozen source remain unchanged.
+- Next allowed module: Planning Mock Flow (CBP3).
+
 ## 0.7.0 - Closed Beta Preparation CBP1
 
 Version: 0.7.0

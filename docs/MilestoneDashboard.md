@@ -11,14 +11,12 @@
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 🟡 |
+| CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
-### CBP2
-- Freeze: missing docs/Milestones/CBP2.md
-
+- None
 
 ## Golden Dataset
 
@@ -28,7 +26,7 @@
 
 ## Allowed Next Step
 
-- CBP2: Planning Local Persistence
+- Planning Mock Flow (CBP3)
 
 ## Forbidden
 

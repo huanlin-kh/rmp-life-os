@@ -108,6 +108,21 @@ The following areas must not be modified freely:
 
 CBP1 frozen artifacts may be modified only for a failed Planning regression, a failed Architecture Review, or a confirmed P0 contract defect.
 
+## CBP2 Frozen
+
+CBP2 Status: Frozen
+
+Planning Local Persistence is frozen.
+
+The following areas must not be modified freely:
+- Planning Persistence Knowledge Library
+- Planning Persistence Contract and JSON Schemas
+- Planning Persistence fixtures and validators
+- Swift Planning Persistence Engine, Repository, codecs, and recovery rules
+- Planning Persistence unit, integration, and architecture tests
+
+CBP2 frozen artifacts may be modified only for a failed Planning Persistence regression, a failed Architecture Review, or a confirmed P0 persistence defect. Any change must preserve immutable user-confirmed history, legal version transitions, safe recovery, redacted errors, the Repository-only I/O boundary, and the reviewed CBP1 concurrency exception.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
@@ -157,6 +172,16 @@ npm run test:planning:phase1
 ```
 
 The Planning Phase 1 pipeline must pass before merge.
+
+Any pull request that modifies CBP2 Planning Persistence artifacts must run:
+
+```bash
+npm run test:planning:persistence:full
+npx tsc --noEmit -p tsconfig.planning.json
+npm run test:planning:phase1
+```
+
+The complete Planning Persistence runtime, typecheck, and upstream CBP1 regression pipeline must pass before merge.
 
 ## Development Rule
 

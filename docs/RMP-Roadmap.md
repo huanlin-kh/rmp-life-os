@@ -242,7 +242,7 @@ Freeze requirement:
 
 ## CBP2: Planning Local Persistence
 
-Status: Current
+Status: Frozen
 
 Goal:
 
@@ -253,6 +253,25 @@ Rules:
 - Follow the Dashboard and MDS sequence before implementation.
 - Build only on the frozen CBP1 Contract and state machine.
 - Do not add Planning UI or real AI in CBP2.
+
+Freeze requirement:
+
+- `npm run test:planning:persistence:full`
+
+## CBP3: Planning Mock Flow
+
+Status: Current
+
+Goal:
+
+- Connect the approved Planning hierarchy and progressive generation timing through the SwiftUI delivery flow using typed mock data only.
+
+Rules:
+
+- Follow the Dashboard and MDS sequence before implementation.
+- Use `PlanningCoordinator` as the unique orchestration entry.
+- Build on frozen CBP1 and CBP2 Contracts; do not call real AI or add remote sync.
+- Next.js remains test, preview, and Mock support only; it must not become a second product entry.
 
 ## M7: Feedback
 
