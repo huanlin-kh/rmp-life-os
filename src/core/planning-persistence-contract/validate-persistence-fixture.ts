@@ -6,7 +6,6 @@ import type {
   PlanningPersistenceFixtureValidationResult,
   PlanningPersistenceIndex,
   PlanningPersistenceMetadata,
-  PlanningPersistenceSafeContext,
   PlanningPersistenceWarning,
 } from "./types";
 
