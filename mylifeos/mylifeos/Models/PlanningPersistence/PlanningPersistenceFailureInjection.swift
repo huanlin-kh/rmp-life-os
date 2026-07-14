@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanningPersistenceFailurePoint: String, Codable, CaseIterable, Sendable {
+nonisolated enum PlanningPersistenceFailurePoint: String, Codable, CaseIterable, Sendable {
     case afterStagingDirectory
     case afterAggregateWrite
     case afterEventWrite

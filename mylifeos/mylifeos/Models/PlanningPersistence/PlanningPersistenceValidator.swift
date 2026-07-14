@@ -1,11 +1,11 @@
 import Foundation
 
-struct PlanningPersistenceEventRange: Equatable, Sendable {
+nonisolated struct PlanningPersistenceEventRange: Equatable, Sendable {
     let start: Int
     let end: Int
 }
 
-enum PlanningPersistenceValidator {
+nonisolated enum PlanningPersistenceValidator {
     static let maximumAggregateBytes = 16_777_216
     static let maximumEventBytes = 262_144
 

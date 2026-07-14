@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanningGoalStatus: String, Codable, Equatable {
+enum PlanningGoalStatus: String, Codable, Equatable, Sendable {
     case draft = "draft"
     case analyzing = "analyzing"
     case readyForPositioning = "ready_for_positioning"
@@ -9,7 +9,7 @@ enum PlanningGoalStatus: String, Codable, Equatable {
     case completed = "completed"
 }
 
-enum PlanningRoadmapStatus: String, Codable, Equatable {
+enum PlanningRoadmapStatus: String, Codable, Equatable, Sendable {
     case generating = "generating"
     case ready = "ready"
     case active = "active"
@@ -18,14 +18,14 @@ enum PlanningRoadmapStatus: String, Codable, Equatable {
     case archived = "archived"
 }
 
-enum PlanningStageStatus: String, Codable, Equatable {
+enum PlanningStageStatus: String, Codable, Equatable, Sendable {
     case upcoming = "upcoming"
     case current = "current"
     case completed = "completed"
     case skipped = "skipped"
 }
 
-enum PlanningQuestStatus: String, Codable, Equatable {
+enum PlanningQuestStatus: String, Codable, Equatable, Sendable {
     case generating = "generating"
     case ready = "ready"
     case active = "active"
@@ -34,7 +34,7 @@ enum PlanningQuestStatus: String, Codable, Equatable {
     case replaced = "replaced"
 }
 
-enum PlanningMilestoneStatus: String, Codable, Equatable {
+enum PlanningMilestoneStatus: String, Codable, Equatable, Sendable {
     case locked = "locked"
     case ready = "ready"
     case active = "active"
@@ -42,7 +42,7 @@ enum PlanningMilestoneStatus: String, Codable, Equatable {
     case skipped = "skipped"
 }
 
-enum PlanningStepStatus: String, Codable, Equatable {
+enum PlanningStepStatus: String, Codable, Equatable, Sendable {
     case pending = "pending"
     case today = "today"
     case inProgress = "in_progress"
@@ -50,7 +50,7 @@ enum PlanningStepStatus: String, Codable, Equatable {
     case blocked = "blocked"
 }
 
-enum PlanningPositioningSessionStatus: String, Codable, Equatable {
+enum PlanningPositioningSessionStatus: String, Codable, Equatable, Sendable {
     case collecting = "collecting"
     case needsFollowUp = "needs_follow_up"
     case resolved = "resolved"
@@ -58,7 +58,7 @@ enum PlanningPositioningSessionStatus: String, Codable, Equatable {
     case cancelled = "cancelled"
 }
 
-enum PlanningAIGenerationStatus: String, Codable, Equatable {
+enum PlanningAIGenerationStatus: String, Codable, Equatable, Sendable {
     case queued = "queued"
     case running = "running"
     case succeeded = "succeeded"
@@ -69,11 +69,11 @@ enum PlanningAIGenerationStatus: String, Codable, Equatable {
     case stale = "stale"
 }
 
-enum PlanningPathType: String, Codable, Equatable {
+enum PlanningPathType: String, Codable, Equatable, Sendable {
     case linear, parallel, iterative, exploratory, maintenance, hybrid
 }
 
-struct PlanningContractGoal: Codable, Equatable {
+nonisolated struct PlanningContractGoal: Codable, Equatable, Sendable {
     let id: String
     let schemaVersion: String
     let entityVersion: Int
@@ -88,7 +88,7 @@ struct PlanningContractGoal: Codable, Equatable {
     let activeRoadmapVersionId: String?
 }
 
-struct PlanningContractRoadmapVersion: Codable, Equatable {
+nonisolated struct PlanningContractRoadmapVersion: Codable, Equatable, Sendable {
     let id: String
     let schemaVersion: String
     let entityVersion: Int
@@ -104,20 +104,20 @@ struct PlanningContractRoadmapVersion: Codable, Equatable {
     let snapshot: [String: PlanningJSONValue]
 }
 
-struct PlanningContractRoadmapTrack: Codable, Equatable {
+nonisolated struct PlanningContractRoadmapTrack: Codable, Equatable, Sendable {
     let id: String
     let title: String
     let stageIds: [String]
 }
 
-struct PlanningContractRoadmapLoop: Codable, Equatable {
+nonisolated struct PlanningContractRoadmapLoop: Codable, Equatable, Sendable {
     let fromStageId: String
     let toStageId: String
     let condition: String
     let maxIterations: Int?
 }
 
-struct PlanningContractRoadmap: Codable, Equatable {
+nonisolated struct PlanningContractRoadmap: Codable, Equatable, Sendable {
     let id: String
     let schemaVersion: String
     let entityVersion: Int
@@ -134,7 +134,7 @@ struct PlanningContractRoadmap: Codable, Equatable {
     let activeStageId: String?
 }
 
-struct PlanningContractStage: Codable, Equatable {
+nonisolated struct PlanningContractStage: Codable, Equatable, Sendable {
     let id: String
     let schemaVersion: String
     let entityVersion: Int
@@ -154,7 +154,7 @@ struct PlanningContractStage: Codable, Equatable {
     let order: Int
 }
 
-struct PlanningContractQuest: Codable, Equatable {
+nonisolated struct PlanningContractQuest: Codable, Equatable, Sendable {
     let id: String
     let schemaVersion: String
     let entityVersion: Int
@@ -172,7 +172,7 @@ struct PlanningContractQuest: Codable, Equatable {
     let generationId: String
 }
 
-struct PlanningContractMilestone: Codable, Equatable {
+nonisolated struct PlanningContractMilestone: Codable, Equatable, Sendable {
     let id: String
     let schemaVersion: String
     let entityVersion: Int
@@ -188,7 +188,7 @@ struct PlanningContractMilestone: Codable, Equatable {
     let generationId: String
 }
 
-struct PlanningContractStep: Codable, Equatable {
+nonisolated struct PlanningContractStep: Codable, Equatable, Sendable {
     let id: String
     let schemaVersion: String
     let entityVersion: Int
@@ -205,14 +205,14 @@ struct PlanningContractStep: Codable, Equatable {
     let generationId: String
 }
 
-struct PlanningContractPositioningAnswer: Codable, Equatable {
+nonisolated struct PlanningContractPositioningAnswer: Codable, Equatable, Sendable {
     let questionId: String
     let optionId: String
     let evidence: String
     let answeredAt: String
 }
 
-struct PlanningContractPositioningSession: Codable, Equatable {
+nonisolated struct PlanningContractPositioningSession: Codable, Equatable, Sendable {
     let id: String
     let schemaVersion: String
     let entityVersion: Int
@@ -231,7 +231,7 @@ struct PlanningContractPositioningSession: Codable, Equatable {
     let status: PlanningPositioningSessionStatus
 }
 
-struct PlanningContractAggregate: Codable, Equatable {
+nonisolated struct PlanningContractAggregate: Codable, Equatable, Sendable {
     let id: String
     let schemaVersion: String
     let aggregateVersion: Int
@@ -250,7 +250,7 @@ struct PlanningContractAggregate: Codable, Equatable {
     let processedCommandIds: [String]
 }
 
-enum PlanningJSONValue: Codable, Equatable {
+nonisolated enum PlanningJSONValue: Codable, Equatable, Sendable {
     case string(String)
     case number(Double)
     case boolean(Bool)

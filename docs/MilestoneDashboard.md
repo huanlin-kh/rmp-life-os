@@ -11,13 +11,12 @@
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🟡 |
+| CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
 ### CBP2
-- Architecture: missing tests/kernel/planning-persistence-architecture.acceptance.test.ts
 - Freeze: missing docs/Milestones/CBP2.md
 
 

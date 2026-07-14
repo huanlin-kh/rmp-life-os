@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanningPersistenceIndexCodec {
+nonisolated enum PlanningPersistenceIndexCodec {
     static func sortedEntries(_ entries: [PlanningPersistenceIndexEntry]) throws -> [PlanningPersistenceIndexEntry] {
         try entries.sorted { left, right in
             guard let leftDate = PlanningPersistenceStructureValidator.isoDate(left.updatedAt),

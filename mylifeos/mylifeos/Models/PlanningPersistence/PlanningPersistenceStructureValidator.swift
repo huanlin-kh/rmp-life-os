@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanningPersistenceStructureValidator {
+nonisolated enum PlanningPersistenceStructureValidator {
     private static let errors = PlanningPersistenceKnowledge.errorCodes
     private static let warnings = PlanningPersistenceKnowledge.warningCodes
     private static let goals: Set<String> = ["draft", "analyzing", "ready_for_positioning", "active", "paused", "completed"]

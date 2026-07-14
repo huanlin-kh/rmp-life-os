@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanningPersistenceFixtureScenario: String, Codable {
+nonisolated enum PlanningPersistenceFixtureScenario: String, Codable {
     case firstCommit = "first_commit", sequentialCommit = "sequential_commit"
     case twoGoalSortedIndex = "two_goal_sorted_index", recoveredLoad = "recovered_load"
     case versionConflictError = "version_conflict_error", unsafePath = "unsafe_path"
@@ -11,12 +11,12 @@ enum PlanningPersistenceFixtureScenario: String, Codable {
     case silentResetRecovery = "silent_reset_recovery"
 }
 
-struct PlanningPersistenceFixtureExpected: Codable {
+nonisolated struct PlanningPersistenceFixtureExpected: Codable {
     let valid: Bool
     let code: PlanningPersistenceErrorCode?
 }
 
-struct PlanningPersistenceFixtureDocuments: Codable {
+nonisolated struct PlanningPersistenceFixtureDocuments: Codable {
     let head: PlanningPersistenceHead?
     let metadata: PlanningPersistenceMetadata?
     let index: PlanningPersistenceIndex?
@@ -28,14 +28,14 @@ struct PlanningPersistenceFixtureDocuments: Codable {
     let error: PlanningPersistenceError?
 }
 
-struct PlanningPersistenceFixtureEvidence: Codable {
+nonisolated struct PlanningPersistenceFixtureEvidence: Codable {
     let storedVersion: Int?
     let eventVersions: [Int]
     let recoverySelectedVersion: Int?
     let createdEmptyReplacement: Bool
 }
 
-struct PlanningPersistenceFixtureEnvelope: Codable {
+nonisolated struct PlanningPersistenceFixtureEnvelope: Codable {
     let fixtureVersion: Int
     let caseId: String
     let scenario: PlanningPersistenceFixtureScenario
@@ -44,7 +44,7 @@ struct PlanningPersistenceFixtureEnvelope: Codable {
     let evidence: PlanningPersistenceFixtureEvidence
 }
 
-enum PlanningPersistenceFixtureValidator {
+nonisolated enum PlanningPersistenceFixtureValidator {
     static func validationCode(for value: Any) -> String? {
         if containsUnsupportedFormat(value) { return "UNSUPPORTED_SCHEMA_VERSION" }
         if containsMalformedHash(value) { return "INTEGRITY_MISMATCH" }

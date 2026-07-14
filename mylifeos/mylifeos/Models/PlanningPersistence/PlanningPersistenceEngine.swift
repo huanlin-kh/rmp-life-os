@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanningPersistenceEngine {
+nonisolated enum PlanningPersistenceEngine {
     static func makeCommitPlan(
         request: PlanningSaveRequest,
         storedHead: PlanningPersistenceHead?,

@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-enum PlanningPersistenceEncoding {
+nonisolated enum PlanningPersistenceEncoding {
     static let maximumCommitVersion = 99_999_999
     private static let hexadecimal = Array("0123456789ABCDEF".utf8)
 

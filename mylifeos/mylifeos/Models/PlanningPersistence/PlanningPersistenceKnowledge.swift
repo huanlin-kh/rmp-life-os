@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanningPersistenceKnowledge {
+nonisolated enum PlanningPersistenceKnowledge {
     static let storageFormatVersion = 1
     static let schemaVersion = "1.0.0"
     static let errorCodes: Set<String> = [

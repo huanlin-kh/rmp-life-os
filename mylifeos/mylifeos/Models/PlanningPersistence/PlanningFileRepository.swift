@@ -765,8 +765,8 @@ actor PlanningFileRepository: PlanningAggregateRepository {
     }
     private func goalTombstoneKey(_ component: String) -> String { String(PlanningPersistenceEncoding.sha256Hex(Data(component.utf8)).prefix(16)) }
     // Head, metadata, and rebuildable index descriptors share a defensive 16 MiB cap.
-    private static let descriptorMaxBytes = 16_777_216
-    private static let eventDeltaMaxBytes = PlanningPersistenceValidator.maximumEventBytes + 1
+    private nonisolated static let descriptorMaxBytes = 16_777_216
+    private nonisolated static let eventDeltaMaxBytes = PlanningPersistenceValidator.maximumEventBytes + 1
     private func readData(_ url: URL, maxBytes: Int) throws -> Data {
         let values: URLResourceValues
         do { values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]) }
@@ -892,7 +892,7 @@ actor PlanningFileRepository: PlanningAggregateRepository {
         return applicationSupport.appendingPathComponent("Planning", isDirectory: true)
             .appendingPathComponent("v1", isDirectory: true)
     }
-    private static func currentISOTime() -> String {
+    private nonisolated static func currentISOTime() -> String {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter.string(from: Date())
