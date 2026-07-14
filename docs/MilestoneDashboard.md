@@ -11,15 +11,12 @@
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP2 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| CBP2 | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
 ### CBP2
-- Engine: missing mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceEngine.swift
-- Engine: missing tests/kernel/planning-persistence-engine.acceptance.test.ts
-- Unit: missing tests/kernel/planning-persistence-engine.acceptance.test.ts
 - Integration: missing tests/kernel/planning-persistence-repository.integration.test.ts
 - Architecture: missing tests/kernel/planning-persistence-architecture.acceptance.test.ts
 - Freeze: missing docs/Milestones/CBP2.md
