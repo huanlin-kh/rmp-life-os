@@ -1,7 +1,9 @@
 import Foundation
 
 let path = "mylifeos/mylifeos/Views/ActionExpeditionHomeReplica.swift"
+let layoutPath = "mylifeos/mylifeos/Views/ActionPageLayout.swift"
 let text = try String(contentsOfFile: path, encoding: .utf8)
+let layoutText = try String(contentsOfFile: layoutPath, encoding: .utf8)
 
 func fail(_ message: String) -> Never {
     fputs("FAIL: \(message)\n", stderr)
@@ -14,12 +16,44 @@ let requiredSnippets = [
     "Image(AEHR.pageBg)",
     #"Text("今日计划")"#,
     #"Text("\(completedTodayPlanCount) / \(todayPlanTargetCount)")"#,
-    #"Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle.fill")"#,
+    #"assetImage(AEHR.check, width: AEHR.fz(11, width: screenWidth), height: AEHR.fz(11, width: screenWidth))"#,
+    #"static let check = ActionExpeditionHomeAssets.completionMark"#,
+    "ActionExpeditionHomeAssets.completionMark",
     #"Text("查看今日复盘")"#,
     #"private var completedTodayPlanCount: Int"#,
     #"private var todayPlanTargetCount: Int"#,
     #"private var restoredTodayPlanItems: [PlanItem]"#,
-    #"growthStat(asset: AEHR.growthFlag, w: 56, h: 64, label: "行动胜率", value: "0%")"#,
+    #"label: "行动胜率""#,
+    "showWinRateDetailSheet",
+    "winRateDetailRow(",
+    "title: \"专注胜率\"",
+    "title: \"契约胜率\"",
+    "var focusWinRatePercent: Int",
+    "var contractWinRatePercent: Int",
+    "ActionWinRateRules.formattedWinRateDisplay(",
+    "var actionWinRatePercent: Int",
+    "var actionWinRateTotal: Int",
+    #"label: "累计局数""#,
+    #"label: "连续行动""#,
+    #"value: "\(model.consecutiveRounds) 局""#,
+    "var consecutiveRounds: Int",
+    "showRoundHistorySheet",
+    "showRoundDayCalendarSheet",
+    "showConsecutiveRecordSheet",
+    "showGrowthValueSheet",
+    "roundHistorySheet",
+    "roundDayCalendarSheet",
+    "consecutiveRecordSheet",
+    "growthValueSheet",
+    #"Text("查看日期任务")"#,
+    #"Text("今天的局")"#,
+    #"dayActionChip("时间线""#,
+    #"dayActionChip("分类""#,
+    #"dayActionChip("复盘""#,
+    #"Text("热力图")"#,
+    "showFocusHeatmapSheet",
+    "focusHeatmapSheet",
+    "roundHistorySheet\n                .sheet(isPresented: $showRoundDayCalendarSheet",
     #"resourcePill(asset: AEHR.goldCrystal"#,
 ]
 
@@ -36,10 +70,47 @@ let forbiddenSnippets = [
     #"Text("\(model.mainGoalProgressPercent)%")"#,
     #"Text("还需 \(model.crystalsRemaining) 枚晶石")"#,
     "mainGoalProgressBar",
+    #"Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle.fill")"#,
 ]
 
 for snippet in forbiddenSnippets where text.contains(snippet) {
     fail("old goal-card design should be removed for restored home: \(snippet)")
+}
+
+if !layoutText.contains("ActionExpeditionHomeAssets.completionMark") {
+    fail("ActionPageLayout completed-task chip must use ActionExpeditionHomeAssets.completionMark")
+}
+if let overlayStart = layoutText.range(of: "private func completedTasksFloatingButtonOverlay"),
+   let overlayEnd = layoutText.range(of: "private func cognitionMainlineToolbar", range: overlayStart.lowerBound..<layoutText.endIndex) {
+    let overlayBody = String(layoutText[overlayStart.lowerBound..<overlayEnd.lowerBound])
+    if overlayBody.contains(#"Text("✅")"#) {
+        fail("completedTasksFloatingButtonOverlay must not use emoji checkmark")
+    }
+}
+
+if !layoutText.contains("FocusRoundStatsStore.totalStartedCount()") {
+    fail("home model must bind 累计局数 to FocusRoundStatsStore.totalStartedCount")
+}
+if !layoutText.contains("GrowthWinRateSummary.snapshot()") {
+    fail("home model must use 7-day GrowthWinRateSummary")
+}
+if !layoutText.contains("FocusRoundStatsStore.consecutiveSuccessfulCount()") {
+    fail("home model must bind 连续行动 to FocusRoundStatsStore.consecutiveSuccessfulCount")
+}
+if !layoutText.contains("FocusRoundStatsStore.roundHistory()") {
+    fail("home model must bind round history for 累计局数 sheet")
+}
+if !layoutText.contains("FocusRoundStatsStore.highestConsecutiveSuccessfulCount()") {
+    fail("home model must bind highest consecutive record sheet")
+}
+if !layoutText.contains("GrowthValueRules.effectiveMinutes(fromGrowthValue:") {
+    fail("home model must bind effective action minutes for growth sheet")
+}
+if !layoutText.contains("recordFocusRoundSessionStartedIfNeeded()") {
+    fail("formal start must increment 累计局数")
+}
+if !layoutText.contains("recordFocusRoundSettlementOutcome(succeeded:") {
+    fail("settlement must update 连续行动 outcomes")
 }
 
 print("PASS action expedition restored prior home design")

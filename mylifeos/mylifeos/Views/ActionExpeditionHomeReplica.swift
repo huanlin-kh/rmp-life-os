@@ -25,7 +25,8 @@ private enum AEHR {
     static let routeCrystalLit = "97e8"
     static let routeCrystalDark = "97e8"
     static let energyCrystal = "3c70"
-    static let check = "9f0b"
+    static let completionMark = ActionExpeditionHomeAssets.completionMark
+    static let check = ActionExpeditionHomeAssets.completionMark
     static let growthFlag = "3f30"
     static let growthShield = "3805"
     static let growthTarget = "dd01"
@@ -88,6 +89,13 @@ private struct AEHRPressStyle: ButtonStyle {
 // MARK: - Model
 
 struct ActionExpeditionHomeReplica: View {
+    /// 山径晶石节点本局结果：未挑战 / 完成 / 强制退出未完成。
+    enum RouteNodeOutcome: String, Equatable {
+        case pending
+        case succeeded
+        case failed
+    }
+
     struct PlanItem: Identifiable, Equatable {
         let id: String
         let title: String
@@ -118,9 +126,39 @@ struct ActionExpeditionHomeReplica: View {
         var crystalRecords: [CrystalRecord] = []
         var totalCrystals: Int = 128
         var totalRounds: Int = 68
-        var consecutiveDays: Int = 14
-        var growthValue: Int = 2650
+        /// 连续成功完成的专注局数（结算时更新）。
+        var consecutiveRounds: Int = 14
+        /// 历史最高连续成功局数。
+        var highestConsecutiveRounds: Int = 0
+        /// 历史连续段排行（🥇 / 🥈 / 🥉 / 其余）。
+        var consecutiveStreakRanks: [FocusConsecutiveStreakRank] = []
+        var roundHistory: [FocusRoundHistoryItem] = []
+        /// 有局记录的自然日 `yyyy-MM-dd`。
+        var daysWithRounds: Set<String> = []
+        var growthValue: Int = 0
+        /// 成长值对应的累计有效行动分钟数。
+        var effectiveActionMinutes: Int = 0
+        /// 行动胜率（近 7 天：完成承诺行动 ÷ 承诺行动总数 × 100%）。
+        var actionWinRatePercent: Int = 0
+        var actionWinRateTotal: Int = 0
+        /// 专注胜率（近 7 天）。
+        var focusWinRatePercent: Int = 0
+        var focusWinRateTotal: Int = 0
+        /// 契约胜率 / 深渊契约（近 7 天）。
+        var contractWinRatePercent: Int = 0
+        var contractWinRateTotal: Int = 0
+        /// 总胜率（全部历史）：行动 / 专注 / 契约。
+        var allTimeActionWinRatePercent: Int = 0
+        var allTimeActionWinRateTotal: Int = 0
+        var allTimeFocusWinRatePercent: Int = 0
+        var allTimeFocusWinRateTotal: Int = 0
+        var allTimeContractWinRatePercent: Int = 0
+        var allTimeContractWinRateTotal: Int = 0
+        var winRateWindowDays: Int = GrowthWinRateSummary.defaultWindowDays
         var focusMinutes: Int = 15
+        var firstStepTaskTitle: String = "修复 1 条 AI 测试案例"
+        var firstStepTaskSubtitle: String = "专注解决一个小问题，向前一格"
+        var firstStepCrystalReward: Int = 1
     }
 
     let screenWidth: CGFloat
@@ -134,9 +172,19 @@ struct ActionExpeditionHomeReplica: View {
     let routeAdvanceToken: Int
     let routeAdvanceStartRounds: Int?
     let routeProgressStep: Int
+    /// 强制退出未完成的晶石下标（不推进小人）。
+    let failedRouteNodeIndices: Set<Int>
     let onRouteAdvanceAnimationHandled: () -> Void
     let onFirstStepDialogOverlayActiveChanged: (Bool) -> Void
-    let onStartFocus: () -> Void
+    /// 打开任务选择；选中后调用 `apply` 立刻刷新弹窗展示。
+    let onSelectFirstStepTask: (_ apply: @escaping (_ title: String, _ subtitle: String, _ focusMinutes: Int) -> Void) -> Void
+    /// 打开时长选择；确认后调用 `apply` 立刻刷新弹窗展示。
+    let onSelectFirstStepDuration: (
+        _ currentMinutes: Int,
+        _ apply: @escaping (_ focusMinutes: Int, _ crystalReward: Int) -> Void
+    ) -> Void
+    /// 开始这一局：是否深渊 + 弹窗当前展示的专注分钟（不得再回落到任务默认 15）。
+    let onStartFocus: (_ engageAbyss: Bool, _ focusMinutes: Int) -> Void
     let onOpenRankDetail: () -> Void
     let onLevelUpForDebug: () -> Void
     let onPromoteMajorRankForDebug: () -> Void
@@ -157,7 +205,34 @@ struct ActionExpeditionHomeReplica: View {
     @State private var lastHandledRouteAdvanceToken = 0
     @State private var showFirstStepActionDialog = false
     @State private var showFirstStepAIBreakdownDialog = false
+    @State private var firstStepAbyssModeEnabled = false
+    /// 弹窗内本地草稿：避免选完任务/时长后仍显示旧的 model 快照。
+    @State private var dialogTaskTitle = ""
+    @State private var dialogTaskSubtitle = ""
+    @State private var dialogFocusMinutes = 15
+    @State private var dialogCrystalReward = 1
     @State private var showRouteRewardConfetti = false
+    @State private var showWinRateDetailSheet = false
+    @State private var showRoundHistorySheet = false
+    @State private var showRoundDayCalendarSheet = false
+    @State private var selectedRoundDayKey = FocusRoundStatsRules.dayKey(for: Date())
+    @State private var roundCalendarMonth = Calendar.current.date(
+        from: Calendar.current.dateComponents([.year, .month], from: Date())
+    ) ?? Date()
+    @State private var dayListMode: DayListMode = .list
+    @State private var showCategoryPicker = false
+    @State private var showFocusHeatmapSheet = false
+    @State private var heatmapMonth = Calendar.current.date(
+        from: Calendar.current.dateComponents([.year, .month], from: Date())
+    ) ?? Date()
+    @State private var showConsecutiveRecordSheet = false
+    @State private var showGrowthValueSheet = false
+
+    private enum DayListMode: Equatable {
+        case list
+        case timeline
+        case category(FocusRoundTaskCategory)
+    }
 
     private var ls: CGFloat { AEHR.s(screenWidth) }
 
@@ -208,8 +283,17 @@ struct ActionExpeditionHomeReplica: View {
         }
     }
 
+    private func syncFirstStepDialogDraftFromModel() {
+        dialogTaskTitle = model.firstStepTaskTitle
+        dialogTaskSubtitle = model.firstStepTaskSubtitle
+        dialogFocusMinutes = max(1, model.focusMinutes)
+        dialogCrystalReward = FocusCrystalRewardRules.normalSuccessReward(minutes: dialogFocusMinutes)
+    }
+
     private func presentFirstStepActionDialog(source: String = "unknown") {
         print("[ActionExpeditionHomeReplica] presentFirstStepActionDialog source=\(source)")
+        firstStepAbyssModeEnabled = false
+        syncFirstStepDialogDraftFromModel()
         postFirstStepDialogOverlayActive(true)
         withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
             showFirstStepActionDialog = true
@@ -245,9 +329,11 @@ struct ActionExpeditionHomeReplica: View {
     }
 
     private func startFirstStepActionFromDialog() {
+        let engageAbyss = firstStepAbyssModeEnabled
         postFirstStepDialogOverlayActive(false)
         showFirstStepActionDialog = false
-        onStartFocus()
+        firstStepAbyssModeEnabled = false
+        onStartFocus(engageAbyss, max(1, dialogFocusMinutes))
     }
 
     var body: some View {
@@ -430,54 +516,79 @@ struct ActionExpeditionHomeReplica: View {
     private func pathCrystalDecorations(viewHeight: CGFloat) -> some View {
         return ZStack {
             ForEach(Array(activeRouteNodeSpots.enumerated()), id: \.offset) { index, spot in
-                let isCompleted = index < completedRouteNodeCount
+                let outcome = routeNodeOutcome(for: index)
                 let isHighlighted = index == highlightedCrystalIndex
-                routeStepMarker(index: index, spot: spot, isCompleted: isCompleted, isHighlighted: isHighlighted)
+                routeStepMarker(index: index, spot: spot, outcome: outcome, isHighlighted: isHighlighted)
                     .position(x: screenWidth * spot.x, y: viewHeight * spot.y)
             }
         }
         .allowsHitTesting(false)
     }
 
+    private func routeNodeOutcome(for index: Int) -> RouteNodeOutcome {
+        // 必须用总进度（含多圈），不能用 looping 后的 routeStepIndex。
+        let collected = collectedCrystalIndices(for: routeProgressStep)
+        if collected.contains(index) {
+            // 飞行收起完成前先留空位，飞行结束后仍保持空位（路径图不展示完成/失败标记）。
+            if flyingCrystalIndex == index {
+                return .pending
+            }
+            return .succeeded
+        }
+        if failedRouteNodeIndices.contains(index) {
+            return .failed
+        }
+        return .pending
+    }
+
+    @ViewBuilder
     private func routeStepMarker(
         index: Int,
         spot: (x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat),
-        isCompleted: Bool,
+        outcome: RouteNodeOutcome,
         isHighlighted: Bool
     ) -> some View {
         let nodeW = AEHR.pt(spot.w, width: screenWidth)
         let nodeH = AEHR.pt(spot.h, width: screenWidth)
-        let asset = routeNodeAsset(index: index, isCompleted: isCompleted)
-        let glowSize = max(nodeW, nodeH) * (isCompleted ? 1.56 : 1.08)
+        let glowSize = max(nodeW, nodeH) * (outcome == .pending && isHighlighted ? 1.56 : 1.08)
+        let isFlying = flyingCrystalIndex == index
 
-        return ZStack {
-            if isCompleted {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                Color(red: 1, green: 0.94, blue: 0.42).opacity(closestCrystalBreath ? 0.72 : 0.30),
-                                Color(red: 1, green: 0.72, blue: 0.10).opacity(closestCrystalBreath ? 0.28 : 0.10),
-                                Color.clear,
-                            ],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: glowSize / 2
+        ZStack {
+            switch outcome {
+            case .succeeded, .failed:
+                EmptyView()
+            case .pending:
+                if !hiddenCrystalIndices.contains(index), !isFlying {
+                    if isHighlighted {
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        Color(red: 1, green: 0.94, blue: 0.42).opacity(closestCrystalBreath ? 0.72 : 0.30),
+                                        Color(red: 1, green: 0.72, blue: 0.10).opacity(closestCrystalBreath ? 0.28 : 0.10),
+                                        Color.clear,
+                                    ],
+                                    center: .center,
+                                    startRadius: 0,
+                                    endRadius: glowSize / 2
+                                )
+                            )
+                            .frame(width: glowSize, height: glowSize)
+                            .scaleEffect(closestCrystalBreath ? 1.16 : 0.86)
+                    }
+
+                    assetImage(routeNodeAsset(index: index, isCompleted: false), width: nodeW, height: nodeH)
+                        .scaleEffect(isHighlighted && closestCrystalBreath ? 1.08 : 1)
+                        .shadow(
+                            color: isHighlighted
+                                ? Color(red: 1, green: 0.8, blue: 0.24).opacity(0.88)
+                                : Color.black.opacity(0.28),
+                            radius: AEHR.pt(isHighlighted && closestCrystalBreath ? 10 : 4, width: screenWidth)
                         )
-                    )
-                    .frame(width: glowSize, height: glowSize)
-                    .scaleEffect(closestCrystalBreath ? 1.16 : 0.86)
+                }
             }
-
-            assetImage(asset, width: nodeW, height: nodeH)
-                .scaleEffect(isHighlighted && closestCrystalBreath ? 1.08 : 1)
-                .shadow(
-                    color: isCompleted
-                        ? Color(red: 1, green: 0.8, blue: 0.24).opacity(isHighlighted ? 0.88 : 0.54)
-                        : Color.black.opacity(0.28),
-                    radius: AEHR.pt(isCompleted && closestCrystalBreath ? 10 : 4, width: screenWidth)
-                )
         }
+        .frame(width: nodeW, height: nodeH)
     }
 
     private func routeNodeAsset(index: Int, isCompleted: Bool) -> String {
@@ -744,9 +855,13 @@ struct ActionExpeditionHomeReplica: View {
                 VStack(alignment: .leading, spacing: AEHR.pt(5, width: screenWidth)) {
                     ForEach(restoredTodayPlanItems.prefix(3)) { item in
                         HStack(spacing: AEHR.pt(6, width: screenWidth)) {
-                            Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle.fill")
-                                .font(.system(size: AEHR.fz(9, width: screenWidth), weight: .bold))
-                                .foregroundStyle(item.isCompleted ? Color(red: 0.40, green: 0.92, blue: 0.58) : Color(red: 0.42, green: 0.77, blue: 0.83).opacity(0.34))
+                            if item.isCompleted {
+                                assetImage(AEHR.check, width: AEHR.fz(11, width: screenWidth), height: AEHR.fz(11, width: screenWidth))
+                            } else {
+                                Image(systemName: "circle.fill")
+                                    .font(.system(size: AEHR.fz(9, width: screenWidth), weight: .bold))
+                                    .foregroundStyle(Color(red: 0.42, green: 0.77, blue: 0.83).opacity(0.34))
+                            }
                             Text(item.title)
                                 .font(.system(size: AEHR.fz(11, width: screenWidth), weight: .semibold))
                                 .foregroundStyle(Color.white.opacity(0.78))
@@ -870,47 +985,78 @@ struct ActionExpeditionHomeReplica: View {
                             .minimumScaleFactor(0.8)
                     }
 
-                    HStack(spacing: AEHR.sp(14, width: screenWidth)) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: AEHR.sp(12, width: screenWidth), style: .continuous)
-                                .fill(Color(red: 0.07, green: 0.21, blue: 0.34))
-                            assetImage(AEHR.firstStepDoc, width: AEHR.sp(72, width: screenWidth), height: AEHR.sp(75, width: screenWidth))
+                    Button(action: {
+                        onSelectFirstStepTask { title, subtitle, minutes in
+                            dialogTaskTitle = title
+                            dialogTaskSubtitle = subtitle
+                            dialogFocusMinutes = max(1, minutes)
+                            dialogCrystalReward = FocusCrystalRewardRules.normalSuccessReward(minutes: dialogFocusMinutes)
                         }
-                        .frame(width: AEHR.sp(84, width: screenWidth), height: AEHR.sp(76, width: screenWidth))
+                    }) {
+                        HStack(spacing: AEHR.sp(14, width: screenWidth)) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: AEHR.sp(12, width: screenWidth), style: .continuous)
+                                    .fill(Color(red: 0.07, green: 0.21, blue: 0.34))
+                                assetImage(AEHR.firstStepDoc, width: AEHR.sp(72, width: screenWidth), height: AEHR.sp(75, width: screenWidth))
+                            }
+                            .frame(width: AEHR.sp(84, width: screenWidth), height: AEHR.sp(76, width: screenWidth))
 
-                        VStack(alignment: .leading, spacing: AEHR.sp(8, width: screenWidth)) {
-                            Text("修复 1 条 AI 测试案例")
-                                .font(.system(size: AEHR.fz(28, width: screenWidth), weight: .black))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            Text("专注解决一个小问题，向前一格")
-                                .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
-                                .foregroundStyle(Color.white.opacity(0.66))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
+                            VStack(alignment: .leading, spacing: AEHR.sp(8, width: screenWidth)) {
+                                Text(dialogTaskTitle)
+                                    .font(.system(size: AEHR.fz(28, width: screenWidth), weight: .black))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(0.7)
+                                Text(dialogTaskSubtitle)
+                                    .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
+                                    .foregroundStyle(Color.white.opacity(0.66))
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(0.75)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: AEHR.sp(14, width: screenWidth), weight: .bold))
+                                .foregroundStyle(Color.white.opacity(0.42))
                         }
-                        Spacer(minLength: 0)
+                        .padding(.horizontal, AEHR.sp(13, width: screenWidth))
+                        .frame(minHeight: AEHR.sp(92, width: screenWidth))
+                        .background(
+                            RoundedRectangle(cornerRadius: AEHR.sp(14, width: screenWidth), style: .continuous)
+                                .fill(Color(red: 0.05, green: 0.17, blue: 0.29).opacity(0.96))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: AEHR.sp(14, width: screenWidth), style: .continuous)
+                                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+                                )
+                        )
                     }
-                    .padding(.horizontal, AEHR.sp(13, width: screenWidth))
-                    .frame(height: AEHR.sp(92, width: screenWidth))
-                    .background(
-                        RoundedRectangle(cornerRadius: AEHR.sp(14, width: screenWidth), style: .continuous)
-                            .fill(Color(red: 0.05, green: 0.17, blue: 0.29).opacity(0.96))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: AEHR.sp(14, width: screenWidth), style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
-                            )
-                    )
+                    .buttonStyle(AEHRPressStyle())
 
                     HStack(spacing: 0) {
-                        firstStepDialogMetric(systemIcon: "clock.fill", asset: nil, title: "只需 15 分钟", lines: ["专注一小局", "轻松完成"])
+                        firstStepDialogMetric(
+                            systemIcon: "clock.fill",
+                            asset: nil,
+                            title: "只需 \(max(1, dialogFocusMinutes)) 分钟",
+                            lines: ["专注一小局", "轻松完成"],
+                            action: {
+                                onSelectFirstStepDuration(dialogFocusMinutes) { minutes, crystalReward in
+                                    dialogFocusMinutes = max(1, minutes)
+                                    dialogCrystalReward = max(0, crystalReward)
+                                }
+                            }
+                        )
                         firstStepDialogDivider
                         firstStepDialogMetric(systemIcon: nil, asset: AEHR.firstStepFlag, title: "完成后", lines: ["路线前进 1 格", "你的岛屿更进一步"])
                         firstStepDialogDivider
-                        firstStepDialogMetric(systemIcon: nil, asset: AEHR.firstStepReward, title: "完成奖励", lines: ["行动晶石 +1", "今日进度 +1"])
+                        firstStepDialogMetric(
+                            systemIcon: nil,
+                            asset: AEHR.firstStepReward,
+                            title: "完成奖励",
+                            lines: ["行动晶石 +\(max(0, dialogCrystalReward))", "今日进度 +1"]
+                        )
                     }
                     .frame(height: AEHR.sp(105, width: screenWidth))
+
+                    firstStepAbyssModeToggle
 
                     Button(action: startFirstStepActionFromDialog) {
                         HStack(spacing: AEHR.sp(16, width: screenWidth)) {
@@ -1091,14 +1237,81 @@ struct ActionExpeditionHomeReplica: View {
         .buttonStyle(AEHRPressStyle())
     }
 
+    private var firstStepAbyssModeToggle: some View {
+        Button(action: { firstStepAbyssModeEnabled.toggle() }) {
+            HStack(spacing: AEHR.sp(12, width: screenWidth)) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: AEHR.sp(12, width: screenWidth), style: .continuous)
+                        .fill(Color(red: 0.10, green: 0.18, blue: 0.34))
+                    assetImage(
+                        AEHR.abyssPortal,
+                        width: AEHR.sp(34, width: screenWidth),
+                        height: AEHR.sp(26, width: screenWidth)
+                    )
+                }
+                .frame(width: AEHR.sp(52, width: screenWidth), height: AEHR.sp(52, width: screenWidth))
+
+                VStack(alignment: .leading, spacing: AEHR.sp(4, width: screenWidth)) {
+                    Text("开启深渊模式")
+                        .font(.system(size: AEHR.fz(18, width: screenWidth), weight: .black))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text("签晶石契约并屏蔽干扰应用")
+                        .font(.system(size: AEHR.fz(14, width: screenWidth), weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.58))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+
+                Spacer(minLength: 0)
+
+                ZStack {
+                    Capsule(style: .continuous)
+                        .fill(firstStepAbyssModeEnabled ? Color(red: 0.35, green: 0.67, blue: 1.0) : Color.white.opacity(0.18))
+                        .frame(width: AEHR.sp(52, width: screenWidth), height: AEHR.sp(30, width: screenWidth))
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: AEHR.sp(24, width: screenWidth), height: AEHR.sp(24, width: screenWidth))
+                        .offset(x: firstStepAbyssModeEnabled ? AEHR.sp(11, width: screenWidth) : -AEHR.sp(11, width: screenWidth))
+                }
+                .animation(.spring(response: 0.22, dampingFraction: 0.86), value: firstStepAbyssModeEnabled)
+            }
+            .padding(.horizontal, AEHR.sp(13, width: screenWidth))
+            .frame(minHeight: AEHR.sp(64, width: screenWidth))
+            .background(
+                RoundedRectangle(cornerRadius: AEHR.sp(14, width: screenWidth), style: .continuous)
+                    .fill(Color(red: 0.05, green: 0.17, blue: 0.29).opacity(firstStepAbyssModeEnabled ? 0.98 : 0.88))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AEHR.sp(14, width: screenWidth), style: .continuous)
+                            .strokeBorder(
+                                firstStepAbyssModeEnabled
+                                    ? Color(red: 0.38, green: 0.69, blue: 1.0).opacity(0.72)
+                                    : Color.white.opacity(0.10),
+                                lineWidth: 1
+                            )
+                    )
+            )
+        }
+        .buttonStyle(AEHRPressStyle())
+        .accessibilityLabel(firstStepAbyssModeEnabled ? "已开启深渊模式" : "未开启深渊模式")
+        .accessibilityAddTraits(firstStepAbyssModeEnabled ? .isSelected : [])
+    }
+
     private var firstStepDialogDivider: some View {
         Rectangle()
             .fill(Color.white.opacity(0.08))
             .frame(width: 1, height: AEHR.sp(72, width: screenWidth))
     }
 
-    private func firstStepDialogMetric(systemIcon: String?, asset: String?, title: String, lines: [String]) -> some View {
-        VStack(spacing: AEHR.sp(8, width: screenWidth)) {
+    private func firstStepDialogMetric(
+        systemIcon: String?,
+        asset: String?,
+        title: String,
+        lines: [String],
+        action: (() -> Void)? = nil
+    ) -> some View {
+        let content = VStack(spacing: AEHR.sp(8, width: screenWidth)) {
             Group {
                 if let asset {
                     assetImage(asset, width: AEHR.sp(43, width: screenWidth), height: AEHR.sp(39, width: screenWidth))
@@ -1127,6 +1340,17 @@ struct ActionExpeditionHomeReplica: View {
             }
         }
         .frame(maxWidth: .infinity)
+
+        return Group {
+            if let action {
+                Button(action: action) {
+                    content
+                }
+                .buttonStyle(AEHRPressStyle())
+            } else {
+                content
+            }
+        }
     }
 
     private var topRightToolStack: some View {
@@ -1179,7 +1403,7 @@ struct ActionExpeditionHomeReplica: View {
         let titleSize = expanded ? AEHR.pt(36, width: screenWidth) : AEHR.pt(30, width: screenWidth)
         let subtitleSize = expanded ? AEHR.pt(16, width: screenWidth) : AEHR.pt(14, width: screenWidth)
 
-        return Button(action: onStartFocus) {
+        return Button(action: { presentFirstStepActionDialog(source: "action_bar") }) {
             HStack(spacing: AEHR.pt(expanded ? 14 : 10, width: screenWidth)) {
                 ZStack {
                     Circle().fill(Color.white.opacity(0.58))
@@ -1233,9 +1457,9 @@ struct ActionExpeditionHomeReplica: View {
     }
 
     private var growthCard: some View {
-        Button(action: onOpenGrowth) {
-            glassCard(cornerRadius: AEHR.pt(17, width: screenWidth)) {
-                VStack(alignment: .leading, spacing: AEHR.pt(12, width: screenWidth)) {
+        glassCard(cornerRadius: AEHR.pt(17, width: screenWidth)) {
+            VStack(alignment: .leading, spacing: AEHR.pt(12, width: screenWidth)) {
+                Button(action: onOpenGrowth) {
                     HStack {
                         Text("我的成长")
                             .font(.system(size: AEHR.pt(17, width: screenWidth), weight: .black))
@@ -1245,22 +1469,888 @@ struct ActionExpeditionHomeReplica: View {
                             .font(.system(size: AEHR.pt(26, width: screenWidth), weight: .black))
                             .foregroundStyle(.white)
                     }
+                }
+                .buttonStyle(AEHRPressStyle())
 
-                    HStack(spacing: 0) {
-                        growthStat(asset: AEHR.growthFlag, w: 56, h: 64, label: "行动胜率", value: "0%")
-                        statDivider
+                HStack(spacing: 0) {
+                    Button {
+                        showWinRateDetailSheet = true
+                    } label: {
+                        growthStat(
+                            asset: AEHR.growthFlag,
+                            w: 56,
+                            h: 64,
+                            label: "行动胜率",
+                            value: ActionWinRateRules.formattedWinRateDisplay(
+                                percent: model.actionWinRatePercent,
+                                totalCount: model.actionWinRateTotal
+                            )
+                        )
+                    }
+                    .buttonStyle(AEHRPressStyle())
+                    statDivider
+                    Button {
+                        showRoundHistorySheet = true
+                    } label: {
                         growthStat(asset: AEHR.growthShield, w: 56, h: 60, label: "累计局数", value: "\(model.totalRounds)")
-                        statDivider
-                        growthStat(asset: AEHR.growthTarget, w: 56, h: 52, label: "连续行动", value: "\(model.consecutiveDays) 天")
-                        statDivider
+                    }
+                    .buttonStyle(AEHRPressStyle())
+                    statDivider
+                    Button {
+                        showConsecutiveRecordSheet = true
+                    } label: {
+                        growthStat(asset: AEHR.growthTarget, w: 56, h: 52, label: "连续行动", value: "\(model.consecutiveRounds) 局")
+                    }
+                    .buttonStyle(AEHRPressStyle())
+                    statDivider
+                    Button {
+                        showGrowthValueSheet = true
+                    } label: {
                         growthStat(asset: AEHR.growthChart, w: 56, h: 60, label: "成长值", value: "\(model.growthValue)")
                     }
+                    .buttonStyle(AEHRPressStyle())
                 }
-                .padding(AEHR.pt(14, width: screenWidth))
             }
+            .padding(AEHR.pt(14, width: screenWidth))
+        }
+        .frame(width: screenWidth - AEHR.sp(24, width: screenWidth), height: AEHR.sp(148, width: screenWidth))
+        .sheet(isPresented: $showWinRateDetailSheet) {
+            winRateDetailSheet
+        }
+        .sheet(isPresented: $showRoundHistorySheet, onDismiss: {
+            // 关闭累计局数时一并收起嵌套日历，避免残留 true 导致下次点不开。
+            showRoundDayCalendarSheet = false
+            showFocusHeatmapSheet = false
+            showCategoryPicker = false
+            dayListMode = .list
+        }) {
+            // 日历必须挂在「累计局数」sheet 内容上：父视图同屏只能 present 一层 sheet。
+            roundHistorySheet
+                .sheet(isPresented: $showRoundDayCalendarSheet, onDismiss: {
+                    showFocusHeatmapSheet = false
+                    showCategoryPicker = false
+                    dayListMode = .list
+                }) {
+                    roundDayCalendarSheet
+                }
+        }
+        .sheet(isPresented: $showConsecutiveRecordSheet) {
+            consecutiveRecordSheet
+        }
+        .sheet(isPresented: $showGrowthValueSheet) {
+            growthValueSheet
+        }
+    }
+
+    private var todayRoundDayKey: String {
+        FocusRoundStatsRules.dayKey(for: Date())
+    }
+
+    private var todayRoundHistory: [FocusRoundHistoryItem] {
+        model.roundHistory.filter { $0.dayKey == todayRoundDayKey }
+    }
+
+    private var selectedDayRoundHistory: [FocusRoundHistoryItem] {
+        model.roundHistory.filter { $0.dayKey == selectedRoundDayKey }
+    }
+
+    private var timelineDayRounds: [FocusRoundHistoryItem] {
+        FocusRoundDayViewRules.timelineSorted(selectedDayRoundHistory) { $0.startedAt }
+    }
+
+    private var heatmapMinutesByDay: [String: Int] {
+        FocusRoundDayViewRules.minutesByDayKey(
+            events: model.roundHistory.map { ($0.dayKey, $0.plannedMinutes) }
+        )
+    }
+
+    private var isTimelineMode: Bool {
+        if case .timeline = dayListMode { return true }
+        return false
+    }
+
+    private var isCategoryMode: Bool {
+        if case .category = dayListMode { return true }
+        return false
+    }
+
+    private func dayActionChip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: AEHR.fz(12, width: screenWidth), weight: .bold))
+                .foregroundStyle(active ? Color.black.opacity(0.88) : Color(red: 0.55, green: 0.82, blue: 1.0))
+                .padding(.horizontal, AEHR.pt(8, width: screenWidth))
+                .padding(.vertical, AEHR.pt(6, width: screenWidth))
+                .background(
+                    Capsule()
+                        .fill(active ? Color(red: 0.55, green: 0.82, blue: 1.0) : Color.white.opacity(0.10))
+                )
         }
         .buttonStyle(AEHRPressStyle())
-        .frame(width: screenWidth - AEHR.sp(24, width: screenWidth), height: AEHR.sp(148, width: screenWidth))
+    }
+
+    private func timelineTimeLabel(_ startedAt: TimeInterval) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: Date(timeIntervalSince1970: startedAt))
+    }
+
+    private var roundHistorySheet: some View {
+        VStack(alignment: .leading, spacing: AEHR.pt(16, width: screenWidth)) {
+            HStack(alignment: .top, spacing: AEHR.pt(12, width: screenWidth)) {
+                VStack(alignment: .leading, spacing: AEHR.pt(4, width: screenWidth)) {
+                    Text("累计局数")
+                        .font(.system(size: AEHR.fz(26, width: screenWidth), weight: .black))
+                    Text("共 \(model.totalRounds) 局 · 今天 \(todayRoundHistory.count) 局")
+                        .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.78))
+                }
+                Spacer(minLength: 0)
+                Button {
+                    selectedRoundDayKey = todayRoundDayKey
+                    dayListMode = .list
+                    roundCalendarMonth = Calendar.current.date(
+                        from: Calendar.current.dateComponents([.year, .month], from: Date())
+                    ) ?? Date()
+                    showRoundDayCalendarSheet = true
+                } label: {
+                    Text("查看日期任务")
+                        .font(.system(size: AEHR.fz(14, width: screenWidth), weight: .bold))
+                        .foregroundStyle(Color(red: 0.55, green: 0.82, blue: 1.0))
+                        .padding(.horizontal, AEHR.pt(10, width: screenWidth))
+                        .padding(.vertical, AEHR.pt(8, width: screenWidth))
+                        .background(
+                            Capsule()
+                                .fill(Color.white.opacity(0.10))
+                        )
+                }
+                .buttonStyle(AEHRPressStyle())
+            }
+
+            Text("今天的局")
+                .font(.system(size: AEHR.fz(18, width: screenWidth), weight: .black))
+
+            if todayRoundHistory.isEmpty {
+                Text("今天还没有开始过专注局")
+                    .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.62))
+                    .frame(maxWidth: .infinity, minHeight: AEHR.pt(80, width: screenWidth), alignment: .center)
+            } else {
+                ScrollView {
+                    VStack(spacing: AEHR.pt(10, width: screenWidth)) {
+                        ForEach(todayRoundHistory) { item in
+                            roundHistoryRow(item)
+                        }
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            growthDetailDismissButton {
+                showRoundHistorySheet = false
+            }
+        }
+        .padding(AEHR.pt(20, width: screenWidth))
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var roundDayCalendarSheet: some View {
+        let dayLabel = FocusRoundStatsRules.dayHeaderLabel(dayKey: selectedRoundDayKey)
+        return GeometryReader { geo in
+            let calendarHeight = max(AEHR.pt(280, width: screenWidth), geo.size.height * 0.5)
+            VStack(spacing: AEHR.pt(12, width: screenWidth)) {
+                VStack(alignment: .leading, spacing: AEHR.pt(4, width: screenWidth)) {
+                    Text("日期任务")
+                        .font(.system(size: AEHR.fz(24, width: screenWidth), weight: .black))
+                    Text("点选日期，查看当天完成/参与的局")
+                        .font(.system(size: AEHR.fz(13, width: screenWidth), weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.65))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                roundMonthCalendar
+                    .frame(height: calendarHeight)
+                    .frame(maxWidth: .infinity)
+
+                HStack(alignment: .center, spacing: AEHR.pt(6, width: screenWidth)) {
+                    Text("\(dayLabel) · \(selectedDayRoundHistory.count) 局")
+                        .font(.system(size: AEHR.fz(17, width: screenWidth), weight: .black))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    dayActionChip("时间线", active: isTimelineMode) {
+                        if case .timeline = dayListMode {
+                            dayListMode = .list
+                        } else {
+                            dayListMode = .timeline
+                        }
+                    }
+                    dayActionChip("分类", active: isCategoryMode) {
+                        showCategoryPicker = true
+                    }
+                    dayActionChip("复盘", active: false) {
+                        heatmapMonth = roundCalendarMonth
+                        showFocusHeatmapSheet = true
+                    }
+                }
+
+                Group {
+                    switch dayListMode {
+                    case .list:
+                        dayRoundsDefaultList
+                    case .timeline:
+                        dayRoundsTimelineList
+                    case .category(let category):
+                        dayRoundsCategoryList(category)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+
+                growthDetailDismissButton {
+                    showRoundDayCalendarSheet = false
+                }
+            }
+            .padding(AEHR.pt(20, width: screenWidth))
+        }
+        .confirmationDialog("选择分类", isPresented: $showCategoryPicker, titleVisibility: .visible) {
+            ForEach(FocusRoundTaskCategory.allCases, id: \.self) { cat in
+                Button(cat.rawValue) {
+                    dayListMode = .category(cat)
+                }
+            }
+            Button("取消", role: .cancel) {}
+        }
+        .sheet(isPresented: $showFocusHeatmapSheet) {
+            focusHeatmapSheet
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    @ViewBuilder
+    private var dayRoundsDefaultList: some View {
+        if selectedDayRoundHistory.isEmpty {
+            Text("这一天没有专注局记录")
+                .font(.system(size: AEHR.fz(15, width: screenWidth), weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.55))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        } else {
+            ScrollView {
+                VStack(spacing: AEHR.pt(10, width: screenWidth)) {
+                    ForEach(selectedDayRoundHistory) { item in
+                        roundHistoryRow(item)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var dayRoundsTimelineList: some View {
+        if timelineDayRounds.isEmpty {
+            Text("这一天没有专注局记录")
+                .font(.system(size: AEHR.fz(15, width: screenWidth), weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.55))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(timelineDayRounds) { item in
+                        timelineRoundRow(item)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func dayRoundsCategoryList(_ category: FocusRoundTaskCategory) -> some View {
+        let summary = FocusRoundDayViewRules.summarizeCategory(
+            items: selectedDayRoundHistory.map {
+                ($0.taskTitle, $0.plannedMinutes, $0.settled, $0.succeeded)
+            },
+            category: category
+        )
+        let scoped = selectedDayRoundHistory.filter {
+            FocusRoundDayViewRules.inferCategory(title: $0.taskTitle) == category
+        }
+        VStack(alignment: .leading, spacing: AEHR.pt(10, width: screenWidth)) {
+            Text("\(category.rawValue) · 完成 \(summary.completedCount) · 未完成 \(summary.incompleteCount) · 用时 \(summary.totalPlannedMinutes) 分钟")
+                .font(.system(size: AEHR.fz(13, width: screenWidth), weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.78))
+                .fixedSize(horizontal: false, vertical: true)
+            if scoped.isEmpty {
+                Text("该分类下没有局记录")
+                    .font(.system(size: AEHR.fz(15, width: screenWidth), weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.55))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            } else {
+                ScrollView {
+                    VStack(spacing: AEHR.pt(10, width: screenWidth)) {
+                        ForEach(scoped) { item in
+                            roundHistoryRow(item)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func timelineRoundRow(_ item: FocusRoundHistoryItem) -> some View {
+        HStack(alignment: .top, spacing: AEHR.pt(10, width: screenWidth)) {
+            VStack(spacing: 0) {
+                Circle()
+                    .fill(Color(red: 0.45, green: 0.78, blue: 1.0))
+                    .frame(width: 10, height: 10)
+                Rectangle()
+                    .fill(Color.white.opacity(0.18))
+                    .frame(width: 2)
+                    .frame(maxHeight: .infinity)
+            }
+            .frame(width: 10)
+
+            VStack(alignment: .leading, spacing: AEHR.pt(4, width: screenWidth)) {
+                HStack {
+                    Text(timelineTimeLabel(item.startedAt))
+                        .font(.system(size: AEHR.fz(13, width: screenWidth), weight: .bold))
+                        .foregroundStyle(Color(red: 0.55, green: 0.82, blue: 1.0))
+                    Spacer(minLength: 0)
+                    Text(item.statusLabel)
+                        .font(.system(size: AEHR.fz(12, width: screenWidth), weight: .bold))
+                        .foregroundStyle(
+                            item.statusLabel == "完成"
+                                ? Color(red: 0.42, green: 0.92, blue: 0.72)
+                                : Color.white.opacity(0.72)
+                        )
+                }
+                Text(item.taskTitle)
+                    .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                if item.plannedMinutes > 0 {
+                    Text("\(item.plannedMinutes) 分钟专注")
+                        .font(.system(size: AEHR.fz(12, width: screenWidth), weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.62))
+                }
+            }
+            .padding(.bottom, AEHR.pt(14, width: screenWidth))
+        }
+    }
+
+    private var focusHeatmapSheet: some View {
+        let calendar = Calendar.current
+        let monthTitle: String = {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "zh_CN")
+            formatter.dateFormat = "yyyy年M月"
+            return formatter.string(from: heatmapMonth)
+        }()
+        let days = roundCalendarDayCells(for: heatmapMonth, calendar: calendar)
+        let accent = Color(red: 0.45, green: 0.62, blue: 1.0)
+
+        return VStack(spacing: AEHR.pt(14, width: screenWidth)) {
+            Text("热力图")
+                .font(.system(size: AEHR.fz(24, width: screenWidth), weight: .black))
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack {
+                Button {
+                    heatmapMonth = calendar.date(byAdding: .month, value: -1, to: heatmapMonth) ?? heatmapMonth
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: AEHR.fz(14, width: screenWidth), weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: AEHR.pt(36, width: screenWidth), height: AEHR.pt(36, width: screenWidth))
+                        .background(Circle().fill(Color.white.opacity(0.08)))
+                }
+                .buttonStyle(AEHRPressStyle())
+                Spacer()
+                Text(monthTitle)
+                    .font(.system(size: AEHR.fz(18, width: screenWidth), weight: .bold))
+                Spacer()
+                Button {
+                    heatmapMonth = calendar.date(byAdding: .month, value: 1, to: heatmapMonth) ?? heatmapMonth
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: AEHR.fz(14, width: screenWidth), weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: AEHR.pt(36, width: screenWidth), height: AEHR.pt(36, width: screenWidth))
+                        .background(Circle().fill(Color.white.opacity(0.08)))
+                }
+                .buttonStyle(AEHRPressStyle())
+            }
+
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: AEHR.pt(6, width: screenWidth)), count: 7),
+                spacing: AEHR.pt(8, width: screenWidth)
+            ) {
+                ForEach(Array(days.enumerated()), id: \.offset) { _, cell in
+                    if let cell {
+                        let minutes = heatmapMinutesByDay[cell.dayKey] ?? 0
+                        let hoursLabel = FocusRoundDayViewRules.formatHeatmapHours(plannedMinutes: minutes)
+                        let intensity = min(1, Double(minutes) / 240.0)
+                        Button {
+                            selectedRoundDayKey = cell.dayKey
+                            dayListMode = .list
+                            showFocusHeatmapSheet = false
+                        } label: {
+                            VStack(spacing: 4) {
+                                RoundedRectangle(cornerRadius: AEHR.pt(8, width: screenWidth), style: .continuous)
+                                    .fill(
+                                        minutes > 0
+                                            ? accent.opacity(0.25 + 0.55 * intensity)
+                                            : Color.white.opacity(0.06)
+                                    )
+                                    .overlay(
+                                        Text(hoursLabel.isEmpty ? " " : hoursLabel)
+                                            .font(.system(size: AEHR.fz(11, width: screenWidth), weight: .bold))
+                                            .foregroundStyle(Color.white.opacity(minutes > 0 ? 0.95 : 0.25))
+                                    )
+                                    .frame(height: AEHR.pt(36, width: screenWidth))
+                                Text("\(cell.day)")
+                                    .font(.system(size: AEHR.fz(11, width: screenWidth), weight: .medium))
+                                    .foregroundStyle(Color.white.opacity(0.5))
+                            }
+                        }
+                        .buttonStyle(AEHRPressStyle())
+                        .disabled(cell.isFuture)
+                    } else {
+                        Color.clear.frame(height: AEHR.pt(52, width: screenWidth))
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            growthDetailDismissButton {
+                showFocusHeatmapSheet = false
+            }
+        }
+        .padding(AEHR.pt(20, width: screenWidth))
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var roundMonthCalendar: some View {
+        let calendar = Calendar.current
+        let monthTitle: String = {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "zh_CN")
+            formatter.dateFormat = "yyyy年M月"
+            return formatter.string(from: roundCalendarMonth)
+        }()
+        let days = roundCalendarDayCells(for: roundCalendarMonth, calendar: calendar)
+        let accent = Color(red: 0.45, green: 0.78, blue: 1.0)
+
+        return GeometryReader { geo in
+            let hPad = AEHR.pt(8, width: screenWidth)
+            let vPad = AEHR.pt(12, width: screenWidth)
+            let navH = AEHR.pt(54, width: screenWidth)
+            let weekdayH = AEHR.pt(26, width: screenWidth)
+            let gapNav = AEHR.pt(10, width: screenWidth)
+            let gapWeek = AEHR.pt(8, width: screenWidth)
+            let rowCount = max(1, Int(ceil(Double(days.count) / 7.0)))
+            let gridW = max(0, geo.size.width - hPad * 2)
+            let gridH = max(
+                0,
+                geo.size.height - vPad * 2 - navH - weekdayH - gapNav - gapWeek
+            )
+            let colGap = AEHR.pt(2, width: screenWidth)
+            let rowGap = AEHR.pt(6, width: screenWidth)
+            let cellW = (gridW - colGap * 6) / 7
+            let cellH = (gridH - rowGap * CGFloat(max(0, rowCount - 1))) / CGFloat(rowCount)
+            let cellSide = max(AEHR.pt(36, width: screenWidth), min(cellW, cellH))
+            let dayFontSize = min(cellSide * 0.54, AEHR.fz(32, width: screenWidth))
+            let monthFontSize = AEHR.fz(32, width: screenWidth)
+
+            VStack(spacing: gapNav) {
+                HStack(spacing: AEHR.pt(8, width: screenWidth)) {
+                    Button {
+                        roundCalendarMonth = calendar.date(byAdding: .month, value: -1, to: roundCalendarMonth) ?? roundCalendarMonth
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.85))
+                            .frame(width: AEHR.pt(44, width: screenWidth), height: AEHR.pt(44, width: screenWidth))
+                            .background(Circle().fill(Color.white.opacity(0.08)))
+                    }
+                    .buttonStyle(AEHRPressStyle())
+
+                    Spacer(minLength: 0)
+                    Text(monthTitle)
+                        .font(.system(size: monthFontSize, weight: .black))
+                        .tracking(0.6)
+                    Spacer(minLength: 0)
+
+                    Button {
+                        roundCalendarMonth = calendar.date(byAdding: .month, value: 1, to: roundCalendarMonth) ?? roundCalendarMonth
+                    } label: {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.85))
+                            .frame(width: AEHR.pt(44, width: screenWidth), height: AEHR.pt(44, width: screenWidth))
+                            .background(Circle().fill(Color.white.opacity(0.08)))
+                    }
+                    .buttonStyle(AEHRPressStyle())
+                }
+                .frame(height: navH)
+
+                HStack(spacing: 0) {
+                    ForEach(["日", "一", "二", "三", "四", "五", "六"], id: \.self) { weekday in
+                        Text(weekday)
+                            .font(.system(size: AEHR.fz(15, width: screenWidth), weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.45))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: weekdayH)
+
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: colGap), count: 7),
+                    spacing: rowGap
+                ) {
+                    ForEach(Array(days.enumerated()), id: \.offset) { _, cell in
+                        if let cell {
+                            let isSelected = selectedRoundDayKey == cell.dayKey
+                            let isToday = cell.dayKey == todayRoundDayKey
+                            Button {
+                                selectedRoundDayKey = cell.dayKey
+                                dayListMode = .list
+                            } label: {
+                                ZStack {
+                                    if isSelected {
+                                        Circle()
+                                            .fill(accent)
+                                    } else if isToday {
+                                        Circle()
+                                            .strokeBorder(accent.opacity(0.55), lineWidth: 1.5)
+                                    }
+
+                                    VStack(spacing: 5) {
+                                        Text("\(cell.day)")
+                                            .font(.system(
+                                                size: dayFontSize,
+                                                weight: isSelected || isToday ? .black : .bold
+                                            ))
+                                            .foregroundStyle(
+                                                isSelected
+                                                    ? Color.black.opacity(0.88)
+                                                    : Color.white.opacity(cell.isFuture ? 0.28 : 0.92)
+                                            )
+                                        Circle()
+                                            .fill(
+                                                cell.hasRounds
+                                                    ? (isSelected ? Color.black.opacity(0.45) : Color(red: 1, green: 0.78, blue: 0.28))
+                                                    : Color.clear
+                                            )
+                                            .frame(width: 6, height: 6)
+                                    }
+                                }
+                                .frame(width: cellSide, height: cellSide)
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(AEHRPressStyle())
+                            .disabled(cell.isFuture)
+                        } else {
+                            Color.clear
+                                .frame(height: cellSide)
+                        }
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+            }
+            .padding(.horizontal, hPad)
+            .padding(.vertical, vPad)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(
+                RoundedRectangle(cornerRadius: AEHR.pt(18, width: screenWidth), style: .continuous)
+                    .fill(Color.white.opacity(0.05))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AEHR.pt(18, width: screenWidth), style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                    )
+            )
+        }
+    }
+
+    private struct RoundCalendarDayCell {
+        let day: Int
+        let dayKey: String
+        let hasRounds: Bool
+        let isFuture: Bool
+    }
+
+    private func roundCalendarDayCells(
+        for month: Date,
+        calendar: Calendar
+    ) -> [RoundCalendarDayCell?] {
+        guard let monthInterval = calendar.dateInterval(of: .month, for: month),
+              let firstWeekday = calendar.dateComponents([.weekday], from: monthInterval.start).weekday
+        else { return [] }
+
+        let leadingEmpty = max(0, firstWeekday - calendar.firstWeekday)
+        let dayCount = calendar.range(of: .day, in: .month, for: month)?.count ?? 0
+        let todayKey = todayRoundDayKey
+        var cells: [RoundCalendarDayCell?] = Array(repeating: nil, count: leadingEmpty)
+        for day in 1...dayCount {
+            var comps = calendar.dateComponents([.year, .month], from: month)
+            comps.day = day
+            let date = calendar.date(from: comps) ?? month
+            let key = FocusRoundStatsRules.dayKey(for: date)
+            cells.append(
+                RoundCalendarDayCell(
+                    day: day,
+                    dayKey: key,
+                    hasRounds: model.daysWithRounds.contains(key) || model.roundHistory.contains(where: { $0.dayKey == key }),
+                    isFuture: key > todayKey
+                )
+            )
+        }
+        while cells.count % 7 != 0 {
+            cells.append(nil)
+        }
+        return cells
+    }
+
+    private func roundHistoryRow(_ item: FocusRoundHistoryItem) -> some View {
+        VStack(alignment: .leading, spacing: AEHR.pt(6, width: screenWidth)) {
+            HStack(alignment: .firstTextBaseline, spacing: AEHR.pt(8, width: screenWidth)) {
+                Text("第 \(item.roundNumber) 局")
+                    .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .black))
+                Text(item.dateLabel)
+                    .font(.system(size: AEHR.fz(13, width: screenWidth), weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.62))
+                Spacer(minLength: 0)
+                Text(item.statusLabel)
+                    .font(.system(size: AEHR.fz(12, width: screenWidth), weight: .bold))
+                    .foregroundStyle(item.statusLabel == "完成" ? Color(red: 0.42, green: 0.92, blue: 0.72) : Color.white.opacity(0.72))
+            }
+            Text(item.taskTitle)
+                .font(.system(size: AEHR.fz(18, width: screenWidth), weight: .semibold))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+            if item.plannedMinutes > 0 {
+                Text("\(item.plannedMinutes) 分钟专注")
+                    .font(.system(size: AEHR.fz(13, width: screenWidth), weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.62))
+            }
+            if item.isAbyssContract {
+                Text("深渊契约")
+                    .font(.system(size: AEHR.fz(11, width: screenWidth), weight: .bold))
+                    .foregroundStyle(Color(red: 0.82, green: 0.62, blue: 1))
+            }
+        }
+        .padding(AEHR.pt(12, width: screenWidth))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: AEHR.pt(12, width: screenWidth), style: .continuous)
+                .fill(Color.primary.opacity(0.06))
+        )
+    }
+
+    private var consecutiveRecordSheet: some View {
+        VStack(alignment: .leading, spacing: AEHR.pt(16, width: screenWidth)) {
+            Text("最高连续行动")
+                .font(.system(size: AEHR.fz(26, width: screenWidth), weight: .black))
+            Text("历史最佳连续完成记录")
+                .font(.system(size: AEHR.fz(18, width: screenWidth), weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.78))
+
+            VStack(alignment: .leading, spacing: AEHR.pt(8, width: screenWidth)) {
+                Text("\(model.highestConsecutiveRounds) 局")
+                    .font(.system(size: AEHR.fz(42, width: screenWidth), weight: .black))
+                Text("当前连续：\(model.consecutiveRounds) 局")
+                    .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.72))
+            }
+            .padding(AEHR.pt(16, width: screenWidth))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: AEHR.pt(12, width: screenWidth), style: .continuous)
+                    .fill(Color.primary.opacity(0.06))
+            )
+
+            if model.consecutiveStreakRanks.isEmpty {
+                Text("还没有连续完成记录")
+                    .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.62))
+                    .frame(maxWidth: .infinity, minHeight: AEHR.pt(80, width: screenWidth), alignment: .center)
+            } else {
+                ScrollView {
+                    VStack(spacing: AEHR.pt(10, width: screenWidth)) {
+                        ForEach(model.consecutiveStreakRanks) { item in
+                            consecutiveStreakRankRow(item)
+                        }
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            growthDetailDismissButton {
+                showConsecutiveRecordSheet = false
+            }
+        }
+        .padding(AEHR.pt(20, width: screenWidth))
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func consecutiveStreakRankRow(_ item: FocusConsecutiveStreakRank) -> some View {
+        HStack(alignment: .center, spacing: AEHR.pt(12, width: screenWidth)) {
+            Text(item.rankTitle)
+                .font(.system(size: AEHR.fz(18, width: screenWidth), weight: .black))
+            Spacer(minLength: 0)
+            Text("\(item.streakCount) 局")
+                .font(.system(size: AEHR.fz(28, width: screenWidth), weight: .black))
+        }
+        .padding(AEHR.pt(12, width: screenWidth))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: AEHR.pt(12, width: screenWidth), style: .continuous)
+                .fill(Color.primary.opacity(0.06))
+        )
+    }
+
+    private var growthValueSheet: some View {
+        let durationLabel = GrowthValueRules.formattedEffectiveActionDuration(minutes: model.effectiveActionMinutes)
+        let heroFontSize = AEHR.fz(34, width: screenWidth)
+        return VStack(spacing: AEHR.pt(12, width: screenWidth)) {
+            VStack(alignment: .center, spacing: AEHR.pt(10, width: screenWidth)) {
+                Text("成长值 \(model.growthValue)")
+                    .font(.system(size: heroFontSize, weight: .black))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("代表你已完成：")
+                    .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.78))
+                    .multilineTextAlignment(.center)
+
+                Text("\(durationLabel)有效行动")
+                    .font(.system(size: heroFontSize, weight: .black))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(AEHR.pt(16, width: screenWidth))
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: AEHR.pt(16, width: screenWidth), style: .continuous)
+                    .fill(Color.primary.opacity(0.06))
+            )
+
+            Text("每成功完成 15 分钟专注 +1 成长值")
+                .font(.system(size: AEHR.fz(13, width: screenWidth), weight: .medium))
+                .foregroundStyle(Color.white.opacity(0.62))
+                .multilineTextAlignment(.center)
+
+            growthDetailDismissButton {
+                showGrowthValueSheet = false
+            }
+            .padding(.top, AEHR.pt(4, width: screenWidth))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, AEHR.pt(20, width: screenWidth))
+        .padding(.top, AEHR.pt(8, width: screenWidth))
+        .padding(.bottom, AEHR.pt(16, width: screenWidth))
+        .presentationDetents([.height(AEHR.pt(280, width: screenWidth))])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func growthDetailDismissButton(action: @escaping () -> Void) -> some View {
+        Button("知道了", action: action)
+            .font(.system(size: AEHR.fz(18, width: screenWidth), weight: .bold))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, AEHR.pt(12, width: screenWidth))
+            .background(Capsule().fill(Color(red: 0.20, green: 0.52, blue: 0.94)))
+            .foregroundStyle(.white)
+    }
+
+    private var winRateDetailSheet: some View {
+        let windowLabel = "近 \(max(1, model.winRateWindowDays)) 天"
+        return VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AEHR.pt(16, width: screenWidth)) {
+                    Text("胜率详情")
+                        .font(.system(size: AEHR.fz(26, width: screenWidth), weight: .black))
+
+                    Text(windowLabel)
+                        .font(.system(size: AEHR.fz(20, width: screenWidth), weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.78))
+
+                    winRateDetailRow(
+                        title: "行动胜率",
+                        percent: model.actionWinRatePercent,
+                        totalCount: model.actionWinRateTotal
+                    )
+                    winRateDetailRow(
+                        title: "专注胜率",
+                        percent: model.focusWinRatePercent,
+                        totalCount: model.focusWinRateTotal
+                    )
+                    winRateDetailRow(
+                        title: "契约胜率",
+                        percent: model.contractWinRatePercent,
+                        totalCount: model.contractWinRateTotal
+                    )
+
+                    Text("总共")
+                        .font(.system(size: AEHR.fz(20, width: screenWidth), weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.78))
+                        .padding(.top, AEHR.pt(4, width: screenWidth))
+
+                    winRateDetailRow(
+                        title: "总共行动胜率",
+                        percent: model.allTimeActionWinRatePercent,
+                        totalCount: model.allTimeActionWinRateTotal
+                    )
+                    winRateDetailRow(
+                        title: "总共专注胜率",
+                        percent: model.allTimeFocusWinRatePercent,
+                        totalCount: model.allTimeFocusWinRateTotal
+                    )
+                    winRateDetailRow(
+                        title: "总共契约胜率",
+                        percent: model.allTimeContractWinRatePercent,
+                        totalCount: model.allTimeContractWinRateTotal
+                    )
+                }
+                .padding(.horizontal, AEHR.pt(20, width: screenWidth))
+                // 避开 sheet 顶部拖拽条，避免「胜率详情」被裁切。
+                .padding(.top, AEHR.pt(28, width: screenWidth))
+                .padding(.bottom, AEHR.pt(12, width: screenWidth))
+            }
+
+            Button("知道了") {
+                showWinRateDetailSheet = false
+            }
+            .font(.system(size: AEHR.fz(18, width: screenWidth), weight: .bold))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, AEHR.pt(12, width: screenWidth))
+            .background(Capsule().fill(Color(red: 0.20, green: 0.52, blue: 0.94)))
+            .foregroundStyle(.white)
+            .padding(.horizontal, AEHR.pt(20, width: screenWidth))
+            .padding(.bottom, AEHR.pt(20, width: screenWidth))
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func winRateDetailRow(title: String, percent: Int, totalCount: Int) -> some View {
+        HStack(alignment: .center, spacing: AEHR.pt(12, width: screenWidth)) {
+            Text(title)
+                .font(.system(size: AEHR.fz(20, width: screenWidth), weight: .black))
+            Spacer(minLength: 0)
+            Text(ActionWinRateRules.formattedWinRateDisplay(percent: percent, totalCount: totalCount))
+                .font(.system(size: AEHR.fz(32, width: screenWidth), weight: .black))
+        }
+        .padding(AEHR.pt(12, width: screenWidth))
+        .background(
+            RoundedRectangle(cornerRadius: AEHR.pt(12, width: screenWidth), style: .continuous)
+                .fill(Color.primary.opacity(0.06))
+        )
     }
 
     private var worldBanner: some View {
@@ -1440,7 +2530,7 @@ struct ActionExpeditionHomeReplica: View {
     }
 
     private func syncHiddenCrystalsWithRouteProgress(rounds: Int) {
-        hiddenCrystalIndices.removeAll()
+        hiddenCrystalIndices = collectedCrystalIndices(for: rounds)
     }
 
     private func crystalPosition(index: Int, viewHeight: CGFloat) -> CGPoint {
@@ -1503,7 +2593,8 @@ struct ActionExpeditionHomeReplica: View {
         let collectedIndex = collectedCrystalIndex(for: newValue)
 
         playRouteAdvanceSound()
-        hiddenCrystalIndices.removeAll()
+        // 小人一到晶石就收起路径上的晶石，避免与飞行克隆叠影。
+        hiddenCrystalIndices.insert(collectedIndex)
         flyingCrystalIndex = collectedIndex
         flyingCrystalAtTarget = false
 
@@ -1522,6 +2613,7 @@ struct ActionExpeditionHomeReplica: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.86) {
             flyingCrystalIndex = nil
             flyingCrystalAtTarget = false
+            syncHiddenCrystalsWithRouteProgress(rounds: newValue)
         }
     }
 
@@ -1673,9 +2765,12 @@ struct ActionExpeditionHomeReplica_Previews: PreviewProvider {
             routeAdvanceToken: 0,
             routeAdvanceStartRounds: nil,
             routeProgressStep: 0,
+            failedRouteNodeIndices: [],
             onRouteAdvanceAnimationHandled: {},
              onFirstStepDialogOverlayActiveChanged: { _ in },
-             onStartFocus: {},
+             onSelectFirstStepTask: { _ in },
+             onSelectFirstStepDuration: { _, _ in },
+             onStartFocus: { _, _ in },
              onOpenRankDetail: {},
              onLevelUpForDebug: {},
              onPromoteMajorRankForDebug: {},
