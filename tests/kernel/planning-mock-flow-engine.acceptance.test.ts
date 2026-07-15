@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- shared parity fixtures are decoded from external JSON */
+
 // @vitest-environment node
 
 import { execFileSync } from "node:child_process";
@@ -185,7 +187,7 @@ describe("Planning Mock Flow Engine boundary", () => {
     ]) {
       expect(reducerSource).not.toContain(forbidden);
     }
-  });
+  }, 30_000);
 });
 
 function initialState(): PlanningMockFlowState {

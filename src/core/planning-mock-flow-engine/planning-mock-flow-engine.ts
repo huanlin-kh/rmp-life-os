@@ -11,7 +11,6 @@ import {
 import {
   deriveResumeRoute,
   flowRule,
-  type PlanningMockFlowRoute,
 } from "../planning-mock-flow-knowledge-library";
 import type {
   PlanningMockFlowEngineEvent,

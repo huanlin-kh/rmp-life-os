@@ -260,7 +260,7 @@ Freeze requirement:
 
 ## CBP3: Planning Mock Flow
 
-Status: Current
+Status: Frozen
 
 Goal:
 
@@ -272,6 +272,25 @@ Rules:
 - Use `PlanningCoordinator` as the unique orchestration entry.
 - Build on frozen CBP1 and CBP2 Contracts; do not call real AI or add remote sync.
 - Next.js remains test, preview, and Mock support only; it must not become a second product entry.
+
+Freeze requirement:
+
+- `npm run test:planning:mock:full`
+
+## CBP4: Growth Path AI
+
+Status: Current
+
+Goal:
+
+- Replace only the growth-path mock responsibility with schema-validated, versioned AI generation while preserving the frozen CBP3 flow and Coordinator boundary.
+
+Rules:
+
+- Follow the Dashboard and full MDS sequence before implementation.
+- Do not start Engine or provider integration before the CBP4 Knowledge Library and Contract pass.
+- Do not implement positioning, Quest, Milestone, Step, or dynamic replanning AI as part of the CBP4 growth-path scope.
+- CBP4 is only the allowed next module; this roadmap status does not constitute implementation.
 
 ## M7: Feedback
 

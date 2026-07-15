@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0 - Closed Beta Preparation CBP3
+
+Version: 0.9.0
+
+Milestone: CBP3
+
+Status: Frozen
+
+Description: Planning Mock Flow Stable
+
+Notes:
+- Planning Mock Flow Knowledge Library, Contract, schemas, fixtures, pure TypeScript/Swift Engines, PlanningCoordinator runtime, local persistence closure, and SwiftUI delivery flow are frozen.
+- Unit, 30-case Swift parity, 16-case real-filesystem integration, UI source-contract, clean iOS build, and Architecture Review checks are verified PASS.
+- CBP1, CBP2, and M1–M6 frozen source remain unchanged; Mock Today remains a local deterministic link rather than a production Today insertion.
+- Next allowed module: Growth Path AI (CBP4).
+
 ## 0.8.0 - Closed Beta Preparation CBP2
 
 Version: 0.8.0

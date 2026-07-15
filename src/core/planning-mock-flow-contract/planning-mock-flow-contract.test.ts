@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- mutation tests intentionally exercise untyped JSON candidates */
+
 import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
