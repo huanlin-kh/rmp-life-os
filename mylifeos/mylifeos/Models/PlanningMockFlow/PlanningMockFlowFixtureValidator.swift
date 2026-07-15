@@ -1,12 +1,12 @@
 import Foundation
 
-struct PlanningMockFlowFixtureSummary: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockFlowFixtureSummary: Codable, Equatable, Sendable {
     let failures: [String]
     let invalidRejected: Int
     let validPassed: Int
 }
 
-enum PlanningMockFlowFixtureValidator {
+nonisolated enum PlanningMockFlowFixtureValidator {
     static func validate(validRoot: URL, invalidRoot: URL) -> PlanningMockFlowFixtureSummary {
         var validPassed = 0
         var invalidRejected = 0

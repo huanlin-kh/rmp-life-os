@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanningMockFlowEngineEvent: Equatable, Sendable {
+nonisolated enum PlanningMockFlowEngineEvent: Equatable, Sendable {
     case goalAnalysisReady(requestId: String, requestFingerprint: String)
     case positionFollowUpRequired(requestId: String, requestFingerprint: String)
     case positionConfirmed(requestId: String, requestFingerprint: String, currentStageId: String)
@@ -12,7 +12,7 @@ enum PlanningMockFlowEngineEvent: Equatable, Sendable {
     case responseStale(requestId: String, requestFingerprint: String)
 }
 
-struct PlanningMockFlowTransitionResult: Equatable, Sendable {
+nonisolated struct PlanningMockFlowTransitionResult: Equatable, Sendable {
     let accepted: Bool
     let code: String
     let state: PlanningMockFlowState
@@ -20,7 +20,7 @@ struct PlanningMockFlowTransitionResult: Equatable, Sendable {
     let effects: [PlanningMockFlowEffect]
 }
 
-enum PlanningMockFlowEngine {
+nonisolated enum PlanningMockFlowEngine {
     static func transition(
         state: PlanningMockFlowState,
         command: PlanningMockFlowCommand
@@ -459,19 +459,19 @@ enum PlanningMockFlowEngine {
 }
 
 private extension PlanningJSONValue {
-    var objectValue: [String: PlanningJSONValue]? {
+    nonisolated var objectValue: [String: PlanningJSONValue]? {
         guard case let .object(value) = self else { return nil }
         return value
     }
 
-    var stringValue: String? {
+    nonisolated var stringValue: String? {
         guard case let .string(value) = self else { return nil }
         return value
     }
 }
 
 private extension PlanningMockFlowRoute {
-    static var allCases: [PlanningMockFlowRoute] {
+    nonisolated static var allCases: [PlanningMockFlowRoute] {
         [.goalInput, .goalUnderstanding, .stageSelection, .positionFollowUp, .questGeneration, .currentQuest, .milestones, .steps, .todayAction]
     }
 }

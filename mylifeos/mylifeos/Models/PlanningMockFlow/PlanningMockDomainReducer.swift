@@ -1,29 +1,31 @@
 import Foundation
 
-struct PlanningMockDomainTransition: Equatable, Sendable {
+nonisolated struct PlanningMockDomainTransition: Equatable, Sendable {
     let aggregate: PlanningContractAggregate
     let newEvents: [PlanningJSONValue]
 }
 
-struct PlanningMockDomainReductionResult: Equatable, Sendable {
+nonisolated struct PlanningMockDomainReductionResult: Equatable, Sendable {
     let accepted: Bool
     let code: String
     let transition: PlanningMockDomainTransition?
 }
 
-struct PlanningMockDomainRequestIdentity: Equatable, Sendable {
+nonisolated struct PlanningMockDomainRequestIdentity: Equatable, Sendable {
     let requestId: String
     let requestFingerprint: String
     let expectedFingerprint: String
 }
 
-enum PlanningMockDomainMutation: Equatable, Sendable {
+nonisolated enum PlanningMockDomainMutation: Equatable, Sendable {
     case confirmGoalUnderstanding
     case installRoadmap(
+        goal: PlanningContractGoal,
         roadmapVersion: PlanningContractRoadmapVersion,
         roadmap: PlanningContractRoadmap,
         stages: [PlanningContractStage]
     )
+    case requestPositionFollowUp(session: PlanningContractPositioningSession, question: PlanningJSONValue)
     case resolvePositioning(session: PlanningContractPositioningSession)
     case activateCurrentQuest(PlanningContractQuest)
     case activateMilestones([PlanningContractMilestone])
@@ -31,7 +33,7 @@ enum PlanningMockDomainMutation: Equatable, Sendable {
     case linkToday(stepId: String, taskItemId: String)
 }
 
-enum PlanningMockDomainReducer {
+nonisolated enum PlanningMockDomainReducer {
     static func reduce(
         aggregate: PlanningContractAggregate,
         commandId: String,
@@ -74,8 +76,9 @@ enum PlanningMockDomainReducer {
                 commandId: commandId
             )
 
-        case let .installRoadmap(roadmapVersion, roadmap, stages):
-            guard roadmap.goalId == aggregate.goal.id,
+        case let .installRoadmap(goal, roadmapVersion, roadmap, stages):
+            guard goal.id == aggregate.goal.id,
+                  roadmap.goalId == aggregate.goal.id,
                   roadmap.versionId == roadmapVersion.id,
                   roadmapVersion.goalId == aggregate.goal.id,
                   !stages.isEmpty,
@@ -93,7 +96,7 @@ enum PlanningMockDomainReducer {
                 aggregate,
                 version: targetVersion,
                 goal: replacingGoal(
-                    aggregate.goal,
+                    goal,
                     status: .readyForPositioning,
                     activeRoadmapVersionId: .some(roadmapVersion.id),
                     updatedAt: occurredAt
@@ -101,6 +104,26 @@ enum PlanningMockDomainReducer {
                 roadmapVersions: [roadmapVersion],
                 roadmaps: [roadmap],
                 stages: stages,
+                commandId: commandId
+            )
+
+        case let .requestPositionFollowUp(session, question):
+            guard session.goalId == aggregate.goal.id,
+                  aggregate.roadmapVersions.contains(where: { $0.id == session.roadmapVersionId }),
+                  session.status == .needsFollowUp else {
+                return reject("UNKNOWN_ID")
+            }
+            guard aggregate.positioningSessions.last?.status != .resolved else {
+                return reject("ILLEGAL_EDGE")
+            }
+            eventType = "positioning_follow_up_requested"
+            entityType = "positioning_session"
+            entityId = session.id
+            next = replacing(
+                aggregate,
+                version: targetVersion,
+                positioningSessions: aggregate.positioningSessions + [session],
+                aiGenerations: aggregate.aiGenerations + [question],
                 commandId: commandId
             )
 
@@ -212,6 +235,11 @@ enum PlanningMockDomainReducer {
             entityType = "step"
             entityId = stepId
             let link: PlanningJSONValue = .object([
+                "id": .string("today-link:\(stepId)"),
+                "schemaVersion": .string("1.0.0"),
+                "entityVersion": .number(1),
+                "createdAt": .string(occurredAt),
+                "updatedAt": .string(occurredAt),
                 "stepId": .string(stepId),
                 "taskItemId": .string(taskItemId),
                 "linkedAt": .string(occurredAt),
@@ -225,12 +253,21 @@ enum PlanningMockDomainReducer {
         }
 
         let event: PlanningJSONValue = .object([
+            "id": .string("event:\(commandId)"),
+            "schemaVersion": .string("1.0.0"),
+            "entityVersion": .number(1),
+            "createdAt": .string(occurredAt),
+            "updatedAt": .string(occurredAt),
             "aggregateId": .string(aggregate.id),
             "aggregateVersion": .number(Double(targetVersion)),
             "commandId": .string(commandId),
+            "actor": .string("system"),
             "eventType": .string(eventType),
             "entityType": .string(entityType),
             "entityId": .string(entityId),
+            "fromStatus": .null,
+            "toStatus": .null,
+            "payload": .object([:]),
             "occurredAt": .string(occurredAt),
         ])
         let aggregateWithEvent = replacing(next, events: next.events + [event])
@@ -313,6 +350,7 @@ enum PlanningMockDomainReducer {
         milestones: [PlanningContractMilestone]? = nil,
         steps: [PlanningContractStep]? = nil,
         positioningSessions: [PlanningContractPositioningSession]? = nil,
+        aiGenerations: [PlanningJSONValue]? = nil,
         events: [PlanningJSONValue]? = nil,
         todayActionLinks: [PlanningJSONValue]? = nil,
         commandId: String? = nil
@@ -328,7 +366,7 @@ enum PlanningMockDomainReducer {
             milestones: milestones ?? aggregate.milestones,
             steps: steps ?? aggregate.steps,
             positioningSessions: positioningSessions ?? aggregate.positioningSessions,
-            aiGenerations: aggregate.aiGenerations,
+            aiGenerations: aiGenerations ?? aggregate.aiGenerations,
             userCorrections: aggregate.userCorrections,
             events: events ?? aggregate.events,
             todayActionLinks: todayActionLinks ?? aggregate.todayActionLinks,

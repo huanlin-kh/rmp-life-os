@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanningMockFlowRoute: String, Codable, Equatable, Sendable {
+nonisolated enum PlanningMockFlowRoute: String, Codable, Equatable, Sendable {
     case goalInput = "goal_input"
     case goalUnderstanding = "goal_understanding"
     case stageSelection = "stage_selection"
@@ -12,11 +12,11 @@ enum PlanningMockFlowRoute: String, Codable, Equatable, Sendable {
     case todayAction = "today_action"
 }
 
-enum PlanningMockFlowStatus: String, Codable, Equatable, Sendable {
+nonisolated enum PlanningMockFlowStatus: String, Codable, Equatable, Sendable {
     case idle, loading, content, empty, failed, retrying, stale
 }
 
-enum PlanningMockFlowErrorCode: String, Codable, Equatable, Sendable {
+nonisolated enum PlanningMockFlowErrorCode: String, Codable, Equatable, Sendable {
     case emptyResult = "EMPTY_RESULT"
     case invalidCandidate = "INVALID_CANDIDATE"
     case timedOut = "TIMED_OUT"
@@ -25,13 +25,13 @@ enum PlanningMockFlowErrorCode: String, Codable, Equatable, Sendable {
     case notFound = "NOT_FOUND"
 }
 
-struct PlanningMockFlowError: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockFlowError: Codable, Equatable, Sendable {
     let code: PlanningMockFlowErrorCode
     let message: String
     let retryable: Bool
 }
 
-enum PlanningMockFlowCommandType: String, Codable, Equatable, Sendable {
+nonisolated enum PlanningMockFlowCommandType: String, Codable, Equatable, Sendable {
     case submitGoal = "submit_goal"
     case confirmGoalUnderstanding = "confirm_goal_understanding"
     case reinterpretGoal = "reinterpret_goal"
@@ -45,7 +45,7 @@ enum PlanningMockFlowCommandType: String, Codable, Equatable, Sendable {
     case resume
 }
 
-struct PlanningMockFlowCommand: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockFlowCommand: Codable, Equatable, Sendable {
     let schemaVersion: String
     let commandId: String
     let goalId: String?
@@ -55,7 +55,7 @@ struct PlanningMockFlowCommand: Codable, Equatable, Sendable {
     let payload: PlanningJSONValue
 }
 
-enum PlanningMockResponsibility: String, Codable, Equatable, Sendable {
+nonisolated enum PlanningMockResponsibility: String, Codable, Equatable, Sendable {
     case goalAnalysis = "goal_analysis"
     case positioning
     case currentQuest = "current_quest"
@@ -63,7 +63,7 @@ enum PlanningMockResponsibility: String, Codable, Equatable, Sendable {
     case steps
 }
 
-struct PlanningMockRequestMetadata: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockRequestMetadata: Codable, Equatable, Sendable {
     let requestId: String
     let requestFingerprint: String
     let responsibility: PlanningMockResponsibility
@@ -72,7 +72,7 @@ struct PlanningMockRequestMetadata: Codable, Equatable, Sendable {
     let issuedAt: String
 }
 
-struct PlanningMockFlowFacts: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockFlowFacts: Codable, Equatable, Sendable {
     let hasGoal: Bool?
     let hasGoalUnderstanding: Bool?
     let goalUnderstandingConfirmed: Bool?
@@ -87,7 +87,7 @@ struct PlanningMockFlowFacts: Codable, Equatable, Sendable {
     let hasTodayActionLink: Bool?
 }
 
-struct PlanningMockFlowState: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockFlowState: Codable, Equatable, Sendable {
     let schemaVersion: String
     let route: PlanningMockFlowRoute
     let status: PlanningMockFlowStatus
@@ -99,7 +99,7 @@ struct PlanningMockFlowState: Codable, Equatable, Sendable {
     let error: PlanningMockFlowError?
 }
 
-enum PlanningMockFlowEffect: Codable, Equatable, Sendable {
+nonisolated enum PlanningMockFlowEffect: Codable, Equatable, Sendable {
     case createGoal(requestId: String)
     case requestGoalAnalysis(requestId: String, requestFingerprint: String)
     case startPositioning(sessionId: String)
@@ -218,24 +218,24 @@ enum PlanningMockFlowEffect: Codable, Equatable, Sendable {
     }
 }
 
-struct PlanningMockSummaryNode: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockSummaryNode: Codable, Equatable, Sendable {
     let id: String
     let title: String
     let summary: String
 }
 
-struct PlanningMockStageOption: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockStageOption: Codable, Equatable, Sendable {
     let id: String
     let title: String
     let evidenceDescription: String
 }
 
-struct PlanningMockChoice: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockChoice: Codable, Equatable, Sendable {
     let id: String
     let label: String
 }
 
-struct PlanningMockQuestDisplay: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockQuestDisplay: Codable, Equatable, Sendable {
     let id: String
     let title: String
     let objective: String
@@ -244,14 +244,14 @@ struct PlanningMockQuestDisplay: Codable, Equatable, Sendable {
     let completionCriteria: [String]
 }
 
-struct PlanningMockMilestoneDisplay: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockMilestoneDisplay: Codable, Equatable, Sendable {
     let id: String
     let title: String
     let objective: String
     let completionEvidence: [String]
 }
 
-struct PlanningMockStepDisplay: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockStepDisplay: Codable, Equatable, Sendable {
     let id: String
     let title: String
     let instruction: String
@@ -261,7 +261,7 @@ struct PlanningMockStepDisplay: Codable, Equatable, Sendable {
     let isRecommended: Bool
 }
 
-struct PlanningMockGoalInputPresentation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockGoalInputPresentation: Codable, Equatable, Sendable {
     let route: PlanningMockFlowRoute
     let initialGoal: String
     let initialDeadline: String
@@ -269,7 +269,7 @@ struct PlanningMockGoalInputPresentation: Codable, Equatable, Sendable {
     let canSubmit: Bool
 }
 
-struct PlanningMockGoalUnderstandingPresentation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockGoalUnderstandingPresentation: Codable, Equatable, Sendable {
     let route: PlanningMockFlowRoute
     let originalGoal: String
     let normalizedGoal: String
@@ -278,13 +278,13 @@ struct PlanningMockGoalUnderstandingPresentation: Codable, Equatable, Sendable {
     let warnings: [String]
 }
 
-struct PlanningMockStageSelectionPresentation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockStageSelectionPresentation: Codable, Equatable, Sendable {
     let route: PlanningMockFlowRoute
     let stages: [PlanningMockStageOption]
     let noneOptionLabel: String
 }
 
-struct PlanningMockPositionFollowUpPresentation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockPositionFollowUpPresentation: Codable, Equatable, Sendable {
     let route: PlanningMockFlowRoute
     let questionId: String
     let prompt: String
@@ -293,48 +293,48 @@ struct PlanningMockPositionFollowUpPresentation: Codable, Equatable, Sendable {
     let maximumQuestions: Int
 }
 
-struct PlanningMockQuestGenerationPresentation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockQuestGenerationPresentation: Codable, Equatable, Sendable {
     let route: PlanningMockFlowRoute
     let title: String
     let requestId: String
     let minimumDurationMilliseconds: Int
 }
 
-struct PlanningMockCurrentQuestPresentation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockCurrentQuestPresentation: Codable, Equatable, Sendable {
     let route: PlanningMockFlowRoute
     let quest: PlanningMockQuestDisplay
 }
 
-struct PlanningMockMilestonesPresentation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockMilestonesPresentation: Codable, Equatable, Sendable {
     let route: PlanningMockFlowRoute
     let questId: String
     let milestones: [PlanningMockMilestoneDisplay]
 }
 
-struct PlanningMockStepsPresentation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockStepsPresentation: Codable, Equatable, Sendable {
     let route: PlanningMockFlowRoute
     let milestoneId: String
     let steps: [PlanningMockStepDisplay]
 }
 
-struct PlanningMockTodayStep: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockTodayStep: Codable, Equatable, Sendable {
     let id: String
     let title: String
 }
 
-struct PlanningMockTodayLink: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockTodayLink: Codable, Equatable, Sendable {
     let taskItemId: String
     let linkedAt: String
 }
 
-struct PlanningMockTodayActionPresentation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockTodayActionPresentation: Codable, Equatable, Sendable {
     let route: PlanningMockFlowRoute
     let step: PlanningMockTodayStep
     let link: PlanningMockTodayLink?
     let canAdd: Bool
 }
 
-enum PlanningMockFlowPresentation: Codable, Equatable, Sendable {
+nonisolated enum PlanningMockFlowPresentation: Codable, Equatable, Sendable {
     case goalInput(PlanningMockGoalInputPresentation)
     case goalUnderstanding(PlanningMockGoalUnderstandingPresentation)
     case stageSelection(PlanningMockStageSelectionPresentation)
@@ -391,7 +391,7 @@ enum PlanningMockFlowPresentation: Codable, Equatable, Sendable {
     }
 }
 
-struct PlanningMockFlowViewState: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockFlowViewState: Codable, Equatable, Sendable {
     let schemaVersion: String
     let route: PlanningMockFlowRoute
     let status: PlanningMockFlowStatus
@@ -400,7 +400,7 @@ struct PlanningMockFlowViewState: Codable, Equatable, Sendable {
     let error: PlanningMockFlowError?
 }
 
-struct PlanningMockStageCandidate: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockStageCandidate: Codable, Equatable, Sendable {
     let id: String
     let title: String
     let summary: String
@@ -414,7 +414,7 @@ struct PlanningMockStageCandidate: Codable, Equatable, Sendable {
     let order: Int
 }
 
-struct PlanningMockSummaryCandidate: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockSummaryCandidate: Codable, Equatable, Sendable {
     let id: String
     let title: String
     let summary: String
@@ -422,7 +422,7 @@ struct PlanningMockSummaryCandidate: Codable, Equatable, Sendable {
     let order: Int
 }
 
-struct PlanningMockGoalAnalysisCandidate: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockGoalAnalysisCandidate: Codable, Equatable, Sendable {
     let originalText: String
     let normalizedText: String
     let successDefinition: String
@@ -434,19 +434,19 @@ struct PlanningMockGoalAnalysisCandidate: Codable, Equatable, Sendable {
     let summaryPath: [PlanningMockSummaryCandidate]
 }
 
-struct PlanningMockPositionOption: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockPositionOption: Codable, Equatable, Sendable {
     let id: String
     let label: String
     let evidence: String
 }
 
-struct PlanningMockPositionQuestion: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockPositionQuestion: Codable, Equatable, Sendable {
     let id: String
     let prompt: String
     let options: [PlanningMockPositionOption]
 }
 
-struct PlanningMockPositioningCandidate: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockPositioningCandidate: Codable, Equatable, Sendable {
     let completedStageIds: [String]
     let currentStageId: String
     let upcomingStageIds: [String]
@@ -455,7 +455,7 @@ struct PlanningMockPositioningCandidate: Codable, Equatable, Sendable {
     let questions: [PlanningMockPositionQuestion]
 }
 
-struct PlanningMockQuestCandidateValue: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockQuestCandidateValue: Codable, Equatable, Sendable {
     let id: String
     let stageId: String
     let title: String
@@ -465,11 +465,11 @@ struct PlanningMockQuestCandidateValue: Codable, Equatable, Sendable {
     let completionCriteria: [String]
 }
 
-struct PlanningMockQuestCandidate: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockQuestCandidate: Codable, Equatable, Sendable {
     let quest: PlanningMockQuestCandidateValue
 }
 
-struct PlanningMockMilestoneCandidateValue: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockMilestoneCandidateValue: Codable, Equatable, Sendable {
     let id: String
     let questId: String
     let title: String
@@ -479,11 +479,11 @@ struct PlanningMockMilestoneCandidateValue: Codable, Equatable, Sendable {
     let order: Int
 }
 
-struct PlanningMockMilestoneCandidate: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockMilestoneCandidate: Codable, Equatable, Sendable {
     let milestones: [PlanningMockMilestoneCandidateValue]
 }
 
-struct PlanningMockStepCandidateValue: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockStepCandidateValue: Codable, Equatable, Sendable {
     let id: String
     let milestoneId: String
     let title: String
@@ -494,11 +494,11 @@ struct PlanningMockStepCandidateValue: Codable, Equatable, Sendable {
     let isRecommended: Bool
 }
 
-struct PlanningMockStepCandidate: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockStepCandidate: Codable, Equatable, Sendable {
     let steps: [PlanningMockStepCandidateValue]
 }
 
-enum PlanningMockCandidate: Equatable, Sendable {
+nonisolated enum PlanningMockCandidate: Equatable, Sendable {
     case goalAnalysis(PlanningMockGoalAnalysisCandidate)
     case positioning(PlanningMockPositioningCandidate)
     case currentQuest(PlanningMockQuestCandidate)
@@ -506,7 +506,7 @@ enum PlanningMockCandidate: Equatable, Sendable {
     case steps(PlanningMockStepCandidate)
 }
 
-struct PlanningMockCandidateEnvelope: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockCandidateEnvelope: Codable, Equatable, Sendable {
     let requestId: String
     let requestFingerprint: String
     let responsibility: PlanningMockResponsibility
@@ -514,6 +514,18 @@ struct PlanningMockCandidateEnvelope: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case requestId, requestFingerprint, responsibility, candidate
+    }
+
+    init(
+        requestId: String,
+        requestFingerprint: String,
+        responsibility: PlanningMockResponsibility,
+        candidate: PlanningMockCandidate
+    ) {
+        self.requestId = requestId
+        self.requestFingerprint = requestFingerprint
+        self.responsibility = responsibility
+        self.candidate = candidate
     }
 
     init(from decoder: Decoder) throws {
@@ -545,29 +557,29 @@ struct PlanningMockCandidateEnvelope: Codable, Equatable, Sendable {
     }
 }
 
-struct PlanningMockScenarioExchange: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockScenarioExchange: Codable, Equatable, Sendable {
     let request: PlanningMockRequestMetadata
     let response: PlanningMockCandidateEnvelope
 }
 
-struct PlanningMockScenarioGoalInput: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockScenarioGoalInput: Codable, Equatable, Sendable {
     let goal: String
     let deadline: String
     let optionalContext: String?
 }
 
-struct PlanningMockExpectedTodayLink: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockExpectedTodayLink: Codable, Equatable, Sendable {
     let stepId: String
     let taskItemId: String
 }
 
-struct PlanningMockResumeExpectation: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockResumeExpectation: Codable, Equatable, Sendable {
     let goalId: String
     let aggregateVersion: Int
     let expectedRoute: PlanningMockFlowRoute
 }
 
-struct PlanningMockScenario: Codable, Equatable, Sendable {
+nonisolated struct PlanningMockScenario: Codable, Equatable, Sendable {
     let scenarioId: String
     let scenarioVersion: String
     let goalInput: PlanningMockScenarioGoalInput
