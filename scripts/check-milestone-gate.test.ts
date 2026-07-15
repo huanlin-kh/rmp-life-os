@@ -253,6 +253,44 @@ function milestoneResult(
 }
 
 describe("Closed Beta milestone gate", () => {
+  test("accepts the sanctioned CBP3 module identifier but rejects a standalone Mock", () => {
+    const root = makeRepo();
+    for (const dir of [
+      "src/core/planning-mock-flow-knowledge-library",
+      "src/core/planning-mock-flow-contract",
+      "src/core/planning-mock-flow-engine",
+      "tests/kernel",
+    ]) mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(
+      join(root, "docs/RMP-Roadmap.md"),
+      ["# RMP Roadmap", "## CBP3: Planning Mock Flow", "Status: Current"].join("\n"),
+    );
+    writeFileSync(join(root, "docs/PlanningMockFlowKnowledgeLibrary.md"), "# Library\n");
+    writeFileSync(join(root, "docs/PlanningMockFlowContract.md"), "# Contract\n");
+    writeFileSync(join(root, "src/core/planning-mock-flow-knowledge-library/planning-mock-flow-knowledge-library.test.ts"), "test('library', () => {});\n");
+    writeFileSync(join(root, "src/core/planning-mock-flow-contract/validate-contract.ts"), "export function validatePlanningMockFlowCommand() {}\nexport function validatePlanningMockFlowViewState() {}\n");
+    writeFileSync(join(root, "tests/kernel/planning-mock-flow-contract.acceptance.test.ts"), "test('contract', () => {});\n");
+    const enginePath = join(root, "src/core/planning-mock-flow-engine/planning-mock-flow-engine.ts");
+    writeFileSync(enginePath, "import '../planning-mock-flow-contract';\nexport function transitionPlanningMockFlow() {}\n");
+    for (const path of [
+      "tests/kernel/planning-mock-flow-engine.acceptance.test.ts",
+      "src/core/planning-mock-flow-engine/planning-mock-flow-engine.test.ts",
+      "tests/kernel/planning-mock-flow.integration.test.ts",
+      "tests/kernel/planning-mock-flow-architecture.acceptance.test.ts",
+    ]) writeFileSync(join(root, path), "test('gate', () => {});\n");
+
+    const accepted = checkMilestoneGate("CBP3", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(accepted.engine, accepted.failedItems.join("\n")).toBe("PASS");
+
+    writeFileSync(enginePath, "class Mock {}\nexport const engine = new Mock();\n");
+    const rejected = checkMilestoneGate("CBP3", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(rejected.engine).toBe("FAIL");
+  });
+
   test("accepts the configured CBP2 persistence fixture validator", () => {
     const root = makeRepo();
     writeCBP2Contract(root, "export function validatePersistenceFixture() {}\n");

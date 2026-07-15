@@ -473,7 +473,10 @@ function checkEngine(cwd: string, spec: MilestoneSpec, runCommands: boolean, fai
 
   for (const path of spec.paths.engine) {
     const source = readFileSync(join(cwd, path), "utf8");
-    if (/\bTODO\b|Not Implemented|not implemented|\bMock\b/i.test(source)) {
+    const placeholderScanSource = spec.id === "CBP3"
+      ? source.replaceAll("planning-mock-flow", "planning-flow")
+      : source;
+    if (/\bTODO\b|Not Implemented|not implemented|\bMock\b/i.test(placeholderScanSource)) {
       failedItems.push(`Engine: ${path} contains TODO, Mock, or Not Implemented`);
       return "FAIL";
     }
