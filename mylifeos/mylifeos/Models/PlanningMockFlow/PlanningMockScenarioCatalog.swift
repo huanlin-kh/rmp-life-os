@@ -11,10 +11,14 @@ nonisolated struct PlanningMockScenarioDataLoader: Sendable {
 
     static func mainBundle() -> PlanningMockScenarioDataLoader {
         PlanningMockScenarioDataLoader { scenarioId in
-            guard let url = Bundle.main.url(
+            let nestedURL = Bundle.main.url(
                 forResource: scenarioId,
                 withExtension: "json",
                 subdirectory: "PlanningMockFlow"
+            )
+            guard let url = nestedURL ?? Bundle.main.url(
+                forResource: scenarioId,
+                withExtension: "json"
             ) else { throw PlanningMockRuntimeError.scenarioNotFound }
             return try Data(contentsOf: url)
         }

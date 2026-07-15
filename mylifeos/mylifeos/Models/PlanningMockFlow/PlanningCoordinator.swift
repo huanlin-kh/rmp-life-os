@@ -40,6 +40,20 @@ final class PlanningCoordinator: ObservableObject {
         )
     }
 
+    static func makeDefaultMockFlow() -> PlanningCoordinator {
+        let catalog = PlanningMockScenarioCatalog(loader: .mainBundle())
+        guard let scenario = try? catalog.scenario(id: "happy-path") else {
+            preconditionFailure("Planning Mock Flow fixture is missing or invalid")
+        }
+        return PlanningCoordinator(
+            repository: PlanningFileRepository(),
+            generator: PlanningMockAdapter(scenario: scenario),
+            clock: PlanningSystemClock(),
+            todayLinker: PlanningMockTodayActionLinker(),
+            goalInput: scenario.goalInput
+        )
+    }
+
     func send(_ command: PlanningMockFlowCommand) async {
         let confirmedFlow = flowState
         let confirmedAggregate = aggregate
@@ -101,6 +115,14 @@ final class PlanningCoordinator: ObservableObject {
         } catch {
             return
         }
+    }
+
+    func resumeLatest() async {
+        guard let latest = try? await repository.list().max(by: { $0.updatedAt < $1.updatedAt }) else {
+            await resume(goalId: nil)
+            return
+        }
+        await resume(goalId: latest.goalId)
     }
 
     private func execute(
@@ -349,6 +371,13 @@ final class PlanningCoordinator: ObservableObject {
         let applied = PlanningMockFlowEngine.apply(state: flow, event: event)
         guard applied.accepted else { throw PlanningMockRuntimeError.malformedCandidate }
         flow = applied.state
+        if applied.state.route == .questGeneration {
+            flowState = applied.state
+            aggregate = saved
+            viewState = try PlanningMockFlowPresenter.present(
+                state: applied.state, aggregate: saved, goalInput: goalInput
+            )
+        }
         try await execute(
             applied.effects, command: command, flow: &flow, aggregate: &aggregate
         )
