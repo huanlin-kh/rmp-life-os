@@ -145,6 +145,9 @@ export function transitionPlanningMockFlow(
     case "retry_active_request":
       return retryActiveRequest(state, command);
     case "enter_current_quest": {
+      if (state.facts.hasCurrentQuest !== true) {
+        return reject(state, "CURRENT_QUEST_REQUIRED");
+      }
       const request = makeRequest(
         command,
         "milestones",
@@ -162,6 +165,9 @@ export function transitionPlanningMockFlow(
       );
     }
     case "open_milestone": {
+      if (state.facts.hasMilestones !== true) {
+        return reject(state, "MILESTONES_REQUIRED");
+      }
       const request = makeRequest(
         command,
         "steps",
@@ -180,6 +186,9 @@ export function transitionPlanningMockFlow(
       );
     }
     case "add_step_to_today": {
+      if (state.facts.hasOpenedMilestoneSteps !== true) {
+        return reject(state, "STEPS_REQUIRED");
+      }
       return accept(
         state,
         withCommand(state, command.commandId, { status: "loading", error: null }),
@@ -230,6 +239,10 @@ export function applyPlanningMockFlowEvent(
 ): PlanningMockFlowTransitionResult {
   if (event.type === "today_link_confirmed") {
     if (state.status !== "loading") return reject(state, "EVENT_NOT_ALLOWED");
+    const commandId = state.processedCommandIds.at(-1);
+    if (!commandId || event.requestId !== `request:${commandId}:today_link`) {
+      return reject(state, "STALE_EVENT");
+    }
     return accept(
       state,
       changed(state, {
@@ -311,6 +324,12 @@ export function applyPlanningMockFlowEvent(
       );
     }
     case "current_quest_confirmed":
+      if (state.facts.positioningStatus !== "confirmed") {
+        return reject(state, "POSITIONING_REQUIRED");
+      }
+      if (state.facts.hasCurrentQuest === true) {
+        return reject(state, "CURRENT_QUEST_EXISTS");
+      }
       return accept(
         state,
         changed(state, {
@@ -327,6 +346,9 @@ export function applyPlanningMockFlowEvent(
         [],
       );
     case "milestones_confirmed":
+      if (state.facts.hasCurrentQuest !== true) {
+        return reject(state, "CURRENT_QUEST_REQUIRED");
+      }
       return accept(
         state,
         changed(state, {
@@ -339,6 +361,9 @@ export function applyPlanningMockFlowEvent(
         [],
       );
     case "steps_confirmed":
+      if (state.facts.openedMilestoneId !== event.milestoneId) {
+        return reject(state, "STEP_SCOPE_MISMATCH");
+      }
       return accept(
         state,
         changed(state, {

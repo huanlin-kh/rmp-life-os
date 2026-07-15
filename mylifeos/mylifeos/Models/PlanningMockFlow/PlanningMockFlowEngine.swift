@@ -104,6 +104,9 @@ enum PlanningMockFlowEngine {
         case .retryActiveRequest:
             return retry(state, command)
         case .enterCurrentQuest:
+            guard state.facts.hasCurrentQuest == true else {
+                return reject(state, "CURRENT_QUEST_REQUIRED")
+            }
             guard let goalId = command.goalId,
                   let questId = command.payload.objectValue?["questId"]?.stringValue else {
                 return reject(state, "INVALID_COMMAND")
@@ -115,6 +118,9 @@ enum PlanningMockFlowEngine {
                 [requestEffect(request)]
             )
         case .openMilestone:
+            guard state.facts.hasMilestones == true else {
+                return reject(state, "MILESTONES_REQUIRED")
+            }
             guard let goalId = command.goalId,
                   let milestoneId = command.payload.objectValue?["milestoneId"]?.stringValue else {
                 return reject(state, "INVALID_COMMAND")
@@ -127,6 +133,9 @@ enum PlanningMockFlowEngine {
                 [requestEffect(request)]
             )
         case .addStepToToday:
+            guard state.facts.hasOpenedMilestoneSteps == true else {
+                return reject(state, "STEPS_REQUIRED")
+            }
             guard let stepId = command.payload.objectValue?["stepId"]?.stringValue else {
                 return reject(state, "INVALID_COMMAND")
             }
@@ -171,8 +180,12 @@ enum PlanningMockFlowEngine {
         state: PlanningMockFlowState,
         event: PlanningMockFlowEngineEvent
     ) -> PlanningMockFlowTransitionResult {
-        if case .todayLinkConfirmed = event {
+        if case let .todayLinkConfirmed(requestId, _) = event {
             guard state.status == .loading else { return reject(state, "EVENT_NOT_ALLOWED") }
+            guard let commandId = state.processedCommandIds.last,
+                  requestId == "request:\(commandId):today_link" else {
+                return reject(state, "STALE_EVENT")
+            }
             let facts = replaceFacts(state.facts, hasTodayActionLink: true)
             return accept(
                 state,
@@ -216,12 +229,24 @@ enum PlanningMockFlowEngine {
                 [requestEffect(request), .waitForMinimumTransition(milliseconds: 3000)]
             )
         case .currentQuestConfirmed:
+            guard state.facts.positioningStatus == "confirmed" else {
+                return reject(state, "POSITIONING_REQUIRED")
+            }
+            guard state.facts.hasCurrentQuest != true else {
+                return reject(state, "CURRENT_QUEST_EXISTS")
+            }
             let facts = replaceFacts(state.facts, questGenerationStatus: "confirmed", hasCurrentQuest: true)
             return accept(state, replace(state, route: .currentQuest, status: .content, activeRequest: .some(nil), facts: facts, error: .some(nil)), [])
         case .milestonesConfirmed:
+            guard state.facts.hasCurrentQuest == true else {
+                return reject(state, "CURRENT_QUEST_REQUIRED")
+            }
             let facts = replaceFacts(state.facts, hasMilestones: true)
             return accept(state, replace(state, route: .milestones, status: .content, activeRequest: .some(nil), facts: facts, error: .some(nil)), [])
         case let .stepsConfirmed(_, _, milestoneId):
+            guard state.facts.openedMilestoneId == milestoneId else {
+                return reject(state, "STEP_SCOPE_MISMATCH")
+            }
             let facts = replaceFacts(state.facts, openedMilestoneId: .some(milestoneId), hasOpenedMilestoneSteps: true)
             return accept(state, replace(state, route: .steps, status: .content, activeRequest: .some(nil), facts: facts, error: .some(nil)), [])
         case let .requestFailed(_, _, error):

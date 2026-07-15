@@ -1,0 +1,65 @@
+{
+  "fixtureVersion": "1.0.0",
+  "cases": [
+    {
+      "id": "duplicate-command",
+      "initial": { "route": "goal_input", "status": "content", "aggregateVersion": null, "processedCommandIds": ["duplicate"], "facts": {} },
+      "input": { "kind": "command", "type": "submit_goal", "commandId": "duplicate", "goalId": null, "expectedAggregateVersion": null, "payload": { "goal": "目标", "deadline": "2027-01-01", "optionalContext": null } },
+      "expected": { "accepted": false, "code": "DUPLICATE_COMMAND", "route": "goal_input", "status": "content", "effectTypes": [], "aggregateVersion": null, "facts": {} }
+    },
+    {
+      "id": "flow-busy",
+      "initial": { "route": "goal_input", "status": "loading", "aggregateVersion": 1, "activeRequest": { "responsibility": "goal_analysis" }, "facts": {} },
+      "input": { "kind": "command", "type": "submit_goal", "commandId": "busy", "goalId": null, "expectedAggregateVersion": null, "payload": { "goal": "目标", "deadline": "2027-01-01", "optionalContext": null } },
+      "expected": { "accepted": false, "code": "FLOW_BUSY", "route": "goal_input", "status": "loading", "effectTypes": [], "aggregateVersion": 1, "facts": {} }
+    },
+    {
+      "id": "retry-without-request",
+      "initial": { "route": "goal_input", "status": "failed", "aggregateVersion": 1, "facts": {} },
+      "input": { "kind": "command", "type": "retry_active_request", "commandId": "retry-missing", "payload": {} },
+      "expected": { "accepted": false, "code": "NO_ACTIVE_REQUEST", "route": "goal_input", "status": "failed", "effectTypes": [], "aggregateVersion": 1, "facts": {} }
+    },
+    {
+      "id": "enter-without-current-quest",
+      "initial": { "route": "current_quest", "status": "content", "aggregateVersion": 6, "facts": {} },
+      "input": { "kind": "command", "type": "enter_current_quest", "commandId": "enter-missing", "payload": { "questId": "quest-1" } },
+      "expected": { "accepted": false, "code": "CURRENT_QUEST_REQUIRED", "route": "current_quest", "status": "content", "effectTypes": [], "aggregateVersion": 6, "facts": {} }
+    },
+    {
+      "id": "open-without-milestones",
+      "initial": { "route": "milestones", "status": "content", "aggregateVersion": 7, "facts": { "hasCurrentQuest": true } },
+      "input": { "kind": "command", "type": "open_milestone", "commandId": "open-missing", "payload": { "milestoneId": "milestone-1" } },
+      "expected": { "accepted": false, "code": "MILESTONES_REQUIRED", "route": "milestones", "status": "content", "effectTypes": [], "aggregateVersion": 7, "facts": { "hasCurrentQuest": true } }
+    },
+    {
+      "id": "today-without-steps",
+      "initial": { "route": "steps", "status": "content", "aggregateVersion": 8, "facts": { "openedMilestoneId": "milestone-1" } },
+      "input": { "kind": "command", "type": "add_step_to_today", "commandId": "today-missing", "payload": { "stepId": "step-1" } },
+      "expected": { "accepted": false, "code": "STEPS_REQUIRED", "route": "steps", "status": "content", "effectTypes": [], "aggregateVersion": 8, "facts": { "openedMilestoneId": "milestone-1" } }
+    },
+    {
+      "id": "duplicate-today",
+      "initial": { "route": "today_action", "status": "content", "aggregateVersion": 9, "processedCommandIds": ["today-duplicate"], "facts": { "hasOpenedMilestoneSteps": true, "hasTodayActionLink": true } },
+      "input": { "kind": "command", "type": "add_step_to_today", "commandId": "today-duplicate", "payload": { "stepId": "step-1" } },
+      "expected": { "accepted": false, "code": "DUPLICATE_COMMAND", "route": "today_action", "status": "content", "effectTypes": [], "aggregateVersion": 9, "facts": { "hasTodayActionLink": true } }
+    },
+    {
+      "id": "back-unavailable",
+      "initial": { "route": "goal_input", "status": "content", "aggregateVersion": null, "facts": {} },
+      "input": { "kind": "command", "type": "navigate_back", "commandId": "back-missing", "goalId": null, "expectedAggregateVersion": null, "payload": {} },
+      "expected": { "accepted": false, "code": "COMMAND_NOT_ALLOWED", "route": "goal_input", "status": "content", "effectTypes": [], "aggregateVersion": null, "facts": {} }
+    },
+    {
+      "id": "stale-event",
+      "initial": { "route": "goal_input", "status": "loading", "aggregateVersion": 1, "activeRequest": { "responsibility": "goal_analysis" }, "facts": {} },
+      "input": { "kind": "event", "type": "goal_analysis_ready", "requestId": "wrong-request", "requestFingerprint": "wrong-fingerprint" },
+      "expected": { "accepted": false, "code": "STALE_EVENT", "route": "goal_input", "status": "loading", "effectTypes": [], "aggregateVersion": 1, "facts": {} }
+    },
+    {
+      "id": "quest-skips-positioning",
+      "initial": { "route": "quest_generation", "status": "loading", "aggregateVersion": 5, "activeRequest": { "responsibility": "current_quest", "targetId": "stage-2" }, "facts": {} },
+      "input": { "kind": "event", "type": "current_quest_confirmed" },
+      "expected": { "accepted": false, "code": "POSITIONING_REQUIRED", "route": "quest_generation", "status": "loading", "effectTypes": [], "aggregateVersion": 5, "facts": {} }
+    }
+  ]
+}
