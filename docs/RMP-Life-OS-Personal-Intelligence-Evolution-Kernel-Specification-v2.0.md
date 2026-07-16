@@ -58,6 +58,9 @@ Kernel 不是数据库，不是功能集合，也不是某种技术框架。Kern
 - Reality Feedback Loop；
 - Decision 的一级核心地位；
 - Model Update 的证据、确认与历史规则；
+- Life State 合法变化与风险分级确认规则；
+- Kernel Event 的语义、分类与完整性规则；
+- 每类核心人生事实的唯一规范记录权威；
 - Kernel 与上层产品的单向依赖；
 - 长期 Kernel 与 MVP Kernel 的范围。
 
@@ -270,9 +273,12 @@ Personal Model + 当前 Reality
 → Feedback
 → Experience / Causal Hypothesis
 → Model Update Proposal
-→ 用户确认或治理规则接受
-→ 新 Personal Model 版本
+→ 唯一权威与风险分级审查
+→ 用户确认或适用治理规则接受
+→ 新 Personal Model 版本 + Kernel Event
 ```
+
+Kernel Event 是这条运行链路的横向历史轨迹，不是额外的业务步骤。Goal、Decision、Action、Outcome、Feedback、Experience、Memory 或 Personal Model 的每次规范变化，都必须在变化被接受时产生对应 Event。
 
 ## 8. Personal Intelligence Model 审查结论
 
@@ -318,9 +324,49 @@ Personal Intelligence Model 应当成为 Kernel 核心，但不能继续以八�
 
 Entity 回答“有什么、发生过什么、当前接受什么”。Engine 回答“如何分析、如何提出变化”。
 
-Entity 可以保存被接受的规范状态；Engine 永远不能凭自己的输出把候选变成规范状态。
+Kernel Entity 是系统内对应人生事实或受治理主张的唯一规范记录。Engine 永远不能凭自己的输出把候选变成规范状态。
 
 所有核心 Entity 都必须具备来源、时间、证据、置信度或确定性说明、版本与历史关系。本文只冻结这些语义要求，不规定技术字段。
+
+任何规范 Entity 的合法变化都必须同时形成新 Entity 版本和对应 Kernel Event。只有新版本而没有 Event，或者只有 Event 而没有新版本，都不构成完整的规范变化。
+
+### 10.1 三类权威必须分离
+
+Kernel 对人生事实的治理必须区分：
+
+- **人生主权：** 谁有权决定意义、目标和最终选择；
+- **证据来源：** 谁或什么为现实情况提供依据；
+- **规范记录权威：** 系统内哪一个 Kernel Entity 是该类事实的唯一当前记录。
+
+Kernel 拥有的是系统内规范记录权威，不拥有用户的人生。外部来源能够提供证据，但不能直接成为 Kernel 写入者；AI 能够解释证据，但不能成为人生事实来源。
+
+### 10.2 核心人生事实唯一权威矩阵
+
+| 核心事实 | 人生主权或现实来源 | 唯一规范记录 | 合法变化方式 |
+| --- | --- | --- | --- |
+| Self Model | 用户本人；行为与 Experience 提供证据 | Kernel Self Model | 用户更正，或用户确认的 Model Update |
+| Belief Claim | 用户陈述；现实证据可支持或反驳 | Kernel Belief Claim | 用户声明、更正，或合法 Model Update |
+| Life State | 现实证据与用户输入 | Kernel Life State | 合法 Life State Transition |
+| World Observation | 外部来源或用户观察 | Kernel World Observation | 来源、时效与权限审查后接受、更正或撤回 |
+| Meaning | 用户唯一拥有 | Kernel Meaning | 仅由用户表达、确认或修正 |
+| Goal | 用户唯一拥有 | Kernel Goal | 用户创建、确认、调整、完成或取消 |
+| Decision | 用户唯一拥有最终选择 | Kernel Decision | 用户确认选择；AI 只能提供分析候选 |
+| Action | 用户是行动主体 | Kernel Action | 用户承诺、执行、完成、取消，或由行动证据确认 |
+| Outcome | 现实结果与可验证来源 | Kernel Outcome | 观察被接受、更正或撤回 |
+| Feedback | 已接受的 Prediction、Action 与 Outcome | Kernel Feedback | Reality Feedback Engine 提案，经合法入口接受 |
+| Experience | 已接受的人生链路与用户反思 | Kernel Experience | Learning Engine 提案，经合法入口接受 |
+| Memory | 多次 Experience、重复证据或用户确认 | Kernel Memory | Memory Candidate 被接受、修正或撤销 |
+| Model Update Proposal | 提案者与治理过程 | Kernel Model Update Proposal | 接受、拒绝、延期或撤回；永远不直接成为人生事实 |
+
+### 10.3 唯一权威不变量
+
+- 每类核心事实只能有一个 Kernel 权威 Entity；
+- Earth Online、路径主页、八岛和 AI Agent 只能读取规范记录或提交请求、Observation 与 Proposal；
+- Projection、Life Context、Recommendation、评分和玩法状态永远不是第二权威；
+- Meaning、Goal 和最终 Decision 等用户主权 Entity 不得由系统自动改变；
+- 外部来源只提供证据，必须经过合法入口才能成为规范记录；
+- 冲突证据可以并存，但当前规范版本、来源和置信度必须唯一可识别；
+- 所有规范变化必须由对应权威接受，形成新版本并产生 Kernel Event。
 
 ## 11. Self Model
 
@@ -655,6 +701,166 @@ Recommendation ≠ User Decision
 Correlation ≠ Causation
 ```
 
+## 32.1 Kernel Legal Change Constitution
+
+Kernel Legal Change Constitution 定义任何人生规范状态如何合法变化。它不是数据库事务、事件总线或 API 流程，而是所有未来实现必须保持的产品语义。
+
+一次合法变化必须依次回答：
+
+1. 哪个事实、主张、意图、选择或记录正在被请求改变；
+2. 当前唯一规范 Entity 及其当前版本是什么；
+3. 谁提出变化，谁拥有决定权；
+4. 变化依据的 Observation、Outcome、Evidence 或用户命令是什么；
+5. 该变化是否符合目标 Entity 允许的变化方向；
+6. 变化影响等级是什么，是否需要用户确认；
+7. 变化被接受、拒绝、延期还是撤回；
+8. 接受后形成什么新版本和 Kernel Event；
+9. 拒绝、延期或撤回后如何保留 Governance Event；
+10. 下一轮 Life Context 应读取哪个规范版本。
+
+任何上层模块、AI 输出或 Engine Proposal 都不能跳过这些问题。
+
+## 32.2 风险分级确认规则
+
+| 等级 | 变化类型 | 接受条件 | 用户权利 |
+| --- | --- | --- | --- |
+| L0 现实记录 | Action 完成、Outcome 或 World Observation 等带来源记录 | 来源、时间、权限和目标关系明确 | 可查看、更正或撤回来源 |
+| L1 低影响动态 State | 近期、直接、可逆的 Life State 变化 | 相关证据充分，符合允许变化方向和治理规则 | 必须可见、可解释、可更正、可撤销 |
+| L2 推断性或跨领域 State | 由多项证据推断，或影响多个生活领域 | 多项相关证据、反证检查和用户确认 | 接受、拒绝或延期 |
+| L3 稳定或主权变化 | 稳定 Self、长期 Memory、Meaning、Goal、最终 Decision 或其他高影响变化 | 稳定更新门槛；必须显式用户确认 | 用户拥有最终决定权 |
+
+风险等级决定最低确认要求，不能被 AI 置信度、上层便利性或玩法结果降低。
+
+## 32.3 合法变化流程
+
+```text
+Change Request / Observation / User Command
+→ 识别目标 Entity 与变化类型
+→ 读取当前唯一规范版本
+→ 校验提出者、决定权、来源、时间与权限
+→ 校验证据、反证和允许的变化方向
+→ 评估影响等级
+→ 获得所需用户确认
+→ 接受 / 拒绝 / 延期 / 撤回
+```
+
+接受时：
+
+```text
+旧 Entity 版本保持历史
++ 新 Entity 版本成为当前规范记录
++ Kernel Event 记录变化及其依据
+```
+
+拒绝、延期或撤回时：
+
+```text
+当前规范 Entity 不变
++ Governance Event 记录处置与理由
+```
+
+如果变化所需的证据、权限、权威、当前版本或用户确认任一不成立，则变化不合法，规范状态必须保持不变。
+
+## 32.4 Life State Transition
+
+Life State Transition 是 Life State 从一个当前有效版本合法变为另一个版本的规范变化。
+
+Life State Transition 只回答“用户当前状态是否可以依据现有证据发生变化”，不回答“用户稳定是谁”。
+
+允许的变化来源包括：
+
+- 用户对当前状态的直接声明或更正；
+- 已接受的 Action 与 Outcome；
+- 与当前状态直接相关、带时间范围的 Observation；
+- 已接受的 Feedback 或 Experience 提供的近期动态证据；
+- 已授权外部来源提供的有效证据。
+
+每次 Life State Transition 必须：
+
+- 指向一个明确的当前 Life State 版本；
+- 说明改变的具体状态范围，不得顺带改变无关领域；
+- 说明证据为何与该状态有关；
+- 区分事实记录与推断性状态判断；
+- 按 L0–L3 判断确认要求；
+- 保留未变化的其他状态；
+- 接受后形成新 Life State 版本和 `LifeStateTransitionedEvent`；
+- 在下一轮 Life Context 中使用新版本。
+
+Outcome、Feedback、AI 建议和玩法评分都不能直接改变 Life State。它们只能成为 Transition 的证据或 Proposal。
+
+## 32.5 Life State Transition 与 Model Update 的边界
+
+| 机制 | 回答的问题 | 典型目标 | 禁止事项 |
+| --- | --- | --- | --- |
+| Life State Transition | 用户现在的动态状态是否发生变化 | 精力、情绪、当前资源、近期能力表现、领域状态 | 不得把短期状态升级为稳定 Self |
+| Model Update | 系统对用户或相关世界的长期理解是否应修正 | Self Claim、Belief、Memory、World Model 理解 | 不得绕过用户确认直接改变稳定或主权 Entity |
+
+同一证据可以分别支持动态 State Transition 和长期 Model Update Proposal，但两种变化必须独立审查、分别产生版本与 Event。
+
+## 32.6 Kernel Event 定义
+
+> Kernel Event 是对一次规范变化、治理决定或现实记录被 Kernel 接受这一事实的不可覆盖历史说明。
+
+Event 存在的目的，是让系统能够解释人生模型为什么成为今天的样子。它不是当前状态的替代品，也不是没有权威审查就能触发变化的命令。
+
+Kernel Event 必须回答：
+
+- 发生了什么；
+- 哪个 Entity 或 Proposal 受到影响；
+- 变化前后的规范版本是什么；
+- 谁提出、谁拥有决定权、谁确认；
+- 基于什么来源、证据和理由；
+- 何时在人生中生效，何时被系统记录；
+- 它与哪个 Decision、Action、Outcome、Experience 或 Proposal 相关；
+- 它后来是否被更正、撤销或取代。
+
+这些是产品语义要求，不是技术字段设计。
+
+## 32.7 Kernel Event 分类
+
+### Life Fact Event
+
+记录规范人生事实、意图、选择或行动的变化。例如：
+
+- `GoalCreatedEvent`；
+- `GoalChangedEvent`；
+- `DecisionMadeEvent`；
+- `ActionCommittedEvent`；
+- `ActionCompletedEvent`；
+- `OutcomeObservedEvent`。
+
+### Evolution Event
+
+记录经验、记忆和个人模型的合法进化。例如：
+
+- `ExperienceCreatedEvent`；
+- `MemoryConsolidatedEvent`；
+- `LifeStateTransitionedEvent`；
+- `ModelUpdatedEvent`。
+
+### Governance Event
+
+记录候选、纠正、来源和权威决定的处置。例如：
+
+- `ProposalAcceptedEvent`；
+- `ProposalRejectedEvent`；
+- `ProposalDeferredEvent`；
+- `CorrectionAcceptedEvent`；
+- `SourceRevokedEvent`。
+
+Event 名称冻结的是共同语义，不规定程序命名、传输格式或存储结构。
+
+## 32.8 Kernel Event 不变量
+
+- Event 记录已接受变化或治理决定，不凭自身创造规范变化；
+- Engine 只能提出 Proposed Event，不能产生已接受 Event；
+- 每次规范 Entity 变化必须同时产生新版本和 Event，二者缺一则变化不完整；
+- 拒绝、延期或撤回不会产生新的目标 Entity 版本，但必须产生 Governance Event；
+- 更正创建新版本和新 Event，不修改或删除旧 Event；
+- Event 必须引用来源、证据、决定权和理由；
+- AI 输出只能作为 Proposal 或证据解释，不能被 Event 伪装成人生事实来源；
+- Event Ledger、事件总线、消息格式、重试和持久化属于未来技术设计，不属于本文档。
+
 ---
 
 # 第五部分：核心循环设计
@@ -700,13 +906,16 @@ Model Update Proposal
 → 证据与影响审查
 → 用户确认或适用治理规则
 → 接受 / 拒绝 / 延期
-→ 新模型版本或保持原状
+→ 接受：新模型版本 + Kernel Event
+→ 拒绝或延期：模型不变 + Governance Event
 → 下一轮 Context
 ```
 
 回答：候选学习如何安全地成为新的个人模型。
 
 三个闭环缺一不可。只有行动没有学习，RMP 会退化为任务工具；只有学习没有行动，会退化为日记或分析工具；没有治理，系统会被 AI 推断和偶然结果污染。
+
+行动闭环和学习闭环中的每次规范变化同样受 Kernel Legal Change Constitution 约束。Decision、Action、Outcome、Feedback、Experience 或 Memory 被接受时，必须形成对应 Entity 版本与 Kernel Event；这条横向历史轨迹不改变闭环的业务顺序。
 
 ## 35. 现实如何进入系统
 
@@ -848,6 +1057,10 @@ AI 对现实的摘要、分类和解释，仍然是推断或候选，不会因�
 - Memory；
 - Model Update Proposal；
 - Reality Feedback、Decision、Learning、Model Update、Causal、Context 六个 Engine 的产品语义责任；
+- Kernel Legal Change Constitution 与风险分级确认规则；
+- Life State Transition 的合法变化规则；
+- Life Fact、Evolution、Governance 三类 Kernel Event；
+- 核心人生事实唯一权威矩阵；
 - Observation、Claim、Hypothesis、Prediction、Recommendation 与 Decision 的类型边界；
 - 来源、证据、置信度、时间、版本、冲突、确认与撤销规则；
 - 用户主权与 AI 只能提案的不变量。
@@ -892,12 +1105,13 @@ AI 对现实的摘要、分类和解释，仍然是推断或候选，不会因�
 - JSON Schema；
 - 缓存；
 - 消息队列；
+- Event Ledger 与事件总线实现；
 - 同步；
 - 部署；
 - 具体权限实现；
 - 具体版本存储方式。
 
-Kernel 要求“必须有来源、权限、版本和历史语义”，但不规定它们如何在技术上实现。
+Kernel 要求“必须有来源、权限、版本、Event 和历史语义”，但不规定它们如何在技术上实现。
 
 ### 39.5 外部系统
 
@@ -1101,7 +1315,12 @@ MVP 未来实现时，至少必须证明以下产品语义成立：
 9. 证据不足时，系统明确回答“不知道”，而不是生成确定标签；
 10. 下一轮 Context 实际使用被接受的新模型版本；
 11. Earth Online、路径主页、八岛或 Agent 均不能直接改变 Kernel 事实；
-12. Dashboard 未开放实现时，本规范不会被当作开发授权。
+12. L1 Life State 变化可以依治理规则接受，但必须可见、可解释、可更正和可撤销；
+13. L2、L3 或用户主权变化在缺少必要确认时保持原状态；
+14. 每次接受的规范变化同时形成新 Entity 版本和对应 Kernel Event；
+15. Proposal 被拒绝时目标 Entity 不变，并形成 Governance Event；
+16. 每类核心事实只有权威矩阵指定的唯一 Kernel 规范记录；
+17. Dashboard 未开放实现时，本规范不会被当作开发授权。
 
 ## 53. MVP 与当前项目状态
 
@@ -1124,6 +1343,8 @@ Kernel 只定义个人智能的底层语义和变化规则。
 Kernel 不依赖任何上层产品或具体技术实现。
 Entity 描述有什么和发生过什么。
 Engine 只分析和提出变化，不拥有规范事实。
+每类核心人生事实只有一个 Kernel 规范记录权威。
+Kernel 拥有规范记录，不拥有用户人生主权。
 现实进入系统时首先是带来源的 Observation。
 AI 不是人生事实来源。
 Recommendation 不等于 Decision。
@@ -1135,6 +1356,11 @@ Decision 由用户拥有，并且是 Kernel 一级核心。
 学习候选不等于模型更新。
 模型更新必须最小、条件化、可解释并保留历史。
 稳定程度越高，证据和用户确认门槛越高。
+Life State 只能通过合法 Life State Transition 改变。
+Outcome、Feedback、AI 建议和玩法评分不能直接修改 Life State。
+每次规范变化必须同时形成新 Entity 版本和 Kernel Event。
+拒绝、延期或撤回必须保留 Governance Event，且目标规范状态不变。
+更正创建新版本与新 Event，不覆盖旧历史。
 更新后的模型必须进入下一轮 Context，循环才算闭合。
 任何页面、岛屿、玩法或 Agent 都不能成为第二事实权威。
 ```
@@ -1164,6 +1390,10 @@ v2.0 完成了这些修正。
 - Personal Intelligence Model 的正确组成；
 - Reality、Personal Model、Deliberation、Evolution 四个平面；
 - 核心 Entity 与六个核心 Engine；
+- Kernel Legal Change Constitution 与风险分级确认；
+- Life State Transition 的合法变化规则；
+- Kernel Event 的定义、分类与完整性不变量；
+- 每类核心人生事实的唯一权威矩阵；
 - Decision 的一级核心地位；
 - Reality Feedback、Learning 与 Governance 三层闭环；
 - 基于现实证据更新用户模型的机制；
