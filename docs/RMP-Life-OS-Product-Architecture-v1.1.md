@@ -8,7 +8,9 @@ Date: 2026-07-16
 
 Document Type: Canonical Product Architecture
 
-Supersedes: 《RMP Life OS 产品架构设计规范 v2.0》外部草案
+Source Baseline: `docs/01-RMP-Life-OS-Product-Architecture-v2.0.md`
+
+Supersedes for execution authority: Codex Document 01 product baseline
 
 Implementation Status: Product architecture only; this document does not authorize implementation
 
