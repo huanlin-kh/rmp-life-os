@@ -1,5 +1,9 @@
 # K2 Foundation Knowledge Library Implementation Plan
 
+Status: SUPERSEDED — DO NOT EXECUTE
+
+This plan was invalidated by the approved Kernel v3 architecture direction. It is retained only as planning history and must not be used to modify governance or source code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Open M7 as the Kernel v2 Foundation milestone and complete only MDS Step 1, the K2 Foundation Knowledge Library, without creating a Contract or Engine.

@@ -1,9 +1,11 @@
 # RMP Life OS Kernel v2.0 Architecture Design
 
-Status: Architecture Candidate Approved
+Status: SUPERSEDED by `2026-07-16-rmp-life-os-kernel-v3-design.md`
 Date: 2026-07-16
 Scope: Kernel architecture only
-Implementation status: Not implemented, not formally frozen
+Implementation status: Not implemented; prohibited as an implementation authority
+
+> This document is retained for architectural history only. Do not use it to plan or implement Kernel work.
 
 ## 0. Document Authority and Freeze Boundary
 
