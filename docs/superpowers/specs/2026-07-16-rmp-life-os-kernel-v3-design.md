@@ -1,10 +1,12 @@
 # RMP Life OS Kernel v3 Architecture Design
 
-Status: Draft for written review
+Status: ARCHIVED / NON-AUTHORITATIVE
 Date: 2026-07-16
 Scope: Kernel architecture only
 Implementation status: Not implemented and not formally frozen
-Supersedes: `2026-07-16-rmp-life-os-kernel-v2-design.md`
+Supersedes: None; historical draft only
+
+> This document is retained for architectural history only. It is not an approved technical architecture and must not be used to plan or implement Kernel work. The canonical product-semantic authority is `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Specification-v2.0.md`.
 
 ## 0. Authority and Boundary
 
