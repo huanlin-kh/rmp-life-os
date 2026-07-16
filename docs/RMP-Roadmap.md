@@ -222,6 +222,76 @@ Goal:
 
 - Prepare the frozen M1-M6 RMP core loop for closed beta validation.
 
+## CBP1: Planning Data Foundation
+
+Status: Frozen
+
+Goal:
+
+- Establish planning knowledge, contracts, JSON Schemas, state transitions, and cross-language fixtures.
+
+Rules:
+
+- Build beside frozen M1-M6 modules.
+- Do not implement persistence, UI, or AI in CBP1.
+- CBP1 must pass `npm run gate:planning` before Phase 2 begins.
+
+Freeze requirement:
+
+- `npm run test:planning:phase1`
+
+## CBP2: Planning Local Persistence
+
+Status: Frozen
+
+Goal:
+
+- Persist the frozen Planning aggregate, Events, versions, and generation audit records locally without changing CBP1 semantics.
+
+Rules:
+
+- Follow the Dashboard and MDS sequence before implementation.
+- Build only on the frozen CBP1 Contract and state machine.
+- Do not add Planning UI or real AI in CBP2.
+
+Freeze requirement:
+
+- `npm run test:planning:persistence:full`
+
+## CBP3: Planning Mock Flow
+
+Status: Frozen
+
+Goal:
+
+- Connect the approved Planning hierarchy and progressive generation timing through the SwiftUI delivery flow using typed mock data only.
+
+Rules:
+
+- Follow the Dashboard and MDS sequence before implementation.
+- Use `PlanningCoordinator` as the unique orchestration entry.
+- Build on frozen CBP1 and CBP2 Contracts; do not call real AI or add remote sync.
+- Next.js remains test, preview, and Mock support only; it must not become a second product entry.
+
+Freeze requirement:
+
+- `npm run test:planning:mock:full`
+
+## CBP4: Growth Path AI
+
+Status: Current
+
+Goal:
+
+- Replace only the growth-path mock responsibility with schema-validated, versioned AI generation while preserving the frozen CBP3 flow and Coordinator boundary.
+
+Rules:
+
+- Follow the Dashboard and full MDS sequence before implementation.
+- Do not start Engine or provider integration before the CBP4 Knowledge Library and Contract pass.
+- Do not implement positioning, Quest, Milestone, Step, or dynamic replanning AI as part of the CBP4 growth-path scope.
+- CBP4 is only the allowed next module; this roadmap status does not constitute implementation.
+
 ## M7: Feedback
 
 Status: Not Started

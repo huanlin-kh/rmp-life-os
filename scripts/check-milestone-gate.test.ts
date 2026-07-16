@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
-import { checkMilestoneGate, inferCurrentMilestone, renderDashboard } from "./check-milestone-gate";
+import {
+  checkMilestoneGate,
+  inferCurrentMilestone,
+  nextMilestone,
+  parseRoadmapSections,
+  renderDashboard,
+  type MilestoneGateResult,
+} from "./check-milestone-gate";
 
 function makeRepo(): string {
   const root = join(tmpdir(), `rmp-gate-${Date.now()}-${Math.random().toString(16).slice(2)}`);
@@ -78,6 +85,19 @@ function makeRepo(): string {
   return root;
 }
 
+function writeCBP2Contract(root: string, validatorSource: string): void {
+  mkdirSync(join(root, "src/core/planning-persistence-contract"), { recursive: true });
+  writeFileSync(join(root, "docs/PlanningPersistenceContract.md"), "# Planning Persistence Contract\n");
+  writeFileSync(
+    join(root, "src/core/planning-persistence-contract/validate-persistence-fixture.ts"),
+    validatorSource,
+  );
+  writeFileSync(
+    join(root, "tests/kernel/planning-persistence-contract.acceptance.test.ts"),
+    "test('planning persistence contract', () => {});\n",
+  );
+}
+
 describe("Milestone Gate Checker", () => {
   test("returns GREEN and writes a generated dashboard when all required facts pass", () => {
     const root = makeRepo();
@@ -124,7 +144,7 @@ describe("Milestone Gate Checker", () => {
     expect(inferCurrentMilestone(root)).toBe("M6");
   });
 
-  test("M6 GREEN opens Closed Beta Preparation instead of a new core milestone", () => {
+  test("M6 GREEN opens CBP1 instead of a new core milestone", () => {
     const root = makeRepo();
     for (const dir of [
       "src/core/action-knowledge-library",
@@ -157,7 +177,7 @@ describe("Milestone Gate Checker", () => {
     });
 
     expect(result.gate, result.failedItems.join("\n")).toBe("GREEN");
-    expect(result.nextMilestone).toBe("Closed Beta Preparation");
+    expect(result.nextMilestone).toBe("CBP1");
   });
 
   test("renders failed items as YELLOW dashboard rows", () => {
@@ -202,5 +222,180 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("Closed Beta Preparation");
     expect(dashboard).toContain("## Forbidden");
     expect(dashboard).toContain("修改 M1-M6 Frozen 模块，除非 Exception Rule。");
+  });
+});
+
+
+function milestoneResult(
+  milestone: string,
+  gate: MilestoneGateResult["gate"],
+): MilestoneGateResult {
+  const status = gate === "GREEN" ? "PASS" : gate === "YELLOW" ? "FAIL" : "PENDING";
+
+  return {
+    milestone,
+    gate,
+    status:
+      gate === "GREEN"
+        ? "READY_FOR_NEXT_MILESTONE"
+        : gate === "YELLOW"
+          ? "KEEP_WORKING"
+          : "DO_NOT_START",
+    library: status,
+    contract: status,
+    engine: status,
+    unit: status,
+    integration: status,
+    architecture: status,
+    freeze: status,
+    failedItems: [],
+  };
+}
+
+describe("Closed Beta milestone gate", () => {
+  test("accepts the sanctioned CBP3 module identifier but rejects a standalone Mock", () => {
+    const root = makeRepo();
+    for (const dir of [
+      "src/core/planning-mock-flow-knowledge-library",
+      "src/core/planning-mock-flow-contract",
+      "src/core/planning-mock-flow-engine",
+      "tests/kernel",
+    ]) mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(
+      join(root, "docs/RMP-Roadmap.md"),
+      ["# RMP Roadmap", "## CBP3: Planning Mock Flow", "Status: Current"].join("\n"),
+    );
+    writeFileSync(join(root, "docs/PlanningMockFlowKnowledgeLibrary.md"), "# Library\n");
+    writeFileSync(join(root, "docs/PlanningMockFlowContract.md"), "# Contract\n");
+    writeFileSync(join(root, "src/core/planning-mock-flow-knowledge-library/planning-mock-flow-knowledge-library.test.ts"), "test('library', () => {});\n");
+    writeFileSync(join(root, "src/core/planning-mock-flow-contract/validate-contract.ts"), "export function validatePlanningMockFlowCommand() {}\nexport function validatePlanningMockFlowViewState() {}\n");
+    writeFileSync(join(root, "tests/kernel/planning-mock-flow-contract.acceptance.test.ts"), "test('contract', () => {});\n");
+    const enginePath = join(root, "src/core/planning-mock-flow-engine/planning-mock-flow-engine.ts");
+    writeFileSync(enginePath, "import '../planning-mock-flow-contract';\nexport function transitionPlanningMockFlow() {}\n");
+    for (const path of [
+      "tests/kernel/planning-mock-flow-engine.acceptance.test.ts",
+      "src/core/planning-mock-flow-engine/planning-mock-flow-engine.test.ts",
+      "tests/kernel/planning-mock-flow.integration.test.ts",
+      "tests/kernel/planning-mock-flow-architecture.acceptance.test.ts",
+    ]) writeFileSync(join(root, path), "test('gate', () => {});\n");
+
+    const accepted = checkMilestoneGate("CBP3", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(accepted.engine, accepted.failedItems.join("\n")).toBe("PASS");
+
+    writeFileSync(enginePath, "class Mock {}\nexport const engine = new Mock();\n");
+    const rejected = checkMilestoneGate("CBP3", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(rejected.engine).toBe("FAIL");
+  });
+
+  test("accepts the configured CBP2 persistence fixture validator", () => {
+    const root = makeRepo();
+    writeCBP2Contract(root, "export function validatePersistenceFixture() {}\n");
+
+    const result = checkMilestoneGate("CBP2", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.contract, result.failedItems.join("\n")).toBe("PASS");
+  });
+
+  test("rejects a CBP2 contract missing its configured validator", () => {
+    const root = makeRepo();
+    writeCBP2Contract(root, "export function validateSomethingElse() {}\n");
+
+    const result = checkMilestoneGate("CBP2", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.contract).toBe("FAIL");
+    expect(result.failedItems).toContain(
+      "Contract: src/core/planning-persistence-contract/validate-persistence-fixture.ts must export or define validatePersistenceFixture",
+    );
+  });
+
+  test("parses CBP roadmap sections", () => {
+    const roadmap = [
+      "## M6: Action",
+      "Status: Frozen",
+      "## CBP1: Planning Data Foundation",
+      "Status: Current",
+    ].join("\n");
+
+    expect(parseRoadmapSections(roadmap)).toContainEqual({
+      id: "CBP1",
+      status: "Current",
+    });
+  });
+
+  test("routes M6 to CBP1, CBP1 to CBP2, and CBP2 to CBP3", () => {
+    expect(nextMilestone("M6")).toBe("CBP1");
+    expect(nextMilestone("CBP1")).toBe("CBP2");
+    expect(nextMilestone("CBP2")).toBe("CBP3");
+  });
+
+  test("routes frozen CBP2 to CBP3 and keeps CBP3 yellow", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+      milestoneResult("CBP2", "GREEN"),
+      milestoneResult("CBP3", "YELLOW"),
+    ]);
+
+    expect(dashboard).toContain("- CBP3: Planning Mock Flow");
+    expect(dashboard).not.toContain("- Growth Path AI (CBP4)");
+  });
+
+  test("opens CBP4 only after CBP3 is green", () => {
+    expect(nextMilestone("CBP3")).toBe("Growth Path AI (CBP4)");
+  });
+
+  test("keeps CBP1 as the allowed work while its gate is yellow", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "YELLOW"),
+    ]);
+
+    expect(dashboard).toContain("| CBP1 |");
+    expect(dashboard).toContain("- CBP1: Planning Data Foundation");
+    expect(dashboard).not.toContain("- Planning Local Persistence (CBP2)");
+  });
+
+  test("allows Phase 2 only after CBP1 is green", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+      milestoneResult("CBP2", "YELLOW"),
+    ]);
+
+    expect(dashboard).toContain("| CBP2 |");
+    expect(dashboard).toContain("- CBP2: Planning Local Persistence");
+    expect(dashboard).not.toContain("- Planning Mock Flow (CBP3)");
+  });
+
+  test("allows Planning Mock Flow only after CBP2 is green", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+      milestoneResult("CBP2", "GREEN"),
+    ]);
+
+    expect(dashboard).toContain("- Planning Mock Flow (CBP3)");
+    expect(dashboard).not.toContain("- CBP2: Planning Local Persistence");
+  });
+
+  test("keeps the legacy CBP2 handoff when the CBP2 result is absent", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+    ]);
+
+    expect(dashboard).toContain("- Planning Local Persistence (CBP2)");
   });
 });

@@ -1,0 +1,5 @@
+{
+  "fixtureVersion": 1, "caseId": "invalid-absolute-public-path", "scenario": "absolute_public_path", "expected": { "valid": false, "code": "ENCODING_FAILED" },
+  "documents": { "error": { "code": "IO_OPERATION_FAILED", "context": { "goalId": "goal-a", "artifactId": "/Users/private/Planning/v1/index.json" } } },
+  "evidence": { "storedVersion": null, "eventVersions": [], "recoverySelectedVersion": null, "createdEmptyReplacement": false }
+}

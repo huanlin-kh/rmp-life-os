@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life-os/schemas/planning/planning-aggregate.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "schemaVersion", "aggregateVersion", "goal", "roadmapVersions", "roadmaps", "stages", "quests", "milestones", "steps", "positioningSessions", "aiGenerations", "userCorrections", "events", "todayActionLinks", "processedCommandIds"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "aggregateVersion": { "type": "integer", "minimum": 0 },
+    "goal": { "$ref": "#/$defs/goal" },
+    "roadmapVersions": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "roadmaps": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "stages": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "quests": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "milestones": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "positioningSessions": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "aiGenerations": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "userCorrections": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "todayActionLinks": { "type": "array", "items": { "$ref": "#/$defs/persistedRecord" } },
+    "processedCommandIds": { "$ref": "common.schema.json#/$defs/stringArray" }
+  },
+  "$defs": {
+    "persistedRecord": {
+      "allOf": [{ "$ref": "common.schema.json#/$defs/entityBase" }],
+      "type": "object"
+    },
+    "goal": {
+      "allOf": [{ "$ref": "common.schema.json#/$defs/entityBase" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["originalText", "normalizedText", "successDefinition", "deadline", "optionalContext", "status", "activeRoadmapVersionId"],
+      "properties": {
+        "id": true,
+        "schemaVersion": true,
+        "entityVersion": true,
+        "createdAt": true,
+        "updatedAt": true,
+        "originalText": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "normalizedText": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "successDefinition": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "deadline": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "optionalContext": { "type": ["string", "null"] },
+        "status": { "$ref": "common.schema.json#/$defs/goalStatus" },
+        "activeRoadmapVersionId": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
