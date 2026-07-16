@@ -8,7 +8,7 @@ Date: 2026-07-16
 
 Document Type: System-level technical architecture specification
 
-Source Product Architecture: 《RMP Life OS 产品架构设计规范 v2.0》
+Source Product Architecture: `docs/RMP-Life-OS-Product-Architecture-v1.1.md`
 
 Scope: Frontend, Backend, Kernel, Database, API, AI, Infrastructure, and MVP technical boundaries
 
@@ -20,7 +20,7 @@ Implementation Status: Architecture only; this document does not authorize imple
 
 ### 0.1 文档目的
 
-本文档将《RMP Life OS 产品架构设计规范 v2.0》转换为可长期演进、可治理、可验证的系统级技术架构，回答以下问题：
+本文档将《RMP Life OS Product Architecture v1.1》转换为可长期演进、可治理、可验证的系统级技术架构，回答以下问题：
 
 - 产品五层架构如何映射为技术分层；
 - Kernel、业务服务、AI 服务和基础设施的边界在哪里；
@@ -45,6 +45,7 @@ Implementation Status: Architecture only; this document does not authorize imple
 
 - `docs/MilestoneDashboard.md` 是项目唯一执行入口，决定当前允许的下一步。
 - `docs/RMP-Module-Development-Standard.md` 是任何未来模块开发的强制流程。
+- `docs/RMP-Life-OS-Product-Architecture-v1.1.md` 是本规范的产品架构上游权威。
 - 本规范定义系统级技术边界，不取代 Dashboard 或 MDS。
 - `docs/superpowers/specs/2026-07-16-rmp-life-os-kernel-v3-design.md` 继续负责 Kernel 内部详细设计；本规范不复制或替代它。
 - `docs/planning-system-spec.md` 与 `docs/data-schema.md` 继续负责规划协议和规划数据细节；本规范只规定其系统归属与集成边界。
