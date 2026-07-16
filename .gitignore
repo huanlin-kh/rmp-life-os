@@ -67,3 +67,4 @@ mylifeos/build/
 
 # one-off local image exports
 /*_bottom_clean.png
+.worktrees/
