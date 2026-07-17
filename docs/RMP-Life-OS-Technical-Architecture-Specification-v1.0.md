@@ -2,17 +2,15 @@
 
 中文名：RMP Life OS 技术架构规范 v1.0
 
-Status: FROZEN
+Status: REOPENED FOR REVISION
 
-Review Decision: APPROVED BY USER
+Revision Decision: REOPENED BY USER
 
-Freeze Date: 2026-07-17
+Reopened Date: 2026-07-17
 
-Approved Revision Baseline: commit `ec40f7af`
+Prior Frozen Baseline: commit `cc7e8a32`
 
-Prior Frozen Baseline: commit `c0c3d3cb`
-
-Authority: CANONICAL TECHNICAL ARCHITECTURE
+Authority: TECHNICAL ARCHITECTURE REVISION CANDIDATE
 
 Date: 2026-07-17
 
@@ -28,7 +26,7 @@ Scope: Product, Application, Kernel, AI, Infrastructure, data-flow, deployment, 
 
 Implementation Status: Architecture only; this document does not authorize implementation
 
-Downstream: Database Design → API Design；任何下游阶段必须由用户另行明确启动，不因本规范冻结而自动开始
+Downstream: Database Design 与 API Design 暂停；本规范重新批准并冻结前不得进入下游设计
 
 ---
 
@@ -278,6 +276,72 @@ Permission Layer 在 Application 请求入口和 AI Context 读取入口执行�
 | 八岛（Eight Islands） | “我在具体人生领域如何行动并获得反馈？” | Action Intent、Outcome Observation、Feedback / Experience Candidate | 岛屿玩法、奖励和页面状态留在业务模块，不进入 Kernel |
 | AI Agent Experience | “当前问题需要哪种智能协助？” | 用户问题、受限 Context、Recommendation / Proposal | 通过 Agent Router 与 Application 接入，不拥有选择权或事实写入权 |
 
+### 6.1 Domain Architecture
+
+Kernel 内部采用上游 Kernel Specification v2.0 冻结的四平面 Domain Architecture。四个 Domain 是同一 Kernel 内的逻辑语义边界，不等于四个微服务，也不能各自建立第二事实权威。
+
+```mermaid
+flowchart LR
+    subgraph KERNEL["Personal Intelligence Kernel"]
+        subgraph REALITY["Reality Domain · 现实"]
+            R1["World Observation"]
+            R2["Action"]
+            R3["Outcome"]
+            R4["Evidence"]
+        end
+
+        subgraph MODEL["Personal Model Domain · 个人模型"]
+            M1["Self Model / Belief"]
+            M2["Life State / Meaning"]
+            M3["Goal / Memory"]
+        end
+
+        subgraph DELIBERATION["Deliberation Domain · 审议"]
+            D1["Life Context Projection"]
+            D2["Decision"]
+            D3["Option / Assumption / Prediction / Trade-off"]
+        end
+
+        subgraph EVOLUTION["Evolution Domain · 进化"]
+            E1["Feedback"]
+            E2["Experience"]
+            E3["Model Update Proposal"]
+            E4["Causal Hypothesis"]
+        end
+
+        GOV["Shared Kernel Governance<br/>Command / Query · CSE · Version · Event<br/>Time · Permission · Confidence · Audit"]
+    end
+
+    R1 -->|"现实信息"| D1
+    R3 -->|"Outcome"| D1
+    M1 -->|"当前个人模型"| D1
+    M2 --> D1
+    M3 --> D1
+    D2 -->|"Choice"| R2
+    R3 -->|"现实差异"| E1
+    R4 -->|"Evidence"| E1
+    D2 -->|"Decision Context"| E2
+    D3 -->|"Prediction"| E1
+    E3 -. "只经 Proposal + CSE" .-> M1
+    E3 -. "只经 Proposal + CSE" .-> M2
+    E3 -. "只经 Proposal + CSE" .-> M3
+    GOV --- R1
+    GOV --- M1
+    GOV --- D1
+    GOV --- E1
+```
+
+Domain 所有权规则：
+
+| Domain | 拥有 | 接受的主要输入 | 禁止 |
+| --- | --- | --- | --- |
+| Reality | 带来源的现实接触点与已发生行为/结果 | 用户输入、行为证据、授权来源 | 把推断伪装成 Observation 或 Outcome |
+| Personal Model | 用户当前规范个人模型 | 已接受事实、用户主权表达、合法更新 | 被单次 Outcome 或 AI 输出直接改写 |
+| Deliberation | 当时 Context、分析结构与用户 Choice | Reality、Personal Model、Goal、Constraint | 把 Recommendation 当作最终 Decision |
+| Evolution | 差异、学习单元与更新提案 | Prediction、Action、Outcome、Reflection、Evidence | 直接覆盖 Personal Model |
+
+跨 Domain 的事实变化必须通过稳定 Contract 和 CSE；Domain 可以读取明确版本或 Projection，但不能直接修改其他 Domain 的聚合。
+
 ---
 
 ## 第二部分：系统模块边界
@@ -313,7 +377,6 @@ Kernel 是完成和解释人生运行闭环所需的最小共享语义底座。�
 - Experience；
 - Memory；
 - Model Update Proposal；
-- World Observation；
 - Kernel Event、Evidence、Confidence、Causal Hypothesis；
 - Permission、Version、Audit 与时间语义；
 - Kernel Facade、CSE、合法状态转换；
@@ -565,6 +628,78 @@ Command
 - 合规要求强制分离。
 
 “未来可能很大”不是拆分理由。
+
+### 19.1 Deployment Architecture：Closed Beta 本地部署
+
+Closed Beta 使用单设备、单应用、进程内逻辑后端。逻辑分层必须保留，但不为展示架构而引入网络边界。
+
+```mermaid
+flowchart TB
+    subgraph IPHONE["iPhone · Local-first Runtime"]
+        UI["SwiftUI Product Experience"]
+        APP["Application / Coordinator"]
+        CORE["Local Kernel Runtime<br/>TypeScript Contract Authority + Swift Adapter"]
+        REPO["Repository Adapters"]
+        STORE["SwiftData / Protected Local Storage"]
+        AIPORT["AI Gateway Port"]
+
+        UI --> APP --> CORE --> REPO --> STORE
+        APP --> AIPORT
+    end
+
+    AIPORT -. "最小授权请求" .-> PROVIDER["Replaceable AI Provider"]
+    PROVIDER -. "Raw Provider Response" .-> AIPORT
+```
+
+本地运行不允许 UI 绕过 Application，也不允许 AI Provider 直接访问 Local Store。AI 请求可经本地 Adapter 或受控远端 Gateway 实现，但必须服从同一 AI Gateway Contract。
+
+### 19.2 Deployment Architecture：Cloud / Multi-device 演进
+
+未来云化保留 iPhone 本地可用能力，并把同步、跨设备恢复、远端计算和 AI Provider 凭据移入受控云边界。云端是部署扩展，不是第二领域模型。
+
+```mermaid
+flowchart LR
+    subgraph DEVICE["iPhone / Future Apple Devices"]
+        DAPP["SwiftUI + Local Application"]
+        DK["Local Kernel + Repository"]
+        DS["Local Protected Store"]
+        SYNCADAPTER["Sync Adapter"]
+        DAPP --> DK --> DS
+        DK --> SYNCADAPTER
+    end
+
+    subgraph CLOUD["RMP Cloud Boundary"]
+        SYNC["Sync Service<br/>transport + conflict carriage"]
+        REMOTE["Encrypted Remote Version / Event Store"]
+        CLOUDAPP["Remote Application Capabilities"]
+        AIGW["AI Gateway"]
+        AUDIT["Audit / Observability"]
+        SYNC --> REMOTE
+        CLOUDAPP --> AIGW
+        AIGW --> AUDIT
+    end
+
+    subgraph AICLOUD["External AI Services"]
+        P1["Provider A"]
+        P2["Provider B / Future Models"]
+    end
+
+    SYNCADAPTER <-->|"Committed Versions / Events<br/>Encrypted Sync Envelope"| SYNC
+    DAPP -->|"Purpose-scoped AI Request"| CLOUDAPP
+    AIGW --> P1
+    AIGW --> P2
+    AIGW -->|"Provider-neutral Response Envelope"| CLOUDAPP
+    CLOUDAPP -->|"Verified Candidate / Proposal"| DAPP
+```
+
+### 19.3 部署权威规则
+
+- Local-first 表示核心使用路径在网络不可用时仍可读取本地事实并执行已授权的本地能力，不表示所有未来数据永久只存在单机；
+- Sync Service 只传输已提交 Version / Event、发现冲突并携带恢复信息，不以 last-write-wins 裁决人生语义；
+- Cloud Store、备份和分析副本不得绕过 Kernel Contract 成为独立写入口；
+- AI Gateway 与 AI Provider 永远位于 Kernel 事实提交边界之外；
+- AI 返回路径止于 Verified Candidate / Proposal，最终变化仍在设备或权威 Kernel Runtime 中经 Command + CSE 提交；
+- 物理拆分不得改变 Product → Application → Kernel 的逻辑依赖方向。
 
 ---
 
@@ -821,6 +956,38 @@ running → stale
 - 破坏性事件语义变化创建新 Event Type；
 - Upcaster 只转换表示形式，不改变历史事实含义。
 
+### 40.1 Event Governance Architecture
+
+Event Governance 的目标不是把系统改造成纯 Event Sourcing，而是保证任何已接受变化可传播、可解释、可重放且不会形成第二提交入口。
+
+```mermaid
+flowchart LR
+    CMD["Validated Command"] --> CSE["CSE Atomic Commit"]
+    CSE --> VERSION["Canonical Entity Version"]
+    CSE --> LEDGER["Immutable Kernel Event Ledger"]
+    CSE --> OUTBOX["Transactional Outbox"]
+    OUTBOX --> BUS["Local / Future Cloud Event Transport"]
+    BUS --> PROJ["Projection Consumers"]
+    BUS --> PROCESS["Coordinator / Process Manager"]
+    PROCESS -. "需要改变状态时只产生 Next Command" .-> CMD
+    BUS --> AUDIT["Audit / Observability"]
+```
+
+治理规则：
+
+1. **分类：** Kernel Event 只分 Life Fact、Evolution、Governance 三类；Application Event、AI Generation Event 和技术遥测使用独立命名空间，禁止冒充 Kernel Event。
+2. **产生权：** 只有 CSE 可在规范变化提交成功后产生 Kernel Event。Engine、UI、AI Gateway、Repository 和 Consumer 均无权伪造“已发生”事件。
+3. **原子性：** 规范 Entity Version、Kernel Event、Audit 与 Outbox 必须在同一语义提交中一致成功或一致失败。
+4. **不可变：** 已发布 Event 不更新、不删除；更正、撤回和取代使用新 Command、新 Version 与新 Event 表达。
+5. **顺序：** 只保证单 Aggregate 内的版本顺序；跨 Aggregate 不假设全局总顺序，通过 correlation、causation 与流程 checkpoint 还原关系。
+6. **投递：** 采用 at-least-once + 幂等 Consumer。重复投递不得产生重复 Projection、通知或人生变化。
+7. **消费边界：** Consumer 可以更新可重建 Projection 或触发 Application 流程；需要改变规范事实时必须提交新的合法 Command，不得在 Event Handler 中直接改状态。
+8. **版本演进：** Event Contract 独立版本化；兼容新增优先，破坏性语义变化创建新 Event Type。Upcaster 只改变表示，不重写历史含义。
+9. **失败处理：** Consumer 失败保留 retry、checkpoint 与 dead-letter 状态；下游失败不回滚已提交事实，恢复后从最后确认位置幂等继续。
+10. **重放：** Replay 只重建 Projection、索引或流程状态；默认禁止重放通知、外部动作、AI 调用等非幂等副作用。
+11. **隐私：** Event 只携带最小必要事实与受控引用，不复制完整敏感 Context、Prompt、附件或模型原始输出。
+12. **治理可见性：** 每个 Event 必须可追踪到 actor、authority、aggregate version、effective/recorded time、reason、evidence、command、correlation 与 causation；具体字段留给下游设计。
+
 ## 41. 错误与可观测性
 
 错误结果必须是结构化的，在语义上支持稳定分类、请求追踪、重试/冲突/版本刷新等恢复指引，以及不泄露敏感数据的用户解释。具体错误参数留给 API Design。
@@ -876,6 +1043,45 @@ sequenceDiagram
         K-->>U: Commit Receipt
     end
 ```
+
+### 43.1 AI Gateway 边界
+
+AI Gateway 是 Application / AI Intelligence 与具体 Provider 之间的唯一技术出口。它可以在 Closed Beta 作为进程内 Adapter 存在，未来可以独立部署；两种形态必须实现相同 Port，不能改变 Kernel 或 AI Capability 语义。
+
+```mermaid
+flowchart LR
+    APP["Application Use Case"] --> CONTEXT["Context Engine<br/>purpose + permission + versions"]
+    CONTEXT --> CAP["Reasoning / Prediction Capability"]
+    CAP --> PORT["AI Gateway Port"]
+    PORT --> GATEWAY["AI Gateway"]
+    GATEWAY --> PA["Provider Adapter A"]
+    GATEWAY --> PB["Provider Adapter B"]
+    PA --> GATEWAY
+    PB --> GATEWAY
+    GATEWAY --> VERIFY["Response Verification"]
+    VERIFY --> AUDIT["Generation Audit"]
+    VERIFY -->|"Verified Candidate / Proposal"| APP
+    APP -->|"Explicit Confirmed Command"| KERNEL["Kernel / CSE"]
+```
+
+AI Gateway 负责：
+
+- Provider 身份验证、连接、超时、取消、限流、重试和熔断；
+- 把抽象 Capability 请求映射为 Provider-specific 调用，并把结果规范化为 Provider-neutral Response Envelope；
+- 记录 provider、model reference、latency、usage、route policy 与错误类别；
+- 执行传输加密、敏感日志抑制、区域/Provider policy 和成本护栏；
+- 支持 Provider 替换、降级与可审计路由。
+
+AI Gateway 不负责：
+
+- 选择人生目标、解释用户长期身份或决定最终行动；
+- 自行扩张 Context、读取 Repository / Database 或绕过 Permission；
+- 把 Provider 原始文本认定为已验证 Recommendation；
+- 执行 Kernel 状态机、构造已接受 Event 或直接写规范事实；
+- 保存长期 Memory、替代 Context Engine、Reasoning / Prediction Engine 或 Response Verification；
+- 暴露 Provider 凭据给 UI、Kernel 或产品模块。
+
+Gateway 输入必须已经过目的限定和最小 Context 组装；Gateway 输出仍是不受信任的 Provider Response，只有 Verification 通过后才成为 Candidate / Proposal。Provider 故障最多改变服务质量，不能改变事实权威和用户确认边界。
 
 ## 44. Context Engine
 
@@ -1020,6 +1226,56 @@ Intent / Observation / Proposal
 ```
 
 Query 只读取当前规范版本或可重建 Projection，不改变状态。Proposal 是待审核对象，不是已发生事实。Event 只能描述经权威层确认已发生的结果。
+
+### 52.1 End-to-End Data Flow Architecture
+
+```mermaid
+flowchart TB
+    SOURCE["User / Device / Authorized External Source"]
+    PRODUCT["Product Experience<br/>SwiftUI"]
+    APP["Application Contract<br/>Use Case / Coordinator"]
+    QUERY["Purpose-scoped Query"]
+    CONTEXT["Kernel Context + Projection<br/>versions / permission / unknowns"]
+    AIGW["AI Gateway + Provider"]
+    VERIFY["Verification<br/>schema / fingerprint / freshness / policy"]
+    CANDIDATE["Recommendation / Candidate / Proposal"]
+    CONFIRM["User Confirmation or Authorized Policy"]
+    COMMAND["Kernel Command"]
+    CSE["Validation + CSE"]
+    VERSION["Canonical Entity Version"]
+    EVENT["Kernel Event + Outbox"]
+    PROJECTION["Rebuildable Projection / Next Context"]
+    INFRA["Repository / Local Store / Future Cloud / Audit"]
+
+    SOURCE --> PRODUCT --> APP
+    APP --> QUERY --> CONTEXT
+    CONTEXT --> APP
+    APP --> AIGW --> VERIFY --> CANDIDATE --> APP
+    APP --> CONFIRM --> COMMAND --> CSE
+    CSE --> VERSION
+    CSE --> EVENT
+    VERSION --> PROJECTION
+    EVENT --> PROJECTION
+    PROJECTION --> PRODUCT
+    PROJECTION --> CONTEXT
+    CSE --> INFRA
+    EVENT --> INFRA
+    AIGW --> INFRA
+```
+
+数据在不同边界的权威含义：
+
+| 数据形态 | 所在边界 | 是否规范事实 | 下一步 |
+| --- | --- | --- | --- |
+| Intent / Observation Input | Product → Application | 否 | 转换为 Query、Command Candidate 或受审 Observation Command |
+| Context / Projection | Kernel Query → Application / AI | 否；是规范源的用途专属视图 | 用于展示、分析或决策支持，不反写源数据 |
+| Provider Response | AI Gateway → Verification | 否；不受信任 | 校验、拒绝、降级或形成 Candidate |
+| Recommendation / Candidate / Proposal | AI → Application | 否；Proposal 仅是规范治理对象 | 展示、补证、用户确认或合法处置 |
+| Command | Application → Kernel | 否；是改变请求 | 经权限、版本、证据和状态转换校验 |
+| Entity Version + Kernel Event | CSE → Repository / Event Infrastructure | 是 | 成为当前/历史事实并驱动 Projection |
+| Projection / Next Context | Projection Service / Context Engine | 否；可重建 | 返回 Product，或成为下一次受限 Query 输入 |
+
+任何数据都不能因为跨越网络、进入云端、被 AI 处理或写入数据库而自动升级为规范事实；只有 CSE 接受的语义提交具有该权威。
 
 ## 53. Action Flow
 
@@ -1310,6 +1566,64 @@ Dashboard 决定下一步，MDS 决定如何开发。
 | 当前范围 | Closed Beta Preparation，仅 M1–M6 |
 | 长期扩展 | Earth Online、八岛、Agent 均为 Kernel 上层消费者 |
 
+### 65.1 Architecture Decision Records
+
+以下 ADR 记录本规范已作出的系统级技术选择。ADR 冻结“为什么和边界”，不冻结具体库版本、物理字段或供应商。
+
+#### ADR-001：Modular Monolith + Domain Kernel
+
+- **Status：** Accepted。
+- **Context：** 第一阶段需要快速验证单用户闭环，同时长期必须支持多个产品模块和未来服务拆分。
+- **Decision：** 逻辑上从第一天区分 Product、Application、Kernel、AI、Infrastructure 与业务 Domain；物理上先以模块化单体部署。
+- **Why：** 单体事务和调试成本低，能保护 CSE 单一权威；稳定 Contract 与 Port 又为未来拆分保留边界。
+- **Rejected Alternative：** 微服务优先会提前引入分布式事务、网络故障、运维和多状态权威；无模块普通单体会使 Kernel 被页面与业务逻辑污染。
+- **Consequence：** 模块依赖必须被架构测试约束；只有第 19 节触发条件成立才允许拆服务。
+
+#### ADR-002：TypeScript RMP Core + Swift Adapter
+
+- **Status：** Accepted for current architecture。
+- **Context：** SwiftUI 是正式交付端，但仓库已明确 TypeScript RMP Core 是协议、JSON Schema 与状态机权威，Next.js 只用于测试/预览/Mock。
+- **Decision：** 保持 TypeScript Core 为跨运行时 Contract 和状态机权威；SwiftUI 通过 Swift Adapter、生成/镜像类型和共享 fixtures 消费同一语义。
+- **Why：** 避免 Swift 与 TypeScript 各维护一套状态机，复用现有冻结 Contract、验证和 Golden Dataset，并保持测试端不成为第二产品。
+- **Rejected Alternative：** 当前直接改为 Swift-only Domain Core 会复制或迁移既有权威并增加语义漂移；让 Next.js 成为后端权威则违反运行时所有权。
+- **Consequence：** Swift 与 TypeScript 必须通过相同有效/无效 fixtures 做一致性验证；若未来评估 Swift Native Domain Core，前提是存在单一生成源、完整迁移证据且不会形成双权威。
+
+#### ADR-003：Local-first Persistence
+
+- **Status：** Accepted。
+- **Context：** 人生数据高敏感，Closed Beta 需要离线可用、低延迟、低运维复杂度，远端身份与同步冲突规则尚未冻结。
+- **Decision：** 当前规范事实以本地受保护 Repository 为第一运行权威，远端同步延后；长期通过 Sync Port 传输 Version / Event 与冲突信息。
+- **Why：** 减少隐私暴露与网络依赖，允许快速恢复和导出，同时避免在同步语义未明确前产生双写。
+- **Rejected Alternative：** Cloud-first 会过早引入账号、合规、网络和合并复杂度；永久 local-only 无法支持跨设备与远端 AI/备份演进。
+- **Consequence：** 必须设计可迁移 ID、版本、Event 和 Repository Port；Local-first 不等于备份、加密和删除治理可以延期。
+
+#### ADR-004：Hexagonal Port / Adapter + Repository
+
+- **Status：** Accepted。
+- **Context：** Kernel 必须独立于 SwiftUI、SwiftData、HTTP、AI Provider 和未来云存储。
+- **Decision：** Domain / Application 定义 Port，Infrastructure 提供 Adapter；所有数据访问经 Repository，所有外部能力经 Connector / Gateway Port。
+- **Why：** 使 Kernel 可在内存、本地与未来远端环境中以同一 Contract 验证，并阻止存储和 Provider 反向塑造领域规则。
+- **Rejected Alternative：** UI/Service 直接访问数据库或 SDK 会泄漏物理模型、分散事务边界并制造绕过入口。
+- **Consequence：** Adapter 可以替换但 Contract 不随意变化；跨 Adapter 一致性必须由集成测试证明。
+
+#### ADR-005：Versioned State + Immutable Event Ledger
+
+- **Status：** Accepted。
+- **Context：** 系统既需要高效读取当前人生状态，也需要解释十年内每次变化、撤回和更正。
+- **Decision：** 当前规范版本用于读取，不可变 Kernel Event 用于历史解释与传播；二者由 CSE 在同一语义提交中闭环。
+- **Why：** 避免每次读取都重放全部事件，也避免普通 CRUD 覆盖后只剩无法验证的审计日志。
+- **Rejected Alternative：** 纯 Event Sourcing 增加重放和迁移成本；CRUD + Audit 无法保证历史语义与当前状态一致。
+- **Consequence：** Event 不是第二状态权威；Version 与 Event 必须可互相追踪，Projection 可从规范源重建。
+
+#### ADR-006：Provider-neutral AI Gateway
+
+- **Status：** Accepted。
+- **Context：** AI 模型、价格、能力、区域和安全策略会持续变化，但 Kernel 权威与用户数据边界必须稳定。
+- **Decision：** 所有 Provider 调用通过 AI Gateway Port；Context、Reasoning/Prediction、Verification 与 Gateway 职责分离。
+- **Why：** 隔离凭据和 Provider SDK，统一超时、审计、成本、降级与路由，同时阻止模型输出直接进入 Kernel。
+- **Rejected Alternative：** Product、Engine 或页面直接调用 Provider 会造成凭据扩散、不可审计路由和 AI 直接写事实的风险。
+- **Consequence：** 新 Provider 只能新增 Adapter；Gateway 输出仍需 Verification，Provider 替换不得改变 Domain Contract。
+
 ## 66. 技术架构验收标准
 
 本次书面审查必须确认本文档同时满足以下条件：
@@ -1324,34 +1638,39 @@ Dashboard 决定下一步，MDS 决定如何开发。
 8. Closed Beta 本地优先边界与长期逻辑架构分离，未来云同步、Earth Online、八岛和 Agent 扩展不需改变 Kernel 基本权威规则。
 9. 文档不越界定义数据库字段、API 具体参数、UI、Prompt、AI 模型或业务代码。
 10. 任何未来实现仍从 Dashboard 的 `Allowed Next Step` 开始，且不能绕过 MDS、已冻结 Contract 和测试门禁。
+11. Reality、Personal Model、Deliberation、Evolution 四个 Kernel Domain 的对象所有权、输入、输出与跨 Domain 写入规则明确。
+12. 端到端 Data Flow 明确区分 Intent、Context、Provider Response、Candidate / Proposal、Command、Entity Version、Event 与 Projection 的权威等级。
+13. Deployment Architecture 同时覆盖 iPhone Local-first、未来 Sync / Cloud 与外部 AI Service，并保持相同逻辑依赖和单一事实权威。
+14. AI Gateway 是 Provider 的唯一技术出口，且不拥有 Context 扩张、领域推理、结果验证或 Kernel 写入权。
+15. Event Governance 明确 Kernel Event 分类、产生权、原子性、不可变、顺序、投递、消费、版本、失败、重放、隐私与追踪规则。
+16. 关键技术选择具备可追溯 ADR，记录 Context、Decision、Why、Rejected Alternative 与 Consequence。
 
-## 67. 文档冻结边界
+## 67. 文档重新开放边界
 
-本规范曾以 commit `c0c3d3cb` 形成上一冻结基线。经用户重新开放、完成修订并于 2026-07-17 再次书面批准后，commit `ec40f7af` 所对应的修订内容成为本次冻结基线，并取代上一基线作为当前规范文本。
+本规范曾以 commit `cc7e8a32` 冻结。2026-07-17，用户指出冻结候选仍缺少 Domain Architecture、全局 Data Flow Architecture、Deployment Architecture、AI Gateway 边界、Event Governance 与技术决策记录，因此重新开放 Technical Architecture 修订。
 
-本次冻结确认以下系统级方向：
+本次修订候选新增并明确：
 
-- Product、Application、Kernel、AI 与 Infrastructure 五层及依赖方向；
-- Kernel、业务服务和 AI 服务的边界；
-- SwiftUI、TypeScript Core 与 Next.js 的运行时职责；
-- 规范实体、事件历史和 Projection 的数据架构；
-- Command、Query、Async Job 与 Event 的 API 分类；
-- AI Context、Reasoning、Prediction、Router、Memory 和 Verification 的边界；
-- Closed Beta、后续学习闭环和长期架构的范围分离。
+- Kernel 四平面 Domain Architecture 与跨 Domain 写入规则；
+- Intent、Context、AI Candidate、Command、Version、Event 与 Projection 的端到端数据流；
+- iPhone Local-first、未来 Sync / Cloud 与外部 AI Service 的部署拓扑；
+- AI Gateway 的唯一技术出口、责任与禁止边界；
+- Kernel Event 分类、产生权、原子性、顺序、投递、重放、隐私和失败恢复规则；
+- 模块化单体、TypeScript Core + Swift Adapter、Local-first、Port / Adapter、Version + Event 与 Provider-neutral Gateway 的 ADR。
 
-本规范不冻结：
+本规范仍不定义或授权：
 
 - 代码；
 - 数据库字段或物理存储产品；
-- API 端点；
+- API 端点和具体参数；
+- UI 设计；
 - JSON Schema 细节；
 - Prompt；
-- 模型、云服务或供应商；
-- 置信度权重与状态转换阈值；
-- 远端同步方案；
-- 任何尚未由 Dashboard 开放的实现。
+- AI 模型、云服务或供应商选择；
+- 远端同步协议的实现；
+- 任何尚未由 Dashboard 开放的模块开发。
 
-任何未来实现必须从当时的 `docs/MilestoneDashboard.md` 开始，并完整遵循 MDS：
+任何未来实现仍必须从当时的 `docs/MilestoneDashboard.md` 开始，并完整遵循 MDS：
 
 ```text
 Knowledge Library
@@ -1363,10 +1682,10 @@ Knowledge Library
 → Freeze
 ```
 
-冻结结论：
+重新开放结论：
 
-- 《RMP Life OS Technical Architecture Specification v1.0》是当前正式技术架构权威；
-- commit `c0c3d3cb` 保留为可追溯的历史冻结基线，commit `ec40f7af` 是本次批准的内容基线；
-- 本规范只冻结 Technical Architecture，不冻结数据库字段、API 端点、代码、UI、Prompt、模型或远端同步方案；
-- Database Design 与 API Design 只能在用户另行明确启动后进入；
-- 本次冻结不授权任何实现、不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`。
+- commit `cc7e8a32` 保留为可追溯的上一冻结基线；
+- 当前文件是 Technical Architecture 修订候选，尚未重新冻结；
+- Database Design 与 API Design Gate 保持关闭；
+- 本次修订不授权实现、不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`；
+- 必须再次获得用户书面确认后，才能恢复 FROZEN 与 CANONICAL 状态。
