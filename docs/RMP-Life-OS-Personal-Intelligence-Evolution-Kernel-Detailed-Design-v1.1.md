@@ -2,11 +2,15 @@
 
 中文名：RMP Life OS 个人智能进化内核详细设计规范 v1.1
 
-Status: DRAFT FOR REVIEW
+Status: FROZEN
 
 Date: 2026-07-17
 
-Review Decision: PENDING
+Review Decision: APPROVED BY USER
+
+Freeze Date: 2026-07-17
+
+Authority: CANONICAL KERNEL DETAILED DESIGN
 
 Document Type: Domain Detailed Design
 
@@ -14,9 +18,9 @@ Upstream Product Authority: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-A
 
 Upstream Kernel Authority: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Specification-v2.0.md`
 
-Predecessor: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Detailed-Design-v1.0.md` — FROZEN
+Supersedes: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Detailed-Design-v1.0.md` — FROZEN HISTORICAL BASELINE
 
-Downstream: Technical Architecture（本文重新评审并冻结、且 Milestone Dashboard 明确授权后才可进入）
+Downstream: Technical Architecture（本文已冻结；仍须由 Milestone Dashboard 明确授权后才可进入）
 
 Implementation Status: Design only; this document does not authorize implementation
 
@@ -82,7 +86,13 @@ v1.1 完整继承 v1.0 已成立的领域语义，并专门补齐六项进入 Te
 5. 不同 Model Update 目标的逐对象证据门槛；
 6. MVP 接受、拒绝、延期、更正和来源撤回的完整分支闭环。
 
-v1.1 在用户重新评审前保持 `DRAFT FOR REVIEW`。v1.0 继续作为冻结历史保留，不被修改；v1.1 只有获得用户明确批准后才能冻结并成为新的 Kernel Detailed Design 权威。
+v1.1 已获得用户明确批准并正式冻结，成为新的 Kernel Detailed Design 唯一正式权威。v1.0 继续作为冻结历史基线保留，不被修改，也不再作为下游设计的当前权威。
+
+### 0.6 v1.1 冻结决议
+
+本版本的重新评审确认六项补齐链路全部闭合：完整 Entity 生命周期、Command 全量追踪、逐 Query 语义契约、聚合与依赖治理、逐目标 Model Update 门槛，以及 MVP 全分支闭环。
+
+冻结表示任何下游设计不得改变本文领域语义；冻结不表示 Technical Architecture 或实现已获得执行授权。后续工作仍必须从 `docs/MilestoneDashboard.md` 的 `Allowed Next Step` 开始。
 
 ---
 
@@ -2225,7 +2235,7 @@ Source Corrected / Revoked
 20. Snapshot Reference 与 Live Reference 不混用；
 21. 每个允许的 Model Update Target 均有明确最低 Evidence、Counter Evidence、确认和证据不足结果；
 22. MVP 的 Accept、Reject、Defer、Correction、Source Revocation 与 Conflict/Unauthorized 分支均满足版本、Event、依赖和 Context 闭环；
-23. v1.0 保持冻结历史，v1.1 在用户重新评审前不得标记 FROZEN。
+23. v1.0 保持冻结历史；v1.1 的冻结记录必须包含用户批准、冻结日期和唯一正式权威声明。
 
 ## 67. 未来实现的语义验收场景
 
