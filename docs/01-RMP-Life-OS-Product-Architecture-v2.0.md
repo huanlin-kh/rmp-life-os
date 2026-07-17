@@ -4,11 +4,11 @@
 
 Codex Document: 01
 
-Status: PRODUCT BASELINE
+Status: ARCHIVED SOURCE BASELINE
 
 Document Type: Product Architecture Source
 
-Canonical Frozen Revision: `docs/RMP-Life-OS-Product-Architecture-v1.1.md`
+Canonical Successor: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
 
 Implementation Status: Architecture only; this document does not authorize implementation
 
@@ -501,4 +501,4 @@ RMP Life OS 的最终目标，是让每个人拥有一个理解自己、理解�
 
 本文档是 Codex 文档 01，用于保留 RMP Life OS 产品架构 v2.0 的原始产品基线。
 
-针对用户痛点映射、Earth Online 详细职责、模块责任矩阵、系统数据流和 MVP 边界的冻结级补充，见 `docs/RMP-Life-OS-Product-Architecture-v1.1.md`。执行顺序仍以 `docs/MilestoneDashboard.md` 为唯一入口。
+本基线曾由 `docs/RMP-Life-OS-Product-Architecture-v1.1.md` 补齐审计缺口；两者现均作为历史资料保留。当前唯一正式产品架构见 `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`。执行顺序仍以 `docs/MilestoneDashboard.md` 为唯一入口。

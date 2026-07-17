@@ -2,17 +2,19 @@
 
 中文名：RMP Life OS 产品架构规范 v1.1
 
-Status: FROZEN
+Status: ARCHIVED
 
 Date: 2026-07-16
 
-Document Type: Canonical Product Architecture
+Document Type: Archived Product Architecture
+
+Canonical Successor: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
 
 Source Baseline: `docs/01-RMP-Life-OS-Product-Architecture-v2.0.md`
 
-Supersedes for execution authority: Codex Document 01 product baseline
+Historical Role: Predecessor to Personal Intelligence OS Product Architecture v2.0
 
-Implementation Status: Product architecture only; this document does not authorize implementation
+Implementation Status: Non-authoritative history; do not use as current product architecture authority
 
 ---
 
@@ -20,7 +22,9 @@ Implementation Status: Product architecture only; this document does not authori
 
 ### 0.1 文档目的
 
-本文档定义 RMP Life OS 的正式产品架构，用于指导：
+本文档曾定义 RMP Life OS 的正式产品架构，现已由 `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md` 继任并归档。本文件仅用于历史追溯。
+
+其历史内容曾用于指导：
 
 - Kernel 设计；
 - 技术架构设计；
