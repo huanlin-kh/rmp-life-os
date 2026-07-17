@@ -2,7 +2,13 @@
 
 中文名：RMP Life OS 技术架构规范 v1.0
 
-Status: Draft for Written Review
+Status: FROZEN
+
+Review Decision: APPROVED BY USER
+
+Freeze Date: 2026-07-17
+
+Authority: CANONICAL TECHNICAL ARCHITECTURE
 
 Date: 2026-07-17
 
@@ -13,6 +19,8 @@ Source Product Architecture: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-
 Scope: Product, Application, Kernel, AI, Infrastructure, data-flow, deployment, and MVP technical boundaries
 
 Implementation Status: Architecture only; this document does not authorize implementation
+
+Downstream: Database Design → API Design（均须保持设计阶段边界，且未来实现仍受 Milestone Dashboard 限制）
 
 ---
 
@@ -1237,14 +1245,14 @@ Dashboard 决定下一步，MDS 决定如何开发。
 | MVP 数据 | SwiftData、本地优先、Repository 隔离 |
 | 长期数据 | 规范实体 + Event Ledger + Projection |
 | API | Command / Query / Async Job / Event |
-| AI | Context + Reasoning + Router + Verification + Audit |
+| AI | Context + Reasoning + Prediction + Router + Verification + Audit |
 | Memory | 规范长期知识，与检索索引分离 |
 | 当前范围 | Closed Beta Preparation，仅 M1–M6 |
 | 长期扩展 | Earth Online、八岛、Agent 均为 Kernel 上层消费者 |
 
 ## 66. 技术架构验收标准
 
-本文档只有同时满足以下条件，才可进入冻结审批：
+本次冻结审查确认本文档同时满足以下条件：
 
 1. Kernel 可独立理解和验证，不依赖 UI、数据库、AI Provider 或具体产品模块。
 2. UI 只能通过 Application Contract 提交 Intent 与读取 ViewState，不能直接访问 Kernel Engine、Repository 或 Database。
@@ -1259,14 +1267,14 @@ Dashboard 决定下一步，MDS 决定如何开发。
 
 ## 67. 文档冻结边界
 
-经书面批准后，本规范可冻结以下系统级方向：
+经 2026-07-17 用户书面批准，本规范冻结以下系统级方向：
 
-- 六大技术域及依赖方向；
+- Product、Application、Kernel、AI 与 Infrastructure 五层及依赖方向；
 - Kernel、业务服务和 AI 服务的边界；
 - SwiftUI、TypeScript Core 与 Next.js 的运行时职责；
 - 规范实体、事件历史和 Projection 的数据架构；
 - Command、Query、Async Job 与 Event 的 API 分类；
-- AI Context、Reasoning、Router、Memory 和 Verification 的边界；
+- AI Context、Reasoning、Prediction、Router、Memory 和 Verification 的边界；
 - Closed Beta、后续学习闭环和长期架构的范围分离。
 
 本规范不冻结：
@@ -1292,3 +1300,5 @@ Knowledge Library
 → Architecture Review
 → Freeze
 ```
+
+冻结结论：《RMP Life OS Technical Architecture Specification v1.0》自 2026-07-17 起是 Database Design 与 API Design 的唯一正式技术架构上游。本次冻结不授权任何实现、不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`。
