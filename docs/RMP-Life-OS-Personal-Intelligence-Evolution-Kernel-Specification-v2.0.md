@@ -61,6 +61,8 @@ Kernel 不是数据库，不是功能集合，也不是某种技术框架。Kern
 - Life State 合法变化与风险分级确认规则；
 - Kernel Event 的语义、分类与完整性规则；
 - 每类核心人生事实的唯一规范记录权威；
+- World Model 与 Resource Availability 的 Projection 归属；
+- 四平面正式架构与四类责任视图的唯一映射；
 - Kernel 与上层产品的单向依赖；
 - 长期 Kernel 与 MVP Kernel 的范围。
 
@@ -228,7 +230,7 @@ Reality Plane 不宣称等同于完整现实。它保存的是有来源、有时
 - Self Model；
 - Belief Claim；
 - Life State；
-- World Model；
+- World Model Projection；
 - Meaning；
 - Goal；
 - Memory。
@@ -261,6 +263,21 @@ Personal Model 是当前最佳理解，不是永恒真理。所有内容都必�
 
 Evolution Plane 不直接覆盖 Personal Model。它提出可审阅的学习和更新。
 
+### 6.5 四平面是唯一正式架构
+
+Reality、Personal Model、Deliberation、Evolution 四平面是 Kernel 唯一正式组成架构。Life Model、Life Runtime、AI Intelligence、Infrastructure 不构成第二套平行架构，而是用于检查职责完整性的四类责任视图。
+
+同一个 Kernel 规则可以同时出现在一个正式平面和一个横向责任视图中，但它只能拥有一个规范归属。
+
+| 责任视图 | 映射到四平面 | Kernel 内责任 | Kernel 外责任 |
+| --- | --- | --- | --- |
+| Life Model | Reality + Personal Model + Evolution 中已接受的 Experience | Self、Belief、Life State、World Observation、Meaning、Goal、Decision、Action、Outcome、Experience、Memory 的规范语义 | 页面模型、玩法模型和业务模块私有状态 |
+| Life Runtime | Reality + Deliberation + Evolution | Life State Transition、Feedback、Causal、Model Update、Resource Availability Projection 与合法变化宪法 | 工作流实现、任务调度和持久化机制 |
+| AI Intelligence | Deliberation + Evolution | Life Context 的规范组装；Reasoning、Prediction 和 Recommendation 的输入、输出与权限边界 | AI Provider、Prompt、具体 Reasoning 实现、Prediction 实现和 Agent 编排 |
+| Infrastructure | 横切全部四平面 | Event、Confidence、Time、Permission、Version 和 Audit 的产品语义不变量 | 数据库、API、事件总线、日志平台和权限技术实现 |
+
+其中 Audit 不是独立人生 Entity。Audit 是通过 Event、版本、证据、权威决定、有效时间和记录时间，完整还原一次接受、拒绝、延期、更正或撤销的能力。
+
 ## 7. 四平面的关系
 
 ```text
@@ -288,7 +305,7 @@ Personal Intelligence Model 应当成为 Kernel 核心，但不能继续以八�
 | --- | --- | --- |
 | Self Model | 保留；区分稳定自我与当前表现 | Kernel Entity |
 | Belief Model | 保留，但改为可验证、可冲突的 Belief Claim 集合 | Kernel Entity |
-| World Model | 保留；由带来源和时效的 World Observation 支撑 | Kernel Entity |
+| World Model | 保留为可重建的 World Model Projection；唯一事实来源是 World Observation | Kernel Projection |
 | State Model | 保留；只描述当前和随时间变化的状态 | Kernel Entity |
 | Direction Model | 不作为独立根模型；拆为 Meaning 与 Goal | Kernel Entity |
 | Decision Model | 拆为 Decision Entity 与 Decision Engine；均为一级核心 | Kernel |
@@ -367,6 +384,7 @@ Kernel 拥有的是系统内规范记录权威，不拥有用户的人生。外�
 - 外部来源只提供证据，必须经过合法入口才能成为规范记录；
 - 冲突证据可以并存，但当前规范版本、来源和置信度必须唯一可识别；
 - 所有规范变化必须由对应权威接受，形成新版本并产生 Kernel Event。
+- World Model Projection 与 Resource Availability Projection 不拥有规范事实，不进入唯一权威矩阵，也不能成为写入入口。
 
 ## 11. Self Model
 
@@ -398,7 +416,7 @@ Kernel 拥有的是系统内规范记录权威，不拥有用户的人生。外�
 - **解决的问题：** 防止个人规划脱离现实，也防止系统假装拥有完整、永久正确的世界模型。
 - **为什么属于 Kernel：** Goal、Decision、Prediction、Risk、Opportunity 和 Context 都需要共享的现实外部依据。
 - **数据范围：** 家庭、工作、城市、社交、行业、市场、技术、机会、风险和限制；只保存与用户相关的观察及其范围。
-- **与其他 Entity 关系：** 进入 Context 和 Decision；可能产生 Outcome；可支持或反驳 Belief Claim 与 Causal Hypothesis。
+- **与其他 Entity 关系：** 是 World Model Projection 的唯一外部事实来源；进入 Context 和 Decision；可能产生 Outcome；可支持或反驳 Belief Claim 与 Causal Hypothesis。
 
 ## 15. Meaning
 
@@ -497,6 +515,50 @@ Causal Hypothesis 是一种受治理的 Hypothesis。它必须保留竞争解释
 ### 24.4 Decision Pattern
 
 Decision Pattern 是从多个 Decision 和 Outcome 中形成的 Memory Candidate。它不能由一次选择直接写入 Self Model。
+
+### 24.5 World Model Projection
+
+World Model Projection 回答：“在当前时间与问题中，与用户有关的外部世界呈现出什么状态？”
+
+它由以下规范来源重建：
+
+- 当前有效且已接受的 World Observation；
+- 与当前问题相关的 World Belief Claim；
+- Observation 的来源、时效、置信度与适用范围；
+- 当前 Life Context 的问题与时间边界。
+
+World Model Projection 必须：
+
+- 区分外部 Observation 与用户对世界的 Belief；
+- 显示冲突、过期信息和未知项；
+- 保留所引用的规范来源版本；
+- 在来源或 Context 改变后能够重建；
+- 不拥有独立事实，不接受直接写入；
+- 不成为 World Observation 或 Belief Claim 的第二权威。
+
+Model Update 不直接修改 World Model Projection。合法更新只能改变其规范来源，例如接受、更正或撤回 World Observation，或者更新相关 Belief Claim；Projection 随来源变化而重建。
+
+### 24.6 Resource Availability Projection
+
+Resource Availability Projection 回答：“在当前时间与目标下，用户实际上还有什么资源可以投入？”
+
+它由以下规范来源重建：
+
+- Life State 中的时间、精力、健康、财富、关系和能力状态；
+- 已确认 Goal 与优先级；
+- 已承诺或正在执行的 Action；
+- 已知约束、时间窗口和资源占用；
+- 当前 Life Context。
+
+Resource Availability Projection 属于 Life Runtime 责任视图，并进入 Deliberation Plane 支撑 Decision 与 Action。它不是独立 Entity，也不是新的资源事实来源。
+
+资源可用性的变化必须来自源 Entity 的合法变化：
+
+- Life State 变化通过 Life State Transition；
+- Goal、Decision 或 Action 变化通过其唯一权威入口；
+- 时间窗口与约束变化必须有对应 Observation 或规范记录。
+
+任何页面、AI Agent 或玩法都不能直接修改 Resource Availability；它们只能提交源事实变化请求，然后由 Projection 重建。
 
 ---
 
@@ -793,7 +855,7 @@ Outcome、Feedback、AI 建议和玩法评分都不能直接改变 Life State。
 | 机制 | 回答的问题 | 典型目标 | 禁止事项 |
 | --- | --- | --- | --- |
 | Life State Transition | 用户现在的动态状态是否发生变化 | 精力、情绪、当前资源、近期能力表现、领域状态 | 不得把短期状态升级为稳定 Self |
-| Model Update | 系统对用户或相关世界的长期理解是否应修正 | Self Claim、Belief、Memory、World Model 理解 | 不得绕过用户确认直接改变稳定或主权 Entity |
+| Model Update | 系统对用户或相关世界的长期理解是否应修正 | Self Claim、Belief、Memory、World Observation 接受状态 | 不得直接修改 World Model Projection，也不得绕过用户确认改变稳定或主权 Entity |
 
 同一证据可以分别支持动态 State Transition 和长期 Model Update Proposal，但两种变化必须独立审查、分别产生版本与 Event。
 
@@ -1056,11 +1118,14 @@ AI 对现实的摘要、分类和解释，仍然是推断或候选，不会因�
 - Experience；
 - Memory；
 - Model Update Proposal；
+- World Model Projection；
+- Resource Availability Projection；
 - Reality Feedback、Decision、Learning、Model Update、Causal、Context 六个 Engine 的产品语义责任；
 - Kernel Legal Change Constitution 与风险分级确认规则；
 - Life State Transition 的合法变化规则；
 - Life Fact、Evolution、Governance 三类 Kernel Event；
 - 核心人生事实唯一权威矩阵；
+- 四平面正式架构与 Life Model、Life Runtime、AI Intelligence、Infrastructure 责任视图映射；
 - Observation、Claim、Hypothesis、Prediction、Recommendation 与 Decision 的类型边界；
 - 来源、证据、置信度、时间、版本、冲突、确认与撤销规则；
 - 用户主权与 AI 只能提案的不变量。
@@ -1113,6 +1178,8 @@ AI 对现实的摘要、分类和解释，仍然是推断或候选，不会因�
 
 Kernel 要求“必须有来源、权限、版本、Event 和历史语义”，但不规定它们如何在技术上实现。
 
+World Model Projection 与 Resource Availability Projection 属于 Kernel 产品语义，但其缓存、查询、物化和刷新方式属于未来技术设计。
+
 ### 39.5 外部系统
 
 - 日历；
@@ -1153,7 +1220,7 @@ Earth Online / 路径主页 / 八岛 / AI Agent
 
 ## 42. Earth Online
 
-Earth Online 是 Personal Model 和相关 World Observation 的产品级可视化与理解入口。
+Earth Online 是 Personal Model、World Model Projection 和相关 World Observation 的产品级可视化与理解入口。
 
 它可以：
 
@@ -1224,7 +1291,7 @@ AI Agent 不能：
 
 | 上层产品 | 主要读取 | 主要提交 | Kernel 保证 |
 | --- | --- | --- | --- |
-| Earth Online | Self、State、World、Decision、Context | Observation、Correction、Proposal | 同一人生模型与可解释历史 |
+| Earth Online | Self、State、World Model Projection、World Observation、Decision、Context | Observation、Correction、Proposal | 同一人生模型与可解释历史 |
 | 路径主页 | Meaning、Goal、Decision、Action、State | Decision、Action、Outcome | 当前行动与人生方向一致 |
 | 八岛 | Context、Action、Feedback、Experience | Action、Outcome、Reflection、Candidate | 玩法不能污染人生事实 |
 | AI Agent | 授权 Context、相关 Memory 与历史 | Analysis、Hypothesis、Recommendation、Proposal | AI 只读受控 Context、只写候选 |
@@ -1237,7 +1304,7 @@ AI Agent 不能：
 
 长期 Kernel 完整支持：
 
-- 可持续演化的 Self、Belief、State 和 World Model；
+- 可持续演化的 Self、Belief、State，以及可由规范来源重建的 World Model Projection；
 - Meaning、Goal 与 Decision 的长期一致性；
 - Action、Outcome、Feedback、Experience 和 Memory 闭环；
 - 多来源证据与冲突管理；
@@ -1287,7 +1354,7 @@ MVP 不验证“是否建立完整数字人生”，而验证：
 ## 51. MVP 明确延后
 
 - 自动外部世界数据接入；
-- 完整 World Model；
+- 完整 World Model Projection；
 - 长期未来模拟；
 - 自动因果发现；
 - 自动稳定 Self Model 更新；
@@ -1320,7 +1387,10 @@ MVP 未来实现时，至少必须证明以下产品语义成立：
 14. 每次接受的规范变化同时形成新 Entity 版本和对应 Kernel Event；
 15. Proposal 被拒绝时目标 Entity 不变，并形成 Governance Event；
 16. 每类核心事实只有权威矩阵指定的唯一 Kernel 规范记录；
-17. Dashboard 未开放实现时，本规范不会被当作开发授权。
+17. World Model Projection 只能由 World Observation、World Belief 与 Context 重建，不能被直接写入；
+18. Resource Availability 只能由 Life State、Goal、Action、约束与 Context 重建，不能成为第二资源权威；
+19. 四类责任视图能够完整映射到四平面，且不建立第二套架构；
+20. Dashboard 未开放实现时，本规范不会被当作开发授权。
 
 ## 53. MVP 与当前项目状态
 
@@ -1345,6 +1415,9 @@ Entity 描述有什么和发生过什么。
 Engine 只分析和提出变化，不拥有规范事实。
 每类核心人生事实只有一个 Kernel 规范记录权威。
 Kernel 拥有规范记录，不拥有用户人生主权。
+四平面是 Kernel 唯一正式组成架构，四类责任层只是职责检查视图。
+World Observation 是外部世界规范记录，World Model 是可重建 Projection。
+Resource Availability 是由规范源状态重建的 Projection，不是独立 Entity。
 现实进入系统时首先是带来源的 Observation。
 AI 不是人生事实来源。
 Recommendation 不等于 Decision。
@@ -1394,6 +1467,8 @@ v2.0 完成了这些修正。
 - Life State Transition 的合法变化规则；
 - Kernel Event 的定义、分类与完整性不变量；
 - 每类核心人生事实的唯一权威矩阵；
+- World Model Projection 与 Resource Availability Projection 的非权威归属；
+- 四平面正式架构与四类责任视图的无冲突映射；
 - Decision 的一级核心地位；
 - Reality Feedback、Learning 与 Governance 三层闭环；
 - 基于现实证据更新用户模型的机制；
