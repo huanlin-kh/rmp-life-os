@@ -2,9 +2,13 @@
 
 中文名：RMP Life OS 个人智能进化内核详细设计规范 v1.0
 
-Status: DRAFT FOR REVIEW
+Status: FROZEN
 
 Date: 2026-07-17
+
+Review Decision: APPROVED BY USER
+
+Freeze Date: 2026-07-17
 
 Document Type: Domain Detailed Design
 
@@ -12,7 +16,7 @@ Upstream Product Authority: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-A
 
 Upstream Kernel Authority: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Specification-v2.0.md`
 
-Downstream: Technical Architecture（本文评审并冻结后才可进入）
+Downstream: Technical Architecture（本文已冻结；仍须由 Milestone Dashboard 明确授权后才可进入）
 
 Implementation Status: Design only; this document does not authorize implementation
 
@@ -66,6 +70,12 @@ Milestone Dashboard / MDS
 ```
 
 若本文与上游冻结语义冲突，以上游为准，并修订本文，不得反向修改上游以适配详细设计。
+
+### 0.5 冻结决议
+
+本文已完成用户评审并正式冻结。冻结范围包括 Entity、Entity Lifecycle、State Machine、Command、Query、Event、六个核心 Engine 的运行边界、Model Update Pipeline、Authority Rules、MVP Kernel Scope，以及向 Technical Architecture 提供的领域输入。
+
+冻结表示下游设计不得改变本文领域语义，不表示 Technical Architecture 或实现已获得执行授权。后续工作仍必须从 `docs/MilestoneDashboard.md` 的 `Allowed Next Step` 开始。
 
 ---
 
