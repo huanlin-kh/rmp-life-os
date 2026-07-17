@@ -4,13 +4,13 @@
 
 Status: Draft for Written Review
 
-Date: 2026-07-16
+Date: 2026-07-17
 
 Document Type: System-level technical architecture specification
 
 Source Product Architecture: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
 
-Scope: Frontend, Backend, Kernel, Database, API, AI, Infrastructure, and MVP technical boundaries
+Scope: Product, Application, Kernel, AI, Infrastructure, data-flow, deployment, and MVP technical boundaries
 
 Implementation Status: Architecture only; this document does not authorize implementation
 
@@ -20,16 +20,16 @@ Implementation Status: Architecture only; this document does not authorize imple
 
 ### 0.1 文档目的
 
-本文档承接《RMP Life OS Personal Intelligence OS Product Architecture v2.0》，定义可长期演进、可治理、可验证的系统级技术架构，回答以下问题：
+本文档承接《RMP Life OS Personal Intelligence OS Product Architecture v2.0》、《Personal Intelligence Evolution Kernel Specification v2.0》与《Kernel Detailed Design v1.1》，定义可长期演进、可治理、可验证的系统级技术架构，回答以下问题：
 
 - 产品五层架构如何映射为技术分层；
 - Kernel、业务服务、AI 服务和基础设施的边界在哪里；
 - SwiftUI 前端如何通过唯一应用入口调用系统能力；
-- 核心人生数据如何保存、演进、审计和保护；
-- API、事件和异步 AI 任务如何协作；
+- 规范人生事实如何在不绑定物理存储的前提下被保存、演进、审计和保护；
+- Command、Query、Event 和异步 AI 任务在架构上如何协作；
 - Closed Beta、后续 MVP 闭环和十年架构如何严格分离。
 
-本文档定义边界、依赖方向、技术原则和演进条件，不定义 UI、数据库字段、具体接口路径、Prompt 文本或业务代码。
+本文档定义边界、依赖方向、技术原则和演进条件，不定义 UI、数据库字段、表与索引、API 具体参数与路径、Prompt 文本、AI 模型选择或业务代码。
 
 ### 0.2 权威层级
 
@@ -45,20 +45,21 @@ Implementation Status: Architecture only; this document does not authorize imple
 
 - `docs/MilestoneDashboard.md` 是项目唯一执行入口，决定当前允许的下一步。
 - `docs/RMP-Module-Development-Standard.md` 是任何未来模块开发的强制流程。
-- `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md` 是本规范当前的产品架构上游权威。
+- `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md` 是本规范的冻结产品架构上游权威。
+- `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Specification-v2.0.md` 是 Kernel 产品语义边界权威。
+- `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Detailed-Design-v1.1.md` 是 Kernel 运行规则、Command、Query、Event、Proposal、CSE 与权限语义权威。
 - 本规范定义系统级技术边界，不取代 Dashboard 或 MDS。
-- `docs/superpowers/specs/2026-07-16-rmp-life-os-kernel-v3-design.md` 继续负责 Kernel 内部详细设计；本规范不复制或替代它。
 - `docs/planning-system-spec.md` 与 `docs/data-schema.md` 继续负责规划协议和规划数据细节；本规范只规定其系统归属与集成边界。
-- 发生冲突时，执行顺序是：Dashboard → MDS → 已冻结 Contract → 本规范 → 专项草案。
+- 发生执行冲突时，Dashboard 决定能否前进，MDS 决定如何开发；发生语义冲突时，冻结上游文档与已冻结 Contract 高于本规范，本规范高于下游专项草案。
 
 ### 0.3 当前治理边界
 
-截至 2026-07-16：
+截至 2026-07-17：
 
 - M1–M6 已冻结；
 - 当前 `Allowed Next Step` 是 Closed Beta Preparation；
 - M7 未开放；
-- 本文档不得被解释为修改 M1–M6、开放 M7、实现 Kernel v3 或启动新业务模块的授权。
+- 本文档不得被解释为修改 M1–M6、开放 M7、实现新 Kernel 能力或启动新业务模块的授权。
 
 ### 0.4 非目标
 
@@ -89,172 +90,183 @@ RMP Life OS 技术架构需要同时满足两个不同时间尺度：
 
 ## 2. 架构风格决策
 
-### 2.1 采用：演进式模块化单体 + Hexagonal Architecture
+### 2.1 采用：Modular Monolith + Domain Kernel Architecture
+
+第一阶段采用模块化单体部署，以 Domain Kernel 作为规范事实与合法变化的核心。同时用 Hexagonal Architecture 的 Port / Adapter 边界隔离 SwiftUI、SwiftData、AI Provider、网络协议和外部服务。
 
 核心特征：
 
-- Domain 与 Application 不依赖 UI、数据库、模型供应商和网络协议；
-- 外部系统通过 Port/Adapter 接入；
-- 每个逻辑 Service 有独立职责和数据所有权；
-- MVP 可以同进程部署；
-- 达到明确拆分条件后，逻辑 Service 才独立部署。
+- 五层逻辑边界从第一天存在，物理部署边界按需演进；
+- Kernel 与 Application 定义 Port，Infrastructure 提供 Adapter；
+- 规范事实、流程、分析、展示与存储各有唯一所有者；
+- MVP 可以全部在单设备、单进程运行，但不省略 Contract 与依赖反转；
+- 只有达到明确拆分条件后，逻辑模块才允许独立部署。
 
 ### 2.2 不采用：微服务优先
 
-第一阶段不以微服务为默认部署单位，因为它会过早引入分布式事务、网络故障、事件一致性、服务发现、可观测性和运维成本，并增加多个状态权威的风险。
+第一阶段不以微服务为默认部署单位。过早拆分会引入分布式事务、网络故障、事件一致性和运维成本，并增加多个状态权威的风险。
 
 ### 2.3 不采用：纯本地永久架构
 
-Closed Beta 本地优先，但长期不能假设所有能力永久在单设备运行。外部世界数据、跨设备协作、计算密集型 AI、Agent 调度与恢复能力需要预留服务端边界。
+Closed Beta 本地优先，但长期不假设所有能力永久在单设备运行。跨设备、外部世界数据、计算密集型 AI 与受控 Agent 能力通过稳定 Port 保留未来服务端边界。
 
-## 3. 技术总体架构图
+## 3. 五层技术架构
 
 ```mermaid
 flowchart TB
-    subgraph FE["Frontend / Delivery"]
+    subgraph PRODUCT["Layer 1 · Product Experience Layer"]
         IOS["SwiftUI App<br/>唯一正式产品交付端"]
-        NEXT["Next.js Harness<br/>测试 / 预览 / Mock"]
+        MODULES["Earth Online / 路径主页 / 八岛 / AI Agent Experience"]
+        NEXT["Next.js Harness<br/>仅测试 / 预览 / Mock"]
     end
 
-    subgraph APP["Application Layer"]
-        API["Application API / BFF"]
-        COORD["Application Coordinators<br/>用例唯一编排入口"]
+    subgraph APPLICATION["Layer 2 · Application Layer"]
+        ENTRY["Application Contract<br/>Command / Query"]
+        COORD["Coordinator / Use Case Handler<br/>流程唯一编排入口"]
+        SERVICES["Planning / Action / Learning / World / Projection Services"]
     end
 
-    subgraph BIZ["Business Services"]
-        USER["User Service"]
-        PLAN["Goal & Planning Service"]
-        ACTION["Action Service"]
-        LEARN["Learning Service"]
-        WORLD["World Service"]
-        PROJ["Projection Service"]
-        NOTIFY["Notification Service"]
-        SYNC["Sync Service<br/>长期"]
-    end
-
-    subgraph KERNEL["Independent Life OS Kernel"]
-        KF["Kernel Facade<br/>唯一 Command / Query 入口"]
-        ENTITY["Canonical Life Entities"]
-        ENGINE["Stateless Engines"]
+    subgraph KERNEL["Layer 3 · Kernel Layer"]
+        FACADE["Kernel Facade"]
+        ENTITY["Canonical Entity / Lifecycle"]
+        ENGINE["Stateless Engine"]
         CSE["CSE<br/>唯一语义提交权威"]
-        GOV["Event / Time / Version / Confidence<br/>Permission / Audit"]
+        GOVERNANCE["Event / Evidence / Time / Version<br/>Confidence / Permission / Audit"]
     end
 
-    subgraph AI["AI Layer"]
+    subgraph AI["Layer 4 · AI Intelligence Layer"]
         CONTEXT["Context Engine"]
-        REASON["Reasoning / Planning Capabilities"]
+        REASON["Reasoning Engine"]
+        PREDICT["Prediction Engine"]
         ROUTER["Agent Router"]
-        VERIFY["Response Verification"]
-        AIAUDIT["Generation Audit"]
+        VERIFY["Verification / Generation Audit"]
     end
 
-    subgraph DATA["Database / Data Layer"]
-        LOCAL["SwiftData / Local Repositories<br/>MVP"]
-        CANON["Canonical Stores<br/>长期服务端"]
-        LEDGER["Event Ledger / Outbox"]
-        OBJECT["Encrypted Object Storage"]
-        INDEX["Search / Vector Index<br/>可重建"]
+    subgraph INFRA["Layer 5 · Infrastructure Layer"]
+        REPO["Repository Adapters"]
+        STORE["SwiftData Local Store<br/>Future Remote Store"]
+        EVENTINFRA["Event Ledger / Outbox / Queue"]
+        PROVIDER["AI Provider Adapters"]
+        EXTERNAL["Calendar / Health / External Connectors"]
+        SECURITY["Encryption / Identity / Observability"]
     end
 
-    subgraph INFRA["Infrastructure"]
-        IAM["Identity & Access"]
-        OBS["Observability"]
-        QUEUE["Queue / Event Bus"]
-        CRYPTO["Secrets / Encryption"]
-        CONNECT["External Connectors"]
-    end
-
-    IOS --> API
-    NEXT -. "仅测试调用" .-> API
-    API --> COORD
-    COORD --> BIZ
-    BIZ --> KF
-    KF --> ENGINE
-    ENGINE --> CSE
-    CSE --> ENTITY
-    CSE --> GOV
-
-    BIZ --> CONTEXT
-    CONTEXT --> KF
+    IOS --> MODULES --> ENTRY
+    NEXT -. "仅通过同一测试契约" .-> ENTRY
+    ENTRY --> COORD --> SERVICES --> FACADE
+    FACADE --> ENGINE --> CSE --> ENTITY
+    CSE --> GOVERNANCE
+    SERVICES --> ROUTER
+    ROUTER --> CONTEXT
+    CONTEXT --> FACADE
     CONTEXT --> REASON
-    REASON --> ROUTER
-    ROUTER --> VERIFY
-    VERIFY -. "候选 / 建议" .-> COORD
-    VERIFY --> AIAUDIT
-
-    KERNEL --> DATA
-    BIZ --> DATA
-    AI --> DATA
-    INFRA --> APP
-    INFRA --> AI
-    INFRA --> DATA
+    CONTEXT --> PREDICT
+    PREDICT --> VERIFY
+    REASON --> VERIFY
+    VERIFY -. "只返回 Candidate / Proposal" .-> COORD
+    SERVICES --> REPO
+    CSE --> REPO
+    REPO --> STORE
+    CSE --> EVENTINFRA
+    REASON --> PROVIDER
+    PREDICT --> PROVIDER
+    ROUTER --> PROVIDER
+    SERVICES --> EXTERNAL
+    SECURITY -. "横切能力" .-> APPLICATION
+    SECURITY -. "横切能力" .-> AI
+    SECURITY -. "横切能力" .-> INFRA
 ```
 
-## 4. 强制依赖方向
+## 4. 五层职责
 
-允许的依赖方向：
+| 层级 | 拥有的责任 | 主要输出 | 不拥有的责任 |
+| --- | --- | --- | --- |
+| Product Experience Layer | 展示、交互、用户 Intent 与确认 | ViewState、Intent | 事实写入、领域规则、数据库访问 |
+| Application Layer | Use Case、Command / Query Handler、Coordinator、流程与事务边界 | 用例结果、Commit Receipt、可恢复流程状态 | Kernel 领域判定、AI 推理、物理存储细节 |
+| Kernel Layer | 规范实体、合法变化、状态机、事件、证据与权限治理 | 新规范版本、Kernel Event、结构化拒绝 | UI、流程编排、AI Provider、数据库实现 |
+| AI Intelligence Layer | 上下文组装、推理、预测、路由、结果验证 | 可追溯 Recommendation、Candidate、Proposal | 规范事实、用户最终选择、直接落库权 |
+| Infrastructure Layer | Repository、持久化、事件设施、Provider、外部连接、安全与观测 Adapter | 对 Port 的技术实现 | 业务真理、语义冲突裁决 |
+
+Database 不是第六个业务层，而是 Infrastructure 中的持久化 Adapter。AI 是独立能力层，可读取授权 Context 并提出 Proposal，但不嵌入 Kernel 成为事实来源。
+
+## 5. 强制依赖与调用方向
+
+产品写入路径必须是：
 
 ```text
-Delivery
-→ Application
-→ Business Services
-→ Kernel Facade / Business Contracts
-→ Domain
+Product Experience
+→ Application Contract
+→ Coordinator / Handler
+→ Kernel Facade
+→ CSE
 ```
 
-Infrastructure 通过 Adapter 实现 Domain 或 Application 定义的 Port。Domain 不得反向依赖 Infrastructure。
+AI 路径必须是：
+
+```text
+Application
+→ Purpose-scoped Context
+→ AI Capability
+→ Verified Candidate / Proposal
+→ Application
+→ User Confirmation or Authorized Command
+→ Kernel
+```
+
+Infrastructure 通过 Adapter 实现 Kernel 或 Application 定义的 Port。Kernel 不得反向依赖 Infrastructure。
 
 禁止：
 
-- Kernel 依赖页面、Earth Online、八岛或具体 Agent；
-- View 直接调用 AI Provider、Repository 或 Kernel Engine；
-- AI 直接写规范数据；
-- Engine 互相调用或自行持久化；
-- 业务服务跨边界直接读写他方数据库；
+- UI 直接调用 Kernel Engine、AI Provider、Repository 或数据库；
+- AI 直接写规范 Entity、确认主权变化或伪造 Event；
+- Kernel 依赖页面、Earth Online、八岛、具体 Agent 或存储产品；
+- Engine 互相调用、自行持久化或修改 `ConversationState`；
+- 业务模块跨边界直接读写他方数据；
 - Next.js 成为第二产品入口；
 - Projection 被当作规范事实反向写回。
 
-## 5. 产品架构到技术架构的映射
+## 6. 产品架构到技术架构的映射
 
 | 产品架构 | 技术归属 | 核心输出 |
 | --- | --- | --- |
-| Life OS Core Layer | Kernel | 规范人生实体、状态转换、事件与治理 |
-| Life Intelligence Layer | AI Layer + Kernel Context | 结构化分析、预测、候选和路由计划 |
-| Life Navigation Layer | Goal & Planning Service + Action Service | 当前路径、当前关卡、关键步骤与今日行动 |
-| Life Growth Layer | 上层业务模块 + Projection Service | 八岛能力与表现，不进入 Kernel |
-| Life Evolution Layer | Kernel Learning + AI Layer | Feedback、Experience、Memory、Model Update |
+| Personal Intelligence Model | Kernel Entity + Projection | 可版本化的个人模型事实与用途专属读模型 |
+| Intelligence Runtime | Application + Kernel + AI | Context、Decision Support、Action Candidate 与合法提交 |
+| Reality Feedback Loop | Application Coordinator + Kernel | Outcome、Feedback、Experience 与可追溯 Event |
+| Personal Evolution System | Kernel + AI Proposal Pipeline | 受治理的 Model Update 与新一轮 Context |
+| Earth Online / 路径主页 / 八岛 / AI Agent | Product Experience + Application Module | 上层体验与流程，不建立第二事实权威 |
 
 ---
 
 ## 第二部分：系统模块边界
 
-## 6. Kernel 边界
+## 7. Kernel 边界
 
-### 6.1 Kernel 的定义
+### 7.1 Kernel 的定义
 
 Kernel 是完成和解释人生运行闭环所需的最小共享语义底座。它不是所有重要概念的集合，也不是通用业务代码仓库。
 
-### 6.2 Kernel 准入门槛
+### 7.2 Kernel 准入门槛
 
-任何候选根实体必须同时满足：
+任何候选规范实体必须同时满足：
 
-1. 无法合理保留在普通业务模块；
-2. 至少被三个独立核心系统消费；
-3. 删除后会破坏核心人生闭环或使其无法被解释。
+1. 它表达 Kernel Detailed Design 已定义的人生事实、用户主权表达或治理对象；
+2. 它需要跨上层产品模块保持唯一规范权威；
+3. 将它下放到单一业务模块会破坏核心闭环、历史可解释性或权限一致性。
 
 不满足任意一项时，实体必须留在业务模块、Value Object 或可重建 Projection 中。
 
-### 6.3 Kernel 包含
+### 7.3 Kernel 包含
 
-- Identity；
+- Self Model（包含 Identity、Capability、Preference 与稳定倾向）；
+- Belief Claim；
 - Meaning；
 - Life State；
 - World Observation；
 - Goal；
 - Decision；
 - Action；
+- Outcome；
 - Feedback；
-- Reflection；
 - Experience；
 - Memory；
 - Model Update Proposal；
@@ -264,7 +276,7 @@ Kernel 是完成和解释人生运行闭环所需的最小共享语义底座。�
 - Kernel Facade、CSE、合法状态转换；
 - 无状态领域 Engine 与可重建 Kernel Projection。
 
-### 6.4 Kernel 不包含
+### 7.4 Kernel 不包含
 
 - UI、导航、页面状态和展示文案；
 - 岛屿、关卡视觉、奖励、徽章、货币、宠物与装饰；
@@ -274,7 +286,7 @@ Kernel 是完成和解释人生运行闭环所需的最小共享语义底座。�
 - 通知投递、订阅计费、运营实验；
 - Earth Online 或八岛专属数据模型。
 
-## 7. Kernel 内部角色
+## 8. Kernel 内部角色
 
 | 角色 | 责任 | 是否拥有规范事实 |
 | --- | --- | --- |
@@ -282,11 +294,11 @@ Kernel 是完成和解释人生运行闭环所需的最小共享语义底座。�
 | Engine | 计算可能的变化 | 否 |
 | Projection | 构建用途专属读模型 | 否，可重建 |
 | CSE | 验证并提交合法语义变化 | 是，唯一提交权威 |
-| Infrastructure Contract | 规定事件、版本、权限和审计能力 | 只拥有治理事实 |
+| Kernel Governance Contract / Record | 规定并记录事件、版本、权限和审计语义 | 只拥有治理事实 |
 
 Engine 必须保持无状态，只能返回 Contract 允许的 Proposal、Patch、拟议事件和结构化解释。Engine 不得保存状态、修改 `ConversationState`、修改 `currentStep`、追加已提交事件或调用其他 Engine。
 
-## 8. 业务服务边界
+## 9. 业务服务边界
 
 | Service | 主要职责 | 数据所有权 | 明确禁止 |
 | --- | --- | --- | --- |
@@ -301,7 +313,7 @@ Engine 必须保持无状态，只能返回 Contract 允许的 Proposal、Patch�
 
 Earth Online 与八岛未来作为业务模块接入 Projection、Application API 与 Kernel Contract；它们不能向 Kernel 注入自身命名、状态或奖励逻辑。
 
-## 9. AI 服务边界
+## 10. AI 服务边界
 
 AI 服务负责理解和提出候选，不拥有最终人生事实。
 
@@ -329,9 +341,9 @@ AI 服务不包含：
 
 ## 第三部分：前端架构
 
-## 10. 前端定位
+## 11. 前端定位
 
-### 10.1 SwiftUI
+### 11.1 SwiftUI
 
 SwiftUI 是 RMP Life OS 唯一正式产品交付端，负责：
 
@@ -349,7 +361,7 @@ SwiftUI 不负责：
 - 在页面内编排多个业务 Engine；
 - 根据模型自由文本推断 UI 状态。
 
-### 10.2 Next.js
+### 11.2 Next.js
 
 Next.js 仅用于：
 
@@ -360,7 +372,7 @@ Next.js 仅用于：
 
 Next.js 不得拥有第二套用户生命周期、规划状态机或生产数据权威。
 
-## 11. 前端分层
+## 12. 前端分层
 
 ```text
 SwiftUI View
@@ -370,15 +382,15 @@ SwiftUI View
 → Coordinator
 ```
 
-### 11.1 View
+### 12.1 View
 
 View 只接受 ViewState 并发送 Intent。显示状态必须来自结构化字段，不得解析 AI 自由文本决定路由、按钮权限或完成状态。
 
-### 11.2 Presentation Model
+### 12.2 Presentation Model
 
 Presentation Model 负责界面需要的加载、错误和临时交互状态，但不得复制领域状态机。服务端或 Core 返回的状态与权限才是业务权威。
 
-### 11.3 Application Client
+### 12.3 Application Client
 
 Application Client 负责：
 
@@ -389,7 +401,7 @@ Application Client 负责：
 - 超时、重试与取消；
 - API 版本兼容。
 
-## 12. 页面调用后端的标准路径
+## 13. 页面调用后端的标准路径
 
 ```mermaid
 sequenceDiagram
@@ -415,7 +427,7 @@ sequenceDiagram
 
 用户确认与 AI 生成必须是两个独立步骤。AI Candidate 的展示不代表已提交；只有用户或合法策略发出的 Command 经 CSE 提交后，状态才发生变化。
 
-## 13. 前端一致性与离线原则
+## 14. 前端一致性与离线原则
 
 - Closed Beta 本地优先，Application API 可以由进程内 Adapter 实现；调用契约不因本地运行而被省略。
 - UI 可乐观更新纯展示状态，不得乐观确认高风险领域状态。
@@ -427,14 +439,14 @@ sequenceDiagram
 
 ## 第四部分：后端架构
 
-## 14. 后端的两种含义
+## 15. 后端的两种含义
 
 在本规范中，“Backend”表示 Application、Business Service、Kernel Adapter 与 Infrastructure 能力的逻辑集合，不等于第一版必须存在远端服务器。
 
 - MVP：逻辑后端可运行在客户端进程内，并由本地 Repository 支撑。
 - 长期：相同 Contract 可由远端部署实现，并按需拆分服务。
 
-## 15. Application Layer
+## 16. Application Layer
 
 Application Layer 负责：
 
@@ -448,7 +460,7 @@ Application Layer 负责：
 
 Application Layer 不包含可复用领域知识，不直接修改规范实体。
 
-## 16. 唯一编排入口
+## 17. 唯一编排入口
 
 PlanningCoordinator 是规划链路唯一编排入口。其他复杂用例也必须拥有明确、唯一的 Coordinator 或 Application Handler。
 
@@ -466,7 +478,7 @@ Coordinator 不可以：
 - 直接写数据库；
 - 让业务 Service 形成隐式互调链。
 
-## 17. 服务间协作
+## 18. 服务间协作
 
 同一事务内的强一致变化必须保持在一个 Aggregate 和一个提交权威内。跨 Service 协作采用：
 
@@ -481,7 +493,7 @@ Command
 
 跨 Aggregate 流程允许最终一致，但必须保留 correlation、causation、checkpoint、retry 和 dead-letter 状态。下游失败不得回滚已接受的人生事实。
 
-## 18. 物理拆分触发条件
+## 19. 物理拆分触发条件
 
 只有满足至少一项并经过架构评审时，逻辑 Service 才考虑独立部署：
 
@@ -498,7 +510,7 @@ Command
 
 ## 第五部分：Kernel 技术实现方式
 
-## 19. Kernel 总体实现模型
+## 20. Kernel 总体实现模型
 
 Kernel 采用：
 
@@ -512,18 +524,18 @@ Versioned Canonical Entity
 
 当前快照用于高效读取；不可变事件用于解释变化原因；Engine 计算提案；CSE 负责合法提交；Projection 为不同消费者提供读模型。
 
-## 20. Identity
+## 21. Self Model 与 Identity
 
-Identity 表示相对稳定的“我是谁”，包括基本身份、人生角色、价值观、长期偏好、稳定能力和长期倾向。
+Self Model 表示系统当前对“这个用户是谁”的受治理理解。Identity 是 Self Model 中由用户确认的稳定身份主张；Capability、Preference、Personality Pattern 和 Value Tendency 与 Identity 同属 Self Model，但不得复制 Meaning 对愿景、原则和明确价值排序的独立权威。
 
 实现原则：
 
 - 稳定不等于不可变，但需要更高证据和确认阈值；
-- 单次失败或短期表现不得直接改变稳定 Identity；
+- 单次失败或短期表现不得直接改变稳定 Self / Identity 主张；
 - AI 只能提出 Model Update Proposal；
 - 更新产生新版本，保留来源、反证和历史。
 
-## 21. Life State
+## 22. Life State
 
 Life State 表示“我现在怎么样”，覆盖职业、财富、健康、关系、学习、精力、情绪和当前能力表现。
 
@@ -535,7 +547,7 @@ Life State 表示“我现在怎么样”，覆盖职业、财富、健康、关
 - 稳定或高风险影响必须由用户确认；
 - Life State 与 Identity 严格分离。
 
-## 22. Goal
+## 23. Goal
 
 Goal 表示由 Meaning 支撑的方向与成功定义。规划层级固定为：
 
@@ -553,7 +565,7 @@ Goal → Stage → Quest → Milestone → Step
 - 进入单个 Milestone 后生成 Steps；
 - 规划版本不可直接覆盖已确认版本。
 
-## 23. Action
+## 24. Action
 
 Action 是最小可承诺、可跟踪的执行单元。
 
@@ -563,9 +575,9 @@ Action 是最小可承诺、可跟踪的执行单元。
 - 计时、专注模式、竞技、奖励和视觉表现属于 Action Service 或上层模块；
 - 完成需要证据；
 - Action 完成只产生后续 Feedback 流程，不直接修改 Experience、Memory 或 Identity；
-- Kernel v3 通过兼容 Adapter 读取 M6 Action，不制造第二权威。
+- 未来 Kernel 实现通过兼容 Adapter 承接 M6 Action 权威，不制造第二权威。
 
-## 24. Experience
+## 25. Experience
 
 Experience 把 Situation、Behavior、Outcome 和 Reflection 组合成可复用的经历记录。
 
@@ -576,7 +588,7 @@ Experience 把 Situation、Behavior、Outcome 和 Reflection 组合成可复用�
 - Experience 从 captured 逐步进入 reflected、consolidated 或 retired；
 - 没有 Feedback 和证据的自由总结不能成为规范 Experience。
 
-## 25. Memory
+## 26. Memory
 
 Memory 是从多个 Experience 和证据中沉淀的长期模式，包括适用条件、未来指导、反证与成熟度。
 
@@ -588,7 +600,7 @@ Memory 是从多个 Experience 和证据中沉淀的长期模式，包括适用�
 - 源数据撤回后，相关 Memory 必须标记并重新评估；
 - 自动覆盖长期 Memory 被禁止。
 
-## 26. Kernel 提交流程
+## 27. Kernel 提交流程
 
 ```text
 Command
@@ -604,7 +616,7 @@ Command
 
 非法转换不改变任何实体，必须返回结构化拒绝并写入必要的审计记录。
 
-## 27. Kernel 与业务层关系
+## 28. Kernel 与业务层关系
 
 ```mermaid
 flowchart LR
@@ -629,7 +641,7 @@ flowchart LR
 
 ## 第六部分：数据库架构原则
 
-## 28. 数据分类
+## 29. 数据分类
 
 | 数据类别 | 例子 | 权威性 | 保存策略 |
 | --- | --- | --- | --- |
@@ -641,23 +653,13 @@ flowchart LR
 | Sensitive Blob | 长文本、附件、原始模型结果 | 受保护内容 | 独立加密对象存储 |
 | Search Index | Embedding、全文索引 | 非权威 | 从源数据重建 |
 
-## 29. 时间与版本
+## 30. 时间与版本
 
-每个核心实体至少具有：
-
-- 稳定 ID；
-- Schema Version；
-- Entity Version；
-- created / updated 时间；
-- effective time：事实在用户人生中何时成立；
-- recorded time：系统何时知道该事实；
-- 来源引用；
-- 置信度引用；
-- supersedes 关系。
+核心实体的任何持久化表达都必须保留稳定身份、Schema 与 Entity 版本、有效时间与记录时间、来源、置信以及版本继任语义。具体字段名、类型、表和索引留给 Database Design。
 
 迟到证据与历史纠正创建新版本，不重写旧事件。
 
-## 30. 聚合与一致性
+## 31. 聚合与一致性
 
 - 每个 Aggregate 只有一个写入权威；
 - Aggregate 内使用强一致事务；
@@ -666,7 +668,7 @@ flowchart LR
 - 相同幂等键最多产生一次领域变化；
 - Command、实体版本、事件、审计、Outbox 和流程 checkpoint 原子提交。
 
-## 31. Repository 原则
+## 32. Repository 原则
 
 - Repository 接口由 Domain 或 Application 定义；
 - SwiftData、远端数据库和测试内存实现都是 Adapter；
@@ -674,7 +676,7 @@ flowchart LR
 - Repository 返回领域或 Contract 类型，不泄露数据库行结构；
 - 数据迁移必须可版本化、可回滚验证并保留审计。
 
-## 32. 本地优先与未来同步
+## 33. 本地优先与未来同步
 
 Closed Beta 使用 SwiftData Repository 作为本地权威。第一阶段不实现远端同步。
 
@@ -687,7 +689,7 @@ Closed Beta 使用 SwiftData Repository 作为本地权威。第一阶段不实�
 
 Sync Service 不得自行决定 Goal、Action、Memory 或 Life State 的语义胜负；冲突必须回到拥有该 Aggregate 的权威层处理。
 
-## 33. 隐私与数据生命周期
+## 34. 隐私与数据生命周期
 
 - 按用户、数据域、用途、操作、时间范围和敏感度授权；
 - 健康、财富和亲密关系默认视为敏感域；
@@ -701,7 +703,7 @@ Sync Service 不得自行决定 Goal、Action、Memory 或 Life State 的语义�
 
 ## 第七部分：API 设计原则
 
-## 34. API 类型
+## 35. API 类型
 
 | API 类型 | 用途 | 一致性 |
 | --- | --- | --- |
@@ -710,7 +712,7 @@ Sync Service 不得自行决定 Goal、Action、Memory 或 Life State 的语义�
 | Async Job API | AI 生成与长任务 | 显式状态机 |
 | Event Contract | 服务间传播已发生事实 | 至少一次传递 + 幂等消费 |
 
-## 35. 外部与内部协议
+## 36. 外部与内部协议
 
 - 客户端与远端服务长期采用版本化 HTTPS/JSON；
 - 本地 MVP 可以通过进程内 Adapter 实现相同 Application Contract；
@@ -718,22 +720,13 @@ Sync Service 不得自行决定 Goal、Action、Memory 或 Life State 的语义�
 - API Version 与 Schema Version 独立演进；
 - 破坏性变化创建新版本，兼容性新增优先。
 
-## 36. Command 原则
+## 37. Command 原则
 
-每个 Command 必须携带：
-
-- command ID；
-- 幂等键；
-- actor 与 owner；
-- target Aggregate；
-- expected version；
-- requested time；
-- correlation context；
-- 结构化 payload。
+每个 Command Contract 必须在语义上支持唯一请求与幂等性、actor 权限、目标聚合与期望版本、时间与因果追踪，以及结构化变更意图。具体参数名、编码和网络表示留给 API Design。
 
 高风险、稳定 Identity 或长期方向变化必须由显式用户确认 Command 提交。AI Candidate 不能替代 Command。
 
-## 37. Query 原则
+## 38. Query 原则
 
 - Query DTO 按用例设计；
 - 不暴露持久化实体、内部事件结构或模型自由文本；
@@ -741,7 +734,7 @@ Sync Service 不得自行决定 Goal、Action、Memory 或 Life State 的语义�
 - Projection 必须标明生成时间、来源版本和陈旧状态；
 - 敏感数据按用途过滤，不因用户已登录而默认全量返回。
 
-## 38. AI Job 原则
+## 39. AI Job 原则
 
 AI 长任务使用显式状态：
 
@@ -759,7 +752,7 @@ running → stale
 - 页面关闭后 Job 状态仍可恢复；
 - stale 结果禁止提交。
 
-## 39. 事件原则
+## 40. 事件原则
 
 - Event 名称使用过去式事实；
 - Event 包含 event version、aggregate version、actor、time、evidence、causation 和 correlation；
@@ -768,15 +761,9 @@ running → stale
 - 破坏性事件语义变化创建新 Event Type；
 - Upcaster 只转换表示形式，不改变历史事实含义。
 
-## 40. 错误与可观测性
+## 41. 错误与可观测性
 
-错误响应必须包含：
-
-- 稳定 error code；
-- correlation ID；
-- 是否可重试；
-- 是否需要刷新版本；
-- 用户可理解且不泄露敏感数据的提示。
+错误结果必须是结构化的，在语义上支持稳定分类、请求追踪、重试/冲突/版本刷新等恢复指引，以及不泄露敏感数据的用户解释。具体错误参数留给 API Design。
 
 所有关键请求必须可追踪到 Command、Event、AI Generation、模型与 Prompt 版本、权限快照和最终提交结果。
 
@@ -784,7 +771,7 @@ running → stale
 
 ## 第八部分：AI 技术架构
 
-## 41. AI 总体原则
+## 42. AI 总体原则
 
 ```text
 AI 负责理解与提出候选
@@ -794,27 +781,27 @@ Kernel 负责事实与合法转换
 
 AI 不是状态权威、数据库写入方或隐藏的流程编排器。
 
-## 42. AI 总体流程
+## 43. AI 总体流程
 
 ```mermaid
 sequenceDiagram
     participant U as User
     participant I as Input Gateway
-    participant C as Context Engine
-    participant R as Reasoning Engine
     participant AR as Agent Router
+    participant C as Context Engine
+    participant R as Selected Reasoning / Prediction
     participant V as Response Verification
     participant A as Generation Audit
     participant CO as Coordinator
     participant K as Kernel / CSE
 
     U->>I: Question or Intent
+    I->>AR: Intent + Purpose + Available Capabilities
+    AR-->>I: Auditable Route Plan + Required Data Scope
     I->>C: Purpose-scoped Context Request
     C-->>I: Version-locked Life Context + Fingerprint
-    I->>R: Structured Context
+    I->>R: Route Plan + Structured Context
     R-->>I: Facts + Hypotheses + Uncertainty + Candidate
-    I->>AR: Capability Routing Request
-    AR-->>I: Auditable Route Plan
     I->>V: Candidate + Fingerprints + References
     V->>A: Model, Prompt, Latency, Validation
     alt Valid Candidate
@@ -830,7 +817,7 @@ sequenceDiagram
     end
 ```
 
-## 43. Context Engine
+## 44. Context Engine
 
 Context Engine 组装一次请求所需的最小充分人生上下文。
 
@@ -857,7 +844,7 @@ Context Snapshot 必须锁定：
 
 Context 不是把用户数据库全部复制进 Prompt。
 
-## 44. Reasoning Engine
+## 45. Reasoning Engine
 
 Reasoning Engine 输出结构化结果：
 
@@ -872,7 +859,19 @@ Reasoning Engine 输出结构化结果：
 
 事实、推断和建议必须分离。低置信度推断不得表述为确定事实。
 
-## 45. Agent Router
+## 46. Prediction Engine
+
+Prediction Engine 负责在明确假设、时间窗口与不确定性下模拟可能未来，输出：
+
+- 场景与假设集；
+- 可能结果范围；
+- 主要风险、机会与敏感变量；
+- 反事实对比；
+- 置信范围与使结论失效的条件。
+
+Prediction 始终是条件化的模拟结果，不是 World Fact、Outcome 或必然发生的事实。第一阶段可以不独立部署，但语义边界必须与 Reasoning 和 Kernel 分开。
+
+## 47. Agent Router
 
 Agent Router 路由抽象能力，例如：
 
@@ -886,7 +885,7 @@ Route Plan 必须包含主要能力、辅助能力、原因码、所需数据域
 
 Kernel 不识别“蓝图岛 AI”“认知岛 AI”等产品名称。具体 Agent、页面或岛屿映射属于上层业务配置。
 
-## 46. Memory System
+## 48. Memory System
 
 AI Memory System 由三个严格分离的部分组成：
 
@@ -896,7 +895,7 @@ AI Memory System 由三个严格分离的部分组成：
 
 聊天内容只有经过 Feedback、Experience、证据与 Memory Consolidation 流程后，才可能成为 Memory Candidate。
 
-## 47. AI 验证门
+## 49. AI 验证门
 
 每个 AI 结果至少经过：
 
@@ -914,7 +913,7 @@ JSON Schema Validation
 
 失败结果不得进入 Command 流程。验证失败、过期或权限变化必须形成结构化状态和审计记录。
 
-## 48. AI 审计
+## 50. AI 审计
 
 每次生成记录：
 
@@ -930,7 +929,7 @@ JSON Schema Validation
 
 审计不保存或暴露模型隐藏思维链。
 
-## 49. AI 降级策略
+## 51. AI 降级策略
 
 - 模型不可用：返回可恢复 Job 状态或确定性规则结果；
 - Schema 无效：限制重试，之后进入 governed fallback；
@@ -943,9 +942,127 @@ MVP 不要求真实 LLM 才能验证核心状态闭环；确定性 Contract、Mo
 
 ---
 
-## 第九部分：MVP 技术范围
+## 第九部分：核心数据流
 
-## 50. 范围分层原则
+## 52. 数据流总则
+
+所有改变都遵循“Intent 与事实分离”：
+
+```text
+Intent / Observation / Proposal
+→ Application Use Case
+→ Kernel Command
+→ Validation + CSE Commit
+→ Entity Version + Event
+→ Projection / Next Context
+```
+
+Query 只读取当前规范版本或可重建 Projection，不改变状态。Proposal 是待审核对象，不是已发生事实。Event 只能描述经权威层确认已发生的结果。
+
+## 53. Action Flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant P as Product
+    participant A as Application
+    participant K as Kernel / CSE
+    participant O as Outcome Use Case
+    participant F as Feedback Use Case
+
+    U->>P: 承诺 / 开始 / 完成行动
+    P->>A: Action Intent
+    A->>K: Action Command + Evidence Reference
+    K->>K: Authority / Version / Transition Validation
+    K-->>A: Action Version + Action Event
+    A-->>P: Commit Receipt + Updated Projection
+    A->>O: Start outcome capture from Action Event
+    O->>K: Record Outcome Command + Evidence
+    K-->>O: Outcome Version + Outcome Event
+    O->>F: Start feedback from committed Outcome
+```
+
+Action 完成只在 Action 边界形成新版本与 Event，随后由独立 Outcome Use Case 基于证据记录 Outcome。系统不得从“已完成”自动推断行动效果，也不得同步改写 Feedback、Experience、Memory、Self 或 Life State。
+
+## 54. Decision Flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as Application
+    participant C as Context Engine
+    participant AI as Reasoning / Prediction
+    participant V as Verification
+    participant K as Kernel / CSE
+
+    U->>A: 提出决策问题
+    A->>C: Purpose + Permission Scope
+    C->>K: Query authorized current facts
+    K-->>C: Version-locked Context Inputs
+    C->>AI: Life Context Snapshot
+    AI-->>V: Options + Risks + Recommendation
+    V-->>A: Verified Recommendation
+    A-->>U: 展示建议并等待选择
+    U->>A: Explicit Choice
+    A->>K: Make Decision Command
+    K-->>A: Decision Version + Decision Event
+```
+
+Recommendation 不是 Decision。只有用户或具备合法主权的 Human Agent 明确选择后，才能通过 Command 形成 Final Decision。
+
+## 55. Feedback Flow
+
+```text
+Committed Action / Outcome Event
+→ Feedback Coordinator
+→ Relevant Context + Evidence Assembly
+→ Reality Feedback Engine
+→ Feedback Proposal
+→ Review / Correction / Confirmation
+→ Feedback Command
+→ Feedback Version + Event
+→ Experience Capture Use Case
+```
+
+Feedback 必须区分原始 Outcome、差异、解释、未知项和待验证假设。AI 可形成 Feedback Proposal，但不得替用户确认 Reflection，也不得因单次结果直接形成稳定个人结论。
+
+## 56. Model Update Flow
+
+```mermaid
+sequenceDiagram
+    participant E as Evidence / Experience
+    participant A as Application
+    participant L as Learning + Model Update Engine
+    participant U as User / Governance
+    participant K as Kernel / CSE
+    participant C as Next Context
+
+    E->>A: Accepted evidence chain
+    A->>L: Version-locked inputs
+    L-->>A: Model Update Proposal or No-update Reason
+    A->>A: Prepare validation inputs + impact review
+    A-->>U: Accept / Reject / Defer / Withdraw options
+    alt Accept
+        U->>A: Explicit confirmation when required
+        A->>K: Target-specific Command
+        K->>K: Enforce V1-V7 + authority + transition
+        K-->>A: Target new version + Proposal/Event results
+        A->>C: Rebuild from new canonical version
+    else Reject / Defer / Withdraw
+        U->>A: Governance disposition
+        A->>K: Proposal disposition Command
+        K->>K: Enforce V1-V7 + authority + transition
+        K-->>A: Governance Event; target unchanged
+    end
+```
+
+接受 Model Update 必须使目标 Entity 的新版本、Proposal 处置、对应 Event 与下一轮 Context 引用四者闭环。Reject、Defer 或 Withdraw 只改变 Proposal 治理状态，不得改变 Target。Correction 与 Source Revocation 必须触发依赖重评估，不做隐式级联覆盖。
+
+---
+
+## 第十部分：MVP 技术范围
+
+## 57. 范围分层原则
 
 “十年架构中存在”不等于“MVP 现在实现”。任何能力必须同时满足：
 
@@ -955,7 +1072,7 @@ MVP 不要求真实 LLM 才能验证核心状态闭环；确定性 Contract、Mo
 4. 能以最小完整闭环被验证；
 5. 不引入暂时无收益的分布式复杂度。
 
-## 51. 当前可交付范围：Closed Beta Baseline
+## 58. 当前可交付范围：Closed Beta Baseline
 
 当前只准备和验证已冻结 M1–M6：
 
@@ -985,12 +1102,12 @@ MVP 不要求真实 LLM 才能验证核心状态闭环；确定性 Contract、Mo
 
 - 修改 M1–M6 Frozen 模块；
 - 开放或实现 M7；
-- 实现 Kernel v3；
+- 实现尚未由 Dashboard 开放的新 Kernel 能力；
 - 新增远端同步；
 - 物理拆分微服务；
 - 开发 Earth Online 或八岛。
 
-## 52. 后续 MVP 学习闭环
+## 59. 后续 MVP 学习闭环
 
 仅在 Dashboard 开放对应 Milestone 且逐项通过 MDS 后，才扩展：
 
@@ -1017,7 +1134,7 @@ Action
 - AI 输入输出 Contract 与验证；
 - 不强制接入真实 LLM。
 
-## 53. 延期能力
+## 60. 延期能力
 
 以下能力不进入当前 Closed Beta，也不作为后续 MVP 学习闭环的必要条件：
 
@@ -1033,9 +1150,9 @@ Action
 - 自动重写长期 Memory；
 - 不可逆外部操作。
 
-## 54. MVP 验收标准
+## 61. MVP 验收标准
 
-### 54.1 Closed Beta Baseline
+### 61.1 Closed Beta Baseline
 
 1. 用户能从目标理解稳定进入唯一当前 Action。
 2. UI 不直接调用 AI、Repository 或 Kernel Engine。
@@ -1046,7 +1163,7 @@ Action
 7. M1–M6 Frozen 回归全部通过。
 8. 用户敏感数据不会被无目的地发送给 AI。
 
-### 54.2 后续学习闭环
+### 61.2 后续学习闭环
 
 1. 一个 Action 完成可追踪到 Feedback 和 Experience。
 2. 单次失败不会直接改变稳定 Identity。
@@ -1059,7 +1176,9 @@ Action
 
 ---
 
-## 55. 十年演进路线
+## 第十一部分：十年演进与架构治理
+
+## 62. 十年演进路线
 
 | 阶段 | 技术重点 | 保持不变的核心原则 |
 | --- | --- | --- |
@@ -1072,7 +1191,7 @@ Action
 
 长期演进以兼容 Contract 和 Event 为主轴。任何阶段都不能以扩展速度为理由绕过 Kernel 准入、CSE 提交、权限、审计或 MDS。
 
-## 56. 架构不变量
+## 63. 架构不变量
 
 ```text
 Kernel 独立，不依赖任何上层产品模块。
@@ -1091,7 +1210,7 @@ MVP 部署复杂度与长期逻辑架构严格分离。
 Dashboard 决定下一步，MDS 决定如何开发。
 ```
 
-## 57. 架构风险与控制
+## 64. 架构风险与控制
 
 | 风险 | 后果 | 控制措施 |
 | --- | --- | --- |
@@ -1105,7 +1224,7 @@ Dashboard 决定下一步，MDS 决定如何开发。
 | 长期数据侵入隐私 | 用户信任与合规风险 | 目的限制、敏感域、加密与撤回传播 |
 | 架构文档越权 | 绕过 Dashboard/MDS | 明确非授权状态与执行入口 |
 
-## 58. 架构决策摘要
+## 65. 架构决策摘要
 
 | Decision | 结论 |
 | --- | --- |
@@ -1123,7 +1242,22 @@ Dashboard 决定下一步，MDS 决定如何开发。
 | 当前范围 | Closed Beta Preparation，仅 M1–M6 |
 | 长期扩展 | Earth Online、八岛、Agent 均为 Kernel 上层消费者 |
 
-## 59. 文档冻结边界
+## 66. 技术架构验收标准
+
+本文档只有同时满足以下条件，才可进入冻结审批：
+
+1. Kernel 可独立理解和验证，不依赖 UI、数据库、AI Provider 或具体产品模块。
+2. UI 只能通过 Application Contract 提交 Intent 与读取 ViewState，不能直接访问 Kernel Engine、Repository 或 Database。
+3. AI 只能产生可验证的 Recommendation、Candidate 或 Proposal，不能直接改变规范事实。
+4. 所有规范变化都由合法 Command 发起，经 CSE 提交新 Entity Version 与对应 Event；拒绝不产生部分变化。
+5. 数据访问全部经 Repository Port，物理存储细节不泄漏至 UI、Application Use Case、Kernel Engine 或 AI Capability。
+6. Product、Application、Kernel、AI 与 Infrastructure 的权限、输入、输出、依赖方向和禁止越界行为明确。
+7. Action、Decision、Feedback 与 Model Update 四条数据流可从 Intent 追溯到 Entity Version、Event、Projection 与下一轮 Context。
+8. Closed Beta 本地优先边界与长期逻辑架构分离，未来云同步、Earth Online、八岛和 Agent 扩展不需改变 Kernel 基本权威规则。
+9. 文档不越界定义数据库字段、API 具体参数、UI、Prompt、AI 模型或业务代码。
+10. 任何未来实现仍从 Dashboard 的 `Allowed Next Step` 开始，且不能绕过 MDS、已冻结 Contract 和测试门禁。
+
+## 67. 文档冻结边界
 
 经书面批准后，本规范可冻结以下系统级方向：
 
