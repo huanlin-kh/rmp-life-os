@@ -2,15 +2,17 @@
 
 中文名：RMP Life OS 技术架构规范 v1.0
 
-Status: REOPENED FOR REVISION
+Status: FROZEN
 
-Revision Decision: REOPENED BY USER
+Review Decision: APPROVED BY USER
 
-Reopened Date: 2026-07-17
+Freeze Date: 2026-07-17
+
+Approved Revision Baseline: commit `c5b43fc8`
 
 Prior Frozen Baseline: commit `cc7e8a32`
 
-Authority: TECHNICAL ARCHITECTURE REVISION CANDIDATE
+Authority: CANONICAL TECHNICAL ARCHITECTURE
 
 Date: 2026-07-17
 
@@ -26,7 +28,7 @@ Scope: Product, Application, Kernel, AI, Infrastructure, data-flow, deployment, 
 
 Implementation Status: Architecture only; this document does not authorize implementation
 
-Downstream: Database Design 与 API Design 暂停；本规范重新批准并冻结前不得进入下游设计
+Downstream: Database Design → API Design；任何下游阶段必须由用户另行明确启动，不因本规范冻结而自动开始
 
 ---
 
@@ -1645,11 +1647,11 @@ Dashboard 决定下一步，MDS 决定如何开发。
 15. Event Governance 明确 Kernel Event 分类、产生权、原子性、不可变、顺序、投递、消费、版本、失败、重放、隐私与追踪规则。
 16. 关键技术选择具备可追溯 ADR，记录 Context、Decision、Why、Rejected Alternative 与 Consequence。
 
-## 67. 文档重新开放边界
+## 67. 文档冻结边界
 
-本规范曾以 commit `cc7e8a32` 冻结。2026-07-17，用户指出冻结候选仍缺少 Domain Architecture、全局 Data Flow Architecture、Deployment Architecture、AI Gateway 边界、Event Governance 与技术决策记录，因此重新开放 Technical Architecture 修订。
+本规范曾以 commit `cc7e8a32` 冻结。2026-07-17，用户指出该基线仍缺少 Domain Architecture、全局 Data Flow Architecture、Deployment Architecture、AI Gateway 边界、Event Governance 与技术决策记录，因此重新开放修订；完成补充后，用户再次书面确认 commit `c5b43fc8` 所对应的内容，现将其设为新的正式冻结基线。
 
-本次修订候选新增并明确：
+本次冻结新增并确认：
 
 - Kernel 四平面 Domain Architecture 与跨 Domain 写入规则；
 - Intent、Context、AI Candidate、Command、Version、Event 与 Projection 的端到端数据流；
@@ -1682,10 +1684,10 @@ Knowledge Library
 → Freeze
 ```
 
-重新开放结论：
+冻结结论：
 
-- commit `cc7e8a32` 保留为可追溯的上一冻结基线；
-- 当前文件是 Technical Architecture 修订候选，尚未重新冻结；
-- Database Design 与 API Design Gate 保持关闭；
-- 本次修订不授权实现、不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`；
-- 必须再次获得用户书面确认后，才能恢复 FROZEN 与 CANONICAL 状态。
+- 《RMP Life OS Technical Architecture Specification v1.0》恢复为当前正式技术架构权威；
+- commit `cc7e8a32` 保留为可追溯的上一冻结基线，commit `c5b43fc8` 是本次批准的内容基线；
+- Domain、Data Flow、Deployment、AI Gateway、Event Governance 与 ADR 正式进入冻结范围；
+- Database Design 与 API Design 只能在用户另行明确启动后进入；
+- 本次冻结不授权实现、不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`。
