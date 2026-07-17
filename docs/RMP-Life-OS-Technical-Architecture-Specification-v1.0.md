@@ -2,13 +2,15 @@
 
 中文名：RMP Life OS 技术架构规范 v1.0
 
-Status: FROZEN
+Status: REOPENED FOR REVISION
 
-Review Decision: APPROVED BY USER
+Revision Decision: REOPENED BY USER
 
-Freeze Date: 2026-07-17
+Reopened Date: 2026-07-17
 
-Authority: CANONICAL TECHNICAL ARCHITECTURE
+Prior Frozen Baseline: commit `c0c3d3cb`
+
+Authority: TECHNICAL ARCHITECTURE REVISION CANDIDATE
 
 Date: 2026-07-17
 
@@ -20,7 +22,7 @@ Scope: Product, Application, Kernel, AI, Infrastructure, data-flow, deployment, 
 
 Implementation Status: Architecture only; this document does not authorize implementation
 
-Downstream: Database Design → API Design（均须保持设计阶段边界，且未来实现仍受 Milestone Dashboard 限制）
+Downstream: Database Design 与 API Design 暂停；本规范重新批准并冻结前不得进入下游设计
 
 ---
 
@@ -1265,9 +1267,9 @@ Dashboard 决定下一步，MDS 决定如何开发。
 9. 文档不越界定义数据库字段、API 具体参数、UI、Prompt、AI 模型或业务代码。
 10. 任何未来实现仍从 Dashboard 的 `Allowed Next Step` 开始，且不能绕过 MDS、已冻结 Contract 和测试门禁。
 
-## 67. 文档冻结边界
+## 67. 文档重新开放边界
 
-经 2026-07-17 用户书面批准，本规范冻结以下系统级方向：
+本规范曾于 2026-07-17 经用户批准，以 commit `c0c3d3cb` 冻结以下系统级方向：
 
 - Product、Application、Kernel、AI 与 Infrastructure 五层及依赖方向；
 - Kernel、业务服务和 AI 服务的边界；
@@ -1301,4 +1303,11 @@ Knowledge Library
 → Freeze
 ```
 
-冻结结论：《RMP Life OS Technical Architecture Specification v1.0》自 2026-07-17 起是 Database Design 与 API Design 的唯一正式技术架构上游。本次冻结不授权任何实现、不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`。
+2026-07-17，用户明确当前工作仍属于 Technical Architecture，并要求撤销误入的 Database Design 工作。因此本文档重新开放修订：
+
+- commit `c0c3d3cb` 保留为可追溯的上一冻结基线；
+- 当前文件是技术架构修订候选，不代表新冻结版本；
+- 修订范围仍限于 Technical Architecture，不进入数据库字段、API 详细设计、代码、UI、Prompt 或模型选择；
+- Database Design 与 API Design 的 Gate 重新关闭；
+- 完成修订后必须再次经过用户书面批准，才能恢复 FROZEN 与 CANONICAL 状态；
+- 本次重新开放不授权任何实现、不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`。
