@@ -27,10 +27,10 @@ private enum AEHR {
     static let energyCrystal = "3c70"
     static let completionMark = ActionExpeditionHomeAssets.completionMark
     static let check = ActionExpeditionHomeAssets.completionMark
-    static let growthFlag = "3f30"
-    static let growthShield = "3805"
-    static let growthTarget = "dd01"
-    static let growthChart = "0d4b"
+    static let growthFlag = "19e9"
+    static let growthShield = "88a7"
+    static let growthTarget = "39f2"
+    static let growthChart = "111b"
     static let worldIsland = "ec4"
     static let actionCard = "ef65"
     static let abyssPortal = "81b8"
