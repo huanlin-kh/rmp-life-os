@@ -139,6 +139,59 @@ The following areas must not be modified freely:
 
 CBP3 frozen artifacts may be modified only for a failed Planning Mock Flow regression, a failed Architecture Review, or a confirmed P0 planning-flow defect. Any change must preserve PlanningCoordinator as the unique entry, progressive generation, exactly one current Quest, request-fingerprint validation, immutable confirmed history, legal aggregate versions, Repository-only persistence, redacted public DTOs, and the no-network mock boundary.
 
+## CBP2-EX1 SwiftData Freeze Exception
+
+CBP2-EX1 Status: Current
+
+Authorization is granted only by the single compact `RMP-Freeze-Exception-V1` JSON record beginning at byte 0 of `docs/RMP-Roadmap.md`. The record must exactly match the registered ID, parent, status, trigger, baseline, and SHA-256 hashes of the canonical scope and restriction arrays. Missing, duplicated, displaced, malformed, extended, or mismatched records fail closed. The Markdown section below is explanatory only and cannot authorize work.
+
+Trigger: Failed Architecture Review
+
+The failed reviews in `docs/PlanningSwiftDataExceptionArchitectureReview.md` and `docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md` authorize only the SwiftData adapter, idempotent two-source migration, verified bootstrap/cutover, and exact single-entry replacement work below.
+
+Exact allowed scope:
+
+- `docs/PlanningSwiftDataExceptionArchitectureReview.md`
+- `docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md`
+- `docs/PlanningSwiftDataKnowledgeLibrary.md`
+- `docs/PlanningSwiftDataAdapterContract.md`
+- `docs/PlanningSwiftDataArchitectureReview.md`
+- `docs/Milestones/CBP2-EX1.md`
+- `docs/CHANGELOG.md`
+- `src/core/planning-swiftdata-knowledge-library/**`
+- `src/core/planning-swiftdata-contract/**`
+- `src/core/planning-swiftdata-engine/**`
+- `tests/fixtures/planning-swiftdata/**`
+- `tests/kernel/planning-swiftdata-*.test.ts`
+- `tests/kernel/planning-legacy-migration.integration.test.ts`
+- `mylifeos/mylifeos/Models/PlanningSwiftData/**`
+- `scripts/run-planning-swiftdata-*.sh`
+- `scripts/test-planning-swiftdata-*.swift`
+- `docs/RMP-Roadmap.md`
+- `docs/FreezePolicy.md`
+- `docs/MilestoneDashboard.md`
+- `mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift`
+- `mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowDependencies.swift`
+- `mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift`
+- `mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift`
+- `mylifeos/mylifeos/Models/TerritoryPlanningBlueprintBridge.swift`
+- `mylifeos/mylifeos/Views/HomeView.swift`
+- `mylifeos/mylifeos/Views/StarterGuidePage.swift`
+- `mylifeos/mylifeos/Views/InsightPageLayout.swift`
+- `mylifeos/mylifeos/Views/BlueprintPageLayout.swift`
+- `mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift`
+- `mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift`
+
+Machine-readable restrictions:
+
+- `mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only`
+
+This restriction asks `xcrun swiftc -frontend -dump-parse -` for the unique top-level `struct_decl` range of `StarterGuidePage` in both baseline and current source. Only bytes inside that compiler-reported declaration range may change; the prefix and suffix must remain byte-identical to baseline `18587768ebc0a9805ee8af4941de72523ad1b720`. Parser launch failure, diagnostics that prevent a successful parse, missing or duplicate top-level declarations, and invalid ranges fail closed.
+
+The frozen entry files may change only for the replacements enumerated by the failed cutover review: compose the verified bootstrap Repository, dispatch supported formal edits through Coordinator Commands, publish a non-persistent aggregate projection, remove the duplicate Home positioning entry, make unsupported `.expedition` editors visibly read-only, and reject every `.expedition` legacy mutation before changing the in-memory root. Non-expedition behavior must remain unchanged.
+
+This exception does not authorize CBP1 semantic changes, modifications to the frozen FileRepository/CBP2 engine and recovery implementation, changes to CBP3 reducer/flow Engine/presenter/mock generator semantics, deletion of legacy data, post-cutover dual-write, remote sync, accounts, a second active mainline, or CBP4 behavior. A newly discovered frozen path is outside scope until Roadmap, FreezePolicy, gate scope, and Dashboard are updated and independently approved.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
@@ -208,6 +261,16 @@ npm run test:golden-dataset
 ```
 
 The complete Planning Mock Flow runtime, Swift parity and integration runners, planning typecheck, and upstream CBP1/CBP2 regressions must pass before merge.
+
+Any pull request that modifies CBP2-EX1 artifacts must run the current MDS-stage tests plus:
+
+```bash
+npm run gate:planning:swiftdata
+npm run gate:planning:persistence
+npm run gate:planning:mock
+```
+
+Before the exception is frozen, its dedicated gate and complete SwiftData/Planning regressions must pass. The generic gate must evaluate CBP2-EX1 while it is Current and return to registered CBP4 only after CBP2-EX1 is Frozen.
 
 ## Development Rule
 

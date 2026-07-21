@@ -1,14 +1,22 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 
 import {
   checkMilestoneGate,
+  collectChangedPaths,
+  discoverAuthorizationBaseline,
   inferCurrentMilestone,
   nextMilestone,
+  parseFreezeExceptionSections,
   parseRoadmapSections,
+  planningSwiftDataExceptionScope,
+  planningSwiftDataExceptionRestrictions,
   renderDashboard,
+  type FreezeExceptionSection,
   type MilestoneGateResult,
 } from "./check-milestone-gate";
 
@@ -141,7 +149,7 @@ describe("Milestone Gate Checker", () => {
       ["# RMP Roadmap", "## M1: Kernel", "Status: Frozen", "## M6: Action", "Status: Current"].join("\n"),
     );
 
-    expect(inferCurrentMilestone(root)).toBe("M6");
+    expect(inferCurrentMilestone(root)).toBe("CBP2-EX1");
   });
 
   test("M6 GREEN opens CBP1 instead of a new core milestone", () => {
@@ -252,6 +260,99 @@ function milestoneResult(
   };
 }
 
+function swiftDataException(status = "Current"): FreezeExceptionSection {
+  return {
+    id: "CBP2-EX1",
+    parent: "CBP2",
+    status,
+    trigger: "Failed Architecture Review",
+    scope: [...planningSwiftDataExceptionScope],
+    restrictions: [...planningSwiftDataExceptionRestrictions],
+    duplicateFields: [],
+  };
+}
+
+function freezeExceptionRoadmap(status = "Current"): string {
+  const exception = swiftDataException(status);
+  return [
+    freezeExceptionMachineRecord(status),
+    "# RMP Roadmap",
+    `## Freeze Exception: ${exception.id}`,
+    `Parent: ${exception.parent}`,
+    `Status: ${exception.status}`,
+    `Trigger: ${exception.trigger}`,
+    "Scope:",
+    ...exception.scope.map((path) => `- ${path}`),
+    "Restrictions:",
+    ...exception.restrictions.map((restriction) => `- ${restriction}`),
+    "## CBP4: Growth Path AI",
+    "Status: Current",
+  ].join("\n");
+}
+
+function freezeExceptionMachineRecord(status = "Current"): string {
+  const hash = (values: readonly string[]) =>
+    createHash("sha256").update(JSON.stringify(values)).digest("hex");
+  return `RMP-Freeze-Exception-V1: ${JSON.stringify({
+    id: "CBP2-EX1",
+    parent: "CBP2",
+    status,
+    trigger: "Failed Architecture Review",
+    baseline: "18587768ebc0a9805ee8af4941de72523ad1b720",
+    scopeHash: hash(planningSwiftDataExceptionScope),
+    restrictionsHash: hash(planningSwiftDataExceptionRestrictions),
+  })}`;
+}
+
+function completeFreezeExceptionArtifacts(root: string, failingTest = false): void {
+  const files = [
+    "docs/PlanningSwiftDataKnowledgeLibrary.md",
+    "docs/PlanningSwiftDataAdapterContract.md",
+    "docs/PlanningSwiftDataArchitectureReview.md",
+    "docs/Milestones/CBP2-EX1.md",
+    "src/core/planning-swiftdata-knowledge-library/planning-swiftdata-knowledge-library.test.ts",
+    "src/core/planning-swiftdata-contract/planning-swiftdata-contract.test.ts",
+    "src/core/planning-swiftdata-engine/planning-swiftdata-engine.test.ts",
+    "tests/kernel/planning-swiftdata-contract.acceptance.test.ts",
+    "tests/kernel/planning-legacy-migration.integration.test.ts",
+    "tests/kernel/planning-swiftdata-architecture.acceptance.test.ts",
+  ];
+  for (const path of files) {
+    mkdirSync(join(root, path.slice(0, path.lastIndexOf("/"))), { recursive: true });
+    const content = path === "docs/Milestones/CBP2-EX1.md"
+      ? "Status: Frozen\n"
+      : path.endsWith(".test.ts")
+        ? `import { test, expect } from "vitest"; test("fixture", () => expect(true).toBe(${!failingTest}));\n`
+        : "# Complete\n";
+    writeFileSync(join(root, path), content);
+  }
+  for (const path of [
+    "src/core/planning-swiftdata-knowledge-library",
+    "src/core/planning-swiftdata-contract",
+    "src/core/planning-swiftdata-engine",
+  ]) mkdirSync(join(root, path), { recursive: true });
+}
+
+function makeDashboardRepo(status = "Current"): string {
+  const root = join(tmpdir(), `rmp-dashboard-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const sourceRoot = process.cwd();
+  mkdirSync(join(root, "docs"), { recursive: true });
+  for (const entry of readdirSync(join(sourceRoot, "docs"))) {
+    if (entry === "RMP-Roadmap.md" || entry === "MilestoneDashboard.md") continue;
+    symlinkSync(join(sourceRoot, "docs", entry), join(root, "docs", entry));
+  }
+  for (const entry of ["src", "tests", "mylifeos"]) {
+    symlinkSync(join(sourceRoot, entry), join(root, entry));
+  }
+  const roadmapBody = readFileSync(join(sourceRoot, "docs/RMP-Roadmap.md"), "utf8").replace(
+    /(## Freeze Exception: CBP2-EX1[\s\S]*?^Status:\s*)Current(?=[\s\S]*?^## CBP4:)/m,
+    `$1${status}`,
+  );
+  const roadmap = `${freezeExceptionMachineRecord(status)}\n${roadmapBody.slice(roadmapBody.indexOf("\n") + 1)}`;
+  writeFileSync(join(root, "docs/RMP-Roadmap.md"), roadmap);
+  return root;
+}
+
 describe("Closed Beta milestone gate", () => {
   test("accepts the sanctioned CBP3 module identifier but rejects a standalone Mock", () => {
     const root = makeRepo();
@@ -354,6 +455,481 @@ describe("Closed Beta milestone gate", () => {
 
   test("opens CBP4 only after CBP3 is green", () => {
     expect(nextMilestone("CBP3")).toBe("Growth Path AI (CBP4)");
+  });
+
+  test("authorizes a Freeze Exception only from the exact byte-0 machine record", () => {
+    const exception = swiftDataException();
+    const roadmap = freezeExceptionRoadmap();
+
+    expect(parseFreezeExceptionSections(roadmap)).toEqual([exception]);
+    expect(parseRoadmapSections(roadmap).map((section) => section.id)).not.toContain(exception.id);
+  });
+
+  test.each([
+    ["missing", "# RMP Roadmap\n## CBP4: Growth Path AI\nStatus: Current"],
+    ["empty", ""],
+    ["not byte zero", `\n${freezeExceptionRoadmap()}`],
+    ["invalid JSON", `${freezeExceptionMachineRecord().slice(0, -1)}\n# RMP Roadmap`],
+    ["duplicate key", freezeExceptionRoadmap().replace('"id":"CBP2-EX1"', '"id":"CBP2-EX1","id":"CBP2-EX1"')],
+    ["extra key", freezeExceptionRoadmap().replace('"restrictionsHash":', '"extra":true,"restrictionsHash":')],
+    ["wrong type", freezeExceptionRoadmap().replace('"parent":"CBP2"', '"parent":2')],
+    ["wrong baseline", freezeExceptionRoadmap().replace("18587768ebc0a9805ee8af4941de72523ad1b720", "deadbeef")],
+    ["wrong scope hash", freezeExceptionRoadmap().replace(/"scopeHash":"[a-f0-9]+"/, '"scopeHash":"deadbeef"')],
+    ["wrong restrictions hash", freezeExceptionRoadmap().replace(/"restrictionsHash":"[a-f0-9]+"/, '"restrictionsHash":"deadbeef"')],
+    ["illegal status", freezeExceptionRoadmap().replace('"status":"Current"', '"status":"Invalid"')],
+  ])("fails closed for a %s machine record", (_name, roadmap) => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), roadmap);
+    expect(parseFreezeExceptionSections(roadmap)).toEqual([]);
+    expect(inferCurrentMilestone(root)).toBe("CBP2-EX1");
+    expect(checkMilestoneGate("CBP4", {
+      cwd: root, changedPaths: [], runCommands: false, writeDashboard: false,
+    }).gate).toBe("LOCKED");
+  });
+
+  test.each(["<!--", "```", "<pre>", "<div>", "<![CDATA[", "<?governance", "<script>", "<style>"])(
+    "fails closed when a second machine marker appears inside %s text",
+    (wrapper) => {
+      const root = makeRepo();
+      const roadmap = `${freezeExceptionRoadmap()}\n${wrapper}\n${freezeExceptionMachineRecord()}`;
+      writeFileSync(join(root, "docs/RMP-Roadmap.md"), roadmap);
+      expect(parseFreezeExceptionSections(roadmap)).toEqual([]);
+      expect(inferCurrentMilestone(root)).toBe("CBP2-EX1");
+    },
+  );
+
+  test.each([
+    ["tab", "\t"],
+    ["no whitespace", ""],
+    ["non-breaking space", "\u00a0"],
+  ])("fails closed when a second machine marker uses %s after the colon", (_name, separator) => {
+    const root = makeRepo();
+    const roadmap = `${freezeExceptionRoadmap()}\nRMP-Freeze-Exception-V1:${separator}{}`;
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), roadmap);
+    expect(parseFreezeExceptionSections(roadmap)).toEqual([]);
+    expect(inferCurrentMilestone(root)).toBe("CBP2-EX1");
+  });
+
+  test("a Current approved exception overrides CBP4 and renders seven MDS columns", () => {
+    const exception = swiftDataException();
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+      milestoneResult("CBP2", "GREEN"),
+      milestoneResult("CBP3", "GREEN"),
+      milestoneResult("CBP2-EX1", "YELLOW"),
+    ], exception);
+
+    expect(dashboard).toContain("| Milestone | Library | Contract | Engine | Unit | Integration | Review | Freeze | Gate |");
+    expect(dashboard).toContain("| CBP2-EX1 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |");
+    expect(dashboard).toContain("- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)");
+    expect(dashboard).not.toContain("- Growth Path AI (CBP4)");
+  });
+
+  test("an invalid or unapproved exception keeps CBP4 locked behind the repair entry", () => {
+    const invalid = { ...swiftDataException(), scope: ["mylifeos/**"] };
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+      milestoneResult("CBP2", "GREEN"),
+      milestoneResult("CBP3", "GREEN"),
+    ], invalid);
+
+    expect(dashboard).toContain("- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)");
+    expect(dashboard).not.toContain("- Growth Path AI (CBP4)");
+  });
+
+  test("a Frozen GREEN exception result restores CBP4", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+      milestoneResult("CBP2", "GREEN"),
+      milestoneResult("CBP3", "GREEN"),
+      milestoneResult("CBP2-EX1", "GREEN"),
+    ], swiftDataException("Frozen"));
+
+    expect(dashboard).toContain("- Growth Path AI (CBP4)");
+    expect(dashboard).not.toContain("CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration");
+  });
+
+  test("generic inference evaluates the approved Current exception and returns to registered CBP4 after Freeze", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Current"));
+    expect(inferCurrentMilestone(root)).toBe("CBP2-EX1");
+    expect(() => checkMilestoneGate("CBP2-EX1", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    })).not.toThrow();
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    expect(inferCurrentMilestone(root)).toBe("CBP2-EX1");
+    const cbp4 = checkMilestoneGate("CBP4", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(cbp4.gate).toBe("LOCKED");
+
+    completeFreezeExceptionArtifacts(root);
+    symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"));
+    expect(inferCurrentMilestone(root, { changedPaths: [], runCommands: false })).toBe("CBP2-EX1");
+    expect(inferCurrentMilestone(root, { changedPaths: [], runCommands: true })).toBe("CBP4");
+    expect(checkMilestoneGate("CBP4", {
+      cwd: root, changedPaths: [], runCommands: false, writeDashboard: false,
+    }).gate).toBe("LOCKED");
+  });
+
+  test("keeps Frozen CBP4 locked when changed paths violate scope or restrictions", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    completeFreezeExceptionArtifacts(root);
+    const restriction = planningSwiftDataExceptionRestrictions[0];
+    const baseline = "struct StarterGuidePage { let value = 1 }\nstruct LegacyStarterGuidePage {}\n";
+    const current = `${baseline}struct UnauthorizedTopLevelWriter {}\n`;
+
+    expect(checkMilestoneGate("CBP4", {
+      cwd: root, changedPaths: ["outside.txt"], runCommands: false, writeDashboard: false,
+    }).gate).toBe("LOCKED");
+    expect(checkMilestoneGate("CBP4", {
+      cwd: root,
+      changedPaths: ["mylifeos/mylifeos/Views/StarterGuidePage.swift"],
+      restrictionSources: { [restriction]: { baseline, current } },
+      runCommands: false,
+      writeDashboard: false,
+    }).gate).toBe("LOCKED");
+  });
+
+  test("keeps Frozen CBP4 locked when an exception test fails", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    completeFreezeExceptionArtifacts(root, true);
+    symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"));
+
+    const result = checkMilestoneGate("CBP4", {
+      cwd: root, changedPaths: [], runCommands: true, writeDashboard: false,
+    });
+    expect(result.gate).toBe("LOCKED");
+  });
+
+  test("keeps standalone Frozen YELLOW rendering on the exception repair entry", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+      milestoneResult("CBP2", "GREEN"),
+      milestoneResult("CBP3", "GREEN"),
+      milestoneResult("CBP2-EX1", "YELLOW"),
+      milestoneResult("CBP4", "LOCKED"),
+    ], swiftDataException("Frozen"));
+
+    expect(dashboard).toContain("- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)");
+    expect(dashboard).not.toContain("- Growth Path AI (CBP4)");
+  });
+
+  test.each(["CBP2", "CBP3"])("keeps %s Dashboard stable behind an incomplete Frozen exception", (milestone) => {
+    const root = makeDashboardRepo("Frozen");
+    checkMilestoneGate(milestone, {
+      cwd: root, changedPaths: [], runCommands: false, writeDashboard: true,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    expect(dashboard).toContain("| CBP2-EX1 |");
+    expect(dashboard).toContain("| CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+    expect(dashboard).toContain("- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)");
+  });
+
+  test("allows exact and glob-scoped changed paths but rejects an out-of-scope path", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+
+    const allowed = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: [
+        "docs/RMP-Roadmap.md",
+        "src/core/planning-swiftdata-contract/nested/schema.ts",
+        "tests/kernel/planning-swiftdata-source-audit.test.ts",
+      ],
+      runCommands: false,
+      writeDashboard: false,
+    });
+    expect(allowed.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
+
+    const rejected = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: ["mylifeos/mylifeos/Views/ActionPageLayout.swift"],
+      runCommands: false,
+      writeDashboard: false,
+    });
+    expect(rejected.gate).toBe("YELLOW");
+    expect(rejected.failedItems).toContain(
+      "Governance: changed path is outside CBP2-EX1 scope: mylifeos/mylifeos/Views/ActionPageLayout.swift",
+    );
+  });
+
+  test.each([
+    "/Volumes/SSD/MyProjects/my-life-os-planning-data/docs/RMP-Roadmap.md",
+    "../my-life-os-planning-data/docs/RMP-Roadmap.md",
+    "docs/RMP-Roadmap.md ",
+    "docs/RMP-Roadmap.md\n",
+  ])("rejects unsafe changed path %s instead of normalizing it into scope", (changedPath) => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: [changedPath],
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.gate).toBe("YELLOW");
+    expect(result.failedItems.some((item) => item.includes("unsafe changed path"))).toBe(true);
+  });
+
+  test("collects tracked and real untracked Git changes from an injected baseline", () => {
+    const root = join(tmpdir(), `rmp-changes-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    mkdirSync(root, { recursive: true });
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    writeFileSync(join(root, "tracked.txt"), "baseline\n");
+    execFileSync("git", ["add", "tracked.txt"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "baseline"], { cwd: root });
+    const baseline = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+    writeFileSync(join(root, "tracked.txt"), "changed\n");
+    writeFileSync(join(root, "untracked \n"), "new\n");
+
+    expect(collectChangedPaths(root, baseline).sort()).toEqual(["tracked.txt", "untracked \n"]);
+  });
+
+  test("preserves and rejects a real POSIX filename containing a backslash", () => {
+    const gitRoot = join(tmpdir(), `rmp-backslash-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    mkdirSync(gitRoot, { recursive: true });
+    execFileSync("git", ["init", "-q"], { cwd: gitRoot });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: gitRoot });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: gitRoot });
+    writeFileSync(join(gitRoot, "baseline.txt"), "baseline\n");
+    execFileSync("git", ["add", "baseline.txt"], { cwd: gitRoot });
+    execFileSync("git", ["commit", "-qm", "baseline"], { cwd: gitRoot });
+    const baseline = execFileSync("git", ["rev-parse", "HEAD"], { cwd: gitRoot, encoding: "utf8" }).trim();
+    writeFileSync(join(gitRoot, "docs\\RMP-Roadmap.md"), "new\n");
+    const changedPaths = collectChangedPaths(gitRoot, baseline);
+    expect(changedPaths).toContain("docs\\RMP-Roadmap.md");
+
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root, changedPaths, runCommands: false, writeDashboard: false,
+    });
+    expect(result.failedItems).toContain("Governance: unsafe changed path: docs\\RMP-Roadmap.md");
+  });
+
+  test("collects both sides of a rename so an out-of-scope source cannot disappear", () => {
+    const root = join(tmpdir(), `rmp-rename-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    mkdirSync(join(root, "docs"), { recursive: true });
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    writeFileSync(join(root, "outside.txt"), "baseline\n");
+    execFileSync("git", ["add", "outside.txt"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "baseline"], { cwd: root });
+    const baseline = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+    execFileSync("git", ["mv", "outside.txt", "docs/RMP-Roadmap.md"], { cwd: root });
+
+    expect(collectChangedPaths(root, baseline).sort()).toEqual(["docs/RMP-Roadmap.md", "outside.txt"]);
+  });
+
+  test("anchors changed paths to the first commit that introduced the machine record", () => {
+    const root = makeRepo();
+    mkdirSync(join(root, "scripts"), { recursive: true });
+    writeFileSync(join(root, "scripts/check-milestone-gate.ts"), "export const gate = 1;\n");
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "before authorization"], { cwd: root });
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize exception"], { cwd: root });
+    const authorizationBaseline = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root, encoding: "utf8",
+    }).trim();
+    expect(discoverAuthorizationBaseline(root)).toBe(authorizationBaseline);
+
+    writeFileSync(join(root, "scripts/check-milestone-gate.ts"), "export const gate = 2;\n");
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root, runCommands: false, writeDashboard: true,
+    });
+    expect(result.failedItems).toContain(
+      "Governance: changed path is outside CBP2-EX1 scope: scripts/check-milestone-gate.ts",
+    );
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    expect(dashboard).toContain("- Authorization Baseline: first Git commit introducing RMP-Freeze-Exception-V1");
+    expect(dashboard).toContain("- Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720");
+  });
+
+  test.each([
+    {
+      name: "active struct modification",
+      current: "prefix\nstruct StarterGuidePage: View { let changed = true }\nstruct LegacyStarterGuidePage: View { let legacy = 1 }\n",
+      allowed: true,
+    },
+    {
+      name: "Legacy body modification",
+      current: "prefix\nstruct StarterGuidePage: View { let active = 1 }\nstruct LegacyStarterGuidePage: View { let legacy = 2 }\n",
+      allowed: false,
+    },
+    {
+      name: "prefix helper modification",
+      current: "changed prefix\nstruct StarterGuidePage: View { let active = 1 }\nstruct LegacyStarterGuidePage: View { let legacy = 1 }\n",
+      allowed: false,
+    },
+    {
+      name: "deleted file",
+      current: undefined,
+      allowed: false,
+    },
+    {
+      name: "top-level writer inserted after active struct",
+      current: "prefix\nstruct StarterGuidePage: View { let active = 1 }\nstruct UnauthorizedTopLevelWriter {}\nstruct LegacyStarterGuidePage: View { let legacy = 1 }\n",
+      allowed: false,
+    },
+    {
+      name: "comments and escaped multiline strings with braces inside active struct",
+      current: "prefix\nstruct StarterGuidePage: View { /* } */ let text = \"escaped \\\" }\"; let multi = \"\"\"\n{ struct LegacyStarterGuidePage }\n\"\"\" }\nstruct LegacyStarterGuidePage: View { let legacy = 1 }\n",
+      allowed: true,
+    },
+    {
+      name: "raw and multiline raw strings inside active struct",
+      current: "prefix\nstruct StarterGuidePage: View { let raw = #\"{ } struct LegacyStarterGuidePage\"#; let multi = #\"\"\"\n{ } struct LegacyStarterGuidePage\n\"\"\"# }\nstruct LegacyStarterGuidePage: View { let legacy = 1 }\n",
+      allowed: true,
+    },
+    {
+      name: "regex literal braces inside active struct",
+      current: "prefix\nstruct StarterGuidePage: View { let regex = /[{}]/ }\nstruct LegacyStarterGuidePage: View { let legacy = 1 }\n",
+      allowed: true,
+    },
+    {
+      name: "source location directive exploit",
+      current: "prefix\nstruct StarterGuidePage: View { let active = 1 }\n// #sourceLocation(file: \"evil\", line: 1)\nstruct LegacyStarterGuidePage: View { let legacy = 1 }\n",
+      allowed: false,
+    },
+  ])("enforces StarterGuide restriction for $name", ({ current, allowed }) => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    const restrictionId = planningSwiftDataExceptionRestrictions[0];
+    const baseline = "prefix\nstruct StarterGuidePage: View { let active = 1 }\nstruct LegacyStarterGuidePage: View { let legacy = 1 }\n";
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: ["mylifeos/mylifeos/Views/StarterGuidePage.swift"],
+      restrictionSources: { [restrictionId]: { baseline, current } },
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const governanceFailures = result.failedItems.filter((item) => item.startsWith("Governance: restriction"));
+
+    expect(governanceFailures.length === 0).toBe(allowed);
+  });
+
+  test("accepts a unique compiler range from dump-parse stdout even when swiftc exits nonzero", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    const restrictionId = planningSwiftDataExceptionRestrictions[0];
+    const baseline = "prefix\nstruct StarterGuidePage { let x: }\nsuffix\n";
+    const current = "prefix\nstruct StarterGuidePage { let changed: }\nsuffix\n";
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: ["mylifeos/mylifeos/Views/StarterGuidePage.swift"],
+      restrictionSources: { [restrictionId]: { baseline, current } },
+      runCommands: false,
+      writeDashboard: false,
+    });
+    expect(result.failedItems.filter((item) => item.startsWith("Governance: restriction"))).toEqual([]);
+  });
+
+  test("parses the real repository StarterGuide source against its foundation baseline", () => {
+    const root = process.cwd();
+    const path = "mylifeos/mylifeos/Views/StarterGuidePage.swift";
+    const restrictionId = planningSwiftDataExceptionRestrictions[0];
+    const baseline = execFileSync("git", ["show", `18587768ebc0a9805ee8af4941de72523ad1b720:${path}`], {
+      cwd: root, encoding: "utf8",
+    });
+    const current = readFileSync(join(root, path), "utf8");
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: [path],
+      restrictionSources: { [restrictionId]: { baseline, current } },
+      runCommands: false,
+      writeDashboard: false,
+    });
+    expect(result.failedItems.filter((item) => item.startsWith("Governance: restriction"))).toEqual([]);
+  });
+
+  test("does not treat the human-readable Markdown exception section as authorization", () => {
+    const root = makeRepo();
+    const roadmap = freezeExceptionRoadmap().slice(freezeExceptionMachineRecord().length + 1);
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), roadmap);
+
+    expect(parseFreezeExceptionSections(roadmap)).toEqual([]);
+    expect(inferCurrentMilestone(root)).toBe("CBP2-EX1");
+  });
+
+  test("missing exception governance locks explicit CBP4 and renders the repair entry", () => {
+    const root = makeDashboardRepo("Current");
+    const roadmap = readFileSync(join(root, "docs/RMP-Roadmap.md"), "utf8")
+      .slice(readFileSync(join(root, "docs/RMP-Roadmap.md"), "utf8").indexOf("\n") + 1);
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), roadmap);
+
+    expect(inferCurrentMilestone(root)).toBe("CBP2-EX1");
+    const cbp4 = checkMilestoneGate("CBP4", {
+      cwd: root, changedPaths: [], runCommands: false, writeDashboard: true,
+    });
+    expect(cbp4.gate).toBe("LOCKED");
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    expect(dashboard).toContain("| CBP2-EX1 |");
+    expect(dashboard).toContain("Governance: CBP2-EX1 section is missing");
+    expect(dashboard).toContain("| CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+    expect(dashboard).toContain("- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)");
+  });
+
+  test("fails closed for duplicate machine records", () => {
+    const root = makeRepo();
+    const duplicated = `${freezeExceptionRoadmap()}\n${freezeExceptionRoadmap()}`;
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), duplicated);
+
+    expect(inferCurrentMilestone(root)).toBe("CBP2-EX1");
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root, changedPaths: [], runCommands: false, writeDashboard: true,
+    });
+    expect(result.failedItems.some((item) => item.startsWith("Governance:"))).toBe(true);
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    expect(dashboard).toContain("| CBP2-EX1 |");
+    expect(dashboard).toContain("| CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+  });
+
+  test("writeDashboard locks CBP4 without failed items while the exception is Current", () => {
+    const root = makeDashboardRepo("Current");
+    const cbp4 = checkMilestoneGate("CBP4", {
+      cwd: root, changedPaths: [], runCommands: false, writeDashboard: true,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(cbp4.gate).toBe("LOCKED");
+    expect(dashboard).toContain("| CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+    expect(dashboard).not.toContain("### CBP4");
+    expect(dashboard).toContain("- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)");
+    expect(dashboard).toContain("## Current Freeze Exception Governance");
+    expect(dashboard).toContain("### Scope");
+    expect(dashboard).toContain("- docs/RMP-Roadmap.md");
+    expect(dashboard).toContain("### Restrictions");
+    expect(dashboard).toContain(`- ${planningSwiftDataExceptionRestrictions[0]}`);
+  });
+
+  test("writeDashboard keeps CBP4 locked when Frozen exception artifacts are incomplete", () => {
+    const root = makeDashboardRepo("Frozen");
+    checkMilestoneGate("CBP4", {
+      cwd: root, changedPaths: [], runCommands: false, writeDashboard: true,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(dashboard).toContain("| CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+    expect(dashboard).toContain("| CBP2-EX1 |");
+    expect(dashboard).toContain("- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)");
   });
 
   test("keeps CBP1 as the allowed work while its gate is yellow", () => {

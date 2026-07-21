@@ -1,3 +1,4 @@
+RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"06bcca5797ca99153a2582a72c923b0caf543733a4951103ba8f7f11362ecc26","restrictionsHash":"33ec6fa7d03085977e01d35b62c35888c03e50b35626f5dabb4852b2f29df800"}
 # RMP Roadmap
 
 RMP roadmap is milestone-gated.
@@ -277,6 +278,69 @@ Freeze requirement:
 
 - `npm run test:planning:mock:full`
 
+## Freeze Exception: CBP2-EX1
+
+Human-readable mirror only. Authorization comes exclusively from the exact byte-0 `RMP-Freeze-Exception-V1` record; this section cannot authorize or expand scope.
+
+Parent: CBP2
+
+Status: Current
+
+Trigger: Failed Architecture Review
+
+Goal:
+
+- Add the approved SwiftData adapter and idempotent legacy migration without changing frozen CBP1 semantics or pretending this persistence work is CBP4.
+- Preserve `PlanningCoordinator` as the unique formal Planning write entry and fail closed for legacy `.expedition` writes.
+
+Approved reviews:
+
+- `docs/PlanningSwiftDataExceptionArchitectureReview.md`
+- `docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md`
+
+Scope:
+- docs/PlanningSwiftDataExceptionArchitectureReview.md
+- docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md
+- docs/PlanningSwiftDataKnowledgeLibrary.md
+- docs/PlanningSwiftDataAdapterContract.md
+- docs/PlanningSwiftDataArchitectureReview.md
+- docs/Milestones/CBP2-EX1.md
+- docs/CHANGELOG.md
+- src/core/planning-swiftdata-knowledge-library/**
+- src/core/planning-swiftdata-contract/**
+- src/core/planning-swiftdata-engine/**
+- tests/fixtures/planning-swiftdata/**
+- tests/kernel/planning-swiftdata-*.test.ts
+- tests/kernel/planning-legacy-migration.integration.test.ts
+- mylifeos/mylifeos/Models/PlanningSwiftData/**
+- scripts/run-planning-swiftdata-*.sh
+- scripts/test-planning-swiftdata-*.swift
+- docs/RMP-Roadmap.md
+- docs/FreezePolicy.md
+- docs/MilestoneDashboard.md
+- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift
+- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowDependencies.swift
+- mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift
+- mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift
+- mylifeos/mylifeos/Models/TerritoryPlanningBlueprintBridge.swift
+- mylifeos/mylifeos/Views/HomeView.swift
+- mylifeos/mylifeos/Views/StarterGuidePage.swift
+- mylifeos/mylifeos/Views/InsightPageLayout.swift
+- mylifeos/mylifeos/Views/BlueprintPageLayout.swift
+- mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift
+- mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift
+
+Restrictions:
+- mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only
+
+Rules:
+
+- The exception follows all seven MDS columns independently from CBP2 and CBP4.
+- Frozen CBP1 contracts and the frozen CBP2 FileRepository implementation remain unchanged.
+- The exact frozen entry-file scope above is replacement-only: bootstrap composition, Coordinator projection/Commands, removal of the duplicate positioning entry, visibly read-only unsupported `.expedition` editors, and a pre-mutation fail-closed guard.
+- Any newly discovered frozen callsite requires a governance update and approval before modification.
+- No legacy deletion, post-cutover dual-write, remote sync, second active mainline, or CBP4 AI behavior is authorized.
+
 ## CBP4: Growth Path AI
 
 Status: Current
@@ -290,7 +354,9 @@ Rules:
 - Follow the Dashboard and full MDS sequence before implementation.
 - Do not start Engine or provider integration before the CBP4 Knowledge Library and Contract pass.
 - Do not implement positioning, Quest, Milestone, Step, or dynamic replanning AI as part of the CBP4 growth-path scope.
-- CBP4 is only the allowed next module; this roadmap status does not constitute implementation.
+- CBP4 is the normal route resumed after the Current CBP2-EX1 exception is Frozen; its roadmap status does not authorize implementation while the exception is Current.
+- While CBP2-EX1 is Current, the generated Dashboard authorizes only CBP2-EX1.
+- CBP4 remains registered so the generic gate reports an ordinary yellow result after the exception freezes; registration does not authorize early development.
 
 ## M7: Feedback
 

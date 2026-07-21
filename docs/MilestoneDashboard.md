@@ -13,11 +13,73 @@
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP2-EX1 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
-- None
+### CBP2-EX1
+- Library: missing docs/PlanningSwiftDataKnowledgeLibrary.md
+- Library: missing src/core/planning-swiftdata-knowledge-library
+- Library: missing src/core/planning-swiftdata-knowledge-library/planning-swiftdata-knowledge-library.test.ts
+- Contract: missing docs/PlanningSwiftDataAdapterContract.md
+- Contract: missing src/core/planning-swiftdata-contract
+- Contract: missing src/core/planning-swiftdata-contract/planning-swiftdata-contract.test.ts
+- Contract: missing tests/kernel/planning-swiftdata-contract.acceptance.test.ts
+- Engine: missing src/core/planning-swiftdata-engine
+- Engine: missing src/core/planning-swiftdata-engine/planning-swiftdata-engine.test.ts
+- Unit: missing src/core/planning-swiftdata-engine/planning-swiftdata-engine.test.ts
+- Integration: missing tests/kernel/planning-legacy-migration.integration.test.ts
+- Architecture: missing docs/PlanningSwiftDataArchitectureReview.md
+- Architecture: missing tests/kernel/planning-swiftdata-architecture.acceptance.test.ts
+- Freeze: missing docs/Milestones/CBP2-EX1.md
+
+
+## Current Freeze Exception Governance
+
+- ID: CBP2-EX1
+- Parent: CBP2
+- Trigger: Failed Architecture Review
+- Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720
+- Authorization Baseline: first Git commit introducing RMP-Freeze-Exception-V1
+
+### Scope
+
+- docs/PlanningSwiftDataExceptionArchitectureReview.md
+- docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md
+- docs/PlanningSwiftDataKnowledgeLibrary.md
+- docs/PlanningSwiftDataAdapterContract.md
+- docs/PlanningSwiftDataArchitectureReview.md
+- docs/Milestones/CBP2-EX1.md
+- docs/CHANGELOG.md
+- src/core/planning-swiftdata-knowledge-library/**
+- src/core/planning-swiftdata-contract/**
+- src/core/planning-swiftdata-engine/**
+- tests/fixtures/planning-swiftdata/**
+- tests/kernel/planning-swiftdata-*.test.ts
+- tests/kernel/planning-legacy-migration.integration.test.ts
+- mylifeos/mylifeos/Models/PlanningSwiftData/**
+- scripts/run-planning-swiftdata-*.sh
+- scripts/test-planning-swiftdata-*.swift
+- docs/RMP-Roadmap.md
+- docs/FreezePolicy.md
+- docs/MilestoneDashboard.md
+- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift
+- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowDependencies.swift
+- mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift
+- mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift
+- mylifeos/mylifeos/Models/TerritoryPlanningBlueprintBridge.swift
+- mylifeos/mylifeos/Views/HomeView.swift
+- mylifeos/mylifeos/Views/StarterGuidePage.swift
+- mylifeos/mylifeos/Views/InsightPageLayout.swift
+- mylifeos/mylifeos/Views/BlueprintPageLayout.swift
+- mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift
+- mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift
+
+### Restrictions
+
+- mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only
 
 ## Golden Dataset
 
@@ -27,7 +89,7 @@
 
 ## Allowed Next Step
 
-- Growth Path AI (CBP4)
+- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)
 
 ## Forbidden
 
