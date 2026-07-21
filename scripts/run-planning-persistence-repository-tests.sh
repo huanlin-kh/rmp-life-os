@@ -20,6 +20,7 @@ hang_stage = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_STAGE")
 hang_mode = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_MODE", "term-responsive")
 timeout_audit_file = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_AUDIT_FILE")
 hang_pid_file = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_PID_FILE")
+hang_identity = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_IDENTITY")
 deadline = time.monotonic() + timeout_seconds
 binary = os.path.join(build_dir, "planning-persistence-repository-tests")
 
@@ -59,6 +60,8 @@ def run_stage(name: str, command: list[str]) -> str:
                 "-c",
                 "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(3600)",
             ]
+            if hang_identity is not None:
+                command.append(hang_identity)
         else:
             command = ["/bin/sh", "-c", "sleep 3600 & wait"]
     remaining = deadline - time.monotonic()

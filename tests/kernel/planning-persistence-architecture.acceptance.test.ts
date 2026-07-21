@@ -29,81 +29,149 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 
-def process_tree(root_pid):
+def process_table():
     result = subprocess.run(
-        ["ps", "-axo", "pid=,ppid="],
+        ["ps", "-axo", "pid=,ppid=,pgid=,lstart="],
         check=True,
         capture_output=True,
         text=True,
+        timeout=1.0,
     )
-    children = {}
+    table = {}
     for line in result.stdout.splitlines():
-        pid, parent_pid = (int(value) for value in line.split())
-        children.setdefault(parent_pid, []).append(pid)
-    tree = []
-
-    def visit(pid):
-        tree.append(pid)
-        for child_pid in children.get(pid, []):
-            visit(child_pid)
-
-    visit(root_pid)
-    return tree
+        fields = line.split()
+        pid, parent_pid, process_group = (int(value) for value in fields[:3])
+        table[pid] = (parent_pid, process_group, " ".join(fields[3:8]))
+    return table
 
 
-def process_exists(pid):
-    try:
-        os.kill(pid, 0)
-        return True
-    except ProcessLookupError:
-        return False
+def discover_processes(tracked, root_process_group):
+    table = process_table()
+    changed = True
+    while changed:
+        changed = False
+        for pid, (parent_pid, process_group, identity) in table.items():
+            if pid not in tracked and (process_group == root_process_group or parent_pid in tracked):
+                tracked[pid] = identity
+                changed = True
+    return table
 
 
-def signal_processes(pids, requested_signal):
-    for pid in reversed(pids):
+def live_processes(tracked, table):
+    return [pid for pid, identity in tracked.items() if table.get(pid, (None, None, None))[2] == identity]
+
+
+def signal_processes(tracked, table, requested_signal):
+    live_pids = live_processes(tracked, table)
+
+    def depth(pid):
+        value = 0
+        parent_pid = table[pid][0]
+        while parent_pid in live_pids:
+            value += 1
+            parent_pid = table[parent_pid][0]
+        return value
+
+    for pid in sorted(live_pids, key=depth, reverse=True):
         try:
             os.kill(pid, requested_signal)
         except ProcessLookupError:
             pass
 
+
+def captured_output(stdout_file, stderr_file):
+    stdout_file.seek(0)
+    stderr_file.seek(0)
+    return stdout_file.read(), stderr_file.read()
+
 timeout_seconds = float(sys.argv[1])
 command = sys.argv[2:]
-process = subprocess.Popen(
-    command,
-    stdout=subprocess.PIPE,
-    stderr=subprocess.PIPE,
-    text=True,
-    start_new_session=True,
-)
 
-try:
-    stdout, stderr = process.communicate(timeout=timeout_seconds)
-except subprocess.TimeoutExpired:
-    tracked_pids = process_tree(process.pid)
-    signal_processes(tracked_pids, signal.SIGTERM)
-    grace_deadline = time.monotonic() + 1.0
-    while time.monotonic() < grace_deadline and any(process_exists(pid) for pid in tracked_pids):
-        for pid in process_tree(process.pid) if process_exists(process.pid) else []:
-            if pid not in tracked_pids:
-                tracked_pids.append(pid)
-        time.sleep(0.02)
-    survivors = [pid for pid in tracked_pids if process_exists(pid)]
-    signal_processes(survivors, signal.SIGKILL)
-    stdout, stderr = process.communicate()
-    reap_deadline = time.monotonic() + 1.0
-    while time.monotonic() < reap_deadline and any(process_exists(pid) for pid in survivors):
-        time.sleep(0.02)
+with tempfile.TemporaryFile(mode="w+t") as stdout_file, tempfile.TemporaryFile(mode="w+t") as stderr_file:
+    process = subprocess.Popen(
+        command,
+        stdout=stdout_file,
+        stderr=stderr_file,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        process.wait(timeout=timeout_seconds)
+    except subprocess.TimeoutExpired:
+        tracked = {}
+        table = discover_processes(tracked, process.pid)
+        signal_processes(tracked, table, signal.SIGTERM)
+        grace_deadline = time.monotonic() + 1.0
+        while time.monotonic() < grace_deadline:
+            process.poll()
+            table = discover_processes(tracked, process.pid)
+            if not live_processes(tracked, table):
+                break
+            time.sleep(0.01)
+        table = discover_processes(tracked, process.pid)
+        signal_processes(tracked, table, signal.SIGKILL)
+        reap_deadline = time.monotonic() + 1.0
+        process.poll()
+        remaining = live_processes(tracked, table)
+        while time.monotonic() < reap_deadline and remaining:
+            time.sleep(0.01)
+            process.poll()
+            table = discover_processes(tracked, process.pid)
+            remaining = live_processes(tracked, table)
+        try:
+            process.wait(timeout=0.2)
+        except subprocess.TimeoutExpired:
+            pass
+        table = discover_processes(tracked, process.pid)
+        remaining = live_processes(tracked, table)
+        stdout, stderr = captured_output(stdout_file, stderr_file)
+        sys.stdout.write(stdout or "")
+        sys.stderr.write(stderr or "")
+        if remaining:
+            print(f"watchdog failed to reap tracked pids: {','.join(str(pid) for pid in remaining)}", file=sys.stderr)
+            raise SystemExit(125)
+        print(f"process timed out after {timeout_seconds:g}s", file=sys.stderr)
+        raise SystemExit(124)
+
+    stdout, stderr = captured_output(stdout_file, stderr_file)
     sys.stdout.write(stdout or "")
     sys.stderr.write(stderr or "")
-    print(f"process timed out after {timeout_seconds:g}s", file=sys.stderr)
-    raise SystemExit(124)
+    raise SystemExit(process.returncode)
+`;
 
-sys.stdout.write(stdout or "")
-sys.stderr.write(stderr or "")
-raise SystemExit(process.returncode)
+const forkDuringTermGrace = String.raw`
+import signal
+import subprocess
+import sys
+import time
+
+parent_pid_path, child_pid_path, identity = sys.argv[1:]
+with open(parent_pid_path, "w", encoding="utf-8") as pid_file:
+    pid_file.write(str(__import__("os").getpid()))
+
+
+def handle_term(_signum, _frame):
+    child = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(3600)",
+            identity,
+        ],
+        start_new_session=True,
+    )
+    with open(child_pid_path, "w", encoding="utf-8") as pid_file:
+        pid_file.write(str(child.pid))
+    time.sleep(0.05)
+    raise SystemExit(0)
+
+
+signal.signal(signal.SIGTERM, handle_term)
+time.sleep(3600)
 `;
 
 const cbp1Baseline = "0672f1f4";
@@ -160,6 +228,11 @@ const frozenCorePaths = [
 ];
 
 describe("Planning Persistence architecture boundary", () => {
+  test.each(["", "malformed", "0", "-7"])("rejects unsafe hang PID hook content %j", (content) => {
+    expect(parseSafePID(content)).toBeUndefined();
+    expect(validatedLivePID(content, "must-not-match")).toBeUndefined();
+  });
+
   test("keeps FileManager exclusively in PlanningFileRepository", () => {
     const matches = sourceFiles(persistenceRoot)
       .filter((path) => /\bFileManager\b/.test(readFileSync(path, "utf8")))
@@ -207,23 +280,14 @@ describe("Planning Persistence architecture boundary", () => {
     const temporaryRoot = mkdtempSync(join(tmpdir(), "planning-persistence-production-timeout-"));
     const auditPath = join(temporaryRoot, "signals.log");
     try {
-      const result = spawnSync(repositoryRunner, [], {
-        cwd: repoRoot,
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          TMPDIR: temporaryRoot,
-          PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_SECONDS: "0.1",
-          PLANNING_PERSISTENCE_REPOSITORY_HANG_STAGE: "compile",
-          PLANNING_PERSISTENCE_REPOSITORY_HANG_MODE: "term-resistant",
-          PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_AUDIT_FILE: auditPath,
-        },
-        maxBuffer: 1024 * 1024,
-        timeout: 10_000,
-        killSignal: "SIGKILL",
+      const result = runWithDeadline(repositoryRunner, [], 10, {
+        TMPDIR: temporaryRoot,
+        PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_SECONDS: "0.1",
+        PLANNING_PERSISTENCE_REPOSITORY_HANG_STAGE: "compile",
+        PLANNING_PERSISTENCE_REPOSITORY_HANG_MODE: "term-resistant",
+        PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_AUDIT_FILE: auditPath,
       });
 
-      if (result.error) throw result.error;
       expect(result.status, result.stderr).toBe(124);
       expect(result.stdout).toBe("");
       expect(result.stderr).toContain("timed out during compile (0.1s total)");
@@ -242,6 +306,7 @@ describe("Planning Persistence architecture boundary", () => {
   test("outer watchdog kills detached descendants and permits runner cleanup", () => {
     const temporaryRoot = mkdtempSync(join(tmpdir(), "planning-persistence-outer-timeout-"));
     const hangPIDPath = join(temporaryRoot, "hang.pid");
+    const hangIdentity = `planning-runner-hang-${process.pid}-${Date.now()}`;
     let hangPID: number | undefined;
     try {
       const result = runWithDeadline(repositoryRunner, [], 1, {
@@ -250,16 +315,50 @@ describe("Planning Persistence architecture boundary", () => {
         PLANNING_PERSISTENCE_REPOSITORY_HANG_STAGE: "compile",
         PLANNING_PERSISTENCE_REPOSITORY_HANG_MODE: "term-resistant",
         PLANNING_PERSISTENCE_REPOSITORY_HANG_PID_FILE: hangPIDPath,
+        PLANNING_PERSISTENCE_REPOSITORY_HANG_IDENTITY: hangIdentity,
       });
 
       expect(result.status, result.stderr).toBe(124);
       expect(result.stderr).toContain("process timed out after 1s");
-      hangPID = Number(readFileSync(hangPIDPath, "utf8"));
-      expect(Number.isInteger(hangPID)).toBe(true);
-      expect(processExists(hangPID)).toBe(false);
+      hangPID = parseSafePID(readFileSync(hangPIDPath, "utf8"));
+      expect(hangPID).toBeDefined();
+      expect(processExists(hangPID!)).toBe(false);
       expect(readdirSync(temporaryRoot).sort()).toEqual(["hang.pid"]);
     } finally {
-      if (hangPID !== undefined && processExists(hangPID)) process.kill(hangPID, "SIGKILL");
+      if (existsSync(hangPIDPath)) {
+        hangPID = validatedLivePID(readFileSync(hangPIDPath, "utf8"), hangIdentity);
+      }
+      if (hangPID !== undefined) process.kill(hangPID, "SIGKILL");
+      rmSync(temporaryRoot, { force: true, recursive: true });
+    }
+  });
+
+  test("outer watchdog tracks a pipe-owning descendant forked during TERM grace", () => {
+    const temporaryRoot = mkdtempSync(join(tmpdir(), "planning-persistence-grace-fork-"));
+    const parentPIDPath = join(temporaryRoot, "parent.pid");
+    const childPIDPath = join(temporaryRoot, "child.pid");
+    const identity = `planning-grace-fork-${process.pid}-${Date.now()}`;
+    let emergencyPID: number | undefined;
+    try {
+      const result = runWithDeadline(
+        "python3",
+        ["-c", forkDuringTermGrace, parentPIDPath, childPIDPath, identity],
+        0.2,
+      );
+
+      expect(result.status, result.stderr).toBe(124);
+      expect(result.stderr).toContain("process timed out after 0.2s");
+      const parentPID = parseSafePID(readFileSync(parentPIDPath, "utf8"));
+      const childPID = parseSafePID(readFileSync(childPIDPath, "utf8"));
+      expect(parentPID).toBeDefined();
+      expect(childPID).toBeDefined();
+      expect(processExists(parentPID!)).toBe(false);
+      expect(processExists(childPID!)).toBe(false);
+    } finally {
+      if (existsSync(childPIDPath)) {
+        emergencyPID = validatedLivePID(readFileSync(childPIDPath, "utf8"), identity);
+      }
+      if (emergencyPID !== undefined) process.kill(emergencyPID, "SIGKILL");
       rmSync(temporaryRoot, { force: true, recursive: true });
     }
   });
@@ -487,6 +586,23 @@ function processExists(pid: number): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+function parseSafePID(content: string): number | undefined {
+  if (content.trim() === "") return undefined;
+  const pid = Number(content);
+  return Number.isSafeInteger(pid) && pid > 1 ? pid : undefined;
+}
+
+function validatedLivePID(content: string, identity: string): number | undefined {
+  const pid = parseSafePID(content);
+  if (pid === undefined) return undefined;
+  try {
+    const command = execFileSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" });
+    return command.includes(identity) ? pid : undefined;
+  } catch {
+    return undefined;
   }
 }
 
