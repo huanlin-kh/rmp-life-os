@@ -20,7 +20,6 @@ The implementation must follow these authorities in order:
 2. `docs/RMP-Module-Development-Standard.md`
 3. `docs/planning-system-spec.md`
 4. `docs/data-schema.md`
-5. `docs/RMP-Life-OS-Personal-Intelligence-Data-Model-and-Database-Specification-v1.1.md`
 
 The MDS sequence is mandatory: Knowledge Library, Contract, Engine, Unit Test, Integration Test, Architecture Review, and Freeze. No production engine or persistence implementation may precede its governing library, contract, and failing test.
 
@@ -92,7 +91,7 @@ Every formal record has a stable string ID, `schemaVersion`, `entityVersion`, `c
 
 The model enforces these invariants:
 
-- Closed Beta has one `.expedition` Goal.
+- Closed Beta has at most one non-completed `.expedition` mainline Goal. Completed Goals may remain as immutable history and are never auto-resumed.
 - An active Roadmap has exactly one current Stage.
 - A Goal has at most one Quest in `generating`, `ready`, `active`, or `blocked`.
 - A Roadmap revision appends a new immutable `RoadmapVersion`; it does not overwrite history.
@@ -111,25 +110,29 @@ The transaction service accepts only validated transition results. It must atomi
 3. advance the current reference;
 4. append the corresponding `PlanningEvent`;
 5. append generation, correction, or migration audit data when applicable;
-6. save and return a commit receipt containing the resulting aggregate version and event ID.
+6. save and return the frozen `PlanningCommitReceipt` containing stored aggregate version and commit hash. The resulting Event ID remains traceable from the committed Event at that aggregate version; the integrated baseline does not expand the frozen public receipt.
 
 Any failure rolls back the complete transaction. No repository decides business state or accepts raw AI output.
 
 ## 6. Migration and Cutover
 
-The migration source is the `.expedition` value under the legacy `expedition_blueprint_v1` store. Other `TaskItemSource` values remain in their existing storage and are outside this delivery.
+Migration has two read-only legacy sources: valid aggregates exposed by the frozen `PlanningFileRepository`, followed by the `.expedition` value under `expedition_blueprint_v1` only when no eligible File aggregate exists. Other `TaskItemSource` values remain in their existing storage and are outside this delivery.
 
 Startup performs this sequence:
 
 ```text
 Create SwiftData container
 -> query PlanningMigrationRecord
--> if not completed, read legacy .expedition data
+-> if not completed, enumerate and validate FileRepository goals
+-> rank active, ready_for_positioning, analyzing, draft, then paused
+-> resolve a tie only by one unique semantic match to .expedition legacy data
+-> if no eligible File goal exists, read legacy .expedition data
 -> map the accepted planning subset into a Planning aggregate
 -> validate identity, references, statuses, versions, and single-mainline rules
--> atomically write records, RoadmapVersion, PlanningEvent, and migration success
--> read the aggregate back and verify its content fingerprint
--> make PlanningCoordinator the formal read/write path
+-> Transaction A atomically writes records, RoadmapVersion, PlanningEvent, and a started migration ledger
+-> a fresh Repository context reads the aggregate back and verifies its content fingerprint
+-> Transaction B marks the migration completed only after fingerprint equality
+-> PlanningCoordinator enables SwiftData writes only after the completed ledger is observable
 ```
 
 The accepted legacy subset is:
@@ -143,11 +146,14 @@ The accepted legacy subset is:
 Migration rules:
 
 - A stable migration ID makes repeated launches idempotent.
+- A selected File aggregate preserves its aggregate version and embedded Event/history continuity; no physical FileRepository commit is deleted.
+- Multiple same-rank File candidates without one semantic match enter read-only conflict. Selection never uses latest timestamp or array order.
 - Existing stable IDs are preserved.
 - Legacy nodes without stable IDs receive deterministic IDs derived from their legacy aggregate identity and semantic position, never a launch-time UUID.
 - Successful migration leaves `expedition_blueprint_v1` intact but disables further formal planning writes to it.
 - Failed migration rolls back SwiftData changes, preserves legacy data, records a recoverable migration failure when the store is available, and retries on a later launch.
-- When bootstrap or migration fails, the current release may continue through the existing legacy path; it must not claim that SwiftData is authoritative until migration and fingerprint verification succeed.
+- When File migration fails, Coordinator may continue reading and writing the selected FileRepository while retry is pending; UserDefaults remains read-only and receives no writes. A changed File source fingerprint invalidates an uncompleted prepared import, which is cleaned before a fresh migration attempt.
+- When UserDefaults mapping/migration fails, Coordinator may expose a mapped read-only repository or a structured unavailable/recovery state. It must not resume UserDefaults formal writes or claim that SwiftData is authoritative until migration and fingerprint verification succeed.
 - Long-term dual-write is forbidden.
 - Unparseable data is never silently discarded.
 
@@ -232,7 +238,7 @@ The delivery is complete only when:
 - the TypeScript type check, lint, and complete Vitest suite pass;
 - M1-M6 freeze regressions remain green;
 - the iOS Debug build passes;
-- `npm run gate` remains green;
+- the dedicated SwiftData exception gate is green; while the exception is the current work unit, generic `npm run gate` is also green before Freeze advances the Dashboard to CBP4;
 - Architecture Review explicitly passes history, version, single-entry, no-LLM-engine, and no-direct-storage checks;
 - the module is frozen only after all prior MDS stages pass.
 
@@ -251,3 +257,11 @@ This delivery does not:
 ## 12. Success Outcome
 
 After cutover, a Closed Beta user can terminate and relaunch the app without losing the accepted `.expedition` Goal, Roadmap, current Stage, current Quest/Milestone/Step state, generation audit, version history, or Action link. Every formal change is attributable to one validated Command, one resulting version, and one PlanningEvent, and the app can recover safely when migration or persistence fails.
+
+## 13. Integrated-Baseline Reconciliation
+
+The approved design predates discovery of the integrated CBP1-CBP3 baseline. That baseline already supplies the TypeScript Planning authority, Swift Contract mirror, pure state transitions, `PlanningAggregateRepository`, immutable file-backed history, recovery, and `PlanningCoordinator`. The implementation must reuse those artifacts and must not recreate the earlier phases under new names.
+
+The remaining database work is a dedicated frozen exception: add a SwiftData adapter and normalized records behind the existing repository port, migrate the only eligible CBP2 file aggregate or the accepted `.expedition` `UserDefaults` snapshot, and migrate every currently reachable formal legacy write entry needed for a verified single-entry cutover. `docs/PlanningSwiftDataExceptionArchitectureReview.md` records the failed Architecture Review that authorizes this scope. Any frozen CBP3 entry/composition change requires its own pre-change failed review and an exact allowlist.
+
+The existing FileRepository remains a migration source and recovery fallback until SwiftData read-back verification succeeds. It is not a long-term second writer. CBP4 remains a separate Growth Path AI module and must not be used as the label or implementation vehicle for this persistence exception.
