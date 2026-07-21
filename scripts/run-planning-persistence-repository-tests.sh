@@ -27,9 +27,8 @@ def audit_timeout_signal(name: str) -> None:
     if timeout_audit_file is None:
         return
     with open(timeout_audit_file, "a", encoding="utf-8") as audit:
-        audit.write(f"{name}\n")
+        audit.write(f"{name} {time.monotonic():.9f}\n")
         audit.flush()
-        os.fsync(audit.fileno())
 
 
 def stop_process_group(process: subprocess.Popen[str]) -> None:

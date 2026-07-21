@@ -165,7 +165,6 @@ describe("Planning Persistence architecture boundary", () => {
   test("production runner escalates a TERM-resistant hang to KILL and cleans temporary state", () => {
     const temporaryRoot = mkdtempSync(join(tmpdir(), "planning-persistence-production-timeout-"));
     const auditPath = join(temporaryRoot, "signals.log");
-    const startedAt = Date.now();
     try {
       const result = spawnSync(repositoryRunner, [], {
         cwd: repoRoot,
@@ -179,7 +178,7 @@ describe("Planning Persistence architecture boundary", () => {
           PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_AUDIT_FILE: auditPath,
         },
         maxBuffer: 1024 * 1024,
-        timeout: 3_500,
+        timeout: 10_000,
         killSignal: "SIGKILL",
       });
 
@@ -187,11 +186,13 @@ describe("Planning Persistence architecture boundary", () => {
       expect(result.status).toBe(124);
       expect(result.stdout).toBe("");
       expect(result.stderr).toContain("timed out during compile (0.1s total)");
-      expect(readFileSync(auditPath, "utf8").trim().split("\n")).toEqual(["TERM", "KILL"]);
+      const signalEntries = readFileSync(auditPath, "utf8").trim().split("\n").map((entry) => entry.split(" "));
+      expect(signalEntries.map(([name]) => name)).toEqual(["TERM", "KILL"]);
+      const termToKillMilliseconds = (Number(signalEntries[1][1]) - Number(signalEntries[0][1])) * 1_000;
+      expect(Number.isFinite(termToKillMilliseconds)).toBe(true);
+      expect(termToKillMilliseconds).toBeGreaterThanOrEqual(900);
+      expect(termToKillMilliseconds).toBeLessThan(1_500);
       expect(readdirSync(temporaryRoot).sort()).toEqual(["signals.log"]);
-      const elapsedMilliseconds = Date.now() - startedAt;
-      expect(elapsedMilliseconds).toBeGreaterThanOrEqual(900);
-      expect(elapsedMilliseconds).toBeLessThan(2_500);
     } finally {
       rmSync(temporaryRoot, { force: true, recursive: true });
     }
