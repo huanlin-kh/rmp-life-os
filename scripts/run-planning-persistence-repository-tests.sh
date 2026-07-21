@@ -21,8 +21,11 @@ hang_mode = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_MODE", "term-re
 timeout_audit_file = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_AUDIT_FILE")
 hang_pid_file = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_PID_FILE")
 hang_identity = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_IDENTITY")
+ready_file = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_READY_FILE")
 deadline = time.monotonic() + timeout_seconds
 binary = os.path.join(build_dir, "planning-persistence-repository-tests")
+active_process = None
+handling_termination = False
 
 
 def audit_timeout_signal(name: str) -> None:
@@ -40,7 +43,7 @@ def stop_process_group(process: subprocess.Popen[str]) -> None:
     except ProcessLookupError:
         return
     try:
-        process.communicate(timeout=1.0)
+        process.wait(timeout=1.0)
         return
     except subprocess.TimeoutExpired:
         pass
@@ -49,17 +52,65 @@ def stop_process_group(process: subprocess.Popen[str]) -> None:
         audit_timeout_signal("KILL")
     except ProcessLookupError:
         pass
-    process.communicate()
+    try:
+        process.wait(timeout=1.0)
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(f"active Stage process group {process.pid} did not stop after SIGKILL") from error
+
+
+# Cleanup ownership: directly launched active Stage PID/process group only.
+# Arbitrary grandchildren that daemonize into another session are outside this guarantee.
+def handle_runner_termination(signum: int, _frame: object) -> None:
+    global handling_termination
+    if handling_termination:
+        return
+    handling_termination = True
+    if active_process is not None:
+        stop_process_group(active_process)
+    raise SystemExit(128 + signum)
+
+
+signal.signal(signal.SIGTERM, handle_runner_termination)
+signal.signal(signal.SIGINT, handle_runner_termination)
+
+
+def publish_ready() -> None:
+    if ready_file is None:
+        return
+    with open(ready_file, "w", encoding="utf-8") as ready:
+        ready.write("READY")
+        ready.flush()
+
+
+def wait_for_injected_stage_ready(process: subprocess.Popen[str]) -> None:
+    if ready_file is None or hang_mode != "term-resistant":
+        return
+    ready_deadline = time.monotonic() + 5.0
+    while time.monotonic() < ready_deadline:
+        try:
+            with open(ready_file, encoding="utf-8") as ready:
+                if ready.read() == "STAGE_READY":
+                    return
+        except FileNotFoundError:
+            pass
+        if process.poll() is not None:
+            break
+        time.sleep(0.01)
+    raise RuntimeError("injected active Stage did not become ready")
 
 
 def run_stage(name: str, command: list[str]) -> str:
+    global active_process
     if hang_stage == name:
         if hang_mode == "term-resistant":
-            command = [
-                sys.executable,
-                "-c",
-                "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(3600)",
-            ]
+            injected_stage = "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(3600)"
+            command = [sys.executable, "-c", injected_stage]
+            if ready_file is not None:
+                injected_stage = (
+                    "import signal,sys,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+                    "open(sys.argv[1], 'w', encoding='utf-8').write('STAGE_READY'); time.sleep(3600)"
+                )
+                command = [sys.executable, "-c", injected_stage, ready_file]
             if hang_identity is not None:
                 command.append(hang_identity)
         else:
@@ -78,12 +129,23 @@ def run_stage(name: str, command: list[str]) -> str:
     if hang_stage == name and hang_pid_file is not None:
         with open(hang_pid_file, "w", encoding="utf-8") as pid_file:
             pid_file.write(str(process.pid))
+    active_process = process
     try:
-        stdout, stderr = process.communicate(timeout=remaining)
-    except subprocess.TimeoutExpired:
-        stop_process_group(process)
-        print(f"planning persistence repository timed out during {name} ({timeout_seconds:g}s total)", file=sys.stderr)
-        raise SystemExit(124)
+        try:
+            if hang_stage == name:
+                wait_for_injected_stage_ready(process)
+            publish_ready()
+        except Exception:
+            stop_process_group(process)
+            raise
+        try:
+            stdout, stderr = process.communicate(timeout=remaining)
+        except subprocess.TimeoutExpired:
+            stop_process_group(process)
+            print(f"planning persistence repository timed out during {name} ({timeout_seconds:g}s total)", file=sys.stderr)
+            raise SystemExit(124)
+    finally:
+        active_process = None
     if stderr:
         sys.stderr.write(stderr)
     if process.returncode != 0:

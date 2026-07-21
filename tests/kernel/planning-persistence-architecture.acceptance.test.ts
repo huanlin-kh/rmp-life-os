@@ -24,7 +24,7 @@ const xcodeUpcomingFeatures = [
   "NonisolatedNonsendingByDefault",
 ];
 
-const processTreeController = String.raw`
+const runnerWatchdogController = String.raw`
 import os
 import signal
 import subprocess
@@ -33,60 +33,101 @@ import tempfile
 import time
 
 
-def process_table():
-    result = subprocess.run(
-        ["ps", "-axo", "pid=,ppid=,pgid=,lstart="],
-        check=True,
+def validated_stage_pid():
+    pid_path = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_PID_FILE")
+    identity = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_IDENTITY")
+    if pid_path is None or identity is None:
+        return None
+    try:
+        content = open(pid_path, encoding="utf-8").read().strip()
+        pid = int(content)
+    except (FileNotFoundError, ValueError):
+        return None
+    if pid <= 1 or str(pid) != content:
+        return None
+    command = subprocess.run(
+        ["ps", "-o", "command=", "-p", str(pid)],
         capture_output=True,
         text=True,
         timeout=1.0,
-    )
-    table = {}
-    for line in result.stdout.splitlines():
-        fields = line.split()
-        pid, parent_pid, process_group = (int(value) for value in fields[:3])
-        table[pid] = (parent_pid, process_group, " ".join(fields[3:8]))
-    return table
+    ).stdout
+    return pid if identity in command else None
 
 
-def discover_processes(tracked, root_process_group):
-    table = process_table()
-    changed = True
-    while changed:
-        changed = False
-        for pid, (parent_pid, process_group, identity) in table.items():
-            if pid not in tracked and (process_group == root_process_group or parent_pid in tracked):
-                tracked[pid] = identity
-                changed = True
-    return table
+def emergency_cleanup_stage():
+    pid = validated_stage_pid()
+    if pid is None:
+        return True
+    try:
+        os.killpg(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return True
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline and validated_stage_pid() == pid:
+        time.sleep(0.01)
+    if validated_stage_pid() != pid:
+        return True
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        return True
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline and validated_stage_pid() == pid:
+        time.sleep(0.01)
+    return validated_stage_pid() != pid
 
 
-def live_processes(tracked, table):
-    return [pid for pid, identity in tracked.items() if table.get(pid, (None, None, None))[2] == identity]
+def wait_for_inner_stage_cleanup():
+    deadline = time.monotonic() + 2.5
+    while time.monotonic() < deadline:
+        if validated_stage_pid() is None:
+            return True
+        time.sleep(0.01)
+    return emergency_cleanup_stage()
 
 
-def signal_processes(tracked, table, requested_signal):
-    live_pids = live_processes(tracked, table)
-
-    def depth(pid):
-        value = 0
-        parent_pid = table[pid][0]
-        while parent_pid in live_pids:
-            value += 1
-            parent_pid = table[parent_pid][0]
-        return value
-
-    for pid in sorted(live_pids, key=depth, reverse=True):
-        try:
-            os.kill(pid, requested_signal)
-        except ProcessLookupError:
-            pass
+def stop_runner(process):
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return True
+    try:
+        process.wait(timeout=2.5)
+        return wait_for_inner_stage_cleanup()
+    except subprocess.TimeoutExpired:
+        pass
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=1.0)
+    except subprocess.TimeoutExpired:
+        return False
+    return emergency_cleanup_stage()
 
 
 def captured_output(stdout_file, stderr_file):
     stdout_file.seek(0)
     stderr_file.seek(0)
     return stdout_file.read(), stderr_file.read()
+
+
+def wait_until_ready(process):
+    readiness_path = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_READY_FILE")
+    if readiness_path is None:
+        return True
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        try:
+            if open(readiness_path, encoding="utf-8").read() == "READY":
+                return True
+        except FileNotFoundError:
+            pass
+        if process.poll() is not None:
+            return False
+        time.sleep(0.01)
+    return False
 
 timeout_seconds = float(sys.argv[1])
 command = sys.argv[2:]
@@ -99,40 +140,22 @@ with tempfile.TemporaryFile(mode="w+t") as stdout_file, tempfile.TemporaryFile(m
         text=True,
         start_new_session=True,
     )
-    try:
-        process.wait(timeout=timeout_seconds)
-    except subprocess.TimeoutExpired:
-        tracked = {}
-        table = discover_processes(tracked, process.pid)
-        signal_processes(tracked, table, signal.SIGTERM)
-        grace_deadline = time.monotonic() + 1.0
-        while time.monotonic() < grace_deadline:
-            process.poll()
-            table = discover_processes(tracked, process.pid)
-            if not live_processes(tracked, table):
-                break
-            time.sleep(0.01)
-        table = discover_processes(tracked, process.pid)
-        signal_processes(tracked, table, signal.SIGKILL)
-        reap_deadline = time.monotonic() + 1.0
-        process.poll()
-        remaining = live_processes(tracked, table)
-        while time.monotonic() < reap_deadline and remaining:
-            time.sleep(0.01)
-            process.poll()
-            table = discover_processes(tracked, process.pid)
-            remaining = live_processes(tracked, table)
-        try:
-            process.wait(timeout=0.2)
-        except subprocess.TimeoutExpired:
-            pass
-        table = discover_processes(tracked, process.pid)
-        remaining = live_processes(tracked, table)
+    if not wait_until_ready(process):
+        stopped = stop_runner(process)
         stdout, stderr = captured_output(stdout_file, stderr_file)
         sys.stdout.write(stdout or "")
         sys.stderr.write(stderr or "")
-        if remaining:
-            print(f"watchdog failed to reap tracked pids: {','.join(str(pid) for pid in remaining)}", file=sys.stderr)
+        print("runner readiness handshake failed", file=sys.stderr)
+        raise SystemExit(126 if stopped else 125)
+    try:
+        process.wait(timeout=timeout_seconds)
+    except subprocess.TimeoutExpired:
+        stopped = stop_runner(process)
+        stdout, stderr = captured_output(stdout_file, stderr_file)
+        sys.stdout.write(stdout or "")
+        sys.stderr.write(stderr or "")
+        if not stopped:
+            print(f"watchdog failed to stop runner process group {process.pid}", file=sys.stderr)
             raise SystemExit(125)
         print(f"process timed out after {timeout_seconds:g}s", file=sys.stderr)
         raise SystemExit(124)
@@ -141,37 +164,6 @@ with tempfile.TemporaryFile(mode="w+t") as stdout_file, tempfile.TemporaryFile(m
     sys.stdout.write(stdout or "")
     sys.stderr.write(stderr or "")
     raise SystemExit(process.returncode)
-`;
-
-const forkDuringTermGrace = String.raw`
-import signal
-import subprocess
-import sys
-import time
-
-parent_pid_path, child_pid_path, identity = sys.argv[1:]
-with open(parent_pid_path, "w", encoding="utf-8") as pid_file:
-    pid_file.write(str(__import__("os").getpid()))
-
-
-def handle_term(_signum, _frame):
-    child = subprocess.Popen(
-        [
-            sys.executable,
-            "-c",
-            "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(3600)",
-            identity,
-        ],
-        start_new_session=True,
-    )
-    with open(child_pid_path, "w", encoding="utf-8") as pid_file:
-        pid_file.write(str(child.pid))
-    time.sleep(0.05)
-    raise SystemExit(0)
-
-
-signal.signal(signal.SIGTERM, handle_term)
-time.sleep(3600)
 `;
 
 const cbp1Baseline = "0672f1f4";
@@ -303,60 +295,46 @@ describe("Planning Persistence architecture boundary", () => {
     }
   });
 
-  test("outer watchdog kills detached descendants and permits runner cleanup", () => {
-    const temporaryRoot = mkdtempSync(join(tmpdir(), "planning-persistence-outer-timeout-"));
-    const hangPIDPath = join(temporaryRoot, "hang.pid");
-    const hangIdentity = `planning-runner-hang-${process.pid}-${Date.now()}`;
-    let hangPID: number | undefined;
+  test("inner runner is ready before outer timeout and cleans its directly owned active Stage", () => {
+    const temporaryRoot = mkdtempSync(join(tmpdir(), "planning-persistence-inner-owner-"));
+    const readinessPath = join(temporaryRoot, "ready");
+    const auditPath = join(temporaryRoot, "signals.log");
+    const stagePIDPath = join(temporaryRoot, "stage.pid");
+    const stageIdentity = `planning-owned-stage-${process.pid}-${Date.now()}`;
+    let emergencyPID: number | undefined;
     try {
-      const result = runWithDeadline(repositoryRunner, [], 1, {
+      const result = runWithDeadline(repositoryRunner, [], 0.1, {
         TMPDIR: temporaryRoot,
         PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_SECONDS: "3600",
         PLANNING_PERSISTENCE_REPOSITORY_HANG_STAGE: "compile",
         PLANNING_PERSISTENCE_REPOSITORY_HANG_MODE: "term-resistant",
-        PLANNING_PERSISTENCE_REPOSITORY_HANG_PID_FILE: hangPIDPath,
-        PLANNING_PERSISTENCE_REPOSITORY_HANG_IDENTITY: hangIdentity,
+        PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_AUDIT_FILE: auditPath,
+        PLANNING_PERSISTENCE_REPOSITORY_HANG_PID_FILE: stagePIDPath,
+        PLANNING_PERSISTENCE_REPOSITORY_HANG_IDENTITY: stageIdentity,
+        PLANNING_PERSISTENCE_REPOSITORY_READY_FILE: readinessPath,
       });
 
       expect(result.status, result.stderr).toBe(124);
-      expect(result.stderr).toContain("process timed out after 1s");
-      hangPID = parseSafePID(readFileSync(hangPIDPath, "utf8"));
-      expect(hangPID).toBeDefined();
-      expect(processExists(hangPID!)).toBe(false);
-      expect(readdirSync(temporaryRoot).sort()).toEqual(["hang.pid"]);
-    } finally {
-      if (existsSync(hangPIDPath)) {
-        hangPID = validatedLivePID(readFileSync(hangPIDPath, "utf8"), hangIdentity);
-      }
-      if (hangPID !== undefined) process.kill(hangPID, "SIGKILL");
-      rmSync(temporaryRoot, { force: true, recursive: true });
-    }
-  });
-
-  test("outer watchdog tracks a pipe-owning descendant forked during TERM grace", () => {
-    const temporaryRoot = mkdtempSync(join(tmpdir(), "planning-persistence-grace-fork-"));
-    const parentPIDPath = join(temporaryRoot, "parent.pid");
-    const childPIDPath = join(temporaryRoot, "child.pid");
-    const identity = `planning-grace-fork-${process.pid}-${Date.now()}`;
-    let emergencyPID: number | undefined;
-    try {
-      const result = runWithDeadline(
-        "python3",
-        ["-c", forkDuringTermGrace, parentPIDPath, childPIDPath, identity],
-        0.2,
+      expect(result.stderr).toContain("process timed out after 0.1s");
+      expect(readFileSync(readinessPath, "utf8")).toBe("READY");
+      const signalEntries = readFileSync(auditPath, "utf8").trim().split("\n").map((entry) => entry.split(" "));
+      expect(signalEntries.map(([name]) => name)).toEqual(["TERM", "KILL"]);
+      const termToKillMilliseconds = (Number(signalEntries[1][1]) - Number(signalEntries[0][1])) * 1_000;
+      expect(termToKillMilliseconds).toBeGreaterThanOrEqual(900);
+      expect(termToKillMilliseconds).toBeLessThan(1_500);
+      const stagePID = parseSafePID(readFileSync(stagePIDPath, "utf8"));
+      expect(stagePID).toBeDefined();
+      expect(processExists(stagePID!)).toBe(false);
+      expect(readdirSync(temporaryRoot).sort()).toEqual(["ready", "signals.log", "stage.pid"]);
+      expect(readFileSync(repositoryRunner, "utf8")).toContain(
+        "Cleanup ownership: directly launched active Stage PID/process group only",
       );
-
-      expect(result.status, result.stderr).toBe(124);
-      expect(result.stderr).toContain("process timed out after 0.2s");
-      const parentPID = parseSafePID(readFileSync(parentPIDPath, "utf8"));
-      const childPID = parseSafePID(readFileSync(childPIDPath, "utf8"));
-      expect(parentPID).toBeDefined();
-      expect(childPID).toBeDefined();
-      expect(processExists(parentPID!)).toBe(false);
-      expect(processExists(childPID!)).toBe(false);
+      expect(readFileSync(repositoryRunner, "utf8")).toContain(
+        "Arbitrary grandchildren that daemonize into another session are outside this guarantee",
+      );
     } finally {
-      if (existsSync(childPIDPath)) {
-        emergencyPID = validatedLivePID(readFileSync(childPIDPath, "utf8"), identity);
+      if (existsSync(stagePIDPath)) {
+        emergencyPID = validatedLivePID(readFileSync(stagePIDPath, "utf8"), stageIdentity);
       }
       if (emergencyPID !== undefined) process.kill(emergencyPID, "SIGKILL");
       rmSync(temporaryRoot, { force: true, recursive: true });
@@ -570,7 +548,7 @@ function runWithDeadline(
   stdout: string;
   stderr: string;
 } {
-  const result = spawnSync("python3", ["-c", processTreeController, String(timeoutSeconds), command, ...args], {
+  const result = spawnSync("python3", ["-c", runnerWatchdogController, String(timeoutSeconds), command, ...args], {
     cwd: repoRoot,
     encoding: "utf8",
     env: { ...process.env, ...environment },
