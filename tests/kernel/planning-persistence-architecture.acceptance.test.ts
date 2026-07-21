@@ -24,11 +24,50 @@ const xcodeUpcomingFeatures = [
   "NonisolatedNonsendingByDefault",
 ];
 
-const processGroupController = String.raw`
+const processTreeController = String.raw`
 import os
 import signal
 import subprocess
 import sys
+import time
+
+
+def process_tree(root_pid):
+    result = subprocess.run(
+        ["ps", "-axo", "pid=,ppid="],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    children = {}
+    for line in result.stdout.splitlines():
+        pid, parent_pid = (int(value) for value in line.split())
+        children.setdefault(parent_pid, []).append(pid)
+    tree = []
+
+    def visit(pid):
+        tree.append(pid)
+        for child_pid in children.get(pid, []):
+            visit(child_pid)
+
+    visit(root_pid)
+    return tree
+
+
+def process_exists(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def signal_processes(pids, requested_signal):
+    for pid in reversed(pids):
+        try:
+            os.kill(pid, requested_signal)
+        except ProcessLookupError:
+            pass
 
 timeout_seconds = float(sys.argv[1])
 command = sys.argv[2:]
@@ -43,18 +82,20 @@ process = subprocess.Popen(
 try:
     stdout, stderr = process.communicate(timeout=timeout_seconds)
 except subprocess.TimeoutExpired:
-    try:
-        os.killpg(process.pid, signal.SIGTERM)
-    except ProcessLookupError:
-        pass
-    try:
-        stdout, stderr = process.communicate(timeout=1.0)
-    except subprocess.TimeoutExpired:
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        stdout, stderr = process.communicate()
+    tracked_pids = process_tree(process.pid)
+    signal_processes(tracked_pids, signal.SIGTERM)
+    grace_deadline = time.monotonic() + 1.0
+    while time.monotonic() < grace_deadline and any(process_exists(pid) for pid in tracked_pids):
+        for pid in process_tree(process.pid) if process_exists(process.pid) else []:
+            if pid not in tracked_pids:
+                tracked_pids.append(pid)
+        time.sleep(0.02)
+    survivors = [pid for pid in tracked_pids if process_exists(pid)]
+    signal_processes(survivors, signal.SIGKILL)
+    stdout, stderr = process.communicate()
+    reap_deadline = time.monotonic() + 1.0
+    while time.monotonic() < reap_deadline and any(process_exists(pid) for pid in survivors):
+        time.sleep(0.02)
     sys.stdout.write(stdout or "")
     sys.stderr.write(stderr or "")
     print(f"process timed out after {timeout_seconds:g}s", file=sys.stderr)
@@ -183,7 +224,7 @@ describe("Planning Persistence architecture boundary", () => {
       });
 
       if (result.error) throw result.error;
-      expect(result.status).toBe(124);
+      expect(result.status, result.stderr).toBe(124);
       expect(result.stdout).toBe("");
       expect(result.stderr).toContain("timed out during compile (0.1s total)");
       const signalEntries = readFileSync(auditPath, "utf8").trim().split("\n").map((entry) => entry.split(" "));
@@ -194,6 +235,31 @@ describe("Planning Persistence architecture boundary", () => {
       expect(termToKillMilliseconds).toBeLessThan(1_500);
       expect(readdirSync(temporaryRoot).sort()).toEqual(["signals.log"]);
     } finally {
+      rmSync(temporaryRoot, { force: true, recursive: true });
+    }
+  });
+
+  test("outer watchdog kills detached descendants and permits runner cleanup", () => {
+    const temporaryRoot = mkdtempSync(join(tmpdir(), "planning-persistence-outer-timeout-"));
+    const hangPIDPath = join(temporaryRoot, "hang.pid");
+    let hangPID: number | undefined;
+    try {
+      const result = runWithDeadline(repositoryRunner, [], 1, {
+        TMPDIR: temporaryRoot,
+        PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_SECONDS: "3600",
+        PLANNING_PERSISTENCE_REPOSITORY_HANG_STAGE: "compile",
+        PLANNING_PERSISTENCE_REPOSITORY_HANG_MODE: "term-resistant",
+        PLANNING_PERSISTENCE_REPOSITORY_HANG_PID_FILE: hangPIDPath,
+      });
+
+      expect(result.status, result.stderr).toBe(124);
+      expect(result.stderr).toContain("process timed out after 1s");
+      hangPID = Number(readFileSync(hangPIDPath, "utf8"));
+      expect(Number.isInteger(hangPID)).toBe(true);
+      expect(processExists(hangPID)).toBe(false);
+      expect(readdirSync(temporaryRoot).sort()).toEqual(["hang.pid"]);
+    } finally {
+      if (hangPID !== undefined && processExists(hangPID)) process.kill(hangPID, "SIGKILL");
       rmSync(temporaryRoot, { force: true, recursive: true });
     }
   });
@@ -395,20 +461,33 @@ function buildSetting(settings: string, name: string): string | undefined {
   return settings.match(new RegExp(`^\\s*${escapedName} = ([^;]+);`, "m"))?.[1];
 }
 
-function runWithDeadline(command: string, args: string[], timeoutSeconds: number): {
+function runWithDeadline(
+  command: string,
+  args: string[],
+  timeoutSeconds: number,
+  environment: NodeJS.ProcessEnv = process.env,
+): {
   status: number;
   stdout: string;
   stderr: string;
 } {
-  const result = spawnSync("python3", ["-c", processGroupController, String(timeoutSeconds), command, ...args], {
+  const result = spawnSync("python3", ["-c", processTreeController, String(timeoutSeconds), command, ...args], {
     cwd: repoRoot,
     encoding: "utf8",
+    env: { ...process.env, ...environment },
     maxBuffer: 4 * 1024 * 1024,
-    timeout: Math.ceil((timeoutSeconds + 3) * 1_000),
-    killSignal: "SIGKILL",
   });
   if (result.error) throw result.error;
   return { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
+}
+
+function processExists(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function successfulOutput(command: string, args: string[], timeoutSeconds: number): string {

@@ -19,6 +19,7 @@ timeout_seconds = float(os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_
 hang_stage = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_STAGE")
 hang_mode = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_MODE", "term-responsive")
 timeout_audit_file = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_TIMEOUT_AUDIT_FILE")
+hang_pid_file = os.environ.get("PLANNING_PERSISTENCE_REPOSITORY_HANG_PID_FILE")
 deadline = time.monotonic() + timeout_seconds
 binary = os.path.join(build_dir, "planning-persistence-repository-tests")
 
@@ -71,6 +72,9 @@ def run_stage(name: str, command: list[str]) -> str:
         text=True,
         start_new_session=True,
     )
+    if hang_stage == name and hang_pid_file is not None:
+        with open(hang_pid_file, "w", encoding="utf-8") as pid_file:
+            pid_file.write(str(process.pid))
     try:
         stdout, stderr = process.communicate(timeout=remaining)
     except subprocess.TimeoutExpired:
