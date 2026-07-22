@@ -198,9 +198,9 @@ struct CharacterInfoModalReplica: View {
                 .resizable()
                 .interpolation(.high)
                 .scaledToFill()
-                .frame(width: 587, height: 790)
+                .frame(width: 587, height: 892)
                 .clipped()
-                .position(x: 307, y: 497)
+                .position(x: 307, y: 446)
 
             LinearGradient(
                 colors: [Color.clear, parchment.opacity(0.16), parchment],
