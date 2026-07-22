@@ -115,6 +115,38 @@ export function validateImportRequest(value: unknown): ContractValidation {
   return finish(errors);
 }
 
+export function validateFailedImportRequest(value: unknown): ContractValidation {
+  if (!obj(value)) return finish(["INVALID_OBJECT"]);
+  const errors: string[] = [];
+  exact(value, ["schemaVersion", "migrationId", "sourceFingerprint", "destinationFingerprint", "selectedGoalId", "candidateSetFingerprint", "preparedAt", "failure"], errors);
+  errors.push(...validateMigrationLedger({
+    schemaVersion: value.schemaVersion,
+    migrationId: value.migrationId,
+    status: "failed",
+    sourceFingerprint: value.sourceFingerprint,
+    destinationFingerprint: value.destinationFingerprint,
+    selectedGoalId: value.selectedGoalId,
+    candidateSetFingerprint: value.candidateSetFingerprint,
+    ownedRecordIds: [],
+    preparedAt: value.preparedAt,
+    verifiedAt: null,
+    completedAt: null,
+    failure: value.failure,
+    conflict: null,
+  }).errors);
+  return finish(errors);
+}
+
+export function validateCompletedSourceConflictRequest(value: unknown): ContractValidation {
+  if (!obj(value)) return finish(["INVALID_OBJECT"]);
+  const errors: string[] = [];
+  exact(value, ["schemaVersion", "migrationId", "observedSourceFingerprint"], errors);
+  version(value.schemaVersion, errors);
+  if (!nonblank(value.migrationId)) errors.push("INVALID_ID");
+  if (!fingerprint(value.observedSourceFingerprint)) errors.push("INVALID_FINGERPRINT");
+  return finish(errors);
+}
+
 export function validateSelectionResult(value: unknown): ContractValidation {
   if (!obj(value)) return finish(["INVALID_OBJECT"]);
   const errors: string[] = [];
@@ -290,6 +322,8 @@ export function validatePlanningSwiftDataContractPayload(value: unknown): Contra
   const payload = Object.fromEntries(Object.entries(value).filter(([key]) => key !== "contractType"));
   if (value.contractType === "sourceDescriptor") return validateSourceDescriptor(payload);
   if (value.contractType === "importRequest") return validateImportRequest(payload);
+  if (value.contractType === "failedImportRequest") return validateFailedImportRequest(payload);
+  if (value.contractType === "completedSourceConflictRequest") return validateCompletedSourceConflictRequest(payload);
   if (value.contractType === "selectionResult") return validateSelectionResult(payload);
   if (value.contractType === "importPlan") return validateImportPlan(payload);
   if (value.contractType === "migrationLedger") return validateMigrationLedger(payload);

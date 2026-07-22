@@ -62,6 +62,12 @@ nonisolated struct PlanningSwiftDataFailedImportRequest: Codable, Equatable, Sen
     let failure: PlanningSwiftDataRedactedError
 }
 
+nonisolated struct PlanningSwiftDataCompletedSourceConflictRequest: Codable, Equatable, Sendable {
+    let schemaVersion: String
+    let migrationId: String
+    let observedSourceFingerprint: String
+}
+
 nonisolated struct PlanningSwiftDataImportPlan: Codable, Equatable, Sendable {
     let migrationId: String
     let selectedGoalId: String
@@ -260,6 +266,18 @@ nonisolated enum PlanningSwiftDataMigrationContractValidator {
                 conflict: nil))
     }
 
+    static func validateCompletedSourceConflictRequest(
+        _ request: PlanningSwiftDataCompletedSourceConflictRequest
+    ) -> PlanningSwiftDataContractValidation {
+        var errors: [String] = []
+        if request.schemaVersion != schemaVersion { errors.append("UNSUPPORTED_SCHEMA_VERSION") }
+        if nonblank(request.migrationId) == nil { errors.append("INVALID_ID") }
+        if !fingerprint(request.observedSourceFingerprint) {
+            errors.append("INVALID_FINGERPRINT")
+        }
+        return finish(errors)
+    }
+
     static func validateMigrationLedger(
         _ ledger: PlanningSwiftDataMigrationLedger
     ) -> PlanningSwiftDataContractValidation {
@@ -361,6 +379,9 @@ nonisolated enum PlanningSwiftDataMigrationContractValidator {
         switch contractType {
         case "sourceDescriptor": return finish(validateSourceDescriptor(payload))
         case "importRequest": return finish(validateImportRequest(payload))
+        case "failedImportRequest": return finish(validateFailedImportRequest(payload))
+        case "completedSourceConflictRequest":
+            return finish(validateCompletedSourceConflictRequest(payload))
         case "selectionResult": return finish(validateSelectionResult(payload))
         case "importPlan": return finish(validateImportPlan(payload))
         case "migrationLedger": return finish(validateMigrationLedger(payload))
@@ -501,6 +522,37 @@ nonisolated enum PlanningSwiftDataMigrationContractValidator {
         }
         if integer(source["eventCount"]) != aggregate.events.count || !jsonScalarEqual(source["lastEventAggregateVersion"], lastVersion) {
             errors.append("EVENT_CONTINUITY_MISMATCH")
+        }
+        return errors
+    }
+
+    private static func validateFailedImportRequest(_ object: [String: Any]) -> [String] {
+        var errors = exact(object, [
+            "schemaVersion", "migrationId", "sourceFingerprint", "destinationFingerprint",
+            "selectedGoalId", "candidateSetFingerprint", "preparedAt", "failure",
+        ])
+        var ledger = object
+        ledger["status"] = "failed"
+        ledger["ownedRecordIds"] = [String]()
+        ledger["verifiedAt"] = NSNull()
+        ledger["completedAt"] = NSNull()
+        ledger["conflict"] = NSNull()
+        errors += validateMigrationLedger(ledger)
+        return errors
+    }
+
+    private static func validateCompletedSourceConflictRequest(
+        _ object: [String: Any]
+    ) -> [String] {
+        var errors = exact(object, [
+            "schemaVersion", "migrationId", "observedSourceFingerprint",
+        ])
+        if object["schemaVersion"] as? String != schemaVersion {
+            errors.append("UNSUPPORTED_SCHEMA_VERSION")
+        }
+        if nonblank(object["migrationId"]) == nil { errors.append("INVALID_ID") }
+        if !fingerprint(object["observedSourceFingerprint"]) {
+            errors.append("INVALID_FINGERPRINT")
         }
         return errors
     }

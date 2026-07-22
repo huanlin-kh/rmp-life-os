@@ -12,6 +12,9 @@ protocol PlanningMigrationImporting: Sendable {
     -> PlanningSwiftDataImportReceipt
   func recordFailedImport(_ request: PlanningSwiftDataFailedImportRequest) async throws
     -> PlanningSwiftDataMigrationLedger
+  func recordCompletedSourceConflict(
+    _ request: PlanningSwiftDataCompletedSourceConflictRequest
+  ) async throws -> PlanningSwiftDataMigrationLedger
 }
 
 @ModelActor
@@ -260,6 +263,113 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
     } catch {
       modelContext.rollback()
       throw repositoryError(.ioOperationFailed, goalId: request.selectedGoalId)
+    }
+  }
+
+  func recordCompletedSourceConflict(
+    _ request: PlanningSwiftDataCompletedSourceConflictRequest
+  ) async throws -> PlanningSwiftDataMigrationLedger {
+    do {
+      var result: PlanningSwiftDataMigrationLedger?
+      try modelContext.transaction {
+        guard PlanningSwiftDataMigrationContractValidator
+          .validateCompletedSourceConflictRequest(request).ok
+        else { throw repositoryError(.aggregateInvalid) }
+        let records = try migrationRecords(migrationId: request.migrationId)
+        guard records.count <= 1 else { throw repositoryError(.storeCorrupted) }
+        guard let record = records.first else { throw repositoryError(.goalNotFound) }
+        let stored = try decodeLedger(record)
+        guard stored.status == .completed || stored.status == .conflict else {
+          throw repositoryError(.integrityMismatch, goalId: stored.selectedGoalId)
+        }
+        try validateFreshCompletedImportIntegrity(stored)
+        if stored.status == .conflict {
+          guard stored.conflict?.observedSourceFingerprint
+            == request.observedSourceFingerprint
+          else {
+            throw repositoryError(.integrityMismatch, goalId: stored.selectedGoalId)
+          }
+          result = stored
+          return
+        }
+        guard request.observedSourceFingerprint != stored.sourceFingerprint,
+          let completedAt = stored.completedAt
+        else {
+          throw repositoryError(.aggregateInvalid, goalId: stored.selectedGoalId)
+        }
+        let sourceConflict = PlanningSwiftDataMigrationSourceConflict(
+          migrationId: stored.migrationId,
+          selectedGoalId: stored.selectedGoalId,
+          completedAt: completedAt,
+          completedSourceFingerprint: stored.sourceFingerprint,
+          observedSourceFingerprint: request.observedSourceFingerprint,
+          candidateSetFingerprint: stored.candidateSetFingerprint,
+          blocking: true,
+          readOnly: true,
+          overwriteAllowed: false)
+        let conflict = PlanningSwiftDataMigrationLedger(
+          schemaVersion: stored.schemaVersion,
+          migrationId: stored.migrationId,
+          status: .conflict,
+          sourceFingerprint: stored.sourceFingerprint,
+          destinationFingerprint: stored.destinationFingerprint,
+          selectedGoalId: stored.selectedGoalId,
+          candidateSetFingerprint: stored.candidateSetFingerprint,
+          ownedRecordIds: stored.ownedRecordIds,
+          preparedAt: stored.preparedAt,
+          verifiedAt: stored.verifiedAt,
+          completedAt: completedAt,
+          failure: nil,
+          conflict: sourceConflict)
+        guard PlanningSwiftDataMigrationContractValidator
+          .validateMigrationLedger(conflict).ok
+        else { throw repositoryError(.storeCorrupted, goalId: stored.selectedGoalId) }
+        record.status = PlanningSwiftDataMigrationStatus.conflict.rawValue
+        record.updatedAt = completedAt
+        record.payload = try encodeLedger(conflict)
+        try saveFailureHook()
+        try commitContext()
+        result = conflict
+      }
+      guard let result else { throw repositoryError(.ioOperationFailed) }
+      return result
+    } catch let error as PlanningPersistenceError {
+      modelContext.rollback()
+      throw error
+    } catch {
+      modelContext.rollback()
+      throw repositoryError(.ioOperationFailed)
+    }
+  }
+
+  private func validateFreshCompletedImportIntegrity(
+    _ ledger: PlanningSwiftDataMigrationLedger
+  ) throws {
+    do {
+      let actualOwnedIDs = try PlanningSwiftDataFreshVerifier.ownedRecordIDs(
+        modelContainer: modelContainer,
+        migrationId: ledger.migrationId,
+        excludingMigrationRecordID: ledger.migrationId)
+      guard actualOwnedIDs.count == ledger.ownedRecordIds.count,
+        Set(actualOwnedIDs) == Set(ledger.ownedRecordIds)
+      else {
+        throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
+      }
+      guard let records = try PlanningSwiftDataFreshVerifier.recordSet(
+        modelContainer: modelContainer,
+        goalId: ledger.selectedGoalId)
+      else { throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId) }
+      _ = try PlanningSwiftDataCodec.decode(records)
+      let fingerprint = try PlanningSwiftDataCodec.fingerprint(records)
+      guard fingerprint == ledger.destinationFingerprint else {
+        throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
+      }
+    } catch let error as PlanningPersistenceError {
+      throw error
+    } catch is PlanningSwiftDataCodecError {
+      throw repositoryError(.storeCorrupted, goalId: ledger.selectedGoalId)
+    } catch {
+      throw repositoryError(.storeCorrupted, goalId: ledger.selectedGoalId)
     }
   }
 

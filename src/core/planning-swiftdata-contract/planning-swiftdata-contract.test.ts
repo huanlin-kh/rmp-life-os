@@ -10,6 +10,8 @@ import {
   PLANNING_SWIFTDATA_CONTRACT_SCHEMA,
   deriveArchitectureAndStageIdentity,
   validateBootstrapState,
+  validateCompletedSourceConflictRequest,
+  validateFailedImportRequest,
   validatePlanningSwiftDataContractFixture,
   validateImportRequest,
   validateMigrationLedger,
@@ -284,6 +286,32 @@ describe("Planning SwiftData migration Contract", () => {
     };
     expect(validateMigrationSourceConflict(conflict)).toEqual({ ok: true, errors: [] });
     expect(validateMigrationSourceConflict({ ...conflict, observedSourceFingerprint: conflict.completedSourceFingerprint }).errors).toContain("SOURCE_NOT_CHANGED");
+  });
+
+  test("validates minimal internal failure and completed-source-conflict requests", () => {
+    const failed = {
+      schemaVersion: "1.0.0", migrationId: "m1",
+      sourceFingerprint: "a".repeat(64), destinationFingerprint: "b".repeat(64),
+      selectedGoalId: "goal-1", candidateSetFingerprint: "c".repeat(64),
+      preparedAt: "2026-07-22T00:00:00.000Z",
+      failure: { category: "migrationFailure", code: "VERIFY", retryable: true, messageKey: "planning.failed" },
+    };
+    expect(validateFailedImportRequest(failed)).toEqual({ ok: true, errors: [] });
+    expect(validatePlanningSwiftDataContractPayload({
+      contractType: "failedImportRequest", ...failed,
+    })).toEqual({ ok: true, errors: [] });
+    expect(validateFailedImportRequest({ ...failed, rawError: "/private/store" }).errors).toContain("UNKNOWN_KEYS");
+
+    const conflict = {
+      schemaVersion: "1.0.0", migrationId: "m1",
+      observedSourceFingerprint: "d".repeat(64),
+    };
+    expect(validateCompletedSourceConflictRequest(conflict)).toEqual({ ok: true, errors: [] });
+    expect(validatePlanningSwiftDataContractPayload({
+      contractType: "completedSourceConflictRequest", ...conflict,
+    })).toEqual({ ok: true, errors: [] });
+    expect(validateCompletedSourceConflictRequest({ ...conflict, observedSourceFingerprint: "D".repeat(64) }).errors).toContain("INVALID_FINGERPRINT");
+    expect(validateCompletedSourceConflictRequest({ ...conflict, completedAt: "caller-owned" }).errors).toContain("UNKNOWN_KEYS");
   });
 
   test.each([

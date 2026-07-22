@@ -2,6 +2,45 @@ import Foundation
 import SwiftData
 
 nonisolated enum PlanningSwiftDataFreshVerifier {
+  static func ownedRecordIDs(
+    modelContainer: ModelContainer,
+    migrationId: String,
+    excludingMigrationRecordID: String
+  ) throws -> [String] {
+    let context = ModelContext(modelContainer)
+    context.autosaveEnabled = false
+    var ids: [String] = []
+    ids += try context.fetch(FetchDescriptor<PlanningGoalRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningRoadmapVersionRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningRoadmapRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningStageRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningQuestRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningMilestoneRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningStepRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningPositioningSessionRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningAIGenerationRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningEventRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningUserCorrectionRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningTodayActionLinkRecord>())
+      .filter { $0.migrationId == migrationId }.map(\.id)
+    ids += try context.fetch(FetchDescriptor<PlanningMigrationRecord>())
+      .filter {
+        $0.migrationId == migrationId && $0.id != excludingMigrationRecordID
+      }.map(\.id)
+    return ids
+  }
+
   static func recordSet(
     modelContainer: ModelContainer,
     goalId: String

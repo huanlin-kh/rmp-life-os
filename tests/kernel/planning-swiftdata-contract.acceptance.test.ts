@@ -9,7 +9,11 @@ import {
   PLANNING_SWIFTDATA_CONTRACT_SCHEMA,
   validatePlanningSwiftDataContractFixture,
   validatePlanningSwiftDataContractPayload,
+  validateCompletedSourceConflictRequest,
+  validateFailedImportRequest,
   type PlanningBootstrapStateProviding,
+  type PlanningCompletedSourceConflictRequest,
+  type PlanningFailedImportRequest,
   type PlanningImportRequest,
   type PlanningMigrationLedger,
   type PlanningMigrationImporting,
@@ -25,6 +29,14 @@ type Assert<Condition extends true> = Condition;
 type MigrationPortKeysAreExact = Assert<Equal<
   keyof PlanningMigrationImporting,
   "importValidatedAggregate" | "verifyPreparedImport" | "completePreparedImport" | "discardPreparedImport"
+    | "recordFailedImport" | "recordCompletedSourceConflict"
+>>;
+type FailedRequestFieldsAreExact = Assert<Equal<keyof PlanningFailedImportRequest,
+  "schemaVersion" | "migrationId" | "sourceFingerprint" | "destinationFingerprint"
+    | "selectedGoalId" | "candidateSetFingerprint" | "preparedAt" | "failure"
+>>;
+type ConflictRequestFieldsAreExact = Assert<Equal<keyof PlanningCompletedSourceConflictRequest,
+  "schemaVersion" | "migrationId" | "observedSourceFingerprint"
 >>;
 type BootstrapPortKeysAreExact = Assert<Equal<keyof PlanningBootstrapStateProviding, "bootstrapState">>;
 type StartedLedgerFieldsAreExact = Assert<Equal<
@@ -50,7 +62,9 @@ const typeCoverage: [
   CompletedLedgerFieldsAreExact,
   FailedLedgerFieldsAreExact,
   ConflictLedgerFieldsAreExact,
-] = [true, true, true, true, true, true];
+  FailedRequestFieldsAreExact,
+  ConflictRequestFieldsAreExact,
+] = [true, true, true, true, true, true, true, true];
 
 describe("Planning SwiftData Contract acceptance", () => {
   test("accepts all valid fixtures and rejects all invalid fixtures", () => {
@@ -75,7 +89,7 @@ describe("Planning SwiftData Contract acceptance", () => {
       "user-defaults-only-unavailable",
       "user-defaults-only-writable-fallback-forbidden",
     ].sort());
-    expect(typeCoverage).toEqual([true, true, true, true, true, true]);
+    expect(typeCoverage).toEqual([true, true, true, true, true, true, true, true]);
   });
 
   test("reuses the frozen aggregate type and Knowledge authority", () => {
@@ -117,6 +131,8 @@ describe("Planning SwiftData Contract acceptance", () => {
       "PlanningSwiftDataSourceDescriptor",
       "PlanningSwiftDataSourceSelectionPayload",
       "PlanningSwiftDataImportRequest",
+      "PlanningSwiftDataFailedImportRequest",
+      "PlanningSwiftDataCompletedSourceConflictRequest",
       "PlanningSwiftDataImportPlan",
       "PlanningSwiftDataMigrationSourceConflict",
       "PlanningSwiftDataMigrationLedger",
@@ -129,9 +145,12 @@ describe("Planning SwiftData Contract acceptance", () => {
       "validatePayload",
       "validateFixture",
       "deriveArchitectureAndStageIdentity",
+      "validateFailedImportRequest",
+      "validateCompletedSourceConflictRequest",
     ]) expect(mirror).toContain(symbol);
     for (const contractType of [
-      "sourceDescriptor", "importRequest", "selectionResult", "importPlan", "migrationLedger",
+      "sourceDescriptor", "importRequest", "failedImportRequest",
+      "completedSourceConflictRequest", "selectionResult", "importPlan", "migrationLedger",
       "migrationSourceConflict", "bootstrapState", "redactedError", "importReceipt",
     ]) expect(mirror).toContain(`case \"${contractType}\"`);
     expect(mirror).toContain("PlanningContractAggregate");

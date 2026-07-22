@@ -16,6 +16,8 @@ Every source descriptor is versioned and contains a stable source ID, SHA-256 so
 
 Ledger states are `started`, `completed`, `failed`, and `conflict`. A started ledger owns at least one inserted record by migration ID; a failed ledger may have no owned rows after successful cleanup. Verification uses a fresh context and fingerprint equality. Transaction B changes only the ledger to completed. Prepared, verified, completed, and discarded receipts are distinct; a completed receipt requires the verified and completed fingerprints to match.
 
+The internal `PlanningMigrationImporting` port also owns the two post-import audit transitions. `recordFailedImport` accepts only a redacted, Contract-valid `PlanningFailedImportRequest` after migration-owned rows have been removed, and records the failed ledger in an independent transaction. `recordCompletedSourceConflict` accepts only `schemaVersion`, `migrationId`, and the newly observed 64-character source fingerprint. The repository, never the caller, derives the selected Goal, completion time, original source and candidate-set fingerprints, verification evidence, and owned record IDs from the stored completed ledger. It atomically changes only `completed` to `conflict`, preserves all aggregate rows, is idempotent for the same observation, and rejects a different observation or any non-completed state.
+
 Crash/retry transitions are exhaustive: before A starts A; after A and during verification resume fresh verification; before B completes B; after B observes completed; interrupted cleanup resumes bounded cleanup idempotently. Partial preparation cleans only owned rows, records failed separately, and allows retry. Immutable-ID collision rolls back atomically. A UserDefaults-only mapping failure remains read-only or unavailable. Legacy data remains retained and readable.
 
 ## Bootstrap States
@@ -24,7 +26,7 @@ States are `bootstrapping`, `swiftdata_ready`, `file_repository_fallback`, `user
 
 ## Internal Ports
 
-`PlanningMigrationImporting` declares only `importValidatedAggregate`, `verifyPreparedImport`, `completePreparedImport`, and `discardPreparedImport`. `PlanningBootstrapStateProviding` declares only `bootstrapState`. These ports are separate from ordinary aggregate saves and do not expand or replace frozen `PlanningAggregateRepository`.
+`PlanningMigrationImporting` declares only `importValidatedAggregate`, `verifyPreparedImport`, `completePreparedImport`, `discardPreparedImport`, `recordFailedImport`, and `recordCompletedSourceConflict`. The final two methods are narrow, validated lifecycle transitions rather than a general migration-ledger writer. `PlanningBootstrapStateProviding` declares only `bootstrapState`. These ports are separate from ordinary aggregate saves and do not expand or replace frozen `PlanningAggregateRepository`.
 
 ## Exact Validation Rules
 

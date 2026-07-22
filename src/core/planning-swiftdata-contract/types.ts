@@ -40,6 +40,23 @@ export interface PlanningImportRequest {
   rowOwnershipField: "migrationId";
 }
 
+export interface PlanningFailedImportRequest {
+  schemaVersion: "1.0.0";
+  migrationId: string;
+  sourceFingerprint: string;
+  destinationFingerprint: string;
+  selectedGoalId: string;
+  candidateSetFingerprint: string;
+  preparedAt: string;
+  failure: PlanningRedactedError;
+}
+
+export interface PlanningCompletedSourceConflictRequest {
+  schemaVersion: "1.0.0";
+  migrationId: string;
+  observedSourceFingerprint: string;
+}
+
 export interface PlanningImportPlan {
   migrationId: string;
   selectedGoalId: string;
@@ -142,6 +159,8 @@ export interface PlanningMigrationImporting {
   verifyPreparedImport(migrationId: string): Promise<VerifiedImportReceipt>;
   completePreparedImport(migrationId: string): Promise<CompletedImportReceipt>;
   discardPreparedImport(migrationId: string): Promise<DiscardedImportReceipt>;
+  recordFailedImport(request: PlanningFailedImportRequest): Promise<PlanningFailedMigrationLedger>;
+  recordCompletedSourceConflict(request: PlanningCompletedSourceConflictRequest): Promise<PlanningConflictMigrationLedger>;
 }
 export interface PlanningBootstrapStateProviding { bootstrapState(): Promise<PlanningBootstrapState> }
 export type PlanningSwiftDataFixtureExpectation =

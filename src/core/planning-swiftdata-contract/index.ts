@@ -3,6 +3,8 @@ export {
   deriveArchitectureAndStageIdentity,
   validatePlanningSwiftDataContractFixture,
   validateBootstrapState,
+  validateCompletedSourceConflictRequest,
+  validateFailedImportRequest,
   validateImportRequest,
   validateMigrationLedger,
   validatePlanningSwiftDataContractPayload,

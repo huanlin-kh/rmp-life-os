@@ -24,6 +24,19 @@ private func expectPersistenceError<T>(
   }
 }
 
+private func expectIntegrityFailure<T>(
+  _ operation: () async throws -> T
+) async throws {
+  do {
+    _ = try await operation()
+    throw TestFailure(description: "expected integrity failure")
+  } catch let error as PlanningPersistenceError {
+    try require(
+      error.code == .integrityMismatch || error.code == .storeCorrupted,
+      "expected integrity mismatch/store corrupted, got \(error.code.rawValue)")
+  }
+}
+
 private func entityIDs(_ value: Any) -> Set<String> {
   if let object = value as? [String: Any] {
     var result = Set<String>()
@@ -233,19 +246,35 @@ private func failedImportRequest(
       messageKey: "planning.migration.failed"))
 }
 
-private func failedLedger(_ container: ModelContainer, migrationId: String)
+private func completedSourceConflictRequest(
+  _ request: PlanningSwiftDataImportRequest,
+  observed: String = String(repeating: "9", count: 64)
+) -> PlanningSwiftDataCompletedSourceConflictRequest {
+  PlanningSwiftDataCompletedSourceConflictRequest(
+    schemaVersion: request.schemaVersion,
+    migrationId: request.migrationId,
+    observedSourceFingerprint: observed)
+}
+
+private func migrationLedger(_ container: ModelContainer, migrationId: String)
   throws -> PlanningSwiftDataMigrationLedger
 {
   let context = ModelContext(container)
   context.autosaveEnabled = false
   let records = try context.fetch(FetchDescriptor<PlanningMigrationRecord>())
     .filter { $0.migrationId == migrationId }
-  try require(records.count == 1, "expected one failed ledger")
+  try require(records.count == 1, "expected one migration ledger")
   var object = try JSONSerialization.jsonObject(with: records[0].payload) as! [String: Any]
   object.removeValue(forKey: "contractType")
   return try JSONDecoder().decode(
     PlanningSwiftDataMigrationLedger.self,
     from: JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]))
+}
+
+private func failedLedger(_ container: ModelContainer, migrationId: String)
+  throws -> PlanningSwiftDataMigrationLedger
+{
+  try migrationLedger(container, migrationId: migrationId)
 }
 
 private func invalidImportRequest(
@@ -313,6 +342,46 @@ private func migrationCounts(_ container: ModelContainer) throws -> (
     try context.fetchCount(FetchDescriptor<PlanningGoalRecord>()),
     try context.fetchCount(FetchDescriptor<PlanningEventRecord>()),
     try context.fetchCount(FetchDescriptor<PlanningMigrationRecord>()))
+}
+
+private enum CompletedImportDamage: String {
+  case missing, extra, tampered
+}
+
+private func damageCompletedImport(
+  _ container: ModelContainer,
+  migrationId: String,
+  damage: CompletedImportDamage
+) throws {
+  let context = ModelContext(container)
+  context.autosaveEnabled = false
+  switch damage {
+  case .missing:
+    let record = try context.fetch(FetchDescriptor<PlanningStepRecord>())
+      .first { $0.migrationId == migrationId }!
+    context.delete(record)
+  case .extra:
+    let source = try context.fetch(FetchDescriptor<PlanningStepRecord>())
+      .first { $0.migrationId == migrationId }!
+    context.insert(try PlanningStepRecord(
+      id: "extra-owned-step-\(migrationId)",
+      metadata: PlanningSwiftDataRecordMetadataValues(
+        schemaVersion: source.schemaVersion,
+        entityVersion: source.entityVersion,
+        createdAt: source.createdAt,
+        updatedAt: source.updatedAt,
+        migrationId: migrationId),
+      milestoneId: "unattached-milestone-\(migrationId)",
+      generationId: source.generationId,
+      order: source.order,
+      status: source.status,
+      payload: source.payload))
+  case .tampered:
+    let record = try context.fetch(FetchDescriptor<PlanningGoalRecord>())
+      .first { $0.migrationId == migrationId }!
+    record.payload = Data("{}".utf8)
+  }
+  try context.save()
 }
 
 private enum ImportOutcome: Equatable { case success, failure(PlanningPersistenceErrorCode) }
@@ -671,6 +740,191 @@ private enum PlanningSwiftDataHistoryTests {
       await repository.setSaveFailureHook {}
       let retry = try await repository.recordFailedImport(failure)
       try require(retry.status == .failed, "failed-ledger retry succeeds")
+      return 3
+    }
+
+    await run("completed-source-change-records-derived-conflict-idempotently") {
+      let container = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let repository = PlanningSwiftDataRepository(modelContainer: container)
+      let imported = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-source-conflict", version: 2)
+      let migration = try importRequest(
+        aggregate: imported, migrationId: "migration-source-conflict")
+      _ = try await repository.importValidatedAggregate(migration)
+      _ = try await repository.verifyPreparedImport(migrationId: migration.migrationId)
+      _ = try await repository.completePreparedImport(migrationId: migration.migrationId)
+      let completed = try migrationLedger(container, migrationId: migration.migrationId)
+      let beforeAggregate = try await repository.load(goalId: imported.id)
+      let beforeCounts = try migrationCounts(container)
+      try require(completed.status == .completed, "precondition is completed")
+
+      let request = completedSourceConflictRequest(migration)
+      let conflict = try await repository.recordCompletedSourceConflict(request)
+      try require(
+        conflict.status == .conflict
+          && conflict.conflict?.observedSourceFingerprint == request.observedSourceFingerprint,
+        "completed becomes typed conflict")
+      try require(
+        conflict.conflict?.migrationId == completed.migrationId
+          && conflict.conflict?.selectedGoalId == completed.selectedGoalId
+          && conflict.conflict?.completedAt == completed.completedAt
+          && conflict.conflict?.completedSourceFingerprint == completed.sourceFingerprint
+          && conflict.conflict?.candidateSetFingerprint == completed.candidateSetFingerprint,
+        "conflict fields derive only from completed ledger")
+      try require(
+        conflict.ownedRecordIds == completed.ownedRecordIds
+          && conflict.verifiedAt == completed.verifiedAt
+          && conflict.completedAt == completed.completedAt
+          && conflict.destinationFingerprint == completed.destinationFingerprint,
+        "authority evidence and ownership are preserved")
+      let storedConflict = try migrationLedger(
+        container, migrationId: migration.migrationId)
+      try require(storedConflict == conflict, "conflict ledger persists")
+      let afterAggregate = try await repository.load(goalId: imported.id)
+      try require(afterAggregate == beforeAggregate, "owned aggregate rows are unchanged")
+      let afterCounts = try migrationCounts(container)
+      try require(afterCounts == beforeCounts, "row counts unchanged")
+      let repeated = try await repository.recordCompletedSourceConflict(request)
+      let repeatedCounts = try migrationCounts(container)
+      try require(
+        repeated == conflict && repeatedCounts == beforeCounts,
+        "same request is idempotent")
+      try await expectPersistenceError(.integrityMismatch) {
+        try await repository.recordCompletedSourceConflict(
+          completedSourceConflictRequest(
+            migration, observed: String(repeating: "8", count: 64)))
+      }
+      let afterCollision = try migrationLedger(
+        container, migrationId: migration.migrationId)
+      try require(afterCollision == conflict, "different observation cannot overwrite conflict")
+      return 10
+    }
+
+    await run("completed-source-conflict-rejects-invalid-ledger-state-or-fingerprint") {
+      let noLedgerContainer = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let noLedgerRepository = PlanningSwiftDataRepository(modelContainer: noLedgerContainer)
+      let aggregateValue = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-conflict-state", version: 1)
+      let migration = try importRequest(
+        aggregate: aggregateValue, migrationId: "migration-conflict-state")
+      let conflict = completedSourceConflictRequest(migration)
+      try await expectPersistenceError(.goalNotFound) {
+        try await noLedgerRepository.recordCompletedSourceConflict(conflict)
+      }
+
+      _ = try await noLedgerRepository.importValidatedAggregate(migration)
+      try await expectPersistenceError(.integrityMismatch) {
+        try await noLedgerRepository.recordCompletedSourceConflict(conflict)
+      }
+      _ = try await noLedgerRepository.discardPreparedImport(migrationId: migration.migrationId)
+      _ = try await noLedgerRepository.recordFailedImport(failedImportRequest(migration))
+      try await expectPersistenceError(.integrityMismatch) {
+        try await noLedgerRepository.recordCompletedSourceConflict(conflict)
+      }
+
+      let completedContainer = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let completedRepository = PlanningSwiftDataRepository(modelContainer: completedContainer)
+      _ = try await completedRepository.importValidatedAggregate(migration)
+      _ = try await completedRepository.verifyPreparedImport(migrationId: migration.migrationId)
+      _ = try await completedRepository.completePreparedImport(migrationId: migration.migrationId)
+      try await expectPersistenceError(.aggregateInvalid) {
+        try await completedRepository.recordCompletedSourceConflict(
+          completedSourceConflictRequest(
+            migration, observed: migration.source.sourceFingerprint))
+      }
+      try await expectPersistenceError(.aggregateInvalid) {
+        try await completedRepository.recordCompletedSourceConflict(
+          completedSourceConflictRequest(
+            migration, observed: String(repeating: "A", count: 64)))
+      }
+      return 5
+    }
+
+    await run("completed-source-conflict-save-rollback-is-retryable") {
+      let container = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let repository = PlanningSwiftDataRepository(modelContainer: container)
+      let imported = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-conflict-rollback", version: 1)
+      let migration = try importRequest(
+        aggregate: imported, migrationId: "migration-conflict-rollback")
+      _ = try await repository.importValidatedAggregate(migration)
+      _ = try await repository.verifyPreparedImport(migrationId: migration.migrationId)
+      _ = try await repository.completePreparedImport(migrationId: migration.migrationId)
+      let before = try migrationLedger(container, migrationId: migration.migrationId)
+      let beforeCounts = try migrationCounts(container)
+      await repository.setSaveFailureHook { throw TestFailure(description: "conflict save") }
+      try await expectPersistenceError(.ioOperationFailed) {
+        try await repository.recordCompletedSourceConflict(
+          completedSourceConflictRequest(migration))
+      }
+      let afterRollback = try migrationLedger(
+        container, migrationId: migration.migrationId)
+      try require(afterRollback == before, "save failure restores completed ledger")
+      let afterRollbackCounts = try migrationCounts(container)
+      try require(afterRollbackCounts == beforeCounts, "save failure changes no rows")
+      await repository.setSaveFailureHook {}
+      let retry = try await repository.recordCompletedSourceConflict(
+        completedSourceConflictRequest(migration))
+      try require(retry.status == .conflict, "retry records conflict")
+      return 4
+    }
+
+    await run("completed-source-conflict-rejects-missing-extra-or-tampered-owned-data") {
+      for damage in [CompletedImportDamage.missing, .extra, .tampered] {
+        let container = try PlanningSwiftDataContainerFactory.makeInMemory()
+        let repository = PlanningSwiftDataRepository(modelContainer: container)
+        let imported = try aggregate(
+          fixtureURL: fixtureURL,
+          goalId: "goal-conflict-damage-\(damage.rawValue)",
+          version: 1)
+        let migration = try importRequest(
+          aggregate: imported,
+          migrationId: "migration-conflict-damage-\(damage.rawValue)")
+        _ = try await repository.importValidatedAggregate(migration)
+        _ = try await repository.verifyPreparedImport(migrationId: migration.migrationId)
+        _ = try await repository.completePreparedImport(migrationId: migration.migrationId)
+        let completed = try migrationLedger(container, migrationId: migration.migrationId)
+        try damageCompletedImport(
+          container, migrationId: migration.migrationId, damage: damage)
+        let damagedCounts = try migrationCounts(container)
+        try await expectIntegrityFailure {
+          try await repository.recordCompletedSourceConflict(
+            completedSourceConflictRequest(migration))
+        }
+        let after = try migrationLedger(container, migrationId: migration.migrationId)
+        try require(after == completed, "\(damage.rawValue) leaves completed ledger unchanged")
+        let afterCounts = try migrationCounts(container)
+        try require(
+          afterCounts == damagedCounts,
+          "\(damage.rawValue) rejection writes nothing")
+      }
+      return 9
+    }
+
+    await run("conflict-idempotent-replay-revalidates-owned-data") {
+      let container = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let repository = PlanningSwiftDataRepository(modelContainer: container)
+      let imported = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-conflict-replay-damage", version: 1)
+      let migration = try importRequest(
+        aggregate: imported, migrationId: "migration-conflict-replay-damage")
+      _ = try await repository.importValidatedAggregate(migration)
+      _ = try await repository.verifyPreparedImport(migrationId: migration.migrationId)
+      _ = try await repository.completePreparedImport(migrationId: migration.migrationId)
+      let request = completedSourceConflictRequest(migration)
+      let conflict = try await repository.recordCompletedSourceConflict(request)
+      try damageCompletedImport(
+        container, migrationId: migration.migrationId, damage: .tampered)
+      let damagedCounts = try migrationCounts(container)
+      try await expectIntegrityFailure {
+        try await repository.recordCompletedSourceConflict(request)
+      }
+      let after = try migrationLedger(container, migrationId: migration.migrationId)
+      try require(after == conflict, "damaged replay leaves conflict ledger unchanged")
+      let afterCounts = try migrationCounts(container)
+      try require(
+        afterCounts == damagedCounts,
+        "damaged replay writes nothing")
       return 3
     }
 
