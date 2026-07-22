@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { constants, accessSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -98,4 +98,84 @@ describe("Planning SwiftData Contract acceptance", () => {
     expect(result.stdout).toContain("src/core/planning-swiftdata-contract/index.ts");
     expect(result.stdout).toContain("src/core/planning-swiftdata-knowledge-library/index.ts");
   });
+
+  test("pins the Swift Contract mirror, validator surface, shared fixtures, and compiler runner", () => {
+    const mirrorPath = "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataMigrationContract.swift";
+    const helperPath = "scripts/run-planning-swiftdata-swiftc.sh";
+    const runnerPath = "scripts/run-planning-swiftdata-contract-tests.sh";
+    const swiftTestPath = "scripts/test-planning-swiftdata-contract.swift";
+    const mirror = readFileSync(mirrorPath, "utf8");
+    const helper = readFileSync(helperPath, "utf8");
+    const runner = readFileSync(runnerPath, "utf8");
+    const swiftTest = readFileSync(swiftTestPath, "utf8");
+
+    for (const symbol of [
+      "PlanningSwiftDataLegacySourceKind",
+      "PlanningSwiftDataMigrationStatus",
+      "PlanningSwiftDataBootstrapStateKind",
+      "PlanningSwiftDataSemanticIdentity",
+      "PlanningSwiftDataSourceDescriptor",
+      "PlanningSwiftDataSourceSelectionPayload",
+      "PlanningSwiftDataImportRequest",
+      "PlanningSwiftDataImportPlan",
+      "PlanningSwiftDataMigrationSourceConflict",
+      "PlanningSwiftDataMigrationLedger",
+      "PlanningSwiftDataBootstrapState",
+      "PlanningSwiftDataRedactedError",
+      "PlanningSwiftDataImportReceipt",
+      "PlanningSwiftDataContractFixtureExpectation",
+      "PlanningSwiftDataContractFixture",
+      "PlanningSwiftDataMigrationContractValidator",
+      "validatePayload",
+      "validateFixture",
+      "deriveArchitectureAndStageIdentity",
+    ]) expect(mirror).toContain(symbol);
+    for (const contractType of [
+      "sourceDescriptor", "importRequest", "selectionResult", "importPlan", "migrationLedger",
+      "migrationSourceConflict", "bootstrapState", "redactedError", "importReceipt",
+    ]) expect(mirror).toContain(`case \"${contractType}\"`);
+    expect(mirror).toContain("PlanningContractAggregate");
+    expect(mirror).not.toMatch(/import\s+SwiftData|\bRepository\b|FileManager|UserDefaults\.|URLSession|SwiftUI|OpenAI|Anthropic|Gemini/);
+
+    expect(helper).toContain('"xcrun", "--sdk", "macosx", "swiftc"');
+    for (const flag of ["-swift-version", "-warnings-as-errors", "-default-isolation", "MainActor"]) {
+      expect(helper).toContain(`\"${flag}\"`);
+    }
+    for (const feature of [
+      "DisableOutwardActorInference", "InferSendableFromCaptures", "GlobalActorIsolatedTypesUsability",
+      "MemberImportVisibility", "InferIsolatedConformances", "NonisolatedNonsendingByDefault",
+    ]) expect(helper).toContain(feature);
+    expect(helper).toContain("mktemp -d");
+    expect(helper).toContain("subprocess.TimeoutExpired");
+    expect(helper).toContain("os.killpg");
+    expect(helper).toContain("PlanningContractModels.swift");
+    expect(runner).toContain("run-planning-swiftdata-swiftc.sh");
+    expect(swiftTest).toContain("validateFixture");
+    expect(swiftTest).toContain('for group in [\"valid\", \"invalid\"]');
+    accessSync(helperPath, constants.X_OK);
+    accessSync(runnerPath, constants.X_OK);
+
+    expect(readdirSync(join(fixtureRoot, "valid")).sort()).toEqual([
+      "changed-source-conflict.json",
+      "multi-file-conflict.json",
+      "user-defaults-only-read-only.json",
+      "user-defaults-only-unavailable.json",
+    ]);
+    expect(readdirSync(join(fixtureRoot, "invalid")).sort()).toEqual([
+      "immutable-id-collision.json",
+      "partial-prepared-import.json",
+      "user-defaults-only-failure.json",
+    ]);
+  });
+
+  test("runs the Swift mirror against the shared fixtures and critical non-fixture branches", () => {
+    const result = spawnSync("./scripts/run-planning-swiftdata-contract-tests.sh", [], { encoding: "utf8" });
+    expect(result.status, `${result.stdout}${result.stderr}`).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({
+      criticalPassed: 21,
+      validPassed: 4,
+      invalidRejected: 3,
+      failures: [],
+    });
+  }, 35_000);
 });
