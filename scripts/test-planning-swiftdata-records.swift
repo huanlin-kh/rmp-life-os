@@ -123,6 +123,9 @@ enum PlanningSwiftDataRecordTestMain {
             "MemberImportVisibility", "InferIsolatedConformances", "NonisolatedNonsendingByDefault",
         ]
         check("source-and-runner-contract", recordsSource.components(separatedBy: "@Model").count - 1 == 13
+            && recordsSource.components(separatedBy: "nonisolated final class Planning").count - 1 == 13
+            && recordsSource.contains("nonisolated protocol PlanningSwiftDataRecordMetadata")
+            && recordsSource.contains("nonisolated protocol PlanningSwiftDataPayloadRecord")
             && !recordsSource.contains("@Attribute(.unique)")
             && !recordsSource.contains("SortDescriptor")
             && schemaSource.contains("VersionedSchema") && schemaSource.contains("SchemaMigrationPlan")

@@ -26,7 +26,7 @@ nonisolated enum PlanningSwiftDataRecordKind: String, CaseIterable, Sendable {
   case aiGeneration, event, userCorrection, todayActionLink, migration
 }
 
-struct PlanningSwiftDataRecordSet {
+nonisolated struct PlanningSwiftDataRecordSet {
   var root: PlanningSwiftDataAggregateRootMetadata
   var goal: PlanningGoalRecord
   var roadmapVersions: [PlanningRoadmapVersionRecord]
@@ -71,16 +71,17 @@ nonisolated enum PlanningSwiftDataCodecError: Error, Equatable {
   case checkpointMismatch
 }
 
-enum PlanningSwiftDataCodec {
+nonisolated enum PlanningSwiftDataCodec {
   private static let checkpointMarker = "planning.aggregate.checkpoint.v1"
   private static let checkpointCommandID = "__planning_checkpoint__"
   private static let checkpointSchemaVersion = "planning.adapter.checkpoint.v1"
-  private static let encoder: JSONEncoder = {
+  private static var encoder: JSONEncoder {
     let value = JSONEncoder()
     value.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     return value
-  }()
-  private static let decoder = JSONDecoder()
+  }
+
+  private static var decoder: JSONDecoder { JSONDecoder() }
 
   static func encode(_ aggregate: PlanningContractAggregate, migrationId: String?) throws
     -> PlanningSwiftDataRecordSet
@@ -751,8 +752,11 @@ enum PlanningSwiftDataCodec {
     !value.isEmpty && value.trimmingCharacters(in: .whitespacesAndNewlines) == value
   }
   private static func canonicalTimestamp(_ value: String) -> Bool {
-    value.range(of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$"#, options: .regularExpression)
-      != nil && ISO8601DateFormatter.codecFormatter.date(from: value) != nil
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return value.range(
+      of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$"#,
+      options: .regularExpression) != nil && formatter.date(from: value) != nil
   }
   private static func metadataValid(
     _ id: String, _ schema: String, _ version: Int, _ created: String, _ updated: String
@@ -877,12 +881,4 @@ enum PlanningSwiftDataCodec {
     let root: PlanningSwiftDataAggregateRootMetadata
     let rows: [CanonicalRow]
   }
-}
-
-extension ISO8601DateFormatter {
-  fileprivate static let codecFormatter: ISO8601DateFormatter = {
-    let value = ISO8601DateFormatter()
-    value.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return value
-  }()
 }

@@ -14,6 +14,9 @@ describe("Planning SwiftData Codec acceptance", () => {
     expect(codec).toContain("sorted");
     expect(codec).toContain("nonAuthoritative");
     expect(codec).toContain("PlanningSwiftDataGoalPayloadEnvelope(goal: aggregate.goal, root: root)");
+    expect(codec).toContain("nonisolated struct PlanningSwiftDataRecordSet");
+    expect(codec).toContain("nonisolated enum PlanningSwiftDataCodec");
+    expect(codec).not.toMatch(/static let (encoder|decoder|codecFormatter)/);
     expect(codec).not.toContain("ForTest");
     expect(codec).not.toMatch(/ModelContext|FileManager|UserDefaults|Repository|SwiftUI|URLSession|CloudKit|OpenAI|Anthropic|Gemini/);
     expect(codec).not.toMatch(/goal\.payload\s*=.*aggregate|return\s+checkpoint\.aggregate/);

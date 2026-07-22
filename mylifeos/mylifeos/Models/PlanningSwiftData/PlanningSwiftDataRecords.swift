@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-protocol PlanningSwiftDataRecordMetadata: AnyObject {
+nonisolated protocol PlanningSwiftDataRecordMetadata: AnyObject {
     var id: String { get }
     var schemaVersion: String { get }
     var entityVersion: Int { get }
@@ -10,7 +10,7 @@ protocol PlanningSwiftDataRecordMetadata: AnyObject {
     var migrationId: String? { get }
 }
 
-protocol PlanningSwiftDataPayloadRecord: PlanningSwiftDataRecordMetadata {
+nonisolated protocol PlanningSwiftDataPayloadRecord: PlanningSwiftDataRecordMetadata {
     var payload: Data { get }
 }
 
@@ -34,7 +34,7 @@ nonisolated enum PlanningSwiftDataRecordValidationError: Error, Equatable {
     case invalidOrder
 }
 
-private enum PlanningSwiftDataRecordValidator {
+nonisolated private enum PlanningSwiftDataRecordValidator {
     static func validate(id: String, metadata: PlanningSwiftDataRecordMetadataValues) throws {
         guard !id.isEmpty else { throw PlanningSwiftDataRecordValidationError.emptyID }
         guard !metadata.schemaVersion.isEmpty else { throw PlanningSwiftDataRecordValidationError.emptySchemaVersion }
@@ -66,7 +66,7 @@ private enum PlanningSwiftDataRecordValidator {
 }
 
 @Model
-final class PlanningGoalRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningGoalRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -97,7 +97,7 @@ final class PlanningGoalRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningRoadmapVersionRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningRoadmapVersionRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -127,7 +127,7 @@ final class PlanningRoadmapVersionRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningRoadmapRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningRoadmapRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -165,7 +165,7 @@ final class PlanningRoadmapRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningStageRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningStageRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -199,7 +199,7 @@ final class PlanningStageRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningQuestRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningQuestRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -232,7 +232,7 @@ final class PlanningQuestRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningMilestoneRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningMilestoneRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -266,7 +266,7 @@ final class PlanningMilestoneRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningStepRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningStepRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -298,7 +298,7 @@ final class PlanningStepRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningPositioningSessionRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningPositioningSessionRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -341,7 +341,7 @@ final class PlanningPositioningSessionRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningAIGenerationRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningAIGenerationRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -370,7 +370,7 @@ final class PlanningAIGenerationRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningEventRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningEventRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -402,7 +402,7 @@ final class PlanningEventRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningUserCorrectionRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningUserCorrectionRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -431,7 +431,7 @@ final class PlanningUserCorrectionRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningTodayActionLinkRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningTodayActionLinkRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
@@ -458,7 +458,7 @@ final class PlanningTodayActionLinkRecord: PlanningSwiftDataPayloadRecord {
 }
 
 @Model
-final class PlanningMigrationRecord: PlanningSwiftDataPayloadRecord {
+nonisolated final class PlanningMigrationRecord: PlanningSwiftDataPayloadRecord {
     var id: String
     var schemaVersion: String
     var entityVersion: Int
