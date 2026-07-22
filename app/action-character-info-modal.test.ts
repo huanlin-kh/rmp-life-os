@@ -142,7 +142,9 @@ describe("action character info modal", () => {
   });
 
   it("enlarges the character page while respecting screen safety limits", () => {
-    expect(modalSource).toContain("let baseScale = min(");
+    expect(modalSource).toMatch(
+      /let baseScale = min\(\s*availableWidth \/ Self\.referenceSize\.width,\s*availableHeight \/ Self\.referenceSize\.height\s*\)/
+    );
     expect(modalSource).toContain("let requestedScale = baseScale * 1.10");
     expect(modalSource).toContain(
       "let widthLimitedScale = max(1, proxy.size.width - 12) / Self.referenceSize.width"
