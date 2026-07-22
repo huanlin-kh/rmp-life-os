@@ -10,6 +10,8 @@ protocol PlanningMigrationImporting: Sendable {
     -> PlanningSwiftDataImportReceipt
   func discardPreparedImport(migrationId: String) async throws
     -> PlanningSwiftDataImportReceipt
+  func recordFailedImport(_ request: PlanningSwiftDataFailedImportRequest) async throws
+    -> PlanningSwiftDataMigrationLedger
 }
 
 @ModelActor
@@ -210,6 +212,54 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
     } catch {
       modelContext.rollback()
       throw repositoryError(.ioOperationFailed)
+    }
+  }
+
+  func recordFailedImport(_ request: PlanningSwiftDataFailedImportRequest) async throws
+    -> PlanningSwiftDataMigrationLedger
+  {
+    do {
+      var result: PlanningSwiftDataMigrationLedger?
+      try modelContext.transaction {
+        guard PlanningSwiftDataMigrationContractValidator.validateFailedImportRequest(request).ok
+        else { throw repositoryError(.aggregateInvalid, goalId: request.selectedGoalId) }
+        let failed = PlanningSwiftDataMigrationLedger(
+          schemaVersion: request.schemaVersion, migrationId: request.migrationId,
+          status: .failed, sourceFingerprint: request.sourceFingerprint,
+          destinationFingerprint: request.destinationFingerprint,
+          selectedGoalId: request.selectedGoalId,
+          candidateSetFingerprint: request.candidateSetFingerprint,
+          ownedRecordIds: [], preparedAt: request.preparedAt,
+          verifiedAt: nil, completedAt: nil, failure: request.failure, conflict: nil)
+        let records = try migrationRecords(migrationId: request.migrationId)
+        guard records.count <= 1 else { throw repositoryError(.storeCorrupted) }
+        if let record = records.first {
+          let stored = try decodeLedger(record)
+          guard stored == failed,
+            try !hasRowsOwned(
+              by: request.migrationId, ignoringMigrationRecordID: record.id)
+          else {
+            throw repositoryError(.integrityMismatch, goalId: request.selectedGoalId)
+          }
+          result = stored
+          return
+        }
+        guard try !hasRowsOwned(by: request.migrationId) else {
+          throw repositoryError(.integrityMismatch, goalId: request.selectedGoalId)
+        }
+        modelContext.insert(try makeMigrationRecord(failed))
+        try saveFailureHook()
+        try commitContext()
+        result = failed
+      }
+      guard let result else { throw repositoryError(.ioOperationFailed) }
+      return result
+    } catch let error as PlanningPersistenceError {
+      modelContext.rollback()
+      throw error
+    } catch {
+      modelContext.rollback()
+      throw repositoryError(.ioOperationFailed, goalId: request.selectedGoalId)
     }
   }
 
@@ -739,6 +789,27 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
     for record in try modelContext.fetch(FetchDescriptor<PlanningMigrationRecord>())
     where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
     return ids.sorted(by: codepointLess)
+  }
+
+  private func hasRowsOwned(
+    by migrationId: String,
+    ignoringMigrationRecordID: String? = nil
+  ) throws -> Bool {
+    try modelContext.fetch(FetchDescriptor<PlanningGoalRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningRoadmapVersionRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningRoadmapRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningStageRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningQuestRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningMilestoneRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningStepRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningPositioningSessionRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningAIGenerationRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningEventRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningUserCorrectionRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningTodayActionLinkRecord>()).contains { $0.migrationId == migrationId }
+      || modelContext.fetch(FetchDescriptor<PlanningMigrationRecord>()).contains {
+        $0.migrationId == migrationId && $0.id != ignoringMigrationRecordID
+      }
   }
 
   private func deleteCurrentRows(_ records: PlanningSwiftDataRecordSet) {

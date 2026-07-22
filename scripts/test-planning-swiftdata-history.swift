@@ -216,6 +216,38 @@ private func importRequest(
   return request
 }
 
+private func failedImportRequest(
+  _ request: PlanningSwiftDataImportRequest,
+  code: String = "VERIFY_FAILED"
+) -> PlanningSwiftDataFailedImportRequest {
+  PlanningSwiftDataFailedImportRequest(
+    schemaVersion: request.schemaVersion,
+    migrationId: request.migrationId,
+    sourceFingerprint: request.source.sourceFingerprint,
+    destinationFingerprint: request.expectedDestinationFingerprint,
+    selectedGoalId: request.aggregate.id,
+    candidateSetFingerprint: request.source.candidateSetFingerprint,
+    preparedAt: request.aggregate.goal.updatedAt,
+    failure: PlanningSwiftDataRedactedError(
+      category: "migrationFailure", code: code, retryable: true,
+      messageKey: "planning.migration.failed"))
+}
+
+private func failedLedger(_ container: ModelContainer, migrationId: String)
+  throws -> PlanningSwiftDataMigrationLedger
+{
+  let context = ModelContext(container)
+  context.autosaveEnabled = false
+  let records = try context.fetch(FetchDescriptor<PlanningMigrationRecord>())
+    .filter { $0.migrationId == migrationId }
+  try require(records.count == 1, "expected one failed ledger")
+  var object = try JSONSerialization.jsonObject(with: records[0].payload) as! [String: Any]
+  object.removeValue(forKey: "contractType")
+  return try JSONDecoder().decode(
+    PlanningSwiftDataMigrationLedger.self,
+    from: JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]))
+}
+
 private func invalidImportRequest(
   _ request: PlanningSwiftDataImportRequest,
   goalId: String? = nil,
@@ -554,6 +586,92 @@ private enum PlanningSwiftDataHistoryTests {
       let afterRetry = try migrationCounts(container)
       try require(afterRetry == (1, 3, 1), "retry inserts exactly once")
       return 6
+    }
+
+    await run("failed-ledger-requires-cleanup-and-is-idempotent") {
+      let container = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let repository = PlanningSwiftDataRepository(modelContainer: container)
+      let imported = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-failed-ledger", version: 2)
+      let migration = try importRequest(
+        aggregate: imported, migrationId: "migration-failed-ledger")
+      let failure = failedImportRequest(migration)
+      _ = try await repository.importValidatedAggregate(migration)
+      let beforeRejected = try migrationCounts(container)
+      try await expectPersistenceError(.integrityMismatch) {
+        try await repository.recordFailedImport(failure)
+      }
+      let afterRejected = try migrationCounts(container)
+      try require(afterRejected == beforeRejected, "started rows remain untouched")
+      _ = try await repository.discardPreparedImport(migrationId: migration.migrationId)
+      let afterCleanup = try migrationCounts(container)
+      try require(afterCleanup == (0, 0, 0), "cleanup is transaction one")
+      let recorded = try await repository.recordFailedImport(failure)
+      try require(recorded.status == .failed && recorded.ownedRecordIds.isEmpty, "failed ledger recorded")
+      let persisted = try failedLedger(container, migrationId: migration.migrationId)
+      try require(persisted == recorded && persisted.failure == failure.failure, "failed ledger contract persists")
+      let repeated = try await repository.recordFailedImport(failure)
+      try require(repeated == recorded, "identical failed request is idempotent")
+      let residueContext = ModelContext(container)
+      residueContext.autosaveEnabled = false
+      let residue = try PlanningSwiftDataCodec.encode(
+        imported, migrationId: migration.migrationId).events[0]
+      residueContext.insert(residue)
+      try residueContext.save()
+      let beforeResidueReplay = try migrationCounts(container)
+      try await expectPersistenceError(.integrityMismatch) {
+        try await repository.recordFailedImport(failure)
+      }
+      let afterResidueReplay = try migrationCounts(container)
+      try require(afterResidueReplay == beforeResidueReplay, "residual owned row remains untouched")
+      try await expectPersistenceError(.integrityMismatch) {
+        try await repository.recordFailedImport(failedImportRequest(migration, code: "OTHER"))
+      }
+      let afterCollision = try failedLedger(container, migrationId: migration.migrationId)
+      try require(afterCollision == recorded,
+                  "different failed request cannot overwrite")
+      return 10
+    }
+
+    await run("cleanup-to-failed-ledger-resumes-after-crash") {
+      let container = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let repository = PlanningSwiftDataRepository(modelContainer: container)
+      let imported = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-failed-resume", version: 1)
+      let migration = try importRequest(
+        aggregate: imported, migrationId: "migration-failed-resume")
+      let failure = failedImportRequest(migration)
+      _ = try await repository.importValidatedAggregate(migration)
+      _ = try await repository.discardPreparedImport(migrationId: migration.migrationId)
+      let crashWindow = try migrationCounts(container)
+      try require(crashWindow == (0, 0, 0), "crash window has no partial rows")
+      let resumed = try await repository.recordFailedImport(failure)
+      try require(resumed.status == .failed, "retry records failure after crash window")
+      let afterResume = try migrationCounts(container)
+      try require(afterResume == (0, 0, 1), "only failed ledger remains")
+      return 3
+    }
+
+    await run("failed-ledger-save-rollback-is-retryable") {
+      let container = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let repository = PlanningSwiftDataRepository(modelContainer: container)
+      let imported = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-failed-rollback", version: 1)
+      let migration = try importRequest(
+        aggregate: imported, migrationId: "migration-failed-rollback")
+      let failure = failedImportRequest(migration)
+      _ = try await repository.importValidatedAggregate(migration)
+      _ = try await repository.discardPreparedImport(migrationId: migration.migrationId)
+      await repository.setSaveFailureHook { throw TestFailure(description: "failed-ledger save") }
+      try await expectPersistenceError(.ioOperationFailed) {
+        try await repository.recordFailedImport(failure)
+      }
+      let afterRollback = try migrationCounts(container)
+      try require(afterRollback == (0, 0, 0), "failed-ledger save rolls back")
+      await repository.setSaveFailureHook {}
+      let retry = try await repository.recordFailedImport(failure)
+      try require(retry.status == .failed, "failed-ledger retry succeeds")
+      return 3
     }
 
     await run("corrupt-completed-ledger-blocks-ordinary-save") {

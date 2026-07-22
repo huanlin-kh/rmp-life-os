@@ -12,7 +12,7 @@ describe("Planning SwiftData history integration", () => {
     const helper = readFileSync(helperPath, "utf8");
 
     expect(repository).toMatch(/PlanningMigrationImporting/);
-    for (const method of ["importValidatedAggregate", "verifyPreparedImport", "completePreparedImport", "discardPreparedImport"]) expect(repository).toContain(method);
+    for (const method of ["importValidatedAggregate", "verifyPreparedImport", "completePreparedImport", "discardPreparedImport", "recordFailedImport"]) expect(repository).toContain(method);
     expect(verifier.match(/ModelContext\s*\(/g)).toHaveLength(1);
     expect(verifier).toContain("autosaveEnabled = false");
     expect(verifier).not.toMatch(/context\.(?:insert|delete|save)\(|context\.transaction\s*\{/);
@@ -25,6 +25,6 @@ describe("Planning SwiftData history integration", () => {
   test("runs the real in-memory history and import suite", () => {
     const result = spawnSync("./scripts/run-planning-swiftdata-history-tests.sh", [], { encoding: "utf8" });
     expect(result.status, `${result.stdout}${result.stderr}`).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({ casesPassed: 13, checksPassed: 86, failures: [] });
+    expect(JSON.parse(result.stdout)).toEqual({ casesPassed: 16, checksPassed: 102, failures: [] });
   }, 75_000);
 });

@@ -51,6 +51,17 @@ nonisolated struct PlanningSwiftDataImportRequest: Codable, Equatable, Sendable 
     let rowOwnershipField: String
 }
 
+nonisolated struct PlanningSwiftDataFailedImportRequest: Codable, Equatable, Sendable {
+    let schemaVersion: String
+    let migrationId: String
+    let sourceFingerprint: String
+    let destinationFingerprint: String
+    let selectedGoalId: String
+    let candidateSetFingerprint: String
+    let preparedAt: String
+    let failure: PlanningSwiftDataRedactedError
+}
+
 nonisolated struct PlanningSwiftDataImportPlan: Codable, Equatable, Sendable {
     let migrationId: String
     let selectedGoalId: String
@@ -227,6 +238,26 @@ nonisolated enum PlanningSwiftDataMigrationContractValidator {
             errors.append("EVENT_CONTINUITY_MISMATCH")
         }
         return finish(errors)
+    }
+
+    static func validateFailedImportRequest(
+        _ request: PlanningSwiftDataFailedImportRequest
+    ) -> PlanningSwiftDataContractValidation {
+        validateMigrationLedger(
+            PlanningSwiftDataMigrationLedger(
+                schemaVersion: request.schemaVersion,
+                migrationId: request.migrationId,
+                status: .failed,
+                sourceFingerprint: request.sourceFingerprint,
+                destinationFingerprint: request.destinationFingerprint,
+                selectedGoalId: request.selectedGoalId,
+                candidateSetFingerprint: request.candidateSetFingerprint,
+                ownedRecordIds: [],
+                preparedAt: request.preparedAt,
+                verifiedAt: nil,
+                completedAt: nil,
+                failure: request.failure,
+                conflict: nil))
     }
 
     static func validateMigrationLedger(
