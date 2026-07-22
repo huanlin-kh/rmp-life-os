@@ -53,7 +53,7 @@ describe("action performance record modal", () => {
   it("exposes stable controls for real-device verification", () => {
     expect(performanceSource).toContain('.accessibilityIdentifier("action.performanceRecordModal")');
     expect(performanceSource).toContain('.accessibilityIdentifier("action.performanceRecordModal.close")');
-    expect(characterSource).toContain('.accessibilityIdentifier("action.characterInfoModal.characterTab")');
-    expect(characterSource).toContain('.accessibilityIdentifier("action.characterInfoModal.performanceTab")');
+    expect(characterSource).toContain('"action.characterInfoModal.characterTab"');
+    expect(characterSource).toContain('"action.characterInfoModal.performanceTab"');
   });
 });

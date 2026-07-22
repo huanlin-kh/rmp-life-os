@@ -12,6 +12,26 @@ struct CharacterInfoModalReplica: View {
     private enum ModalTab {
         case character
         case performance
+        case adventure
+        case tower
+
+        var accessibilityIdentifier: String {
+            switch self {
+            case .character: "action.characterInfoModal.characterTab"
+            case .performance: "action.characterInfoModal.performanceTab"
+            case .adventure: "action.characterInfoModal.adventureTab"
+            case .tower: "action.characterInfoModal.towerTab"
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .character: "角色信息"
+            case .performance: "战绩"
+            case .adventure: "冒险"
+            case .tower: "无尽之塔"
+            }
+        }
     }
 
     let model: ActionExpeditionHomeReplica.Model
@@ -43,17 +63,7 @@ struct CharacterInfoModalReplica: View {
     }
 
     var body: some View {
-        if selectedTab == .performance {
-            PerformanceRecordModalReplica(
-                model: performanceModel,
-                onClose: onClose,
-                onSelectCharacter: {
-                    selectedTab = .character
-                }
-            )
-        } else {
-            characterPage
-        }
+        characterPage
     }
 
     private var characterPage: some View {
@@ -75,7 +85,7 @@ struct CharacterInfoModalReplica: View {
                 Color.black.opacity(0.62)
                     .contentShape(Rectangle())
 
-                canvas
+                selectedCanvas
                     .frame(width: Self.referenceSize.width, height: Self.referenceSize.height)
                     .scaleEffect(x: scale, y: verticalScale, anchor: .center)
                     .frame(
@@ -88,8 +98,26 @@ struct CharacterInfoModalReplica: View {
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("角色信息")
+        .accessibilityLabel(selectedTab.title)
         .accessibilityIdentifier("action.characterInfoModal")
+    }
+
+    private var selectedCanvas: some View {
+        ZStack(alignment: .topLeading) {
+            switch selectedTab {
+            case .character:
+                canvas
+            case .performance:
+                PerformanceRecordModalReplica(model: performanceModel, onClose: onClose)
+            case .adventure:
+                CharacterFeaturePlaceholderModalReplica(title: "冒险", onClose: onClose)
+            case .tower:
+                CharacterFeaturePlaceholderModalReplica(title: "无尽之塔", onClose: onClose)
+            }
+
+            bottomNavigation
+        }
+        .frame(width: Self.referenceSize.width, height: Self.referenceSize.height, alignment: .topLeading)
     }
 
     private var canvas: some View {
@@ -105,7 +133,6 @@ struct CharacterInfoModalReplica: View {
 
             leftIdentityPanel
             rightInformationPanel
-            bottomNavigation
             titleBar
         }
         .frame(width: Self.referenceSize.width, height: Self.referenceSize.height)
@@ -473,17 +500,10 @@ struct CharacterInfoModalReplica: View {
 
     private var bottomNavigation: some View {
         HStack(spacing: 0) {
-            bottomTab(assetName: "0579", title: "角色", selected: true, imageSize: CGSize(width: 84, height: 84))
-            Button {
-                selectedTab = .performance
-            } label: {
-                bottomTab(assetName: "9f9a6", title: "战绩", selected: false, imageSize: CGSize(width: 86, height: 88))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("打开战绩")
-            .accessibilityIdentifier("action.characterInfoModal.performanceTab")
-            bottomTab(assetName: "f0f2", title: "冒险", selected: false, imageSize: CGSize(width: 92, height: 88))
-            bottomTab(assetName: "ec76", title: "无尽之塔", selected: false, imageSize: CGSize(width: 72, height: 90))
+            modalTabButton(.character, assetName: "0579", title: "角色", imageSize: CGSize(width: 84, height: 84))
+            modalTabButton(.performance, assetName: "9f9a6", title: "战绩", imageSize: CGSize(width: 86, height: 88))
+            modalTabButton(.adventure, assetName: "f0f2", title: "冒险", imageSize: CGSize(width: 92, height: 88))
+            modalTabButton(.tower, assetName: "ec76", title: "无尽之塔", imageSize: CGSize(width: 72, height: 90))
         }
         .frame(width: 1142, height: 108)
         .background(Color(red: 0.93, green: 0.87, blue: 0.79))
@@ -498,6 +518,27 @@ struct CharacterInfoModalReplica: View {
         )
         .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.72)).frame(height: 3) }
         .position(x: 583, y: 1288)
+    }
+
+    private func modalTabButton(
+        _ tab: ModalTab,
+        assetName: String,
+        title: String,
+        imageSize: CGSize
+    ) -> some View {
+        Button {
+            selectedTab = tab
+        } label: {
+            bottomTab(
+                assetName: assetName,
+                title: title,
+                selected: selectedTab == tab,
+                imageSize: imageSize
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("打开\(title)")
+        .accessibilityIdentifier(tab.accessibilityIdentifier)
     }
 
     private func bottomTab(assetName: String, title: String, selected: Bool, imageSize: CGSize) -> some View {
