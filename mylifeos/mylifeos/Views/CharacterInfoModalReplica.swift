@@ -61,10 +61,14 @@ struct CharacterInfoModalReplica: View {
             let companionScale = max(proxy.size.width / 473, 0.82)
             let availableWidth = max(1, min(proxy.size.width - 34 * companionScale, 404 * companionScale))
             let availableHeight = max(1, proxy.size.height - 24)
-            let scale = min(
+            let baseScale = min(
                 availableWidth / Self.referenceSize.width,
                 availableHeight / Self.referenceSize.height
             )
+            let requestedScale = baseScale * 1.10
+            let widthLimitedScale = max(1, proxy.size.width - 12) / Self.referenceSize.width
+            let heightLimitedScale = max(1, proxy.size.height - 16) / (Self.referenceSize.height * 1.12)
+            let scale = min(requestedScale, min(widthLimitedScale, heightLimitedScale))
             let verticalScale = scale * 1.12
 
             ZStack {
