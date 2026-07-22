@@ -17,8 +17,8 @@ describe("action performance record modal", () => {
     expect(routeSource).not.toContain("showPerformanceRecordModal");
     expect(characterSource).toContain("@State private var selectedTab: ModalTab = .character");
     expect(characterSource).toContain("PerformanceRecordModalReplica(");
-    expect(characterSource).toContain("selectedTab = .performance");
-    expect(performanceSource).toContain("let onSelectCharacter: () -> Void");
+    expect(characterSource).toContain("selectedTab = tab");
+    expect(performanceSource).not.toContain("let onSelectCharacter: () -> Void");
   });
 
   it("uses only the approved performance assets and live display fields", () => {
@@ -53,7 +53,7 @@ describe("action performance record modal", () => {
   it("exposes stable controls for real-device verification", () => {
     expect(performanceSource).toContain('.accessibilityIdentifier("action.performanceRecordModal")');
     expect(performanceSource).toContain('.accessibilityIdentifier("action.performanceRecordModal.close")');
-    expect(performanceSource).toContain('.accessibilityIdentifier("action.performanceRecordModal.characterTab")');
+    expect(characterSource).toContain('.accessibilityIdentifier("action.characterInfoModal.characterTab")');
     expect(characterSource).toContain('.accessibilityIdentifier("action.characterInfoModal.performanceTab")');
   });
 });
