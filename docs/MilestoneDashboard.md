@@ -13,16 +13,13 @@
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP2-EX1 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| CBP2-EX1 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
 ### CBP2-EX1
-- Library: missing docs/PlanningSwiftDataKnowledgeLibrary.md
-- Library: missing src/core/planning-swiftdata-knowledge-library
-- Library: missing src/core/planning-swiftdata-knowledge-library/planning-swiftdata-knowledge-library.test.ts
 - Contract: missing docs/PlanningSwiftDataAdapterContract.md
 - Contract: missing src/core/planning-swiftdata-contract
 - Contract: missing src/core/planning-swiftdata-contract/planning-swiftdata-contract.test.ts
