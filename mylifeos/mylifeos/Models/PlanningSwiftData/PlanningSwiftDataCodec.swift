@@ -6,6 +6,21 @@ nonisolated struct PlanningSwiftDataAggregateRootMetadata: Codable, Equatable, S
   let schemaVersion: String
   let aggregateVersion: Int
   let processedCommandIds: [String]
+  let roadmapVersionIds: [String]?
+
+  init(
+    id: String,
+    schemaVersion: String,
+    aggregateVersion: Int,
+    processedCommandIds: [String],
+    roadmapVersionIds: [String]? = nil
+  ) {
+    self.id = id
+    self.schemaVersion = schemaVersion
+    self.aggregateVersion = aggregateVersion
+    self.processedCommandIds = processedCommandIds
+    self.roadmapVersionIds = roadmapVersionIds
+  }
 }
 
 nonisolated struct PlanningSwiftDataGoalPayloadEnvelope: Codable, Equatable, Sendable {
@@ -19,6 +34,11 @@ nonisolated struct PlanningSwiftDataCheckpointEnvelope: Codable, Equatable, Send
   let aggregateVersion: Int
   let recordFingerprint: String
   let aggregateCheckpoint: Data
+}
+
+nonisolated struct PlanningSwiftDataCheckpointContents: Equatable, Sendable {
+  let aggregate: PlanningContractAggregate
+  let recordFingerprint: String
 }
 
 nonisolated enum PlanningSwiftDataRecordKind: String, CaseIterable, Sendable {
@@ -91,7 +111,8 @@ nonisolated enum PlanningSwiftDataCodec {
       id: aggregate.id,
       schemaVersion: aggregate.schemaVersion,
       aggregateVersion: aggregate.aggregateVersion,
-      processedCommandIds: aggregate.processedCommandIds
+      processedCommandIds: aggregate.processedCommandIds,
+      roadmapVersionIds: aggregate.roadmapVersions.map(\.id).sorted()
     )
     func metadata(
       _ id: String, _ schema: String, _ version: Int, _ created: String, _ updated: String
@@ -297,11 +318,57 @@ nonisolated enum PlanningSwiftDataCodec {
   }
 
   static func isCheckpoint(_ event: PlanningEventRecord) -> Bool {
-    guard event.schemaVersion == checkpointSchemaVersion, event.commandId == checkpointCommandID,
+    guard isCheckpointRecord(event),
       let envelope = try? decoder.decode(
         PlanningSwiftDataCheckpointEnvelope.self, from: event.payload)
     else { return false }
     return envelope.marker == checkpointMarker && envelope.nonAuthoritative
+  }
+
+  static func isCheckpointRecord(_ event: PlanningEventRecord) -> Bool {
+    event.schemaVersion == checkpointSchemaVersion && event.commandId == checkpointCommandID
+  }
+
+  static func checkpointContents(_ event: PlanningEventRecord) throws
+    -> PlanningSwiftDataCheckpointContents
+  {
+    guard isCheckpointRecord(event),
+      let envelope = try? decoder.decode(
+        PlanningSwiftDataCheckpointEnvelope.self, from: event.payload),
+      envelope.marker == checkpointMarker, envelope.nonAuthoritative,
+      envelope.aggregateVersion == event.aggregateVersion,
+      let aggregate = try? decoder.decode(
+        PlanningContractAggregate.self, from: envelope.aggregateCheckpoint),
+      aggregate.id == event.aggregateId, aggregate.id == event.entityId,
+      aggregate.aggregateVersion == event.aggregateVersion
+    else { throw PlanningSwiftDataCodecError.checkpointMismatch }
+    try validateAggregateBoundary(aggregate)
+    guard envelope.recordFingerprint.count == 64,
+      envelope.recordFingerprint.allSatisfy({ $0.isHexDigit && !$0.isUppercase })
+    else {
+      throw PlanningSwiftDataCodecError.checkpointMismatch
+    }
+    return PlanningSwiftDataCheckpointContents(
+      aggregate: aggregate, recordFingerprint: envelope.recordFingerprint)
+  }
+
+  static func bindCurrentCheckpoint(
+    in records: PlanningSwiftDataRecordSet,
+    to recordFingerprint: String
+  ) throws {
+    let checkpoints = records.events.filter {
+      isCheckpointRecord($0) && $0.aggregateVersion == records.root.aggregateVersion
+    }
+    guard checkpoints.count == 1,
+      let envelope = try? decoder.decode(
+        PlanningSwiftDataCheckpointEnvelope.self, from: checkpoints[0].payload)
+    else { throw PlanningSwiftDataCodecError.checkpointMismatch }
+    checkpoints[0].payload = try encodeValue(
+      PlanningSwiftDataCheckpointEnvelope(
+        marker: envelope.marker, nonAuthoritative: envelope.nonAuthoritative,
+        aggregateVersion: envelope.aggregateVersion,
+        recordFingerprint: recordFingerprint,
+        aggregateCheckpoint: envelope.aggregateCheckpoint))
   }
 
   static func fingerprint(_ records: PlanningSwiftDataRecordSet) throws -> String {

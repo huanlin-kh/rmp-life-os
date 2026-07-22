@@ -37,10 +37,12 @@ sources = [
     "mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceStructureValidator.swift",
     "mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceValidator.swift",
     "mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceEngine.swift",
+    "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataMigrationContract.swift",
     "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRecords.swift",
     "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataSchema.swift",
     "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataContainer.swift",
     "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataCodec.swift",
+    "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataFreshVerifier.swift",
     "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRepository.swift",
     "scripts/test-planning-swiftdata-repository.swift",
 ]

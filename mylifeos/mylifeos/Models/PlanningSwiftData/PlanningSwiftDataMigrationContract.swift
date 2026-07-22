@@ -155,7 +155,7 @@ nonisolated struct PlanningSwiftDataMigrationFixtureSummary: Codable, Equatable,
     let failures: [String]
 }
 
-enum PlanningSwiftDataMigrationContractValidator {
+nonisolated enum PlanningSwiftDataMigrationContractValidator {
     private static let schemaVersion = "1.0.0"
     private static let shaPattern = "^[a-f0-9]{64}$"
     private static let isoPattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
@@ -163,6 +163,163 @@ enum PlanningSwiftDataMigrationContractValidator {
     private static let goalStatuses = Set(["draft", "analyzing", "ready_for_positioning", "active", "paused", "completed"])
     private static let eligibleGoalStatuses = Set(["draft", "analyzing", "ready_for_positioning", "active", "paused"])
     private static let errorCategories = Set(["bootstrapFailure", "migrationFailure", "contractFailure", "persistenceFailure"])
+
+    static func validateImportRequest(
+        _ request: PlanningSwiftDataImportRequest
+    ) -> PlanningSwiftDataContractValidation {
+        var errors: [String] = []
+        if request.schemaVersion != schemaVersion || request.source.schemaVersion != schemaVersion {
+            errors.append("UNSUPPORTED_SCHEMA_VERSION")
+        }
+        if nonblank(request.migrationId) == nil || nonblank(request.source.sourceId) == nil
+            || nonblank(request.source.goalId) == nil {
+            errors.append("INVALID_ID")
+        }
+        if ![request.source.sourceFingerprint, request.source.candidateSetFingerprint,
+             request.source.eventHistoryFingerprint,
+             request.source.semanticIdentity.goalFingerprint,
+             request.expectedDestinationFingerprint]
+            .allSatisfy({ fingerprint($0) }) {
+            errors.append("INVALID_FINGERPRINT")
+        }
+        if request.source.validity != "valid" { errors.append("SOURCE_NOT_VALIDATED") }
+        if !eligibleGoalStatuses.contains(request.source.goalStatus.rawValue) {
+            errors.append("SOURCE_INELIGIBLE")
+        }
+        if request.source.eventCount < 0
+            || request.source.eventCount == 0 && request.source.lastEventAggregateVersion != nil
+            || request.source.eventCount > 0 && (request.source.lastEventAggregateVersion ?? 0) < 1
+            || (request.source.lastEventAggregateVersion ?? 0) > request.source.aggregateVersion {
+            errors.append("INVALID_EVENT_CONTINUITY")
+        }
+        if request.rowOwnershipField != "migrationId" {
+            errors.append("MIGRATION_OWNERSHIP_REQUIRED")
+        }
+        guard basicAggregateValid(request.aggregate) else {
+            return finish(errors + ["CBP1_AGGREGATE_INVALID"])
+        }
+        if request.source.goalId != request.aggregate.id
+            || request.aggregate.goal.id != request.aggregate.id {
+            errors.append("AGGREGATE_ID_MISMATCH")
+        }
+        if request.source.aggregateVersion != request.aggregate.aggregateVersion {
+            errors.append("AGGREGATE_VERSION_MISMATCH")
+        }
+        if request.source.goalStatus != request.aggregate.goal.status {
+            errors.append("GOAL_STATUS_MISMATCH")
+        }
+        if request.source.semanticIdentity.normalizedGoalText
+            != request.aggregate.goal.normalizedText {
+            errors.append("NORMALIZED_GOAL_TEXT_MISMATCH")
+        }
+        if let data = try? JSONEncoder().encode(request.aggregate),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+          if request.source.semanticIdentity.architectureAndStageIdentity
+              != deriveArchitectureAndStageIdentity(aggregate: object) {
+            errors.append("ARCHITECTURE_STAGE_IDENTITY_MISMATCH")
+          }
+        } else {
+          errors.append("ARCHITECTURE_STAGE_IDENTITY_MISMATCH")
+        }
+        let lastVersion = request.aggregate.events.last.flatMap(eventAggregateVersion)
+        if request.source.eventCount != request.aggregate.events.count
+            || request.source.lastEventAggregateVersion != lastVersion {
+            errors.append("EVENT_CONTINUITY_MISMATCH")
+        }
+        return finish(errors)
+    }
+
+    static func validateMigrationLedger(
+        _ ledger: PlanningSwiftDataMigrationLedger
+    ) -> PlanningSwiftDataContractValidation {
+        var errors: [String] = []
+        if ledger.schemaVersion != schemaVersion { errors.append("UNSUPPORTED_SCHEMA_VERSION") }
+        if nonblank(ledger.migrationId) == nil || nonblank(ledger.selectedGoalId) == nil {
+            errors.append("INVALID_ID")
+        }
+        if ![ledger.sourceFingerprint, ledger.destinationFingerprint,
+             ledger.candidateSetFingerprint].allSatisfy({ fingerprint($0) }) {
+            errors.append("INVALID_FINGERPRINT")
+        }
+        if !timestamp(ledger.preparedAt) { errors.append("INVALID_TIMESTAMP") }
+        if ledger.ownedRecordIds.contains(where: { nonblank($0) == nil }) {
+            errors.append("INVALID_ID")
+        }
+        if Set(ledger.ownedRecordIds).count != ledger.ownedRecordIds.count {
+            errors.append("DUPLICATE_IDS")
+        }
+        if ledger.status != .failed && ledger.ownedRecordIds.isEmpty {
+            errors.append("INVALID_ID_ARRAY")
+        }
+
+        switch ledger.status {
+        case .started:
+            if ledger.verifiedAt != nil || ledger.completedAt != nil
+                || ledger.failure != nil || ledger.conflict != nil {
+                errors.append("INVALID_STARTED_FIELDS")
+            }
+        case .completed:
+            errors += validateTypedCompletedTimes(ledger)
+            if ledger.failure != nil || ledger.conflict != nil {
+                errors.append("INVALID_COMPLETED_FIELDS")
+            }
+        case .failed:
+            if ledger.verifiedAt != nil || ledger.completedAt != nil || ledger.conflict != nil {
+                errors.append("INVALID_FAILED_FIELDS")
+            }
+            guard let failure = ledger.failure else {
+                errors.append("INVALID_FAILURE")
+                return finish(errors)
+            }
+            if !typedRedactedErrorValid(failure) { errors.append("INVALID_FAILURE") }
+        case .conflict:
+            errors += validateTypedCompletedTimes(ledger)
+            if ledger.failure != nil { errors.append("INVALID_CONFLICT_FIELDS") }
+            guard let conflict = ledger.conflict else {
+                errors.append("INVALID_SOURCE_CONFLICT")
+                return finish(errors)
+            }
+            if !typedConflictValid(conflict)
+                || conflict.migrationId != ledger.migrationId
+                || conflict.selectedGoalId != ledger.selectedGoalId
+                || conflict.completedAt != ledger.completedAt
+                || conflict.completedSourceFingerprint != ledger.sourceFingerprint
+                || conflict.candidateSetFingerprint != ledger.candidateSetFingerprint {
+                errors.append("INVALID_SOURCE_CONFLICT")
+            }
+        }
+        return finish(errors)
+    }
+
+    private static func validateTypedCompletedTimes(
+        _ ledger: PlanningSwiftDataMigrationLedger
+    ) -> [String] {
+        guard let verifiedAt = ledger.verifiedAt, let completedAt = ledger.completedAt,
+              timestamp(verifiedAt), timestamp(completedAt), timestamp(ledger.preparedAt),
+              ledger.preparedAt <= verifiedAt, verifiedAt <= completedAt else {
+            return ["INVALID_TIMESTAMP"]
+        }
+        return []
+    }
+
+    private static func typedRedactedErrorValid(
+        _ error: PlanningSwiftDataRedactedError
+    ) -> Bool {
+        errorCategories.contains(error.category)
+            && nonblank(error.code) != nil && nonblank(error.messageKey) != nil
+    }
+
+    private static func typedConflictValid(
+        _ conflict: PlanningSwiftDataMigrationSourceConflict
+    ) -> Bool {
+        nonblank(conflict.migrationId) != nil
+            && nonblank(conflict.selectedGoalId) != nil
+            && timestamp(conflict.completedAt)
+            && [conflict.completedSourceFingerprint, conflict.observedSourceFingerprint,
+                conflict.candidateSetFingerprint].allSatisfy({ fingerprint($0) })
+            && conflict.completedSourceFingerprint != conflict.observedSourceFingerprint
+            && conflict.blocking && conflict.readOnly && !conflict.overwriteAllowed
+    }
 
     static func validatePayload(_ value: Any) -> PlanningSwiftDataContractValidation {
         guard let object = value as? [String: Any], let contractType = nonblank(object["contractType"]) else {
@@ -753,6 +910,13 @@ enum PlanningSwiftDataMigrationContractValidator {
         if left is NSNull, right is NSNull { return true }
         if let left = integer(left), let right = integer(right) { return left == right }
         return left as? String == right as? String
+    }
+
+    private static func eventAggregateVersion(_ value: PlanningJSONValue) -> Int? {
+        guard case let .object(object) = value,
+              case let .number(raw)? = object["aggregateVersion"],
+              raw.isFinite, raw.rounded() == raw else { return nil }
+        return Int(raw)
     }
 
     private static func quote(_ value: String) -> String {

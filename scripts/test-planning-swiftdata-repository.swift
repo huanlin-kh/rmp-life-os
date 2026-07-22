@@ -29,7 +29,12 @@ private func expectPersistenceError<T>(
   }
 }
 
-private func event(goalId: String, version: Int, marker: String) -> [String: Any] {
+private func event(
+  goalId: String,
+  version: Int,
+  marker: String,
+  commandSuffix: String? = nil
+) -> [String: Any] {
   let timestamp = String(format: "2026-07-22T%02d:00:00.000Z", version)
   return [
     "id": "event-\(goalId)-\(version)",
@@ -39,7 +44,7 @@ private func event(goalId: String, version: Int, marker: String) -> [String: Any
     "updatedAt": timestamp,
     "aggregateId": goalId,
     "aggregateVersion": version,
-    "commandId": "command-\(goalId)-\(version)",
+    "commandId": "command-\(goalId)-\(version)\(commandSuffix.map { "-\($0)" } ?? "")",
     "actor": "user",
     "eventType": "goal_updated",
     "entityType": "goal",
@@ -80,6 +85,7 @@ private func aggregate(
   goalId: String,
   version: Int,
   marker: String = "saved",
+  commandSuffix: String? = nil,
   completed: Bool = false,
   corruptRoadmapVersion: Bool = false,
   corruptOldEvent: Bool = false
@@ -102,10 +108,13 @@ private func aggregate(
     event(
       goalId: goalId,
       version: $0,
-      marker: corruptOldEvent && $0 == 1 ? "changed-history" : ($0 == version ? marker : "saved")
+      marker: corruptOldEvent && $0 == 1 ? "changed-history" : ($0 == version ? marker : "saved"),
+      commandSuffix: $0 == version ? commandSuffix : nil
     )
   }
-  object["processedCommandIds"] = (1...version).map { "command-\(goalId)-\($0)" }
+  object["processedCommandIds"] = (1...version).map {
+    "command-\(goalId)-\($0)\($0 == version ? commandSuffix.map { "-\($0)" } ?? "" : "")"
+  }
   if corruptRoadmapVersion {
     var versions = object["roadmapVersions"] as! [[String: Any]]
     versions[0]["changeReason"] = "changed-confirmed-history"
@@ -125,6 +134,7 @@ private func request(
   version: Int,
   expected: Int,
   marker: String = "saved",
+  commandSuffix: String? = nil,
   completed: Bool = false,
   corruptRoadmapVersion: Bool = false,
   corruptOldEvent: Bool = false
@@ -135,6 +145,7 @@ private func request(
       goalId: goalId,
       version: version,
       marker: marker,
+      commandSuffix: commandSuffix,
       completed: completed,
       corruptRoadmapVersion: corruptRoadmapVersion,
       corruptOldEvent: corruptOldEvent),
@@ -319,7 +330,8 @@ private enum PlanningSwiftDataRepositoryTests {
       let a = try request(
         fixtureURL: fixtureURL, goalId: "goal-a", version: 2, expected: 1, marker: "writer-a")
       let b = try request(
-        fixtureURL: fixtureURL, goalId: "goal-a", version: 2, expected: 1, marker: "writer-b")
+        fixtureURL: fixtureURL, goalId: "goal-a", version: 2, expected: 1, marker: "writer-b",
+        commandSuffix: "writer-b")
       async let first = saveOutcome(repository, a)
       async let second = saveOutcome(repository, b)
       let outcomes = await [first, second]

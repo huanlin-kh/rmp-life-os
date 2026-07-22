@@ -1,14 +1,216 @@
 import Foundation
 import SwiftData
 
+protocol PlanningMigrationImporting: Sendable {
+  func importValidatedAggregate(_ request: PlanningSwiftDataImportRequest) async throws
+    -> PlanningSwiftDataImportReceipt
+  func verifyPreparedImport(migrationId: String) async throws
+    -> PlanningSwiftDataImportReceipt
+  func completePreparedImport(migrationId: String) async throws
+    -> PlanningSwiftDataImportReceipt
+  func discardPreparedImport(migrationId: String) async throws
+    -> PlanningSwiftDataImportReceipt
+}
+
 @ModelActor
-actor PlanningSwiftDataRepository: PlanningAggregateRepository {
+actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigrationImporting {
   typealias SaveFailureHook = @Sendable () throws -> Void
 
   private var saveFailureHook: SaveFailureHook = {}
+  private var verifiedImports: [String: String] = [:]
 
   func setSaveFailureHook(_ hook: @escaping SaveFailureHook) {
     saveFailureHook = hook
+  }
+
+  func importValidatedAggregate(_ request: PlanningSwiftDataImportRequest) async throws
+    -> PlanningSwiftDataImportReceipt
+  {
+    do {
+      var receipt: PlanningSwiftDataImportReceipt?
+      try modelContext.transaction {
+        try validateImportRequest(request)
+        let ledgers = try migrationRecords(migrationId: request.migrationId)
+        guard ledgers.count <= 1 else { throw repositoryError(.storeCorrupted) }
+        if let record = ledgers.first {
+          let ledger = try decodeLedger(record)
+          guard ledger.selectedGoalId == request.aggregate.id,
+            ledger.sourceFingerprint == request.source.sourceFingerprint,
+            ledger.destinationFingerprint == request.expectedDestinationFingerprint,
+            ledger.candidateSetFingerprint == request.source.candidateSetFingerprint
+          else { throw repositoryError(.integrityMismatch, goalId: request.aggregate.id) }
+          if ledger.status == .started {
+            receipt = preparedReceipt(ledger)
+            return
+          }
+          if ledger.status == .completed {
+            receipt = completedReceipt(ledger)
+            return
+          }
+          throw repositoryError(.integrityMismatch, goalId: request.aggregate.id)
+        }
+
+        try validateSingleMainline(request.aggregate)
+        let incoming = try PlanningSwiftDataCodec.encode(
+          request.aggregate, migrationId: request.migrationId)
+        let fingerprint = try PlanningSwiftDataCodec.fingerprint(incoming)
+        guard fingerprint == request.expectedDestinationFingerprint else {
+          throw repositoryError(.integrityMismatch, goalId: request.aggregate.id)
+        }
+        try validateImportDestinationEmpty(incoming)
+        let owned = ownedRecordIDs(incoming)
+        let timestamp = request.aggregate.goal.updatedAt
+        let ledger = PlanningSwiftDataMigrationLedger(
+          schemaVersion: request.schemaVersion,
+          migrationId: request.migrationId,
+          status: .started,
+          sourceFingerprint: request.source.sourceFingerprint,
+          destinationFingerprint: fingerprint,
+          selectedGoalId: request.aggregate.id,
+          candidateSetFingerprint: request.source.candidateSetFingerprint,
+          ownedRecordIds: owned,
+          preparedAt: timestamp,
+          verifiedAt: nil,
+          completedAt: nil,
+          failure: nil,
+          conflict: nil)
+        let migration = try makeMigrationRecord(ledger)
+        insertCurrentRows(incoming)
+        for record in incoming.roadmapVersions { modelContext.insert(record) }
+        for record in incoming.events { modelContext.insert(record) }
+        modelContext.insert(migration)
+        try saveFailureHook()
+        try commitContext()
+        receipt = preparedReceipt(ledger)
+      }
+      guard let receipt else { throw repositoryError(.ioOperationFailed) }
+      return receipt
+    } catch let error as PlanningPersistenceError {
+      modelContext.rollback()
+      throw error
+    } catch is PlanningSwiftDataImmutableCollisionError {
+      modelContext.rollback()
+      throw repositoryError(.integrityMismatch, goalId: request.aggregate.id)
+    } catch is PlanningSwiftDataCodecError {
+      modelContext.rollback()
+      throw repositoryError(.aggregateInvalid, goalId: request.aggregate.id)
+    } catch {
+      modelContext.rollback()
+      throw repositoryError(.ioOperationFailed, goalId: request.aggregate.id)
+    }
+  }
+
+  func verifyPreparedImport(migrationId: String) async throws
+    -> PlanningSwiftDataImportReceipt
+  {
+    do {
+      let records = try migrationRecords(migrationId: migrationId)
+      guard records.count == 1 else { throw repositoryError(.goalNotFound) }
+      let ledger = try decodeLedger(records[0])
+      guard ledger.status == .started else {
+        if ledger.status == .completed { return completedReceipt(ledger) }
+        throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
+      }
+      guard let readback = try PlanningSwiftDataFreshVerifier.recordSet(
+        modelContainer: modelContainer, goalId: ledger.selectedGoalId)
+      else { throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId) }
+      _ = try PlanningSwiftDataCodec.decode(readback)
+      let fingerprint = try PlanningSwiftDataCodec.fingerprint(readback)
+      guard fingerprint == ledger.destinationFingerprint else {
+        throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
+      }
+      verifiedImports[migrationId] = fingerprint
+      return PlanningSwiftDataImportReceipt(
+        kind: "verified", migrationId: migrationId, destinationFingerprint: nil,
+        ownedRecordIds: nil, verifiedFingerprint: fingerprint,
+        verificationContext: "fresh_context", completedFingerprint: nil,
+        discardedOwnedRecordIds: nil, retryAllowed: nil)
+    } catch let error as PlanningPersistenceError {
+      throw error
+    } catch {
+      throw repositoryError(.integrityMismatch)
+    }
+  }
+
+  func completePreparedImport(migrationId: String) async throws
+    -> PlanningSwiftDataImportReceipt
+  {
+    do {
+      var receipt: PlanningSwiftDataImportReceipt?
+      try modelContext.transaction {
+        let records = try migrationRecords(migrationId: migrationId)
+        guard records.count == 1 else { throw repositoryError(.goalNotFound) }
+        let record = records[0]
+        let ledger = try decodeLedger(record)
+        if ledger.status == .completed {
+          receipt = completedReceipt(ledger)
+          return
+        }
+        guard ledger.status == .started,
+          verifiedImports[migrationId] == ledger.destinationFingerprint
+        else { throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId) }
+        let completed = PlanningSwiftDataMigrationLedger(
+          schemaVersion: ledger.schemaVersion, migrationId: ledger.migrationId,
+          status: .completed, sourceFingerprint: ledger.sourceFingerprint,
+          destinationFingerprint: ledger.destinationFingerprint,
+          selectedGoalId: ledger.selectedGoalId,
+          candidateSetFingerprint: ledger.candidateSetFingerprint,
+          ownedRecordIds: ledger.ownedRecordIds,
+          preparedAt: ledger.preparedAt,
+          verifiedAt: ledger.preparedAt,
+          completedAt: ledger.preparedAt,
+          failure: nil, conflict: nil)
+        record.status = PlanningSwiftDataMigrationStatus.completed.rawValue
+        record.updatedAt = ledger.preparedAt
+        record.payload = try encodeLedger(completed)
+        try saveFailureHook()
+        try commitContext()
+        receipt = completedReceipt(completed)
+      }
+      guard let receipt else { throw repositoryError(.ioOperationFailed) }
+      verifiedImports.removeValue(forKey: migrationId)
+      return receipt
+    } catch let error as PlanningPersistenceError {
+      modelContext.rollback()
+      throw error
+    } catch {
+      modelContext.rollback()
+      throw repositoryError(.ioOperationFailed)
+    }
+  }
+
+  func discardPreparedImport(migrationId: String) async throws
+    -> PlanningSwiftDataImportReceipt
+  {
+    do {
+      var discarded: [String] = []
+      try modelContext.transaction {
+        let ledgers = try migrationRecords(migrationId: migrationId)
+        guard ledgers.count <= 1 else { throw repositoryError(.storeCorrupted) }
+        if let ledgerRecord = ledgers.first {
+          let ledger = try decodeLedger(ledgerRecord)
+          guard ledger.status != .completed else {
+            throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
+          }
+        }
+        discarded = try deleteRowsOwned(by: migrationId)
+        if !discarded.isEmpty {
+          try saveFailureHook()
+          try commitContext()
+        }
+      }
+      verifiedImports.removeValue(forKey: migrationId)
+      return PlanningSwiftDataImportReceipt(
+        kind: "discarded", migrationId: migrationId, destinationFingerprint: nil,
+        ownedRecordIds: nil, verifiedFingerprint: nil, verificationContext: nil,
+        completedFingerprint: nil, discardedOwnedRecordIds: discarded, retryAllowed: true)
+    } catch let error as PlanningPersistenceError {
+      modelContext.rollback()
+      throw error
+    } catch {
+      modelContext.rollback()
+      throw repositoryError(.ioOperationFailed)
+    }
   }
 
   func save(_ request: PlanningSaveRequest) async throws -> PlanningCommitReceipt {
@@ -16,9 +218,14 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
       var receipt: PlanningCommitReceipt?
       try modelContext.transaction {
         try validateSingleMainline(request.aggregate)
+        try validateMigrationAllowsOrdinarySave(goalId: request.aggregate.id)
         let storedRecords = try validatedStoredRecords(goalId: request.aggregate.id)
         let storedVersion = storedRecords?.root.aggregateVersion ?? 0
         let storedFingerprint = try storedRecords.map(PlanningSwiftDataCodec.fingerprint)
+        if storedRecords != nil, let replay = try processedCommandReceipt(request) {
+          receipt = replay
+          return
+        }
         let storedHead = try storedFingerprint.map {
           PlanningPersistenceHead(
             storageFormatVersion: PlanningPersistenceKnowledge.storageFormatVersion,
@@ -39,19 +246,26 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
           encodedAggregate: encodedAggregate,
           encodedEventDelta: encodedEventDelta)
 
-        let incoming = try PlanningSwiftDataCodec.encode(request.aggregate, migrationId: nil)
+        var incoming = try PlanningSwiftDataCodec.encode(request.aggregate, migrationId: nil)
         guard try PlanningSwiftDataCodec.decode(incoming) == request.aggregate else {
           throw repositoryError(.integrityMismatch, goalId: request.aggregate.id)
         }
-        let fingerprint = try PlanningSwiftDataCodec.fingerprint(incoming)
         let immutable = try immutablePreflight(incoming, goalId: request.aggregate.id)
+        incoming.roadmapVersions = immutable.roadmapVersionsForFingerprint
+        incoming.events = immutable.eventsForFingerprint
+        let fingerprint = try PlanningSwiftDataCodec.fingerprint(incoming)
+        try PlanningSwiftDataCodec.bindCurrentCheckpoint(in: incoming, to: fingerprint)
+        incoming.events.first(where: {
+          PlanningSwiftDataCodec.isCheckpoint($0)
+            && $0.aggregateVersion == request.aggregate.aggregateVersion
+        })?.updatedAt = request.savedAt
 
         if let storedRecords { deleteCurrentRows(storedRecords) }
         insertCurrentRows(incoming)
         for record in immutable.roadmapVersionsToInsert { modelContext.insert(record) }
         for record in immutable.eventsToInsert { modelContext.insert(record) }
         try saveFailureHook()
-        try modelContext.save()
+        try commitContext()
 
         // SwiftData receipts use the canonical persisted RecordSet fingerprint. The frozen
         // FileRepository layout commit hash remains an Engine validation detail, not adapter state.
@@ -123,7 +337,50 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
   }
 
   func recover(goalId: String) async throws -> PlanningRecoveryResult {
-    throw repositoryError(.storeCorrupted, goalId: goalId)
+    do {
+      var result: PlanningRecoveryResult?
+      try modelContext.transaction {
+        let goals = try modelContext.fetch(FetchDescriptor<PlanningGoalRecord>()).filter {
+          $0.id == goalId
+        }
+        guard goals.count <= 1 else { throw repositoryError(.storeCorrupted, goalId: goalId) }
+        let checkpoints = try modelContext.fetch(FetchDescriptor<PlanningEventRecord>())
+          .filter { $0.aggregateId == goalId && PlanningSwiftDataCodec.isCheckpointRecord($0) }
+          .sorted { $0.aggregateVersion > $1.aggregateVersion }
+        guard let recovered = checkpoints.lazy.compactMap({ checkpoint -> (
+          PlanningSwiftDataRecordSet, PlanningEventRecord
+        )? in
+          guard let records = try? self.validatedCheckpointRecordSet(checkpoint) else {
+            return nil
+          }
+          return (records, checkpoint)
+        }).first else { throw repositoryError(.storeCorrupted, goalId: goalId) }
+        try deleteCurrentRowsForGoal(goalId)
+        insertCurrentRows(recovered.0)
+        try saveFailureHook()
+        try commitContext()
+        result = PlanningRecoveryResult(
+          goalId: goalId,
+          restoredVersion: recovered.0.root.aggregateVersion,
+          quarantinedArtifactIds: [],
+          indexRebuilt: false,
+          warnings: [
+            PlanningPersistenceWarning(
+              code: .recoveredFromHistoricalCommit,
+              context: PlanningPersistenceSafeContext(
+                goalId: goalId, artifactId: nil, expectedVersion: nil, actualVersion: nil,
+                recoveredFromVersion: recovered.0.root.aggregateVersion))
+          ])
+      }
+      guard let result else { throw repositoryError(.storeCorrupted, goalId: goalId) }
+      return result
+    } catch let error as PlanningPersistenceError {
+      modelContext.rollback()
+      throw error
+    } catch {
+      modelContext.rollback()
+      throw repositoryError(.storeCorrupted, goalId: goalId)
+    }
   }
 
   private func recordSet(goalId: String) throws -> PlanningSwiftDataRecordSet? {
@@ -132,12 +389,18 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
     }
     guard goals.count <= 1 else { throw repositoryError(.storeCorrupted, goalId: goalId) }
     guard let goal = goals.first else { return nil }
+    let root = try JSONDecoder().decode(
+      PlanningSwiftDataGoalPayloadEnvelope.self, from: goal.payload
+    ).root
 
-    let roadmapVersions = try modelContext.fetch(FetchDescriptor<PlanningRoadmapVersionRecord>())
+    let allRoadmapVersions = try modelContext.fetch(FetchDescriptor<PlanningRoadmapVersionRecord>())
       .filter { $0.goalId == goalId }
     let roadmaps = try modelContext.fetch(FetchDescriptor<PlanningRoadmapRecord>()).filter {
       $0.goalId == goalId
     }
+    let roadmapVersions = visibleRoadmapVersions(
+      allRoadmapVersions, rootVersionIds: root.roadmapVersionIds,
+      roadmaps: roadmaps, activeVersionId: goal.activeRoadmapVersionId)
     let roadmapIDs = Set(roadmaps.map(\.id))
     let stages = try modelContext.fetch(FetchDescriptor<PlanningStageRecord>()).filter {
       roadmapIDs.contains($0.roadmapId)
@@ -161,16 +424,15 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
     }
     let events = try modelContext.fetch(FetchDescriptor<PlanningEventRecord>()).filter {
       $0.aggregateId == goalId
+        && (PlanningSwiftDataCodec.isCheckpointRecord($0)
+          ? $0.aggregateVersion == root.aggregateVersion
+          : $0.aggregateVersion <= root.aggregateVersion)
     }
     let corrections = try modelContext.fetch(FetchDescriptor<PlanningUserCorrectionRecord>())
       .filter { $0.goalId == goalId }
     let links = try modelContext.fetch(FetchDescriptor<PlanningTodayActionLinkRecord>()).filter {
       stepIDs.contains($0.stepId)
     }
-    let root = try JSONDecoder().decode(
-      PlanningSwiftDataGoalPayloadEnvelope.self, from: goal.payload
-    ).root
-
     return PlanningSwiftDataRecordSet(
       root: root,
       goal: goal,
@@ -204,7 +466,9 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
     goalId: String
   ) throws -> (
     roadmapVersionsToInsert: [PlanningRoadmapVersionRecord],
-    eventsToInsert: [PlanningEventRecord]
+    eventsToInsert: [PlanningEventRecord],
+    roadmapVersionsForFingerprint: [PlanningRoadmapVersionRecord],
+    eventsForFingerprint: [PlanningEventRecord]
   ) {
     let storedVersions = try modelContext.fetch(FetchDescriptor<PlanningRoadmapVersionRecord>())
     let storedEvents = try modelContext.fetch(FetchDescriptor<PlanningEventRecord>())
@@ -220,6 +484,8 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
         .map { ($0.id, $0) })
     var versionsToInsert: [PlanningRoadmapVersionRecord] = []
     var eventsToInsert: [PlanningEventRecord] = []
+    var versionsForFingerprint: [PlanningRoadmapVersionRecord] = []
+    var eventsForFingerprint: [PlanningEventRecord] = []
 
     for stored in storedVersions where stored.goalId == goalId {
       guard let candidate = incomingVersionByID[stored.id], roadmapVersionEqual(stored, candidate)
@@ -236,8 +502,10 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
         guard roadmapVersionEqual(stored, record) else {
           throw PlanningSwiftDataImmutableCollisionError.roadmapVersionID(record.id)
         }
+        versionsForFingerprint.append(stored)
       } else {
         versionsToInsert.append(record)
+        versionsForFingerprint.append(record)
       }
     }
     for record in incoming.events {
@@ -245,11 +513,14 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
         guard eventEqual(stored, record) else {
           throw PlanningSwiftDataImmutableCollisionError.eventID(record.id)
         }
+        eventsForFingerprint.append(stored)
       } else {
         eventsToInsert.append(record)
+        eventsForFingerprint.append(record)
       }
     }
-    return (versionsToInsert, eventsToInsert)
+    return (
+      versionsToInsert, eventsToInsert, versionsForFingerprint, eventsForFingerprint)
   }
 
   private func validateSingleMainline(_ aggregate: PlanningContractAggregate) throws {
@@ -260,6 +531,214 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
     }) else {
       throw repositoryError(.aggregateInvalid, goalId: aggregate.id)
     }
+  }
+
+  private func validateMigrationAllowsOrdinarySave(goalId: String) throws {
+    let records = try modelContext.fetch(FetchDescriptor<PlanningMigrationRecord>()).filter {
+      $0.selectedGoalId == goalId
+    }
+    do {
+      for record in records {
+        let ledger = try decodeLedger(record)
+        guard ledger.status == .completed else {
+          throw repositoryError(.integrityMismatch, goalId: goalId)
+        }
+      }
+    } catch let error as PlanningPersistenceError {
+      throw error
+    } catch {
+      throw repositoryError(.storeCorrupted, goalId: goalId)
+    }
+  }
+
+  private func validateImportRequest(_ request: PlanningSwiftDataImportRequest) throws {
+    let validation = PlanningSwiftDataMigrationContractValidator.validateImportRequest(request)
+    guard validation.ok else {
+      throw repositoryError(.aggregateInvalid, goalId: request.aggregate.id)
+    }
+  }
+
+  private func validateImportDestinationEmpty(_ incoming: PlanningSwiftDataRecordSet) throws {
+    var storedIDs = Set(try modelContext.fetch(FetchDescriptor<PlanningGoalRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningRoadmapVersionRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningRoadmapRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningStageRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningQuestRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningMilestoneRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningStepRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningPositioningSessionRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningAIGenerationRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningEventRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningUserCorrectionRecord>()).map(\.id))
+    storedIDs.formUnion(try modelContext.fetch(FetchDescriptor<PlanningTodayActionLinkRecord>()).map(\.id))
+    guard Set(ownedRecordIDs(incoming)).isDisjoint(with: storedIDs)
+    else { throw repositoryError(.integrityMismatch, goalId: incoming.root.id) }
+  }
+
+  private func visibleRoadmapVersions(
+    _ versions: [PlanningRoadmapVersionRecord],
+    rootVersionIds: [String]?,
+    roadmaps: [PlanningRoadmapRecord],
+    activeVersionId: String?
+  ) -> [PlanningRoadmapVersionRecord] {
+    if let rootVersionIds { return versions.filter { Set(rootVersionIds).contains($0.id) } }
+    let byID = Dictionary(uniqueKeysWithValues: versions.map { ($0.id, $0) })
+    var visible = Set(roadmaps.map(\.versionId))
+    if let activeVersionId { visible.insert(activeVersionId) }
+    var pending = Array(visible)
+    while let id = pending.popLast() {
+      guard let parent = byID[id]?.parentVersionId, !visible.contains(parent) else { continue }
+      visible.insert(parent)
+      pending.append(parent)
+    }
+    return versions.filter { visible.contains($0.id) }
+  }
+
+  private func migrationRecords(migrationId: String) throws -> [PlanningMigrationRecord] {
+    try modelContext.fetch(FetchDescriptor<PlanningMigrationRecord>()).filter {
+      $0.id == migrationId
+    }
+  }
+
+  private func makeMigrationRecord(_ ledger: PlanningSwiftDataMigrationLedger) throws
+    -> PlanningMigrationRecord
+  {
+    try PlanningMigrationRecord(
+      id: ledger.migrationId,
+      metadata: PlanningSwiftDataRecordMetadataValues(
+        schemaVersion: ledger.schemaVersion, entityVersion: 1,
+        createdAt: ledger.preparedAt, updatedAt: ledger.preparedAt,
+        migrationId: ledger.migrationId),
+      selectedGoalId: ledger.selectedGoalId,
+      status: ledger.status.rawValue,
+      sourceFingerprint: ledger.sourceFingerprint,
+      destinationFingerprint: ledger.destinationFingerprint,
+      candidateSetFingerprint: ledger.candidateSetFingerprint,
+      payload: try encodeLedger(ledger))
+  }
+
+  private func encodeLedger(_ ledger: PlanningSwiftDataMigrationLedger) throws -> Data {
+    guard var object = try JSONSerialization.jsonObject(
+      with: JSONEncoder().encode(ledger)) as? [String: Any]
+    else { throw repositoryError(.ioOperationFailed, goalId: ledger.selectedGoalId) }
+    for key in ["verifiedAt", "completedAt", "failure", "conflict"]
+    where object[key] == nil { object[key] = NSNull() }
+    return try JSONSerialization.data(
+      withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
+  }
+
+  private func decodeLedger(_ record: PlanningMigrationRecord) throws
+    -> PlanningSwiftDataMigrationLedger
+  {
+    do {
+      guard var object = try JSONSerialization.jsonObject(with: record.payload)
+        as? [String: Any]
+      else { throw repositoryError(.storeCorrupted, goalId: record.selectedGoalId) }
+      guard object["contractType"] == nil else {
+        throw repositoryError(.storeCorrupted, goalId: record.selectedGoalId)
+      }
+      object["contractType"] = "migrationLedger"
+      let rawValidation = PlanningSwiftDataMigrationContractValidator.validatePayload(object)
+      guard rawValidation.ok else {
+        throw repositoryError(.storeCorrupted, goalId: record.selectedGoalId)
+      }
+      let ledger = try JSONDecoder().decode(
+        PlanningSwiftDataMigrationLedger.self, from: record.payload)
+      let validation = PlanningSwiftDataMigrationContractValidator.validateMigrationLedger(ledger)
+      let expectedUpdatedAt: String?
+      switch ledger.status {
+      case .started, .failed: expectedUpdatedAt = ledger.preparedAt
+      case .completed, .conflict: expectedUpdatedAt = ledger.completedAt
+      }
+      guard validation.ok,
+        ledger.migrationId == record.id,
+        record.migrationId == ledger.migrationId,
+        record.schemaVersion == ledger.schemaVersion,
+        record.entityVersion == 1,
+        record.createdAt == ledger.preparedAt,
+        record.updatedAt == expectedUpdatedAt,
+        ledger.selectedGoalId == record.selectedGoalId,
+        ledger.status.rawValue == record.status,
+        ledger.sourceFingerprint == record.sourceFingerprint,
+        ledger.destinationFingerprint == record.destinationFingerprint,
+        ledger.candidateSetFingerprint == record.candidateSetFingerprint
+      else { throw repositoryError(.storeCorrupted, goalId: record.selectedGoalId) }
+      return ledger
+    } catch let error as PlanningPersistenceError {
+      throw error
+    } catch {
+      throw repositoryError(.storeCorrupted, goalId: record.selectedGoalId)
+    }
+  }
+
+  private func preparedReceipt(_ ledger: PlanningSwiftDataMigrationLedger)
+    -> PlanningSwiftDataImportReceipt
+  {
+    PlanningSwiftDataImportReceipt(
+      kind: "prepared", migrationId: ledger.migrationId,
+      destinationFingerprint: ledger.destinationFingerprint,
+      ownedRecordIds: ledger.ownedRecordIds, verifiedFingerprint: nil,
+      verificationContext: nil, completedFingerprint: nil,
+      discardedOwnedRecordIds: nil, retryAllowed: nil)
+  }
+
+  private func completedReceipt(_ ledger: PlanningSwiftDataMigrationLedger)
+    -> PlanningSwiftDataImportReceipt
+  {
+    PlanningSwiftDataImportReceipt(
+      kind: "completed", migrationId: ledger.migrationId,
+      destinationFingerprint: nil, ownedRecordIds: nil,
+      verifiedFingerprint: ledger.destinationFingerprint,
+      verificationContext: nil,
+      completedFingerprint: ledger.destinationFingerprint,
+      discardedOwnedRecordIds: nil, retryAllowed: nil)
+  }
+
+  private func ownedRecordIDs(_ records: PlanningSwiftDataRecordSet) -> [String] {
+    var ids = [records.goal.id]
+    ids.append(contentsOf: records.roadmapVersions.map(\.id))
+    ids.append(contentsOf: records.roadmaps.map(\.id))
+    ids.append(contentsOf: records.stages.map(\.id))
+    ids.append(contentsOf: records.quests.map(\.id))
+    ids.append(contentsOf: records.milestones.map(\.id))
+    ids.append(contentsOf: records.steps.map(\.id))
+    ids.append(contentsOf: records.positioningSessions.map(\.id))
+    ids.append(contentsOf: records.aiGenerations.map(\.id))
+    ids.append(contentsOf: records.events.map(\.id))
+    ids.append(contentsOf: records.userCorrections.map(\.id))
+    ids.append(contentsOf: records.todayActionLinks.map(\.id))
+    return ids.sorted(by: codepointLess)
+  }
+
+  private func deleteRowsOwned(by migrationId: String) throws -> [String] {
+    var ids = Set<String>()
+    for record in try modelContext.fetch(FetchDescriptor<PlanningGoalRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningRoadmapVersionRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningRoadmapRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningStageRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningQuestRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningMilestoneRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningStepRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningPositioningSessionRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningAIGenerationRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningEventRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningUserCorrectionRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningTodayActionLinkRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningMigrationRecord>())
+    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    return ids.sorted(by: codepointLess)
   }
 
   private func deleteCurrentRows(_ records: PlanningSwiftDataRecordSet) {
@@ -273,6 +752,47 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
     for record in records.aiGenerations { modelContext.delete(record) }
     for record in records.userCorrections { modelContext.delete(record) }
     for record in records.todayActionLinks { modelContext.delete(record) }
+  }
+
+  private func deleteCurrentRowsForGoal(_ goalId: String) throws {
+    let goals = try modelContext.fetch(FetchDescriptor<PlanningGoalRecord>()).filter {
+      $0.id == goalId
+    }
+    let roadmaps = try modelContext.fetch(FetchDescriptor<PlanningRoadmapRecord>()).filter {
+      $0.goalId == goalId
+    }
+    let roadmapIDs = Set(roadmaps.map(\.id))
+    let quests = try modelContext.fetch(FetchDescriptor<PlanningQuestRecord>()).filter {
+      $0.goalId == goalId
+    }
+    let questIDs = Set(quests.map(\.id))
+    let milestones = try modelContext.fetch(FetchDescriptor<PlanningMilestoneRecord>()).filter {
+      questIDs.contains($0.questId)
+    }
+    let milestoneIDs = Set(milestones.map(\.id))
+    let steps = try modelContext.fetch(FetchDescriptor<PlanningStepRecord>()).filter {
+      milestoneIDs.contains($0.milestoneId)
+    }
+    let stepIDs = Set(steps.map(\.id))
+    for record in goals { modelContext.delete(record) }
+    for record in roadmaps { modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningStageRecord>()).filter({
+      roadmapIDs.contains($0.roadmapId)
+    }) { modelContext.delete(record) }
+    for record in quests { modelContext.delete(record) }
+    for record in milestones { modelContext.delete(record) }
+    for record in steps { modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningPositioningSessionRecord>())
+      .filter({ $0.goalId == goalId }) { modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningAIGenerationRecord>()).filter({
+      $0.goalId == goalId
+    }) { modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningUserCorrectionRecord>()).filter({
+      $0.goalId == goalId
+    }) { modelContext.delete(record) }
+    for record in try modelContext.fetch(FetchDescriptor<PlanningTodayActionLinkRecord>()).filter({
+      stepIDs.contains($0.stepId)
+    }) { modelContext.delete(record) }
   }
 
   private func insertCurrentRows(_ records: PlanningSwiftDataRecordSet) {
@@ -308,7 +828,7 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
   ) -> Bool {
     lhs.id == rhs.id && lhs.schemaVersion == rhs.schemaVersion
       && lhs.entityVersion == rhs.entityVersion && lhs.createdAt == rhs.createdAt
-      && lhs.updatedAt == rhs.updatedAt && lhs.migrationId == rhs.migrationId
+      && lhs.updatedAt == rhs.updatedAt
   }
 
   private func eventAggregateVersion(_ value: PlanningJSONValue) -> Int? {
@@ -316,6 +836,92 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository {
       raw.isFinite, raw.rounded() == raw
     else { return nil }
     return Int(raw)
+  }
+
+  private func terminalCommandIDs(_ aggregate: PlanningContractAggregate) -> Set<String> {
+    Set(aggregate.events.compactMap { value in
+      guard case .object(let object) = value,
+        eventAggregateVersion(value) == aggregate.aggregateVersion,
+        case .string(let commandId)? = object["commandId"]
+      else { return nil }
+      return commandId
+    })
+  }
+
+  private func processedCommandReceipt(_ request: PlanningSaveRequest) throws
+    -> PlanningCommitReceipt?
+  {
+    let commands = terminalCommandIDs(request.aggregate)
+    guard !commands.isEmpty else { return nil }
+    let checkpoints = try modelContext.fetch(FetchDescriptor<PlanningEventRecord>()).filter {
+      $0.aggregateId == request.aggregate.id && PlanningSwiftDataCodec.isCheckpointRecord($0)
+    }
+    var commandWasProcessed = false
+    for checkpoint in checkpoints {
+      guard let contents = try? PlanningSwiftDataCodec.checkpointContents(checkpoint) else {
+        continue
+      }
+      let aggregate = contents.aggregate
+      if !commands.isDisjoint(with: aggregate.processedCommandIds) {
+        commandWasProcessed = true
+      }
+      guard aggregate == request.aggregate else { continue }
+      do {
+        let persisted = try validatedCheckpointRecordSet(checkpoint)
+        guard try PlanningSwiftDataCodec.fingerprint(persisted) == contents.recordFingerprint else {
+          throw repositoryError(.storeCorrupted, goalId: request.aggregate.id)
+        }
+      } catch let error as PlanningPersistenceError {
+        throw error
+      } catch {
+        throw repositoryError(.storeCorrupted, goalId: request.aggregate.id)
+      }
+      return PlanningCommitReceipt(
+        goalId: aggregate.id,
+        storedVersion: aggregate.aggregateVersion,
+        commitHash: contents.recordFingerprint,
+        committedAt: checkpoint.updatedAt,
+        warnings: [])
+    }
+    if commandWasProcessed {
+      throw repositoryError(.integrityMismatch, goalId: request.aggregate.id)
+    }
+    return nil
+  }
+
+  private func validatedCheckpointRecordSet(_ checkpoint: PlanningEventRecord) throws
+    -> PlanningSwiftDataRecordSet
+  {
+    let contents = try PlanningSwiftDataCodec.checkpointContents(checkpoint)
+    var records = try PlanningSwiftDataCodec.encode(
+      contents.aggregate, migrationId: checkpoint.migrationId)
+    let storedVersions = Dictionary(
+      uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<PlanningRoadmapVersionRecord>())
+        .map { ($0.id, $0) })
+    let storedEvents = Dictionary(
+      uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<PlanningEventRecord>())
+        .map { ($0.id, $0) })
+    records.roadmapVersions = try records.roadmapVersions.map { record in
+      guard let stored = storedVersions[record.id] else {
+        throw PlanningSwiftDataCodecError.danglingReference
+      }
+      return stored
+    }
+    records.events = try records.events.map { record in
+      if PlanningSwiftDataCodec.isCheckpointRecord(record) { return checkpoint }
+      guard let stored = storedEvents[record.id] else {
+        throw PlanningSwiftDataCodecError.danglingReference
+      }
+      return stored
+    }
+    guard try PlanningSwiftDataCodec.decode(records) == contents.aggregate,
+      try PlanningSwiftDataCodec.fingerprint(records) == contents.recordFingerprint
+    else { throw PlanningSwiftDataCodecError.checkpointMismatch }
+    return records
+  }
+
+  private func commitContext() throws {
+    try modelContext.save()
   }
 
   private func codepointLess(_ lhs: String, _ rhs: String) -> Bool {

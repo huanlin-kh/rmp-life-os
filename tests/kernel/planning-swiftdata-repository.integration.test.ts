@@ -22,9 +22,11 @@ describe("Planning SwiftData Repository integration", () => {
     expect(source).toContain("modelContext.rollback()");
     const saveBody = source.slice(source.indexOf("func save("), source.indexOf("func load("));
     const transactionStart = saveBody.indexOf("modelContext.transaction");
-    for (const operation of ["validateSingleMainline", "validatedStoredRecords", "PlanningPersistenceEngine.makeCommitPlan", "immutablePreflight", "deleteCurrentRows", "modelContext.save()"]) {
+    for (const operation of ["validateSingleMainline", "validatedStoredRecords", "PlanningPersistenceEngine.makeCommitPlan", "immutablePreflight", "deleteCurrentRows", "commitContext()"]) {
       expect(saveBody.indexOf(operation), `${operation} must execute inside the transaction`).toBeGreaterThan(transactionStart);
     }
+    const commitHelper = source.slice(source.indexOf("private func commitContext"), source.indexOf("private func codepointLess"));
+    expect(commitHelper.match(/modelContext\.save\(\)/g)).toHaveLength(1);
     expect(source).not.toMatch(/FileManager|UserDefaults|SwiftUI|URLSession|CloudKit|OpenAI|Anthropic|Gemini/);
     expect(source).not.toMatch(/ModelContext\s*\(/);
 
