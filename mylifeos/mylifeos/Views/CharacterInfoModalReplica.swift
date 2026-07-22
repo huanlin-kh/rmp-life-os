@@ -65,6 +65,7 @@ struct CharacterInfoModalReplica: View {
                 availableWidth / Self.referenceSize.width,
                 availableHeight / Self.referenceSize.height
             )
+            let verticalScale = scale * 1.12
 
             ZStack {
                 Color.black.opacity(0.62)
@@ -72,10 +73,10 @@ struct CharacterInfoModalReplica: View {
 
                 canvas
                     .frame(width: Self.referenceSize.width, height: Self.referenceSize.height)
-                    .scaleEffect(scale, anchor: .center)
+                    .scaleEffect(x: scale, y: verticalScale, anchor: .center)
                     .frame(
                         width: Self.referenceSize.width * scale,
-                        height: Self.referenceSize.height * scale
+                        height: Self.referenceSize.height * verticalScale
                     )
                     .shadow(color: .black.opacity(0.48), radius: 24, y: 14)
             }
