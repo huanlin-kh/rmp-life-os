@@ -145,16 +145,9 @@ struct PerformanceRecordModalReplica: View {
                 Rectangle().fill(Color(red: 0.67, green: 0.56, blue: 0.43).opacity(0.28)).frame(width: 2)
             }
 
-            Circle()
-                .fill(Color(red: 0.31, green: 0.75, blue: 0.93))
-                .overlay(Circle().stroke(Color.white.opacity(0.85), lineWidth: 10))
-                .frame(width: 300, height: 300)
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 5)
-                .position(x: 209, y: 225)
-
-            asset(model.characterAssetName, width: 330, height: 390)
-                .position(x: 209, y: 240)
+            asset("1cfe1", width: 300, height: 300)
                 .clipShape(Circle())
+                .position(x: 209, y: 225)
 
             Text(model.greetingName.isEmpty ? "远征者" : model.greetingName)
                 .font(.system(size: 42, weight: .black, design: .rounded))
