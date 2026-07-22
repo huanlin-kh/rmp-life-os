@@ -8,6 +8,7 @@ struct PerformanceRecordDisplayModel: Equatable {
     let xpRequired: Int
     let rankIndex: Int
     let totalMatches: Int
+    let winRateMatches: Int
     let completedMatches: Int
     let currentWinStreak: Int
     let highestWinStreak: Int
@@ -22,6 +23,7 @@ struct PerformanceRecordDisplayModel: Equatable {
         xpRequired: Int,
         rankIndex: Int,
         totalMatches: Int,
+        winRateMatches: Int,
         completedMatches: Int,
         currentWinStreak: Int,
         highestWinStreak: Int,
@@ -35,7 +37,8 @@ struct PerformanceRecordDisplayModel: Equatable {
         self.xpRequired = max(1, xpRequired)
         self.rankIndex = max(0, rankIndex)
         self.totalMatches = max(0, totalMatches)
-        self.completedMatches = min(max(0, completedMatches), max(0, totalMatches))
+        self.winRateMatches = max(0, winRateMatches)
+        self.completedMatches = min(max(0, completedMatches), max(0, winRateMatches))
         self.currentWinStreak = max(0, currentWinStreak)
         self.highestWinStreak = max(0, highestWinStreak)
         let sortedRounds = recentRounds.sorted { lhs, rhs in
@@ -49,12 +52,12 @@ struct PerformanceRecordDisplayModel: Equatable {
     var winRatePercent: Int {
         FocusRoundStatsRules.winRatePercent(
             completedCount: completedMatches,
-            totalCount: totalMatches
+            totalCount: winRateMatches
         )
     }
 
     var winRateLabel: String {
-        totalMatches > 0 ? "\(winRatePercent)%" : "暂无"
+        winRateMatches > 0 ? "\(winRatePercent)%" : "暂无"
     }
 
     var trophyCount: Int { completedMatches }

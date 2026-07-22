@@ -38,7 +38,8 @@ enum PerformanceRecordDisplayRulesTest {
             xpCurrent: 1280,
             xpRequired: 2000,
             rankIndex: 4,
-            totalMatches: 4,
+            totalMatches: 7,
+            winRateMatches: 4,
             completedMatches: 2,
             currentWinStreak: 1,
             highestWinStreak: 3,
@@ -54,7 +55,7 @@ enum PerformanceRecordDisplayRulesTest {
 
         require(model.winRatePercent == 50, "win rate uses completed divided by total")
         require(model.winRateLabel == "50%", "sampled win rate label")
-        require(model.totalMatches == 4, "total matches")
+        require(model.totalMatches == 7, "total matches keeps the persisted start count")
         require(model.trophyCount == 2, "one trophy per successful settlement")
         require(
             model.recentRounds.map(\.id) == ["newest", "abyss", "failure", "oldest"],
@@ -72,6 +73,7 @@ enum PerformanceRecordDisplayRulesTest {
             xpRequired: 0,
             rankIndex: -2,
             totalMatches: -4,
+            winRateMatches: -2,
             completedMatches: -3,
             currentWinStreak: -2,
             highestWinStreak: -1,

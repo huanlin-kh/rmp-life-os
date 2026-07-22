@@ -30,6 +30,8 @@ describe("action performance record modal", () => {
     expect(routeSource).toContain("currentWinStreak: liveConsecutiveRounds");
     expect(routeSource).toContain("highestWinStreak: liveHighestConsecutiveRounds");
     expect(routeSource).toContain("let allTime = liveAllTimeWinRateSnapshot");
+    expect(routeSource).toContain("totalMatches: liveTotalRounds");
+    expect(routeSource).toContain("winRateMatches: allTime.focusTotal + allTime.contractTotal");
     expect(performanceSource).toContain("暂无战绩");
   });
 
