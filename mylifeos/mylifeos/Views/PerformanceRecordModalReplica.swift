@@ -7,7 +7,6 @@ struct PerformanceRecordModalReplica: View {
 
     let model: Model
     let onClose: () -> Void
-    let onSelectCharacter: () -> Void
 
     private let ink = Color(red: 0.20, green: 0.14, blue: 0.09)
     private let mutedInk = Color(red: 0.45, green: 0.38, blue: 0.29)
@@ -24,34 +23,10 @@ struct PerformanceRecordModalReplica: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let companionScale = max(proxy.size.width / 473, 0.82)
-            let availableWidth = max(1, min(proxy.size.width - 34 * companionScale, 404 * companionScale))
-            let availableHeight = max(1, proxy.size.height - 24)
-            let scale = min(
-                availableWidth / Self.referenceSize.width,
-                availableHeight / Self.referenceSize.height
-            )
-
-            ZStack {
-                Color.black.opacity(0.62)
-                    .contentShape(Rectangle())
-
-                canvas
-                    .frame(width: Self.referenceSize.width, height: Self.referenceSize.height)
-                    .scaleEffect(scale, anchor: .center)
-                    .frame(
-                        width: Self.referenceSize.width * scale,
-                        height: Self.referenceSize.height * scale
-                    )
-                    .shadow(color: .black.opacity(0.48), radius: 24, y: 14)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .ignoresSafeArea()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("战绩")
-        .accessibilityIdentifier("action.performanceRecordModal")
+        canvas
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("战绩")
+            .accessibilityIdentifier("action.performanceRecordModal")
     }
 
     private var canvas: some View {
@@ -67,7 +42,6 @@ struct PerformanceRecordModalReplica: View {
 
             leftIdentityPanel
             rightRecordPanel
-            bottomNavigation
             titleBar
         }
         .frame(width: Self.referenceSize.width, height: Self.referenceSize.height)
@@ -433,55 +407,6 @@ struct PerformanceRecordModalReplica: View {
                 .minimumScaleFactor(0.66)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var bottomNavigation: some View {
-        HStack(spacing: 0) {
-            Button(action: onSelectCharacter) {
-                bottomTab(assetName: "0579", title: "角色", selected: false, imageSize: CGSize(width: 84, height: 84))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("返回角色")
-            .accessibilityIdentifier("action.performanceRecordModal.characterTab")
-
-            bottomTab(assetName: "9f9a6", title: "战绩", selected: true, imageSize: CGSize(width: 86, height: 88))
-            bottomTab(assetName: "f0f2", title: "冒险", selected: false, imageSize: CGSize(width: 92, height: 88))
-            bottomTab(assetName: "ec76", title: "无尽之塔", selected: false, imageSize: CGSize(width: 72, height: 90))
-        }
-        .frame(width: 1142, height: 108)
-        .background(Color(red: 0.93, green: 0.87, blue: 0.79))
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: 0,
-                bottomLeadingRadius: 26,
-                bottomTrailingRadius: 26,
-                topTrailingRadius: 0,
-                style: .continuous
-            )
-        )
-        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.72)).frame(height: 3) }
-        .position(x: 583, y: 1288)
-    }
-
-    private func bottomTab(assetName: String, title: String, selected: Bool, imageSize: CGSize) -> some View {
-        HStack(spacing: 10) {
-            asset(assetName, width: imageSize.width, height: imageSize.height)
-            Text(title)
-                .font(.system(size: title.count > 3 ? 34 : 38, weight: .black))
-                .foregroundStyle(selected ? .white : ink)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: selected ? 22 : 0, style: .continuous)
-                .fill(selected ? Color(red: 0.03, green: 0.37, blue: 0.65) : Color.clear)
-                .padding(selected ? 2 : 0)
-        )
-        .overlay(alignment: .leading) {
-            if !selected {
-                Rectangle().fill(Color.white.opacity(0.48)).frame(width: 2, height: 82)
-            }
-        }
     }
 
     private func cardBackground(cornerRadius: CGFloat) -> some View {
