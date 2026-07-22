@@ -141,7 +141,18 @@ describe("action character info modal", () => {
     );
   });
 
-  it("stretches the character page vertically without changing its width", () => {
+  it("enlarges the character page while respecting screen safety limits", () => {
+    expect(modalSource).toContain("let baseScale = min(");
+    expect(modalSource).toContain("let requestedScale = baseScale * 1.10");
+    expect(modalSource).toContain(
+      "let widthLimitedScale = max(1, proxy.size.width - 12) / Self.referenceSize.width"
+    );
+    expect(modalSource).toContain(
+      "let heightLimitedScale = max(1, proxy.size.height - 16) / (Self.referenceSize.height * 1.12)"
+    );
+    expect(modalSource).toContain(
+      "let scale = min(requestedScale, min(widthLimitedScale, heightLimitedScale))"
+    );
     expect(modalSource).toContain("let verticalScale = scale * 1.12");
     expect(modalSource).toContain(
       ".scaleEffect(x: scale, y: verticalScale, anchor: .center)"
@@ -150,7 +161,6 @@ describe("action character info modal", () => {
     expect(modalSource).toContain(
       "height: Self.referenceSize.height * verticalScale"
     );
-    expect(modalSource).not.toContain("scaleEffect(scale, anchor: .center)");
   });
 
   it("clamps experience, rank, and adventure progress before drawing bars", () => {
