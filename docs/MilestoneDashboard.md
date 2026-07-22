@@ -13,16 +13,13 @@
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP2-EX1 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| CBP2-EX1 | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | 🟡 |
 | CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
 ### CBP2-EX1
-- Engine: missing src/core/planning-swiftdata-engine
-- Engine: missing src/core/planning-swiftdata-engine/planning-swiftdata-engine.test.ts
-- Unit: missing src/core/planning-swiftdata-engine/planning-swiftdata-engine.test.ts
 - Integration: missing tests/kernel/planning-legacy-migration.integration.test.ts
 - Architecture: missing docs/PlanningSwiftDataArchitectureReview.md
 - Architecture: missing tests/kernel/planning-swiftdata-architecture.acceptance.test.ts
