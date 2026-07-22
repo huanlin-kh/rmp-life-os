@@ -45,6 +45,11 @@ describe("action performance record modal", () => {
     expect(performanceSource).not.toContain('Text("1280")');
   });
 
+  it("uses 1cfe1 as the only portrait artwork", () => {
+    expect(performanceSource).toContain('asset("1cfe1", width: 300, height: 300)');
+    expect(performanceSource).not.toContain("asset(model.characterAssetName");
+  });
+
   it("exposes stable controls for real-device verification", () => {
     expect(performanceSource).toContain('.accessibilityIdentifier("action.performanceRecordModal")');
     expect(performanceSource).toContain('.accessibilityIdentifier("action.performanceRecordModal.close")');
