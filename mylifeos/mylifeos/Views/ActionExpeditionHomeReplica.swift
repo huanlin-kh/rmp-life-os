@@ -2703,19 +2703,29 @@ struct ActionExpeditionHomeReplica: View {
     }
 
     private func growthStat(asset: String, w: CGFloat, h: CGFloat, label: String, value: String) -> some View {
-        HStack(spacing: AEHR.pt(6, width: screenWidth)) {
-            assetImage(asset, width: AEHR.pt(w, width: screenWidth), height: AEHR.pt(h, width: screenWidth))
+        let compactIconScale: CGFloat = 0.82
+
+        return HStack(spacing: AEHR.pt(3, width: screenWidth)) {
+            assetImage(
+                asset,
+                width: AEHR.pt(w * compactIconScale, width: screenWidth),
+                height: AEHR.pt(h * compactIconScale, width: screenWidth)
+            )
             VStack(alignment: .leading, spacing: 0) {
                 Text(label)
                     .font(.system(size: AEHR.pt(11, width: screenWidth), weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.85))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.62)
+                    .allowsTightening(true)
                 Text(value)
                     .font(.system(size: AEHR.pt(22, width: screenWidth), weight: .black))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.65)
+                    .allowsTightening(true)
             }
+            .layoutPriority(1)
         }
         .frame(maxWidth: .infinity)
     }
