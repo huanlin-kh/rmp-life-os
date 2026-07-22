@@ -68,7 +68,6 @@ describe("action character info modal", () => {
     for (const asset of approvedAssets) {
       expect(modalSource).toContain(`"${asset}"`);
     }
-    expect(modalSource).toContain("scaleEffect(scale, anchor: .center)");
     expect(modalSource).toContain(
       ".frame(width: Self.referenceSize.width, height: Self.referenceSize.height, alignment: .topLeading)"
     );
@@ -140,6 +139,18 @@ describe("action character info modal", () => {
     expect(modalSource).toContain(
       "min(proxy.size.width - 34 * companionScale, 404 * companionScale)"
     );
+  });
+
+  it("stretches the character page vertically without changing its width", () => {
+    expect(modalSource).toContain("let verticalScale = scale * 1.12");
+    expect(modalSource).toContain(
+      ".scaleEffect(x: scale, y: verticalScale, anchor: .center)"
+    );
+    expect(modalSource).toContain("width: Self.referenceSize.width * scale");
+    expect(modalSource).toContain(
+      "height: Self.referenceSize.height * verticalScale"
+    );
+    expect(modalSource).not.toContain("scaleEffect(scale, anchor: .center)");
   });
 
   it("clamps experience, rank, and adventure progress before drawing bars", () => {
