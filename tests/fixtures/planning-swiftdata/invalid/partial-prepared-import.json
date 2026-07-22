@@ -1,0 +1,21 @@
+{
+  "fixtureVersion": "1.0.0",
+  "caseId": "partial-prepared-import-no-owned-rows",
+  "expected": { "valid": false, "reasonCode": "INVALID_ID_ARRAY" },
+  "payload": {
+    "contractType": "migrationLedger",
+    "schemaVersion": "1.0.0",
+    "migrationId": "migration-partial",
+    "status": "started",
+    "sourceFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "destinationFingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "selectedGoalId": "goal-a",
+    "candidateSetFingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "ownedRecordIds": [],
+    "preparedAt": "2026-07-22T00:00:00.000Z",
+    "verifiedAt": null,
+    "completedAt": null,
+    "failure": null,
+    "conflict": null
+  }
+}
