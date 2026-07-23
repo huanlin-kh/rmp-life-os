@@ -141,8 +141,12 @@ export function validatePlanningSwiftDataKnowledgeLibrary(
   if (!same(library.migration.states, ["started", "completed", "failed", "conflict"])
     || library.migration.verificationContext !== "fresh_context"
     || library.migration.rowOwnershipField !== "migrationId"
-    || !library.migration.ordinarySavesRequireCompleted
+    || !library.migration.ordinarySavesRequireMatchingCompletedLedgerWhenMigrationExists
     || library.migration.uncompletedSourceChangeOutcome !== "discard_prepared_then_retry"
+    || !same(library.migration.uncompletedSourceChangeRecovery, [
+      "discard_prepared_import", "record_failed_in_separate_transaction",
+      "discard_failed_import", "start_fresh_import",
+    ])
     || library.migration.completedSourceChangeOutcome !== "conflict") {
     errors.push("migration must require owned rows, fresh verification, and completed cutover");
   }
@@ -159,7 +163,10 @@ export function validatePlanningSwiftDataKnowledgeLibrary(
   }
   if (!same(library.migration.matchingPreparedImportRecovery, [
     "resume_fresh_context_verification", "complete_transaction_b",
-  ]) || library.migration.cleanupInterruptionRecovery !== "resume_idempotent_bounded_cleanup") {
+  ]) || library.migration.cleanupInterruptionRecovery !== "resume_idempotent_bounded_cleanup"
+    || !same(library.migration.failedImportRetry, [
+      "discard_failed_import", "start_fresh_import",
+    ])) {
     errors.push("migration recovery must resume verification and cleanup idempotently");
   }
   if (!library.migration.failureAtomicRollback

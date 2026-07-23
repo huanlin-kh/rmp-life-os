@@ -12,12 +12,14 @@ describe("Planning SwiftData history integration", () => {
     const helper = readFileSync(helperPath, "utf8");
 
     expect(repository).toMatch(/PlanningMigrationImporting/);
-    for (const method of ["importValidatedAggregate", "verifyPreparedImport", "completePreparedImport", "discardPreparedImport", "recordFailedImport", "recordCompletedSourceConflict"]) expect(repository).toContain(method);
+    for (const method of ["importValidatedAggregate", "verifyPreparedImport", "completePreparedImport", "discardPreparedImport", "currentMigrationLedger", "recordFailedImport", "recordCompletedSourceConflict"]) expect(repository).toContain(method);
     expect(verifier.match(/ModelContext\s*\(/g)).toHaveLength(2);
     expect(verifier.match(/autosaveEnabled = false/g)).toHaveLength(2);
     expect(verifier).toContain("ownedRecordIDs");
     expect(verifier).not.toMatch(/context\.(?:insert|delete|save)\(|context\.transaction\s*\{/);
     expect(repository.match(/@ModelActor/g)).toHaveLength(1);
+    expect(repository).toContain("rollbackAndRefetchCurrentMigrationRecord");
+    expect(repository.match(/try rollbackAndRefetchCurrentMigrationRecord\(\)/g)).toHaveLength(2);
     expect(repository).not.toMatch(/FileManager|UserDefaults|SwiftUI|URLSession|CloudKit|OpenAI|Anthropic|Gemini/);
     for (const value of ["-swift-version", "-warnings-as-errors", "-default-isolation", "MainActor", "mktemp -d", "subprocess.TimeoutExpired", "os.killpg", "PlanningSwiftDataFreshVerifier.swift"]) expect(helper).toContain(value);
     accessSync(helperPath, constants.X_OK);
@@ -26,6 +28,6 @@ describe("Planning SwiftData history integration", () => {
   test("runs the real in-memory history and import suite", () => {
     const result = spawnSync("./scripts/run-planning-swiftdata-history-tests.sh", [], { encoding: "utf8" });
     expect(result.status, `${result.stdout}${result.stderr}`).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({ casesPassed: 21, checksPassed: 133, failures: [] });
+    expect(JSON.parse(result.stdout)).toEqual({ casesPassed: 27, checksPassed: 165, failures: [] });
   }, 75_000);
 });

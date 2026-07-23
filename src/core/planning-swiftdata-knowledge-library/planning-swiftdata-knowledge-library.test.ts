@@ -259,13 +259,20 @@ describe("Planning SwiftData Knowledge Library", () => {
       verificationContext: "fresh_context",
       transactionB: ["mark_ledger_completed_only"],
       rowOwnershipField: "migrationId",
-      ordinarySavesRequireCompleted: true,
+      ordinarySavesRequireMatchingCompletedLedgerWhenMigrationExists: true,
       uncompletedSourceChangeOutcome: "discard_prepared_then_retry",
+      uncompletedSourceChangeRecovery: [
+        "discard_prepared_import",
+        "record_failed_in_separate_transaction",
+        "discard_failed_import",
+        "start_fresh_import",
+      ],
       completedSourceChangeOutcome: "conflict",
       deleteLegacyData: false,
       dualWrite: false,
       matchingPreparedImportRecovery: ["resume_fresh_context_verification", "complete_transaction_b"],
       cleanupInterruptionRecovery: "resume_idempotent_bounded_cleanup",
+      failedImportRetry: ["discard_failed_import", "start_fresh_import"],
       failureAtomicRollback: true,
       retainLegacySource: true,
       keepPriorSourceReadable: true,
@@ -285,6 +292,7 @@ describe("Planning SwiftData Knowledge Library", () => {
       "record_failed_in_separate_transaction",
       "allow_retry",
     ]);
+    expect("ordinarySavesRequireCompleted" in PLANNING_SWIFTDATA_KNOWLEDGE.migration).toBe(false);
   });
 
   test("requires canonical stable fingerprints at every authority boundary", () => {

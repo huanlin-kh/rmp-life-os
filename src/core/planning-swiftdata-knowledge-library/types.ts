@@ -75,8 +75,14 @@ export type PlanningSwiftDataKnowledgeLibrary = {
     readonly verificationContext: "fresh_context";
     readonly transactionB: readonly string[];
     readonly rowOwnershipField: "migrationId";
-    readonly ordinarySavesRequireCompleted: boolean;
+    readonly ordinarySavesRequireMatchingCompletedLedgerWhenMigrationExists: boolean;
     readonly uncompletedSourceChangeOutcome: "discard_prepared_then_retry";
+    readonly uncompletedSourceChangeRecovery: readonly [
+      "discard_prepared_import",
+      "record_failed_in_separate_transaction",
+      "discard_failed_import",
+      "start_fresh_import",
+    ];
     readonly completedSourceChangeOutcome: "conflict";
     readonly deleteLegacyData: boolean;
     readonly dualWrite: boolean;
@@ -84,6 +90,7 @@ export type PlanningSwiftDataKnowledgeLibrary = {
     readonly preparedMismatchRecovery: readonly string[];
     readonly matchingPreparedImportRecovery: readonly string[];
     readonly cleanupInterruptionRecovery: string;
+    readonly failedImportRetry: readonly ["discard_failed_import", "start_fresh_import"];
     readonly failureAtomicRollback: boolean;
     readonly retainLegacySource: boolean;
     readonly keepPriorSourceReadable: boolean;

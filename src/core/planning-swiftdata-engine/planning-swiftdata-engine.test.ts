@@ -284,7 +284,12 @@ describe("Planning SwiftData pure migration Engine", () => {
     expect(planPlanningMigrationTransition(transitionInput({ source: changed, ledger: startedLedger }))).toEqual({
       kind: "discardPreparedAndRetry",
       migrationId: "migration-a",
-      actions: ["discard_prepared_import", "start_fresh_import"],
+      actions: [
+        "discard_prepared_import",
+        "record_failed_in_separate_transaction",
+        "discard_failed_import",
+        "start_fresh_import",
+      ],
     });
   });
 
@@ -368,7 +373,7 @@ describe("Planning SwiftData pure migration Engine", () => {
     expect(planPlanningMigrationTransition(transitionInput({ ledger: failed }))).toEqual({
       kind: "retryFailedImport",
       migrationId: "migration-a",
-      actions: ["start_fresh_import"],
+      actions: ["discard_failed_import", "start_fresh_import"],
     });
   });
 

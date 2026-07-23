@@ -10,6 +10,7 @@ protocol PlanningMigrationImporting: Sendable {
     -> PlanningSwiftDataImportReceipt
   func discardPreparedImport(migrationId: String) async throws
     -> PlanningSwiftDataImportReceipt
+  func currentMigrationLedger() async throws -> PlanningSwiftDataMigrationLedger?
   func recordFailedImport(_ request: PlanningSwiftDataFailedImportRequest) async throws
     -> PlanningSwiftDataMigrationLedger
   func recordCompletedSourceConflict(
@@ -35,11 +36,10 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
       var receipt: PlanningSwiftDataImportReceipt?
       try modelContext.transaction {
         try validateImportRequest(request)
-        let ledgers = try migrationRecords(migrationId: request.migrationId)
-        guard ledgers.count <= 1 else { throw repositoryError(.storeCorrupted) }
-        if let record = ledgers.first {
+        if let record = try currentMigrationRecord() {
           let ledger = try decodeLedger(record)
-          guard ledger.selectedGoalId == request.aggregate.id,
+          guard ledger.migrationId == request.migrationId,
+            ledger.selectedGoalId == request.aggregate.id,
             ledger.sourceFingerprint == request.source.sourceFingerprint,
             ledger.destinationFingerprint == request.expectedDestinationFingerprint,
             ledger.candidateSetFingerprint == request.source.candidateSetFingerprint
@@ -109,9 +109,13 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
     -> PlanningSwiftDataImportReceipt
   {
     do {
-      let records = try migrationRecords(migrationId: migrationId)
-      guard records.count == 1 else { throw repositoryError(.goalNotFound) }
-      let ledger = try decodeLedger(records[0])
+      guard let record = try currentMigrationRecord() else {
+        throw repositoryError(.goalNotFound)
+      }
+      let ledger = try decodeLedger(record)
+      guard ledger.migrationId == migrationId else {
+        throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
+      }
       guard ledger.status == .started else {
         if ledger.status == .completed { return completedReceipt(ledger) }
         throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
@@ -143,10 +147,13 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
     do {
       var receipt: PlanningSwiftDataImportReceipt?
       try modelContext.transaction {
-        let records = try migrationRecords(migrationId: migrationId)
-        guard records.count == 1 else { throw repositoryError(.goalNotFound) }
-        let record = records[0]
+        guard let record = try currentMigrationRecord() else {
+          throw repositoryError(.goalNotFound)
+        }
         let ledger = try decodeLedger(record)
+        guard ledger.migrationId == migrationId else {
+          throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
+        }
         if ledger.status == .completed {
           receipt = completedReceipt(ledger)
           return
@@ -190,18 +197,27 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
     do {
       var discarded: [String] = []
       try modelContext.transaction {
-        let ledgers = try migrationRecords(migrationId: migrationId)
-        guard ledgers.count <= 1 else { throw repositoryError(.storeCorrupted) }
-        if let ledgerRecord = ledgers.first {
-          let ledger = try decodeLedger(ledgerRecord)
-          guard ledger.status != .completed else {
-            throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
-          }
+        guard let ledgerRecord = try currentMigrationRecord() else { return }
+        let ledger = try decodeLedger(ledgerRecord)
+        guard ledger.migrationId == migrationId else {
+          throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
         }
-        discarded = try deleteRowsOwned(by: migrationId)
-        if !discarded.isEmpty {
+        switch ledger.status {
+        case .started:
+          discarded = try deleteAggregateRowsOwned(by: migrationId)
+          if !discarded.isEmpty {
+            try saveFailureHook()
+            try commitContext()
+          }
+        case .failed:
+          guard try !hasRowsOwned(
+            by: migrationId, ignoringMigrationRecordID: ledgerRecord.id)
+          else { throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId) }
+          modelContext.delete(ledgerRecord)
           try saveFailureHook()
           try commitContext()
+        case .completed, .conflict:
+          throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId)
         }
       }
       verifiedImports.removeValue(forKey: migrationId)
@@ -210,11 +226,22 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
         ownedRecordIds: nil, verifiedFingerprint: nil, verificationContext: nil,
         completedFingerprint: nil, discardedOwnedRecordIds: discarded, retryAllowed: true)
     } catch let error as PlanningPersistenceError {
-      modelContext.rollback()
+      try rollbackAndRefetchCurrentMigrationRecord()
       throw error
     } catch {
-      modelContext.rollback()
+      try rollbackAndRefetchCurrentMigrationRecord()
       throw repositoryError(.ioOperationFailed)
+    }
+  }
+
+  func currentMigrationLedger() async throws -> PlanningSwiftDataMigrationLedger? {
+    do {
+      guard let record = try currentMigrationRecord() else { return nil }
+      return try decodeLedger(record)
+    } catch let error as PlanningPersistenceError {
+      throw error
+    } catch {
+      throw repositoryError(.storeCorrupted)
     }
   }
 
@@ -234,18 +261,39 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
           candidateSetFingerprint: request.candidateSetFingerprint,
           ownedRecordIds: [], preparedAt: request.preparedAt,
           verifiedAt: nil, completedAt: nil, failure: request.failure, conflict: nil)
-        let records = try migrationRecords(migrationId: request.migrationId)
-        guard records.count <= 1 else { throw repositoryError(.storeCorrupted) }
-        if let record = records.first {
+        if let record = try currentMigrationRecord() {
           let stored = try decodeLedger(record)
-          guard stored == failed,
-            try !hasRowsOwned(
-              by: request.migrationId, ignoringMigrationRecordID: record.id)
+          guard stored.migrationId == request.migrationId,
+            stored.schemaVersion == request.schemaVersion,
+            stored.sourceFingerprint == request.sourceFingerprint,
+            stored.destinationFingerprint == request.destinationFingerprint,
+            stored.selectedGoalId == request.selectedGoalId,
+            stored.candidateSetFingerprint == request.candidateSetFingerprint,
+            stored.preparedAt == request.preparedAt
           else {
             throw repositoryError(.integrityMismatch, goalId: request.selectedGoalId)
           }
-          result = stored
-          return
+          guard try !hasRowsOwned(
+            by: request.migrationId, ignoringMigrationRecordID: record.id)
+          else { throw repositoryError(.integrityMismatch, goalId: request.selectedGoalId) }
+          switch stored.status {
+          case .started:
+            record.status = PlanningSwiftDataMigrationStatus.failed.rawValue
+            record.updatedAt = failed.preparedAt
+            record.payload = try encodeLedger(failed)
+            try saveFailureHook()
+            try commitContext()
+            result = failed
+            return
+          case .failed:
+            guard stored == failed else {
+              throw repositoryError(.integrityMismatch, goalId: request.selectedGoalId)
+            }
+            result = stored
+            return
+          case .completed, .conflict:
+            throw repositoryError(.integrityMismatch, goalId: request.selectedGoalId)
+          }
         }
         guard try !hasRowsOwned(by: request.migrationId) else {
           throw repositoryError(.integrityMismatch, goalId: request.selectedGoalId)
@@ -275,10 +323,13 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
         guard PlanningSwiftDataMigrationContractValidator
           .validateCompletedSourceConflictRequest(request).ok
         else { throw repositoryError(.aggregateInvalid) }
-        let records = try migrationRecords(migrationId: request.migrationId)
-        guard records.count <= 1 else { throw repositoryError(.storeCorrupted) }
-        guard let record = records.first else { throw repositoryError(.goalNotFound) }
+        guard let record = try currentMigrationRecord() else {
+          throw repositoryError(.goalNotFound)
+        }
         let stored = try decodeLedger(record)
+        guard stored.migrationId == request.migrationId else {
+          throw repositoryError(.integrityMismatch, goalId: stored.selectedGoalId)
+        }
         guard stored.status == .completed || stored.status == .conflict else {
           throw repositoryError(.integrityMismatch, goalId: stored.selectedGoalId)
         }
@@ -694,15 +745,11 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
   }
 
   private func validateMigrationAllowsOrdinarySave(goalId: String) throws {
-    let records = try modelContext.fetch(FetchDescriptor<PlanningMigrationRecord>()).filter {
-      $0.selectedGoalId == goalId
-    }
     do {
-      for record in records {
-        let ledger = try decodeLedger(record)
-        guard ledger.status == .completed else {
-          throw repositoryError(.integrityMismatch, goalId: goalId)
-        }
+      guard let record = try currentMigrationRecord() else { return }
+      let ledger = try decodeLedger(record)
+      guard ledger.selectedGoalId == goalId, ledger.status == .completed else {
+        throw repositoryError(.integrityMismatch, goalId: goalId)
       }
     } catch let error as PlanningPersistenceError {
       throw error
@@ -754,9 +801,18 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
     return versions.filter { visible.contains($0.id) }
   }
 
-  private func migrationRecords(migrationId: String) throws -> [PlanningMigrationRecord] {
-    try modelContext.fetch(FetchDescriptor<PlanningMigrationRecord>()).filter {
-      $0.id == migrationId
+  private func currentMigrationRecord() throws -> PlanningMigrationRecord? {
+    let records = try modelContext.fetch(FetchDescriptor<PlanningMigrationRecord>())
+    guard records.count <= 1 else { throw repositoryError(.storeCorrupted) }
+    return records.first
+  }
+
+  private func rollbackAndRefetchCurrentMigrationRecord() throws {
+    modelContext.rollback()
+    do {
+      _ = try currentMigrationRecord()
+    } catch {
+      throw repositoryError(.storeCorrupted)
     }
   }
 
@@ -870,7 +926,7 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
     return ids.sorted(by: codepointLess)
   }
 
-  private func deleteRowsOwned(by migrationId: String) throws -> [String] {
+  private func deleteAggregateRowsOwned(by migrationId: String) throws -> [String] {
     var ids = Set<String>()
     for record in try modelContext.fetch(FetchDescriptor<PlanningGoalRecord>())
     where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
@@ -895,8 +951,6 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
     for record in try modelContext.fetch(FetchDescriptor<PlanningUserCorrectionRecord>())
     where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningTodayActionLinkRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
-    for record in try modelContext.fetch(FetchDescriptor<PlanningMigrationRecord>())
     where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
     return ids.sorted(by: codepointLess)
   }

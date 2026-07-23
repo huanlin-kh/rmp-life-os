@@ -16,6 +16,12 @@ import type {
 } from "../planning-swiftdata-contract";
 
 type Value = Record<string, unknown>;
+type SourceDriftRetryActions = [
+  ...typeof PLANNING_SWIFTDATA_KNOWLEDGE.migration.uncompletedSourceChangeRecovery,
+];
+type FailedImportRetryActions = [
+  ...typeof PLANNING_SWIFTDATA_KNOWLEDGE.migration.failedImportRetry,
+];
 
 export type PlanningSourceSelectionPlan =
   | { kind: "contractRejected"; errors: string[]; actions: [] }
@@ -30,13 +36,13 @@ export type PlanningMigrationTransitionPlan =
   | { kind: "contractRejected"; errors: string[]; actions: [] }
   | { kind: "startImport"; importPlan: PlanningImportPlan; actions: ["start_transaction_a"] }
   | { kind: "candidateSetDrift"; migrationId: string; actions: ["enter_read_only_recovery"] }
-  | { kind: "discardPreparedAndRetry"; migrationId: string; actions: ["discard_prepared_import", "start_fresh_import"] }
+  | { kind: "discardPreparedAndRetry"; migrationId: string; actions: SourceDriftRetryActions }
   | { kind: "resumePreparedVerification"; migrationId: string; actions: ["resume_fresh_context_verification"] }
   | { kind: "completePreparedImport"; migrationId: string; actions: ["complete_transaction_b"] }
   | { kind: "cleanupPreparedImport"; migrationId: string; ownedRecordIds: string[]; actions: ["bounded_cleanup_owned_rows", "record_failed_in_separate_transaction", "allow_retry"] }
   | { kind: "resumeCleanup"; migrationId: string; ownedRecordIds: string[]; actions: ["resume_idempotent_bounded_cleanup"] }
   | { kind: "recordFailureAfterCleanup"; migrationId: string; actions: ["record_failed_in_separate_transaction", "allow_retry"] }
-  | { kind: "retryFailedImport"; migrationId: string; actions: ["start_fresh_import"] }
+  | { kind: "retryFailedImport"; migrationId: string; actions: FailedImportRetryActions }
   | { kind: "completedNoOp"; migrationId: string; actions: ["observe_completed"] }
   | { kind: "conflictNoOp"; conflict: PlanningMigrationSourceConflict; actions: ["enter_read_only_recovery"] }
   | { kind: "migrationSourceConflict"; conflict: PlanningMigrationSourceConflict; actions: ["record_migration_source_conflict", "enter_read_only_recovery"] };
@@ -351,7 +357,11 @@ export function planPlanningMigrationTransition(value: unknown): PlanningMigrati
       ownedRecordIds: [...ledger.ownedRecordIds].sort(),
       actions: ["resume_idempotent_bounded_cleanup"],
     };
-    return { kind: "retryFailedImport", migrationId: ledger.migrationId, actions: ["start_fresh_import"] };
+    return {
+      kind: "retryFailedImport",
+      migrationId: ledger.migrationId,
+      actions: [...PLANNING_SWIFTDATA_KNOWLEDGE.migration.failedImportRetry],
+    };
   }
   if (input.cleanupState !== "not_started" && input.verificationOutcome.kind === "matched") {
     return reject("CONTRADICTORY_PHASE_EVIDENCE");
@@ -359,7 +369,7 @@ export function planPlanningMigrationTransition(value: unknown): PlanningMigrati
   if (ledger.sourceFingerprint !== input.source.sourceFingerprint) return {
     kind: "discardPreparedAndRetry",
     migrationId: ledger.migrationId,
-    actions: ["discard_prepared_import", "start_fresh_import"],
+    actions: [...PLANNING_SWIFTDATA_KNOWLEDGE.migration.uncompletedSourceChangeRecovery],
   };
   if (input.cleanupState === "interrupted") return {
     kind: "resumeCleanup",

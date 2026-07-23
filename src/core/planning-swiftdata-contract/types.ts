@@ -159,6 +159,7 @@ export interface PlanningMigrationImporting {
   verifyPreparedImport(migrationId: string): Promise<VerifiedImportReceipt>;
   completePreparedImport(migrationId: string): Promise<CompletedImportReceipt>;
   discardPreparedImport(migrationId: string): Promise<DiscardedImportReceipt>;
+  currentMigrationLedger(): Promise<PlanningMigrationLedger | null>;
   recordFailedImport(request: PlanningFailedImportRequest): Promise<PlanningFailedMigrationLedger>;
   recordCompletedSourceConflict(request: PlanningCompletedSourceConflictRequest): Promise<PlanningConflictMigrationLedger>;
 }

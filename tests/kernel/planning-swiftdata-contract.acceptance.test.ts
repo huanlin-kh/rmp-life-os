@@ -29,7 +29,7 @@ type Assert<Condition extends true> = Condition;
 type MigrationPortKeysAreExact = Assert<Equal<
   keyof PlanningMigrationImporting,
   "importValidatedAggregate" | "verifyPreparedImport" | "completePreparedImport" | "discardPreparedImport"
-    | "recordFailedImport" | "recordCompletedSourceConflict"
+    | "currentMigrationLedger" | "recordFailedImport" | "recordCompletedSourceConflict"
 >>;
 type FailedRequestFieldsAreExact = Assert<Equal<keyof PlanningFailedImportRequest,
   "schemaVersion" | "migrationId" | "sourceFingerprint" | "destinationFingerprint"

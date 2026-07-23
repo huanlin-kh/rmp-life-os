@@ -10,11 +10,65 @@ import {
   planPlanningMigrationTransition,
   planPlanningSourceSelection,
 } from "../../src/core/planning-swiftdata-engine";
+import type {
+  PlanningMigrationImporting,
+  PlanningMigrationLedger,
+  PlanningSourceDescriptor,
+} from "../../src/core/planning-swiftdata-contract";
+
+type DurableRetryAction =
+  | "discard_prepared_import"
+  | "record_failed_in_separate_transaction"
+  | "discard_failed_import"
+  | "start_fresh_import";
+
+const durableActionPort = {
+  discard_prepared_import: "discardPreparedImport",
+  record_failed_in_separate_transaction: "recordFailedImport",
+  discard_failed_import: "discardPreparedImport",
+  start_fresh_import: "importValidatedAggregate",
+} as const satisfies Record<DurableRetryAction, keyof PlanningMigrationImporting>;
 
 describe("Planning SwiftData Engine acceptance", () => {
   test("exports the two pure planning entries", () => {
     expect(typeof planPlanningSourceSelection).toBe("function");
     expect(typeof planPlanningMigrationTransition).toBe("function");
+  });
+
+  test("maps every durable retry action to the seven-method migration port", () => {
+    const started = migrationLedger("started");
+    const changedSource = { ...migrationSource(), sourceFingerprint: "b".repeat(64) };
+    const sourceDrift = planPlanningMigrationTransition(migrationInput(started, changedSource));
+    expect(sourceDrift).toMatchObject({
+      kind: "discardPreparedAndRetry",
+      actions: [
+        "discard_prepared_import",
+        "record_failed_in_separate_transaction",
+        "discard_failed_import",
+        "start_fresh_import",
+      ],
+    });
+    const failedRetry = planPlanningMigrationTransition(
+      migrationInput(migrationLedger("failed"), migrationSource()),
+    );
+    expect(failedRetry).toMatchObject({
+      kind: "retryFailedImport",
+      actions: ["discard_failed_import", "start_fresh_import"],
+    });
+    const executableMethods: (keyof PlanningMigrationImporting)[] = [
+      "currentMigrationLedger",
+      ...[...sourceDrift.actions, ...failedRetry.actions]
+        .map((action) => durableActionPort[action as DurableRetryAction]),
+    ];
+    expect(executableMethods).toEqual([
+      "currentMigrationLedger",
+      "discardPreparedImport",
+      "recordFailedImport",
+      "discardPreparedImport",
+      "importValidatedAggregate",
+      "discardPreparedImport",
+      "importValidatedAggregate",
+    ]);
   });
 
   test("recursively scans every production file and keeps the Engine pure", () => {
@@ -69,6 +123,71 @@ describe("Planning SwiftData Engine acceptance", () => {
     expect(result.stdout).toContain("src/core/planning-swiftdata-engine/planning-swiftdata-engine.ts");
   });
 });
+
+function migrationSource(): PlanningSourceDescriptor {
+  return {
+    schemaVersion: "1.0.0",
+    sourceKind: "file_repository",
+    sourceId: "source-alpha",
+    sourceFingerprint: "a".repeat(64),
+    candidateSetFingerprint: "c".repeat(64),
+    eventHistoryFingerprint: "e".repeat(64),
+    eventCount: 0,
+    lastEventAggregateVersion: null,
+    goalId: "alpha",
+    goalStatus: "active",
+    aggregateVersion: 1,
+    validity: "valid",
+    semanticIdentity: {
+      normalizedGoalText: "goal alpha",
+      goalFingerprint: "f".repeat(64),
+      architectureAndStageIdentity: "architecture-alpha",
+    },
+  };
+}
+
+function migrationLedger(status: "started" | "failed"): PlanningMigrationLedger {
+  const common = {
+    schemaVersion: "1.0.0" as const,
+    migrationId: "migration-alpha",
+    sourceFingerprint: "a".repeat(64),
+    destinationFingerprint: "d".repeat(64),
+    selectedGoalId: "alpha",
+    candidateSetFingerprint: "c".repeat(64),
+    preparedAt: "2026-07-22T00:00:00.000Z",
+    verifiedAt: null,
+    completedAt: null,
+    conflict: null,
+  };
+  return status === "started"
+    ? { ...common, status, ownedRecordIds: ["alpha"], failure: null }
+    : {
+      ...common,
+      status,
+      ownedRecordIds: [],
+      failure: {
+        category: "migrationFailure",
+        code: "VERIFY_FAILED",
+        retryable: true,
+        messageKey: "planning.migration.failed",
+      },
+    };
+}
+
+function migrationInput(
+  ledger: PlanningMigrationLedger,
+  source: PlanningSourceDescriptor,
+): Record<string, unknown> {
+  return {
+    migrationId: ledger.migrationId,
+    destinationFingerprint: ledger.destinationFingerprint,
+    source,
+    ledger,
+    preparedReceipt: null,
+    verificationOutcome: { kind: "not_run" },
+    cleanupState: "not_started",
+  };
+}
 
 function listProductionFiles(root: string): string[] {
   const files: string[] = [];
