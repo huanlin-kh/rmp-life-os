@@ -145,6 +145,10 @@ CBP2-EX1 Status: Current
 
 Authorization is granted only by the single compact `RMP-Freeze-Exception-V1` JSON record beginning at byte 0 of `docs/RMP-Roadmap.md`. The record must exactly match the registered ID, parent, status, trigger, baseline, and SHA-256 hashes of the canonical scope and restriction arrays. Missing, duplicated, displaced, malformed, extended, or mismatched records fail closed. The Markdown section below is explanatory only and cannot authorize work.
 
+The authorization baseline is the newest Roadmap-history commit whose exact byte-0 first line begins with the machine-record marker and differs from the exact first line in every parent commit. Marker-like prose below byte 0, including its later addition or removal, does not advance the baseline. A merge does not advance it when any parent already has the resulting first line. An uncommitted first-line mismatch fails closed.
+
+The initial authorization commit may change only `scripts/check-milestone-gate.ts`, `scripts/check-milestone-gate.test.ts`, `docs/RMP-Roadmap.md`, `docs/FreezePolicy.md`, `docs/MilestoneDashboard.md`, and `package.json`. The current/latest reapproval commit changes exactly `docs/RMP-Roadmap.md`; gate implementation and policy changes must be committed separately before that Roadmap-only approval. The gate audits the closed commit interval from the previous authorization candidate itself through the current reapproval: every touched path must remain within the new canonical exception scope or the exact Task 0 governance files above. This closed interval lets a Roadmap-only approval safely reapprove an earlier governance-only candidate while preventing that candidate or any intervening commit from hiding a product change. After approval, ordinary changed-path auditing begins after the new authorization commit. Any malformed record, unauthorized authorization-commit path, out-of-scope closed-interval change, history-read failure, or ancestry ambiguity fails closed.
+
 Trigger: Failed Architecture Review
 
 The failed reviews in `docs/PlanningSwiftDataExceptionArchitectureReview.md` and `docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md` authorize only the SwiftData adapter, idempotent two-source migration, verified bootstrap/cutover, and exact single-entry replacement work below.
@@ -167,8 +171,15 @@ Exact allowed scope:
 - `mylifeos/mylifeos/Models/PlanningSwiftData/**`
 - `scripts/run-planning-swiftdata-*.sh`
 - `scripts/test-planning-swiftdata-*.swift`
-- `scripts/run-planning-legacy-*.sh`
-- `scripts/test-planning-legacy-*.swift`
+- `scripts/run-planning-legacy-file-source-swiftc.sh`
+- `scripts/run-planning-legacy-file-source-tests.sh`
+- `scripts/run-planning-legacy-migration-swiftc.sh`
+- `scripts/run-planning-legacy-migration-tests.sh`
+- `scripts/run-planning-legacy-userdefaults-swiftc.sh`
+- `scripts/run-planning-legacy-userdefaults-tests.sh`
+- `scripts/test-planning-legacy-file-source.swift`
+- `scripts/test-planning-legacy-migration.swift`
+- `scripts/test-planning-legacy-userdefaults.swift`
 - `scripts/test-planning-persistence-bootstrap.swift`
 - `docs/RMP-Roadmap.md`
 - `docs/FreezePolicy.md`

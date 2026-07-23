@@ -317,13 +317,7 @@ const legacyPlanningHarnessPaths = [
   "scripts/test-planning-persistence-bootstrap.swift",
 ] as const;
 
-const legacyPlanningHarnessScope = [
-  "scripts/run-planning-legacy-*.sh",
-  "scripts/test-planning-legacy-*.swift",
-  "scripts/test-planning-persistence-bootstrap.swift",
-] as const;
-
-const legacyPlanningHarnessScopeHash = "742c7a4101af8f53a1f3f2c04c8c66fcc5ac8f0595b9225abe80d461076911ab";
+const legacyPlanningHarnessScopeHash = "c2cb25e66280581bc37a6ca7672437b3c7bad8e7fcb2ab8d1750ba5e35a2e297";
 
 function completeFreezeExceptionArtifacts(root: string, failingTest = false): void {
   const files = [
@@ -686,7 +680,11 @@ describe("Closed Beta milestone gate", () => {
     const root = makeRepo();
     writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
 
-    expect(planningSwiftDataExceptionScope).toEqual(expect.arrayContaining([...legacyPlanningHarnessScope]));
+    expect(planningSwiftDataExceptionScope).toEqual(expect.arrayContaining([...legacyPlanningHarnessPaths]));
+    expect(planningSwiftDataExceptionScope).not.toEqual(expect.arrayContaining([
+      "scripts/run-planning-legacy-*.sh",
+      "scripts/test-planning-legacy-*.swift",
+    ]));
     expect(freezeExceptionMachineRecord()).toContain(`"scopeHash":"${legacyPlanningHarnessScopeHash}"`);
 
     const allowed = checkMilestoneGate("CBP2-EX1", {
@@ -697,8 +695,8 @@ describe("Closed Beta milestone gate", () => {
     });
     expect(allowed.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
-    for (const pattern of legacyPlanningHarnessScope) {
-      expect(dashboard).toContain(`- ${pattern}`);
+    for (const path of legacyPlanningHarnessPaths) {
+      expect(dashboard).toContain(`- ${path}`);
     }
 
     for (const nearMiss of [
@@ -707,6 +705,8 @@ describe("Closed Beta milestone gate", () => {
       "scripts/test-planning-legacy.swift",
       "scripts/test-planning-persistence-bootstrap.sh",
       "scripts/test-planning-persistence-bootstrap.swift.bak",
+      "scripts/run-planning-legacy-new-harness.sh",
+      "scripts/test-planning-legacy-new-harness.swift",
       "scripts/unrelated-planning-test.sh",
     ]) {
       const rejected = checkMilestoneGate("CBP2-EX1", {
@@ -811,9 +811,17 @@ describe("Closed Beta milestone gate", () => {
     }).trim();
     expect(discoverAuthorizationBaseline(root)).toBe(authorizationBaseline);
 
-    writeFileSync(join(root, "docs/RMP-Roadmap.md"), `${freezeExceptionRoadmap()}\nOrdinary prose only.\n`);
+    writeFileSync(
+      join(root, "docs/RMP-Roadmap.md"),
+      `${freezeExceptionRoadmap()}\nRMP-Freeze-Exception-V1: marker-like prose is not byte-zero authorization.\n`,
+    );
     execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
     execFileSync("git", ["commit", "-qm", "edit roadmap prose"], { cwd: root });
+    expect(discoverAuthorizationBaseline(root)).toBe(authorizationBaseline);
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), `${freezeExceptionRoadmap()}\nOrdinary prose only.\n`);
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "remove marker-like prose"], { cwd: root });
     expect(discoverAuthorizationBaseline(root)).toBe(authorizationBaseline);
 
     writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
@@ -834,6 +842,163 @@ describe("Closed Beta milestone gate", () => {
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
     expect(dashboard).toContain(`- Authorization Baseline: ${reauthorizationBaseline}`);
     expect(dashboard).toContain("- Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720");
+  });
+
+  test("does not advance authorization at a merge when any parent already has the byte-zero record", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "before authorization"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize current record"], { cwd: root });
+    const currentAuthorization = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root, encoding: "utf8",
+    }).trim();
+
+    execFileSync("git", ["switch", "-qc", "record-parent"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize frozen record"], { cwd: root });
+    const frozenAuthorization = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root, encoding: "utf8",
+    }).trim();
+
+    execFileSync("git", ["switch", "-qc", "other-parent", currentAuthorization], { cwd: root });
+    writeFileSync(join(root, "ordinary.txt"), "unrelated parent\n");
+    execFileSync("git", ["add", "ordinary.txt"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "other parent"], { cwd: root });
+    execFileSync("git", ["merge", "--no-ff", "-qm", "merge record parent", "record-parent"], { cwd: root });
+
+    expect(readFileSync(join(root, "docs/RMP-Roadmap.md"), "utf8")).toBe(freezeExceptionRoadmap("Frozen"));
+    expect(discoverAuthorizationBaseline(root)).toBe(frozenAuthorization);
+  });
+
+  test("fails closed on a malformed byte-zero change and accepts an explicit valid revert", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize exception"], { cwd: root });
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), "RMP-Freeze-Exception-V1: malformed\n# RMP Roadmap\n");
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "malform authorization"], { cwd: root });
+    const malformed = checkMilestoneGate("CBP2-EX1", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(malformed.failedItems).toContain(
+      "Governance: current machine record does not match the authorization baseline",
+    );
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "restore valid authorization"], { cwd: root });
+    const revertedAuthorization = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root, encoding: "utf8",
+    }).trim();
+    expect(discoverAuthorizationBaseline(root)).toBe(revertedAuthorization);
+  });
+
+  test("rejects an authorization commit that also changes a non-governance file", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "before authorization"], { cwd: root });
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    writeFileSync(join(root, "src/core/unauthorized-product.ts"), "export const unauthorized = true;\n");
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md", "src/core/unauthorized-product.ts"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorization with product change"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(result.failedItems).toContain(
+      "Governance: authorization commit changed path is outside governance-only scope: src/core/unauthorized-product.ts",
+    );
+  });
+
+  test("rejects an out-of-scope change hidden between authorization records", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "before authorization"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize current record"], { cwd: root });
+
+    writeFileSync(join(root, "outside.txt"), "malicious intermediate change\n");
+    execFileSync("git", ["add", "outside.txt"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "hide outside change"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "reauthorize after outside change"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(result.failedItems).toContain(
+      "Governance: authorization range changed path is outside approved scope: outside.txt",
+    );
+  });
+
+  test("rejects a previous authorization commit's product change after Roadmap-only reapproval", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "before authorization"], { cwd: root });
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    writeFileSync(join(root, "src/core/hidden-at-anchor.ts"), "export const hidden = true;\n");
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md", "src/core/hidden-at-anchor.ts"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorization with hidden product change"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "Roadmap-only reapproval"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(result.failedItems).toContain(
+      "Governance: authorization range changed path is outside approved scope: src/core/hidden-at-anchor.ts",
+    );
+  });
+
+  test("accepts a Roadmap-only reapproval after only approved governance and exception-scope changes", () => {
+    const root = makeRepo();
+    mkdirSync(join(root, "scripts"), { recursive: true });
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "before authorization"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize current record"], { cwd: root });
+
+    writeFileSync(join(root, "scripts/check-milestone-gate.ts"), "export const hardened = true;\n");
+    writeFileSync(join(root, legacyPlanningHarnessPaths[0]), "#!/bin/sh\n");
+    execFileSync("git", ["add", "scripts/check-milestone-gate.ts", legacyPlanningHarnessPaths[0]], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "approved governance and harness delta"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "Roadmap-only reapproval"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(result.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
   });
 
   test("fails closed when an uncommitted byte-zero machine record differs from its authorization commit", () => {
