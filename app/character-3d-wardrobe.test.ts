@@ -430,6 +430,7 @@ describe("native 3D character wardrobe contract", () => {
     }
     expect(factory).toContain("Unknown 3D style ID");
     expect(factory).toContain("accessoryFrontOffset");
+    expect(factory).toContain("layerSeparation");
     for (const sharedFactory of ["roundedBox", "capsule", "cylinder", "sphere", "material"]) {
       expect.soft(factory).toContain(`Character3DGeometry.${sharedFactory}`);
     }
@@ -776,7 +777,10 @@ func verifyOutfitGeometry() throws {
     let rightVestBounds = worldBounds(try descendant(shortSleeve, "rightVestPanel"), relativeTo: shortSleeve)
     try require(leftVestBounds.max.x < 0 && rightVestBounds.min.x > 0, "orange vest panels do not leave a center opening")
     try require(ivoryBounds.min.x < 0 && ivoryBounds.max.x > 0, "ivory underlayer does not fill the vest opening")
-    try require(ivoryBounds.max.z + 0.001 >= Swift.min(leftVestBounds.max.z, rightVestBounds.max.z), "ivory layer is buried behind the orange outer shell")
+    let panelFront = Swift.min(leftVestBounds.max.z, rightVestBounds.max.z)
+    let ivoryFront = ivoryBounds.max.z
+    try require(panelFront > ivoryFront + 0.004, "orange vest panels are coplanar with the ivory underlayer")
+    try require(panelFront - ivoryFront < 0.05, "orange vest panels float too far in front of the ivory underlayer")
 
     for outfit in [full, shortSleeve] {
         for side in ["left", "right"] {
@@ -879,6 +883,26 @@ func verifyOutfitGeometry() throws {
             let construction = try descendant(category, constructionName)
             try require(!geometryNodes(construction).isEmpty, "construction \\(constructionName) is only an empty marker")
         }
+    }
+
+    let shoeDetailFixtures = [
+        ("08_br", "workBoot", "leftBootLace"),
+        ("13_b", "deckShoe", "leftDeckSeam"),
+        ("15_b", "buckleShoe", "leftBuckle"),
+        ("17_br", "dressShoe", "leftDressVamp"),
+        ("18_m", "reinforcedBoot", "leftToeGuard"),
+    ]
+    for (shoeID, constructionName, detailName) in shoeDetailFixtures {
+        var candidate = fullSelection
+        candidate.shoes = shoeID
+        let shoeOutfit = Character3DOutfitFactory.makeOutfit(selection: candidate)
+        let upperBounds = worldBounds(try descendant(try descendant(shoeOutfit, "leftShoe"), "upper"), relativeTo: shoeOutfit)
+        let detailBounds = worldBounds(try descendant(try descendant(shoeOutfit, constructionName), detailName), relativeTo: shoeOutfit)
+        let protrudesTop = detailBounds.max.y > upperBounds.max.y + 0.001
+        let touchesTop = detailBounds.min.y <= upperBounds.max.y + 0.003 && detailBounds.max.y >= upperBounds.max.y
+        let protrudesFront = detailBounds.max.z > upperBounds.max.z + 0.001
+        let touchesFront = detailBounds.min.z <= upperBounds.max.z + 0.003 && detailBounds.max.z >= upperBounds.max.z
+        try require((protrudesTop && touchesTop) || (protrudesFront && touchesFront), "shoe detail \\(detailName) is buried in upper or floating")
     }
 
     let body = Character3DBodyFactory.makeBody(selection: fullSelection)

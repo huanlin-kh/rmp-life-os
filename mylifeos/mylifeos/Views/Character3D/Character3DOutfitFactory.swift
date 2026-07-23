@@ -5,6 +5,7 @@ struct Character3DOutfitFactory {
     private static let garmentFrontOffset = Character3DBodyMetrics.chestDepth / 2 + 0.03
     private static let accessoryFrontOffset = garmentFrontOffset
     private static let outerLayerThickness: CGFloat = 0.07
+    private static let layerSeparation = Character3DBodyMetrics.chestDepth * 0.04
     private static let pocketDepth: CGFloat = 0.035
     private static let strapClearance: CGFloat = 0.04
 
@@ -147,7 +148,7 @@ struct Character3DOutfitFactory {
                 panel.name = name
                 panel.position = torsoCenter(height: style.hemLength * 0.94)
                 panel.position.x = Float(sign * (openingWidth / 2 + panelWidth / 2))
-                panel.position.z = underlayerFront - Float(outerLayerThickness / 2)
+                panel.position.z = underlayerFront + Float(layerSeparation - outerLayerThickness / 2)
                 root.addChildNode(panel)
             }
         } else {
@@ -407,29 +408,44 @@ struct Character3DOutfitFactory {
 
     private static func makeShoeConstructionDetail(_ style: Character3DShoeStyle) -> SCNNode {
         let root = named(shoeConstructionName(style.construction))
+        let fit = shoeFit(style)
         for (side, center) in [("left", Character3DBodyMetrics.leftFootCenter), ("right", Character3DBodyMetrics.rightFootCenter)] {
             let detail: SCNNode
+            let upperTopY = Character3DBodyMetrics.groundY + style.soleHeight + fit.upperHeight
+            let upperFrontZ = CGFloat(center.z) - fit.length * 0.10 + fit.length * 0.36
+            let surfaceInset = pocketDepth * 0.35
             switch style.construction {
             case .workBoot:
-                detail = cylinder(radius: 0.012 + style.toeRoundness * 0.004, height: Character3DBodyMetrics.footWidth * 0.72, color: style.soleColor)
+                let radius = 0.012 + style.toeRoundness * 0.004
+                detail = cylinder(radius: radius, height: Character3DBodyMetrics.footWidth * 0.72, color: style.soleColor)
                 detail.name = "\(side)BootLace"
                 detail.eulerAngles.z = .pi / 2
+                detail.position.y = Float(upperTopY + radius * 0.35)
             case .deckShoe:
-                detail = torus(ringRadius: Character3DBodyMetrics.footWidth * 0.22, pipeRadius: 0.010, color: style.soleColor)
+                let ringRadius = Character3DBodyMetrics.footWidth * 0.22
+                detail = torus(ringRadius: ringRadius, pipeRadius: 0.010, color: style.soleColor)
                 detail.name = "\(side)DeckSeam"
                 detail.eulerAngles.x = .pi / 2
+                detail.position.y = Float(upperTopY - ringRadius * 0.45)
             case .buckleShoe:
-                detail = box(width: Character3DBodyMetrics.footWidth * 0.42, height: 0.045, length: pocketDepth, cornerRadius: 0.01, color: style.toeColor)
+                let height: CGFloat = 0.045
+                detail = box(width: Character3DBodyMetrics.footWidth * 0.42, height: height, length: pocketDepth, cornerRadius: 0.01, color: style.toeColor)
                 detail.name = "\(side)Buckle"
+                detail.position.y = Float(upperTopY + height * 0.25)
             case .dressShoe:
-                detail = box(width: Character3DBodyMetrics.footWidth * 0.54, height: 0.025, length: Character3DBodyMetrics.footLength * 0.24, cornerRadius: 0.01, color: style.toeColor)
+                let height: CGFloat = 0.025
+                detail = box(width: Character3DBodyMetrics.footWidth * 0.54, height: height, length: Character3DBodyMetrics.footLength * 0.24, cornerRadius: 0.01, color: style.toeColor)
                 detail.name = "\(side)DressVamp"
+                detail.position.y = Float(upperTopY + height * 0.25)
             case .reinforcedBoot:
-                detail = sphere(radius: Character3DBodyMetrics.footWidth * 0.24 + style.toeRoundness * 0.015, color: style.toeColor)
+                let radius = Character3DBodyMetrics.footWidth * 0.24 + style.toeRoundness * 0.015
+                detail = sphere(radius: radius, color: style.toeColor)
                 detail.name = "\(side)ToeGuard"
                 detail.scale.z = 1.35
+                detail.position.y = Float(upperTopY - radius * 0.45)
             }
-            detail.position = SCNVector3(center.x, Float(Character3DBodyMetrics.footTopY + style.soleHeight), center.z + Float(Character3DBodyMetrics.footLength * 0.16))
+            detail.position.x = center.x
+            detail.position.z = Float(upperFrontZ - surfaceInset)
             root.addChildNode(detail)
         }
         return root
@@ -439,34 +455,40 @@ struct Character3DOutfitFactory {
         let root = named(left ? "leftShoe" : "rightShoe")
         root.position = left ? Character3DBodyMetrics.leftFootCenter : Character3DBodyMetrics.rightFootCenter
 
-        let width = Character3DBodyMetrics.footWidth * CGFloat(style.footScale.x) + 0.004
-        let length = Character3DBodyMetrics.footLength * CGFloat(style.footScale.z) + 0.035
-        let upperHeight = Character3DBodyMetrics.footHeight * CGFloat(style.footScale.y) + 0.035
+        let fit = shoeFit(style)
 
-        let sole = box(width: width, height: style.soleHeight, length: length, cornerRadius: min(style.soleHeight * 0.42, 0.035), color: style.soleColor)
+        let sole = box(width: fit.width, height: style.soleHeight, length: fit.length, cornerRadius: min(style.soleHeight * 0.42, 0.035), color: style.soleColor)
         sole.name = "sole"
         sole.position = SCNVector3(0, Float(Character3DBodyMetrics.groundY + style.soleHeight / 2 - Character3DBodyMetrics.footCenterY), 0)
         root.addChildNode(sole)
 
-        let upper = box(width: width, height: upperHeight, length: length * 0.72, cornerRadius: min(0.10, style.toeRoundness * 0.08), color: style.primaryColor)
+        let upper = box(width: fit.width, height: fit.upperHeight, length: fit.length * 0.72, cornerRadius: min(0.10, style.toeRoundness * 0.08), color: style.primaryColor)
         upper.name = "upper"
-        upper.position = SCNVector3(0, Float(Character3DBodyMetrics.groundY + style.soleHeight + upperHeight / 2 - Character3DBodyMetrics.footCenterY), -Float(length * 0.10))
+        upper.position = SCNVector3(0, Float(Character3DBodyMetrics.groundY + style.soleHeight + fit.upperHeight / 2 - Character3DBodyMetrics.footCenterY), -Float(fit.length * 0.10))
         root.addChildNode(upper)
 
-        let toe = sphere(radius: max(width, upperHeight) / 2, color: style.toeColor)
+        let toe = sphere(radius: max(fit.width, fit.upperHeight) / 2, color: style.toeColor)
         toe.name = "toe"
-        toe.scale = SCNVector3(1, Float(max(0.58, style.toeRoundness)), Float(length / max(width, 0.001) * 0.48))
-        toe.position = SCNVector3(0, upper.position.y, Float(length * 0.30))
+        toe.scale = SCNVector3(1, Float(max(0.58, style.toeRoundness)), Float(fit.length / max(fit.width, 0.001) * 0.48))
+        toe.position = SCNVector3(0, upper.position.y, Float(fit.length * 0.30))
         root.addChildNode(toe)
 
         if style.footCoverage == .boot {
             let shaftHeight = max(style.shaftHeight - Character3DBodyMetrics.footTopY, 0.16)
-            let shaft = cylinder(radius: max(Character3DBodyMetrics.shinRadius + 0.025, width * 0.47), height: shaftHeight, color: style.primaryColor)
+            let shaft = cylinder(radius: max(Character3DBodyMetrics.shinRadius + 0.025, fit.width * 0.47), height: shaftHeight, color: style.primaryColor)
             shaft.name = "shaft"
-            shaft.position = SCNVector3(0, Float(style.shaftHeight - shaftHeight / 2 - Character3DBodyMetrics.footCenterY), -Float(length * 0.15))
+            shaft.position = SCNVector3(0, Float(style.shaftHeight - shaftHeight / 2 - Character3DBodyMetrics.footCenterY), -Float(fit.length * 0.15))
             root.addChildNode(shaft)
         }
         return root
+    }
+
+    private static func shoeFit(_ style: Character3DShoeStyle) -> (width: CGFloat, length: CGFloat, upperHeight: CGFloat) {
+        (
+            Character3DBodyMetrics.footWidth * CGFloat(style.footScale.x) + 0.004,
+            Character3DBodyMetrics.footLength * CGFloat(style.footScale.z) + 0.035,
+            Character3DBodyMetrics.footHeight * CGFloat(style.footScale.y) + 0.035
+        )
     }
 
     private static func makeAccessory(_ style: Character3DAccessoryStyle) -> SCNNode {
