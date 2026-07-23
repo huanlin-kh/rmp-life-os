@@ -477,12 +477,14 @@ describe("native 3D character wardrobe contract", () => {
       "SCNCylinder(",
       "Character3DBodyFactory.makeBody(selection: selection)",
       "Character3DOutfitFactory.makeOutfit(selection: selection)",
+      "init()",
       "func update(selection: CharacterAppearanceSelection)",
     ]) {
       expect.soft(controller).toContain(contract);
     }
     expect(controller).not.toContain("SCNPlane");
     expect(controller).not.toContain("scene.rootNode.childNodes.forEach");
+    expect(controller).not.toContain("init(selection:");
   });
 
   it("bridges the controller through one transparent noninteractive SCNView", () => {
@@ -494,6 +496,7 @@ describe("native 3D character wardrobe contract", () => {
       "let selection: CharacterAppearanceSelection",
       "final class Coordinator",
       "let controller: Character3DSceneController",
+      "controller = Character3DSceneController()",
       "func makeCoordinator() -> Coordinator",
       "func makeUIView(context: Context) -> SCNView",
       "view.scene = context.coordinator.controller.scene",
@@ -502,6 +505,7 @@ describe("native 3D character wardrobe contract", () => {
       "view.isOpaque = false",
       "view.antialiasingMode = .multisampling4X",
       "view.allowsCameraControl = false",
+      "context.coordinator.controller.update(selection: selection)",
       "func updateUIView(_ view: SCNView, context: Context)",
       "context.coordinator.controller.update(selection: selection)",
     ]) {
@@ -1105,9 +1109,61 @@ func descendant(_ root: SCNNode, _ name: String) throws -> SCNNode {
     throw RuntimeSceneTestFailure.assertion("missing node: \\(name)")
 }
 
+func corners(min: SCNVector3, max: SCNVector3) -> [SCNVector3] {
+    [
+        SCNVector3(min.x, min.y, min.z), SCNVector3(min.x, min.y, max.z),
+        SCNVector3(min.x, max.y, min.z), SCNVector3(min.x, max.y, max.z),
+        SCNVector3(max.x, min.y, min.z), SCNVector3(max.x, min.y, max.z),
+        SCNVector3(max.x, max.y, min.z), SCNVector3(max.x, max.y, max.z),
+    ]
+}
+
+func worldBoundingCorners(_ node: SCNNode, in sceneRoot: SCNNode) -> [SCNVector3] {
+    let localBounds = node.boundingBox
+    let worldPoints = corners(min: localBounds.min, max: localBounds.max).map {
+        node.convertPosition($0, to: sceneRoot)
+    }
+    let worldMin = worldPoints.reduce(worldPoints[0]) {
+        SCNVector3(Swift.min($0.x, $1.x), Swift.min($0.y, $1.y), Swift.min($0.z, $1.z))
+    }
+    let worldMax = worldPoints.reduce(worldPoints[0]) {
+        SCNVector3(Swift.max($0.x, $1.x), Swift.max($0.y, $1.y), Swift.max($0.z, $1.z))
+    }
+    return corners(min: worldMin, max: worldMax)
+}
+
+func verifyCameraFits(_ controller: Character3DSceneController, aspect: CGFloat) throws {
+    let sceneRoot = controller.scene.rootNode
+    let cameraNode = controller.cameraNode
+    guard let camera = cameraNode.camera else {
+        throw RuntimeSceneTestFailure.assertion("camera missing")
+    }
+    let worldCorners = worldBoundingCorners(controller.characterRoot, in: sceneRoot)
+    let cameraCorners = worldCorners.map { cameraNode.convertPosition($0, from: sceneRoot) }
+    let verticalHalf = Float(camera.orthographicScale / 2)
+    let horizontalHalf = verticalHalf * Float(aspect)
+    let margin: Float = 0.05
+
+    for corner in cameraCorners {
+        try require(abs(corner.x) <= horizontalHalf - margin, "orthographic projection clips character width")
+        try require(abs(corner.y) <= verticalHalf - margin, "orthographic projection clips character height")
+        try require(corner.z < -Float(camera.zNear), "character is not in front of camera")
+        try require(corner.z > -Float(camera.zFar), "character lies beyond camera far plane")
+    }
+
+    let forward = cameraNode.convertVector(SCNVector3(0, 0, -1), to: sceneRoot)
+    try require(abs(forward.x) < 0.001 && abs(forward.y) < 0.001 && forward.z < -0.999, "camera does not face world -Z")
+    try require(Character3DBodyMetrics.faceCenter.z > Character3DBodyMetrics.headCenter.z, "model front does not face +Z")
+    let characterMaxZ = worldCorners.map { $0.z }.max() ?? 0
+    try require(cameraNode.worldPosition.z > characterMaxZ, "camera is not on the model's front +Z side")
+    let cameraY = cameraCorners.map { $0.y }
+    try require((cameraY.min() ?? 0) > -verticalHalf + margin, "camera center clips the lower character bound")
+    try require((cameraY.max() ?? 0) < verticalHalf - margin, "camera center clips the upper character bound")
+}
+
 func verifySceneUpdates() throws {
     let selectionA = CharacterAppearanceSelection()
-    let controller = Character3DSceneController(selection: selectionA)
+    let controller = Character3DSceneController()
     let sceneRoot = controller.scene.rootNode
     let camera = try descendant(sceneRoot, "camera")
     let key = try descendant(sceneRoot, "keyLight")
@@ -1120,20 +1176,19 @@ func verifySceneUpdates() throws {
     try require(key.light != nil && fill.light != nil && rim.light != nil, "three-point lighting is incomplete")
     try require(platform.geometry is SCNCylinder || platform.geometry is SCNBox, "platform is not volumetric")
     try require(controller.characterRoot.name == "characterRoot", "character root name is unstable")
-    try require(controller.characterRoot.childNodes.count == 2, "initial character root is not body/outfit only")
+    try require(controller.characterRoot.childNodes.isEmpty, "scene initialization created dynamic character nodes")
     try require(sceneRoot.childNodes.count == 6, "unexpected initial scene root hierarchy")
 
+    controller.update(selection: selectionA)
+    try require(controller.characterRoot.childNodes.count == 2, "first update did not create body/outfit")
     let bodyA = try descendant(controller.characterRoot, "body")
     let outfitA = try descendant(controller.characterRoot, "outfit")
     _ = try descendant(outfitA, "cropped")
     _ = try descendant(outfitA, "jacket")
     let boundsA = controller.characterRoot.boundingBox
-    guard let orthographicScale = camera.camera?.orthographicScale else {
-        throw RuntimeSceneTestFailure.assertion("camera missing")
-    }
     try require(CGFloat(boundsA.min.y) >= Character3DBodyMetrics.groundY - 0.001, "character falls below ground")
     try require(CGFloat(boundsA.max.y) > CGFloat(Character3DBodyMetrics.headCenter.y) + Character3DBodyMetrics.headRadius, "hair top missing from character bounds")
-    try require(orthographicScale >= Double(boundsA.max.y - boundsA.min.y), "orthographic projection clips character height")
+    try verifyCameraFits(controller, aspect: 540.0 / 850.0)
 
     let selectionB = CharacterAppearanceSelection(
         hair: "6b8a", top: "02_bro", pants: "04_bei", shoes: "13_b",
@@ -1156,6 +1211,7 @@ func verifySceneUpdates() throws {
         _ = try descendant(outfitB, changedNode)
     }
     try require(try descendant(bodyB, "leftLowerArm").childNodes.count > 0, "body was not rebuilt for exposed forearms")
+    try verifyCameraFits(controller, aspect: 540.0 / 850.0)
 
     for _ in 0..<5 {
         controller.update(selection: selectionA)

@@ -7,13 +7,13 @@ struct Character3DPreview: UIViewRepresentable {
     final class Coordinator {
         let controller: Character3DSceneController
 
-        init(selection: CharacterAppearanceSelection) {
-            controller = Character3DSceneController(selection: selection)
+        init() {
+            controller = Character3DSceneController()
         }
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(selection: selection)
+        Coordinator()
     }
 
     func makeUIView(context: Context) -> SCNView {
@@ -26,6 +26,7 @@ struct Character3DPreview: UIViewRepresentable {
         view.allowsCameraControl = false
         view.preferredFramesPerSecond = 30
         view.rendersContinuously = false
+        context.coordinator.controller.update(selection: selection)
         return view
     }
 

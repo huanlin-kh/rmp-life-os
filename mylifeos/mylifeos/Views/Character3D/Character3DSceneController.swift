@@ -10,14 +10,13 @@ final class Character3DSceneController {
     let rimLightNode = SCNNode()
     let platformNode = SCNNode()
 
-    init(selection: CharacterAppearanceSelection) {
+    init() {
         characterRoot.name = "characterRoot"
         scene.rootNode.addChildNode(characterRoot)
 
         configureCamera()
         configureLights()
         configurePlatform()
-        update(selection: selection)
     }
 
     func update(selection: CharacterAppearanceSelection) {
