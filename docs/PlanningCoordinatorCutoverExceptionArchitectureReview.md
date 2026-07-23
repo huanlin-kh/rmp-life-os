@@ -94,6 +94,8 @@ From process initialization in the new release, every `ExpeditionBlueprintStore`
 
 An independent restricted projection API may update the in-memory `.expedition` display snapshot only from a Coordinator-published aggregate. It never calls `persist()`, is not exposed as a general mutator, and cannot enable legacy writes.
 
+The Container exception is independently machine-restricted to a deterministic baseline transformation: one private automatic-resume flag, `true` for the default initializer and injected default, the injected assignment, and a guard around the existing `.task` resume. Any other Container byte change fails governance.
+
 ## Exit Criteria
 
 The exception passes only when a source audit proves no reachable formal `.expedition` write bypass, the Coordinator remains the only aggregate writer, legacy UI reads only a non-persistent projection after cutover, non-expedition behavior is unchanged, all CBP3 regressions pass, and both app targets build.

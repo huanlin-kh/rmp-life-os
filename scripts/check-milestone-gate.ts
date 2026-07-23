@@ -142,6 +142,7 @@ export const planningSwiftDataExceptionScope = [
 
 export const planningSwiftDataExceptionRestrictions = [
   "mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only",
+  "mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only",
 ] as const;
 
 const FREEZE_EXCEPTION_SPECS: FreezeExceptionSpec[] = [
@@ -1214,7 +1215,45 @@ function validateRestriction(
     }
     return undefined;
   }
+  if (restriction.endsWith("::preloaded-resume-seam-only")) {
+    if (sources.baseline === undefined) return "cannot read baseline file";
+    if (sources.current === undefined) return "cannot read current file";
+    const approvedCurrent = approvedPreloadedResumeContainer(sources.baseline);
+    if (approvedCurrent === undefined) return "cannot derive the approved preloaded-resume transformation";
+    if (sources.current !== sources.baseline && sources.current !== approvedCurrent) {
+      return "changed bytes outside the approved preloaded-resume transformation";
+    }
+    return undefined;
+  }
   return "uses an unsupported restriction ID";
+}
+
+function approvedPreloadedResumeContainer(baseline: string): string | undefined {
+  const replacements: ReadonlyArray<readonly [string, string]> = [
+    [
+      "@State private var didFinish = false\n",
+      "@State private var didFinish = false\n    private let resumeLatestOnAppear: Bool\n",
+    ],
+    [
+      "init(onTodayActionConfirmed: @escaping () -> Void) {\n",
+      "init(onTodayActionConfirmed: @escaping () -> Void) {\n        self.resumeLatestOnAppear = true\n",
+    ],
+    [
+      "init(coordinator: PlanningCoordinator, onTodayActionConfirmed: @escaping () -> Void) {\n",
+      "init(coordinator: PlanningCoordinator, resumeLatestOnAppear: Bool = true, onTodayActionConfirmed: @escaping () -> Void) {\n        self.resumeLatestOnAppear = resumeLatestOnAppear\n",
+    ],
+    [
+      ".task { await coordinator.resumeLatest() }",
+      ".task {\n            guard resumeLatestOnAppear else { return }\n            await coordinator.resumeLatest()\n        }",
+    ],
+  ];
+  let current = baseline;
+  for (const [before, after] of replacements) {
+    const first = current.indexOf(before);
+    if (first < 0 || first !== current.lastIndexOf(before)) return undefined;
+    current = `${current.slice(0, first)}${after}${current.slice(first + before.length)}`;
+  }
+  return current;
 }
 
 function swiftTopLevelStructRange(source: string, name: string): { start: number; end: number } | undefined {

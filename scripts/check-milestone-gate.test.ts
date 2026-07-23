@@ -324,6 +324,30 @@ const planningMockFlowArchitectureAcceptancePath =
 
 const planningMockFlowContainerPath =
   "mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift";
+const planningMockFlowContainerRestriction =
+  `${planningMockFlowContainerPath}::preloaded-resume-seam-only`;
+const planningMockFlowContainerBaselineFixture = [
+  "@State private var didFinish = false",
+  "init(onTodayActionConfirmed: @escaping () -> Void) {",
+  "}",
+  "init(coordinator: PlanningCoordinator, onTodayActionConfirmed: @escaping () -> Void) {",
+  "}",
+  ".task { await coordinator.resumeLatest() }",
+].join("\n");
+const planningMockFlowContainerApprovedFixture = [
+  "@State private var didFinish = false",
+  "    private let resumeLatestOnAppear: Bool",
+  "init(onTodayActionConfirmed: @escaping () -> Void) {",
+  "        self.resumeLatestOnAppear = true",
+  "}",
+  "init(coordinator: PlanningCoordinator, resumeLatestOnAppear: Bool = true, onTodayActionConfirmed: @escaping () -> Void) {",
+  "        self.resumeLatestOnAppear = resumeLatestOnAppear",
+  "}",
+  ".task {",
+  "            guard resumeLatestOnAppear else { return }",
+  "            await coordinator.resumeLatest()",
+  "        }",
+].join("\n");
 
 function completeFreezeExceptionArtifacts(root: string, failingTest = false): void {
   const files = [
@@ -765,6 +789,12 @@ describe("Closed Beta milestone gate", () => {
     const allowed = checkMilestoneGate("CBP2-EX1", {
       cwd: root,
       changedPaths: [planningMockFlowContainerPath],
+      restrictionSources: {
+        [planningMockFlowContainerRestriction]: {
+          baseline: planningMockFlowContainerBaselineFixture,
+          current: planningMockFlowContainerApprovedFixture,
+        },
+      },
       runCommands: false,
       writeDashboard: false,
     });
@@ -785,6 +815,82 @@ describe("Closed Beta milestone gate", () => {
         `Governance: changed path is outside CBP2-EX1 scope: ${nearMiss}`,
       );
     }
+  });
+
+  test.each([
+    {
+      name: "exact preloaded resume seam",
+      current: planningMockFlowContainerApprovedFixture,
+      allowed: true,
+    },
+    {
+      name: "byte-identical baseline",
+      current: planningMockFlowContainerBaselineFixture,
+      allowed: true,
+    },
+    {
+      name: "default automatic resume disabled",
+      current: planningMockFlowContainerApprovedFixture.replace(
+        "self.resumeLatestOnAppear = true",
+        "self.resumeLatestOnAppear = false",
+      ),
+      allowed: false,
+    },
+    {
+      name: "send behavior modified",
+      current: planningMockFlowContainerApprovedFixture.replace(
+        "await coordinator.resumeLatest()",
+        "send(.retryActiveRequest, payload: .object([:]))",
+      ),
+      allowed: false,
+    },
+    {
+      name: "unrelated body appended",
+      current: `${planningMockFlowContainerApprovedFixture}\nprivate func unrelatedWriter() {}`,
+      allowed: false,
+    },
+    { name: "deleted container", current: undefined, allowed: false },
+  ])("enforces Planning container restriction for $name", ({ current, allowed }) => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: [planningMockFlowContainerPath],
+      restrictionSources: {
+        [planningMockFlowContainerRestriction]: {
+          baseline: planningMockFlowContainerBaselineFixture,
+          current,
+        },
+      },
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const governanceFailures = result.failedItems.filter((item) => item.startsWith("Governance: restriction"));
+
+    expect(planningSwiftDataExceptionRestrictions).toContain(planningMockFlowContainerRestriction);
+    expect(governanceFailures.length === 0).toBe(allowed);
+  });
+
+  test("accepts the real repository Planning container at its foundation baseline", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    const baseline = execFileSync(
+      "git",
+      ["show", `18587768ebc0a9805ee8af4941de72523ad1b720:${planningMockFlowContainerPath}`],
+      { cwd: process.cwd(), encoding: "utf8" },
+    );
+    const current = readFileSync(join(process.cwd(), planningMockFlowContainerPath), "utf8");
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: [planningMockFlowContainerPath],
+      restrictionSources: {
+        [planningMockFlowContainerRestriction]: { baseline, current },
+      },
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.failedItems.filter((item) => item.startsWith("Governance: restriction"))).toEqual([]);
   });
 
   test.each([

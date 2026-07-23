@@ -201,8 +201,11 @@ Exact allowed scope:
 Machine-readable restrictions:
 
 - `mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only`
+- `mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only`
 
 This restriction asks `xcrun swiftc -frontend -dump-parse -` for the unique top-level `struct_decl` range of `StarterGuidePage` in both baseline and current source. Only bytes inside that compiler-reported declaration range may change; the prefix and suffix must remain byte-identical to baseline `18587768ebc0a9805ee8af4941de72523ad1b720`. Parser launch failure, diagnostics that prevent a successful parse, missing or duplicate top-level declarations, and invalid ranges fail closed.
+
+The Planning container restriction accepts either the byte-identical foundation baseline or one deterministic transformation only: add the private `resumeLatestOnAppear` flag, preserve `true` for the default initializer and as the injected initializer's default, assign that injected value, and guard the existing `.task` resume with it. Missing or duplicate anchors, file deletion, altered defaults, unrelated container changes, and any byte outside that exact transformation fail closed.
 
 The frozen entry files may change only for the replacements enumerated by the failed cutover review: compose the verified bootstrap Repository, dispatch supported formal edits through Coordinator Commands, publish a non-persistent aggregate projection, remove the duplicate Home positioning entry, make unsupported `.expedition` editors visibly read-only, prevent an already preloaded Coordinator container from starting a second automatic resume, and reject every `.expedition` legacy mutation before changing the in-memory root. Non-expedition behavior and the container's default automatic-resume behavior must remain unchanged.
 
