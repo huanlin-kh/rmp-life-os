@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-21
 
-**Reviewed baseline:** `8a86e43b`
+**Reviewed baseline:** `e5ec55df81fe0c32f0e6858f3e19d3e130420997` (Task 12 bootstrap complete; product entry cutover not started)
 
 **Status:** FAILED — scoped CBP3 and legacy-entry exceptions required
 
@@ -25,6 +25,34 @@ Other reachable writers include:
 - `.expedition` calls routed through `TerritoryPlanningBlueprintBridge`.
 
 Every legacy mutator changes the published root before `persist()`. A guard only inside `persist()` is insufficient because a later non-expedition save would serialize the already-mutated `.expedition` snapshot.
+
+## Task 13 Pre-Change Source Audit
+
+The source audit in `tests/kernel/planning-swiftdata-cutover-source-audit.test.ts` derives the full Store mutator vocabulary from the reviewed API, searches every Swift source, and freezes the current writer-file/count inventory. At this baseline it finds **54 reachable explicit legacy Store mutation expressions** capable of receiving `.expedition`. The count includes the two bridge-internal Store calls, not the allowlisted callers of those bridges, so bridge-mediated writes are not double-counted.
+
+| Reachable source | Explicit Store calls | Reachability evidence | Required classification |
+| --- | ---: | --- | --- |
+| `HomeView.swift` | 1 | `StarterGuidePage` completion calls `completeStarterGuideRouteGeneration()`, which launches `startStarterGuideStartingPointAI()`; both success paths reach `finishStartingPointPositioning(_:)`. | **read-only-after-cutover UI** — remove the duplicate positioning launch/write because the Coordinator flow already owns positioning; retain completion/navigation only. |
+| `InsightGoalBlueprintBridge.swift` | 3 | `InsightPageLayout.onOpenBlueprintMap` calls `openNavigationPayload`, which calls `ensureGoalTerritory`; `slotSources` contains `.expedition`, and its fallback can also return `.expedition`. | **formal Planning Command migration** — route an empty-mainline goal to the Coordinator entry. Existing-mainline replace remains unsupported and must show continue/read-only guidance; the legacy bridge must not mutate `.expedition`. |
+| `BlueprintPageLayout.swift` | 32 | Reachable creation, rename, delete, draft commit, planning/chat extraction, automatic generation/bootstrap, feedback, and level create/edit/delete functions invoke Store mutators with the selected `TaskItemSource`, which can be `.expedition`; delayed generation callbacks are included. | **read-only-after-cutover UI** — `.expedition` displays the Coordinator projection; unsupported editors are disabled/read-only or redirected before invoking Store. |
+| `DragonLairTerritoryDetailPage.swift` | 15 | The detail route accepts `.expedition`; level/step edits, generation/bootstrap, visual-blueprint callback, chat extraction, and staged/on-disappearance persistence invoke Store mutators. | **read-only-after-cutover UI** — block legacy `.expedition` editors and all lifecycle/delayed callbacks before Store invocation. |
+| `BlueprintLevelRoutePage.swift` | 1 | `syncMilestoneStepsToBlueprintStore()` is called by editing paths and by `onAppear`/`onChange` for levels and Action tasks, producing automatic reverse synchronization. | **read-only-after-cutover UI** — stop automatic `.expedition` reverse sync. Any later supported explicit Step edit requires a formal Coordinator Command; this existing automatic call is not one. |
+| `TerritoryPlanningBlueprintBridge.swift` | 2 | `applyPreview` invokes `updatePlan` and `setGeneratedLevels`; it is called from the allowlisted Blueprint and Dragon surfaces with a source that can be `.expedition`. | **read-only-after-cutover UI** — reject `.expedition` at the bridge boundary while preserving non-expedition preview writes. |
+
+The third allowed destination, **non-authoritative legacy projection**, is reserved for the restricted Coordinator-published display snapshot introduced by Tasks 14–15. It is not a migration of any legacy UI mutator: the projection updates only in-memory `.expedition` display state, never calls `persist()`, and cannot be used as a general Store writer.
+
+### Explicit LegacyStarterGuidePage Exclusion
+
+`StarterGuidePage.swift` contains seven Store mutation expressions after the `struct LegacyStarterGuidePage: View` declaration. They are excluded from the reachable total because a lexical scan of every Swift source removes comments and non-executable ordinary/multiline/raw string contents while recursively retaining executable string-interpolation expressions, then finds the `LegacyStarterGuidePage` identifier exactly once: its declaration. This proves **zero constructor references**, typed `.init` uses, aliases, or other code references. The active `struct StarterGuidePage` body directly returns `PlanningMockFlowContainer(onTodayActionConfirmed: onRouteGenerated)` and ends before the legacy declaration. The Dashboard restriction therefore remains `StarterGuidePage.swift::struct-StarterGuidePage-only`; Task 13 does not authorize editing the legacy body.
+
+### Composition, Projection, and Scope Findings
+
+- `PlanningCoordinator.makeDefaultMockFlow()` still directly constructs `PlanningFileRepository()`. Task 15 must replace only this composition seam with the verified bootstrap Repository and publish the non-persistent legacy display projection after successful load/save.
+- All files containing reachable Store mutator calls are already present in the Dashboard exception allowlist. No additional writer file or function scope was discovered.
+- `ActionPageLayout.swift`, `CompanionTodaySessionPickerOverlay.swift`, `CompanionReviewAdjustPickerOverlay.swift`, `GamePageContainer.swift`, and `HonorReviewPageLayout.swift` observe the Store but call only `displayName(for:)` and/or `snapshot(for:)`; they are read-only consumers and require no exception expansion.
+- `InsightPageLayout.swift` is the reachable Insight UI entry; `BlueprintPageLayout.swift` and `DragonLairTerritoryDetailPage.swift` are the only callers of the bridge-mediated preview writer. These entry/caller files are already allowlisted.
+
+There is no newly discovered product writer path and no product-file scope expansion is authorized. A separate gate audit did identify a Task 0 governance blocker: the already implemented `scripts/run-planning-legacy-*.sh`, `scripts/test-planning-legacy-*.swift`, and `scripts/test-planning-persistence-bootstrap.swift` test harnesses are not matched by the registered script globs. Task 14 product changes remain blocked until Roadmap, FreezePolicy, gate scope, and the generated Dashboard are updated and independently approved for those exact test-only paths. The Task 13 executable pre-change inventory is GREEN only when these exact seven unsafe path groups, the exact writer counts, the Store mutator vocabulary, the Dashboard scope, and the legacy exclusion evidence remain unchanged. The Architecture Review itself remains **FAILED** until Tasks 14–20 close the paths and replace this pre-change inventory with the final no-bypass audit.
 
 ## Verdict and Trigger
 
