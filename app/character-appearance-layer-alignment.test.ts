@@ -1,12 +1,12 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const catalogPath = "mylifeos/mylifeos/Views/CharacterAppearanceCatalog.swift";
 const modalPath = "mylifeos/mylifeos/Views/CharacterAppearanceModalReplica.swift";
 const characterPath = "mylifeos/mylifeos/Views/CharacterInfoModalReplica.swift";
 
-const catalogSource = readFileSync(catalogPath, "utf8");
-const modalSource = readFileSync(modalPath, "utf8");
+const catalogSource = existsSync(catalogPath) ? readFileSync(catalogPath, "utf8") : "";
+const modalSource = existsSync(modalPath) ? readFileSync(modalPath, "utf8") : "";
 const characterSource = readFileSync(characterPath, "utf8");
 
 describe("character appearance preview alignment", () => {

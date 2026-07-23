@@ -12,7 +12,7 @@ const requiredCharacter3DFiles = [
 ];
 
 const catalogPath = "mylifeos/mylifeos/Views/CharacterAppearanceCatalog.swift";
-const catalogSource = readFileSync(catalogPath, "utf8");
+const catalogSource = existsSync(catalogPath) ? readFileSync(catalogPath, "utf8") : "";
 
 function characterAppearancePreviewSource() {
   const previewStart = catalogSource.indexOf("struct CharacterAppearancePreview");
