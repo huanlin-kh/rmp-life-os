@@ -431,6 +431,8 @@ describe("native 3D character wardrobe contract", () => {
       expect.soft(factory).not.toContain(forbidden2D);
     }
     expect(factory).toContain("Unknown 3D style ID");
+    expect(factory).toContain("accessoryFrontOffset");
+    expect(factory).not.toMatch(/position\s*=\s*SCNVector3\([^\n]+,\s*0\.(?:19|23|25)\)/);
     expect(factory).toContain("assertionFailure(");
     expect(factory).toContain("styles.values.first");
     expect(factory).not.toMatch(/Styles\["[^"]+"\]!/);
@@ -686,10 +688,41 @@ func geometryNodes(_ root: SCNNode) -> [SCNNode] {
 
 func geometrySignature(_ root: SCNNode) -> String {
     geometryNodes(root).map { node in
-        let box = node.boundingBox
+        let descriptor: String
+        switch node.geometry {
+        case let geometry as SCNBox:
+            descriptor = "box:\\(geometry.width):\\(geometry.height):\\(geometry.length):\\(geometry.chamferRadius)"
+        case let geometry as SCNCapsule:
+            descriptor = "capsule:\\(geometry.capRadius):\\(geometry.height)"
+        case let geometry as SCNCylinder:
+            descriptor = "cylinder:\\(geometry.radius):\\(geometry.height)"
+        case let geometry as SCNTorus:
+            descriptor = "torus:\\(geometry.ringRadius):\\(geometry.pipeRadius)"
+        case let geometry as SCNSphere:
+            descriptor = "sphere:\\(geometry.radius)"
+        default:
+            descriptor = "unsupported"
+        }
         let nodeName = node.name ?? "unnamed"
-        return "\\(nodeName):\\(String(describing: node.geometry)):\\(box.max.x - box.min.x):\\(box.max.y - box.min.y):\\(box.max.z - box.min.z):\\(node.position)"
+        return "\\(nodeName):\\(descriptor):\\(node.position.x):\\(node.position.y):\\(node.position.z):\\(node.scale.x):\\(node.scale.y):\\(node.scale.z):\\(node.childNodes.count)"
     }.sorted().joined(separator: "|")
+}
+
+func worldBounds(_ node: SCNNode, relativeTo root: SCNNode) -> (min: SCNVector3, max: SCNVector3) {
+    let bounds = node.boundingBox
+    let corners = [
+        SCNVector3(bounds.min.x, bounds.min.y, bounds.min.z), SCNVector3(bounds.min.x, bounds.min.y, bounds.max.z),
+        SCNVector3(bounds.min.x, bounds.max.y, bounds.min.z), SCNVector3(bounds.min.x, bounds.max.y, bounds.max.z),
+        SCNVector3(bounds.max.x, bounds.min.y, bounds.min.z), SCNVector3(bounds.max.x, bounds.min.y, bounds.max.z),
+        SCNVector3(bounds.max.x, bounds.max.y, bounds.min.z), SCNVector3(bounds.max.x, bounds.max.y, bounds.max.z),
+    ].map { node.convertPosition($0, to: root) }
+    var worldMin = corners[0]
+    var worldMax = corners[0]
+    for corner in corners.dropFirst() {
+        worldMin = SCNVector3(Swift.min(worldMin.x, corner.x), Swift.min(worldMin.y, corner.y), Swift.min(worldMin.z, corner.z))
+        worldMax = SCNVector3(Swift.max(worldMax.x, corner.x), Swift.max(worldMax.y, corner.y), Swift.max(worldMax.z, corner.z))
+    }
+    return (worldMin, worldMax)
 }
 
 func verifyOutfit(_ selection: CharacterAppearanceSelection) throws -> SCNNode {
@@ -702,9 +735,16 @@ func verifyOutfit(_ selection: CharacterAppearanceSelection) throws -> SCNNode {
     try require(torso.geometry is SCNBox, "torso is not a rounded volume shell")
     try require(CGFloat(torso.boundingBox.max.z - torso.boundingBox.min.z) > Character3DBodyMetrics.chestDepth, "torso is a front-mounted plate")
     try require(near(CGFloat(torso.position.z), CGFloat(Character3DBodyMetrics.chestCenter.z)), "torso shell is not centered on the body")
-    for name in ["collar", "leftSleeve", "rightSleeve", "waistShell", "leftLeg", "rightLeg"] {
+    for name in ["collarTransition", "collar", "leftSleeve", "rightSleeve", "waistShell", "leftLeg", "rightLeg"] {
         try require(!geometryNodes(try descendant(outfit, name)).isEmpty, "missing volume geometry at \\(name)")
     }
+    let transition = try descendant(outfit, "collarTransition")
+    let collar = try descendant(outfit, "collar")
+    try require(transition.geometry != nil && collar.geometry != nil, "collar hierarchy must expose two independent volume nodes")
+    let transitionWorld = transition.convertPosition(SCNVector3Zero, to: outfit)
+    let collarWorld = collar.convertPosition(SCNVector3Zero, to: outfit)
+    try require(near(CGFloat(transitionWorld.y), CGFloat(Character3DBodyMetrics.neckCenter.y) - 0.12, tolerance: 0.08), "collar transition is not neck anchored")
+    try require(near(CGFloat(collarWorld.y), CGFloat(Character3DBodyMetrics.neckCenter.y) - 0.09, tolerance: 0.08), "collar is not neck anchored")
     return outfit
 }
 
@@ -770,11 +810,34 @@ func verifyOutfitGeometry() throws {
     try require(near(CGFloat(shortsLeg.position.y + shortsLeg.boundingBox.min.y), expectedShortsHem), "shorts hem ignores style and BodyMetrics")
     try require(CGFloat(shortsLeg.position.y + shortsLeg.boundingBox.max.y) >= CGFloat(Character3DBodyMetrics.hipsCenter.y) - Character3DBodyMetrics.hipsHeight / 2, "shorts leg is disconnected from hips")
 
-    let hair = try descendant(full, "hair")
-    let faceFront = CGFloat(Character3DBodyMetrics.faceCenter.z) + Character3DBodyMetrics.faceRadius * 0.38
-    for node in geometryNodes(hair) {
-        try require(CGFloat(node.position.z + node.boundingBox.max.z) < faceFront, "hair volume obscures the face front")
+    for hairID in Character3DStyleCatalog.hairStyles.keys {
+        var hairSelection = fullSelection
+        hairSelection.hair = hairID
+        let hairOutfit = Character3DOutfitFactory.makeOutfit(selection: hairSelection)
+        let hair = try descendant(hairOutfit, "hair")
+        let eyeNoseBottom = CGFloat(Character3DBodyMetrics.faceCenter.y) - Character3DBodyMetrics.faceRadius * 0.48
+        let eyeNoseTop = CGFloat(Character3DBodyMetrics.faceCenter.y) + Character3DBodyMetrics.faceRadius * 0.34
+        for node in geometryNodes(hair) {
+            let bounds = worldBounds(node, relativeTo: hairOutfit)
+            let overlapsEyeNose = CGFloat(bounds.min.y) < eyeNoseTop && CGFloat(bounds.max.y) > eyeNoseBottom
+            let entersFaceFront = CGFloat(bounds.max.z) >= CGFloat(Character3DBodyMetrics.faceCenter.z)
+            try require(!(overlapsEyeNose && entersFaceFront), "hair \\(hairID) invades the world-space eye/nose corridor")
+        }
     }
+
+    var pendantSelection = fullSelection
+    pendantSelection.accessory = "24_c"
+    let pendantOutfit = Character3DOutfitFactory.makeOutfit(selection: pendantSelection)
+    let chainWorld = try descendant(pendantOutfit, "pendantChain").convertPosition(SCNVector3Zero, to: pendantOutfit)
+    let pendantWorld = try descendant(pendantOutfit, "pendant").convertPosition(SCNVector3Zero, to: pendantOutfit)
+    try require(chainWorld.z > Character3DBodyMetrics.neckCenter.z && pendantWorld.z > Character3DBodyMetrics.chestCenter.z, "pendant is not derived in front of neck/chest anchors")
+    var shellSelection = fullSelection
+    shellSelection.accessory = "07_shell"
+    let shellOutfit = Character3DOutfitFactory.makeOutfit(selection: shellSelection)
+    let shellWorld = try descendant(shellOutfit, "shell-0").convertPosition(SCNVector3Zero, to: shellOutfit)
+    try require(shellWorld.z > Character3DBodyMetrics.neckCenter.z, "shell necklace is not neck anchored")
+    let packWorld = try descendant(full, "packShell").convertPosition(SCNVector3Zero, to: full)
+    try require(packWorld.z < Character3DBodyMetrics.chestCenter.z, "back attachment is not behind chest anchor")
 
     let body = Character3DBodyFactory.makeBody(selection: fullSelection)
     for name in ["chest", "hips", "leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm", "leftThigh", "rightThigh", "leftFoot", "rightFoot"] {

@@ -2,6 +2,9 @@ import SceneKit
 import UIKit
 
 struct Character3DOutfitFactory {
+    private static let garmentFrontOffset = Character3DBodyMetrics.chestDepth / 2 + 0.03
+    private static let accessoryFrontOffset = garmentFrontOffset
+
     static func makeOutfit(selection: CharacterAppearanceSelection) -> SCNNode {
         let root = SCNNode()
         root.name = "outfit"
@@ -54,7 +57,7 @@ struct Character3DOutfitFactory {
         crown.name = "crown"
         crown.position = Character3DBodyMetrics.headCenter
         crown.position.y += Float(style.crownHeight * 0.52)
-        crown.position.z -= Float(Character3DBodyMetrics.headRadius * 0.10)
+        crown.position.z -= Float(Character3DBodyMetrics.headRadius * 0.48)
         crown.scale = style.crownScale
         root.addChildNode(crown)
 
@@ -126,8 +129,8 @@ struct Character3DOutfitFactory {
         torso.scale.y = style.torsoScale.y
         root.addChildNode(torso)
 
-        let collar = makeCollar(style)
-        collar.name = "collar"
+        let (collarTransition, collar) = makeCollar(style)
+        root.addChildNode(collarTransition)
         root.addChildNode(collar)
         root.addChildNode(makeSleeve(style, left: true))
         root.addChildNode(makeSleeve(style, left: false))
@@ -151,33 +154,43 @@ struct Character3DOutfitFactory {
         return root
     }
 
-    private static func makeCollar(_ style: Character3DTopStyle) -> SCNNode {
-        let root = named("collarTransition")
-        let ring = torus(
+    private static func makeCollar(_ style: Character3DTopStyle) -> (SCNNode, SCNNode) {
+        let transition = cylinder(
+            radius: Character3DBodyMetrics.neckRadius + 0.04,
+            height: 0.08,
+            color: style.primaryColor
+        )
+        transition.name = "collarTransition"
+        transition.position = SCNVector3(
+            Character3DBodyMetrics.neckCenter.x,
+            Character3DBodyMetrics.neckCenter.y - 0.12,
+            Character3DBodyMetrics.neckCenter.z
+        )
+
+        let collar = torus(
             ringRadius: Character3DBodyMetrics.neckRadius + style.openingWidth * 0.28,
             pipeRadius: 0.025 + style.openingWidth * 0.07,
             color: style.secondaryColor
         )
-        ring.name = "collarRing"
-        ring.position = SCNVector3(
+        collar.name = "collar"
+        collar.position = SCNVector3(
             Character3DBodyMetrics.neckCenter.x,
             Character3DBodyMetrics.neckCenter.y - 0.09,
             Character3DBodyMetrics.neckCenter.z
         )
-        root.addChildNode(ring)
 
         switch style.collar {
         case .open:
-            addCollarPanels(to: root, width: style.openingWidth, color: style.secondaryColor)
+            addCollarPanels(to: collar, width: style.openingWidth, color: style.secondaryColor)
         case .standing:
             let stand = cylinder(radius: Character3DBodyMetrics.neckRadius + 0.035, height: 0.13, color: style.primaryColor)
             stand.name = "standingCollar"
-            stand.position = Character3DBodyMetrics.neckCenter
-            root.addChildNode(stand)
+            stand.position.y = 0.08
+            collar.addChildNode(stand)
         case .folded:
-            addCollarPanels(to: root, width: max(0.10, style.openingWidth), color: style.secondaryColor)
+            addCollarPanels(to: collar, width: max(0.10, style.openingWidth), color: style.secondaryColor)
         case .lapel:
-            addCollarPanels(to: root, width: max(0.16, style.openingWidth), color: style.secondaryColor)
+            addCollarPanels(to: collar, width: max(0.16, style.openingWidth), color: style.secondaryColor)
         case .hood:
             let hood = torus(
                 ringRadius: Character3DBodyMetrics.headRadius * 0.58,
@@ -185,18 +198,18 @@ struct Character3DOutfitFactory {
                 color: style.primaryColor
             )
             hood.name = "hoodVolume"
-            hood.position = SCNVector3(0, Character3DBodyMetrics.neckCenter.y + 0.08, -0.16)
+            hood.position = SCNVector3(0, 0.17, -0.16)
             hood.eulerAngles.x = .pi / 2
-            root.addChildNode(hood)
+            collar.addChildNode(hood)
         }
-        return root
+        return (transition, collar)
     }
 
     private static func addCollarPanels(to root: SCNNode, width: CGFloat, color: UIColor) {
         for (name, sign) in [("leftCollarPanel", -1.0), ("rightCollarPanel", 1.0)] {
             let panel = box(width: max(0.07, width * 0.62), height: 0.18, length: 0.055, cornerRadius: 0.02, color: color)
             panel.name = name
-            panel.position = SCNVector3(Float(sign * width * 0.44), Character3DBodyMetrics.neckCenter.y - 0.13, Character3DBodyMetrics.chestCenter.z + 0.23)
+            panel.position = SCNVector3(Float(sign * width * 0.44), -0.04, Float(garmentFrontOffset))
             panel.eulerAngles.z = Float(sign * 0.22)
             root.addChildNode(panel)
         }
@@ -343,12 +356,20 @@ struct Character3DOutfitFactory {
         case .pendant:
             let chain = torus(ringRadius: Character3DBodyMetrics.neckRadius + style.radius, pipeRadius: style.thickness, color: style.primaryColor)
             chain.name = "pendantChain"
-            chain.position = SCNVector3(0, Character3DBodyMetrics.neckCenter.y + Float(style.verticalOffset), 0.19)
+            chain.position = SCNVector3(
+                Character3DBodyMetrics.neckCenter.x,
+                Character3DBodyMetrics.neckCenter.y + Float(style.verticalOffset),
+                Character3DBodyMetrics.neckCenter.z + Float(accessoryFrontOffset)
+            )
             chain.scale = style.scale
             root.addChildNode(chain)
             let pendant = cylinder(radius: style.radius, height: style.thickness * 1.8, color: style.accentColor)
             pendant.name = "pendant"
-            pendant.position = SCNVector3(0, Character3DBodyMetrics.chestCenter.y + Float(style.verticalOffset), 0.25)
+            pendant.position = SCNVector3(
+                Character3DBodyMetrics.chestCenter.x,
+                Character3DBodyMetrics.chestCenter.y + Float(style.verticalOffset),
+                Character3DBodyMetrics.chestCenter.z + Float(accessoryFrontOffset + style.thickness)
+            )
             pendant.eulerAngles.x = .pi / 2
             root.addChildNode(pendant)
         case .goggles, .glasses:
@@ -363,7 +384,11 @@ struct Character3DOutfitFactory {
             for index in 0..<style.segmentCount {
                 let wrap = torus(ringRadius: style.radius + CGFloat(index) * 0.012, pipeRadius: style.thickness, color: index.isMultiple(of: 2) ? style.primaryColor : style.accentColor)
                 wrap.name = "scarfWrap-\(index)"
-                wrap.position = SCNVector3(0, Character3DBodyMetrics.neckCenter.y + Float(style.verticalOffset - CGFloat(index) * style.thickness), 0)
+                wrap.position = SCNVector3(
+                    Character3DBodyMetrics.neckCenter.x,
+                    Character3DBodyMetrics.neckCenter.y + Float(style.verticalOffset - CGFloat(index) * style.thickness),
+                    Character3DBodyMetrics.neckCenter.z
+                )
                 wrap.scale = style.scale
                 root.addChildNode(wrap)
             }
@@ -372,7 +397,11 @@ struct Character3DOutfitFactory {
                 let shell = sphere(radius: style.radius, color: index.isMultiple(of: 3) ? style.accentColor : style.primaryColor)
                 shell.name = "shell-\(index)"
                 let angle = CGFloat(index) / CGFloat(max(1, style.segmentCount - 1)) * .pi
-                shell.position = SCNVector3(Float(cos(angle) * 0.25), Character3DBodyMetrics.neckCenter.y + Float(style.verticalOffset - sin(angle) * 0.13), 0.23)
+                shell.position = SCNVector3(
+                    Character3DBodyMetrics.neckCenter.x + Float(cos(angle) * 0.25),
+                    Character3DBodyMetrics.neckCenter.y + Float(style.verticalOffset - sin(angle) * 0.13),
+                    Character3DBodyMetrics.neckCenter.z + Float(accessoryFrontOffset)
+                )
                 shell.scale = style.scale
                 root.addChildNode(shell)
             }
