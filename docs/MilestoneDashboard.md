@@ -31,7 +31,7 @@
 - Parent: CBP2
 - Trigger: Failed Architecture Review
 - Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720
-- Authorization Baseline: 67b5459453a3849795f4891a7c59f6f2c30a57cb
+- Authorization Baseline: 4d46ea83795b2ceeca18afbfc804c4c414298595
 
 ### Scope
 
@@ -73,6 +73,7 @@
 - mylifeos/mylifeos/Views/HomeView.swift
 - mylifeos/mylifeos/Views/StarterGuidePage.swift
 - mylifeos/mylifeos/Views/InsightPageLayout.swift
+- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift
 - mylifeos/mylifeos/Views/BlueprintPageLayout.swift
 - mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift
 - mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift
