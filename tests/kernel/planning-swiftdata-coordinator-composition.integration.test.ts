@@ -23,7 +23,7 @@ describe("Planning Coordinator persistence composition", () => {
       resolve(root, "scripts/run-planning-swiftdata-coordinator-composition-tests.sh"),
       { cwd: root, encoding: "utf8", timeout: 180_000 },
     );
-    expect(output).toContain("6 cases, 15 checks PASS");
+    expect(output).toContain("11 cases, 21 checks PASS");
   }, 190_000);
 
   test("default seam composes the lazy persistence bootstrap instead of FileRepository", () => {
@@ -57,6 +57,18 @@ describe("Planning Coordinator persistence composition", () => {
     expect(dependencies).toContain("protocol PlanningAggregateProjectionPublishing");
     expect(coordinator).toContain("projectionPublisher.publish(loaded)");
     expect(coordinator.match(/projectionPublisher\.publish\(/g)).toHaveLength(3);
+  });
+
+  test("Coordinator reports no-mainline separately from list, load, or presenter failure", () => {
+    const coordinator = readFileSync(coordinatorPath, "utf8");
+    expect(coordinator).toContain("enum PlanningCoordinatorEntryResumeResult");
+    expect(coordinator).toContain("case noMainline");
+    expect(coordinator).toContain("case resumed");
+    expect(coordinator).toContain("case unavailable");
+    expect(coordinator).not.toMatch(/resumeLatest\(\)[\s\S]*?try\?\s+await\s+repository\.list/);
+    expect(coordinator).toMatch(
+      /let presentation = try\? PlanningMockFlowPresenter\.present[\s\S]*?return false/,
+    );
   });
 
   test("projection maps only deterministic aggregate display fields through Task 14 capability", () => {

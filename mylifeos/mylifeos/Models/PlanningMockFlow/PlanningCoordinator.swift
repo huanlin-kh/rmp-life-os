@@ -1,6 +1,12 @@
 import Combine
 import Foundation
 
+enum PlanningCoordinatorEntryResumeResult: Equatable {
+    case noMainline
+    case resumed
+    case unavailable
+}
+
 @MainActor
 final class PlanningCoordinator: ObservableObject {
     @Published private(set) var viewState: PlanningMockFlowViewState
@@ -97,37 +103,54 @@ final class PlanningCoordinator: ObservableObject {
         }
         do {
             let loaded = try await repository.load(goalId: goalId).aggregate
-            aggregate = loaded
-            goalInput = PlanningMockScenarioGoalInput(
-                goal: loaded.goal.originalText,
-                deadline: loaded.goal.deadline,
-                optionalContext: loaded.goal.optionalContext
-            )
-            let resumable = Self.resumableFlowState(loaded)
-            let command = PlanningMockFlowCommand(
-                schemaVersion: "1.0.0", commandId: "resume:\(UUID().uuidString)",
-                goalId: goalId, expectedAggregateVersion: loaded.aggregateVersion,
-                occurredAt: clock.nowISO8601(), type: .resume,
-                payload: .object(["goalId": .string(goalId)])
-            )
-            let result = PlanningMockFlowEngine.transition(state: resumable, command: command)
-            guard result.accepted else { return }
-            flowState = result.state
-            viewState = try PlanningMockFlowPresenter.present(
-                state: result.state, aggregate: loaded, goalInput: goalInput
-            )
-            projectionPublisher.publish(loaded)
+            _ = installResumedAggregate(loaded)
         } catch {
             return
         }
     }
 
-    func resumeLatest() async {
-        guard let latest = try? await repository.list().max(by: { $0.updatedAt < $1.updatedAt }) else {
-            await resume(goalId: nil)
-            return
+    @discardableResult
+    func resumeLatest() async -> PlanningCoordinatorEntryResumeResult {
+        do {
+            guard let latest = try await repository.list().max(by: {
+                $0.updatedAt < $1.updatedAt
+            }) else {
+                await resume(goalId: nil)
+                return .noMainline
+            }
+            let loaded = try await repository.load(goalId: latest.goalId).aggregate
+            return installResumedAggregate(loaded) ? .resumed : .unavailable
+        } catch {
+            return .unavailable
         }
-        await resume(goalId: latest.goalId)
+    }
+
+    private func installResumedAggregate(_ loaded: PlanningContractAggregate) -> Bool {
+        let nextGoalInput = PlanningMockScenarioGoalInput(
+            goal: loaded.goal.originalText,
+            deadline: loaded.goal.deadline,
+            optionalContext: loaded.goal.optionalContext
+        )
+        let resumable = Self.resumableFlowState(loaded)
+        let command = PlanningMockFlowCommand(
+            schemaVersion: "1.0.0", commandId: "resume:\(UUID().uuidString)",
+            goalId: loaded.id, expectedAggregateVersion: loaded.aggregateVersion,
+            occurredAt: clock.nowISO8601(), type: .resume,
+            payload: .object(["goalId": .string(loaded.id)])
+        )
+        let result = PlanningMockFlowEngine.transition(state: resumable, command: command)
+        guard result.accepted,
+              let presentation = try? PlanningMockFlowPresenter.present(
+                  state: result.state, aggregate: loaded, goalInput: nextGoalInput
+              ) else {
+            return false
+        }
+        aggregate = loaded
+        goalInput = nextGoalInput
+        flowState = result.state
+        viewState = presentation
+        projectionPublisher.publish(loaded)
+        return true
     }
 
     private func execute(

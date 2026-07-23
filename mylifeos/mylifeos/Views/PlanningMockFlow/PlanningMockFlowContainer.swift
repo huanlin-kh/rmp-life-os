@@ -4,15 +4,18 @@ import SwiftUI
 struct PlanningMockFlowContainer: View {
     @StateObject private var coordinator: PlanningCoordinator
     @State private var didFinish = false
+    private let resumeLatestOnAppear: Bool
 
     let onTodayActionConfirmed: () -> Void
 
     init(onTodayActionConfirmed: @escaping () -> Void) {
+        self.resumeLatestOnAppear = true
         _coordinator = StateObject(wrappedValue: PlanningCoordinator.makeDefaultMockFlow())
         self.onTodayActionConfirmed = onTodayActionConfirmed
     }
 
-    init(coordinator: PlanningCoordinator, onTodayActionConfirmed: @escaping () -> Void) {
+    init(coordinator: PlanningCoordinator, resumeLatestOnAppear: Bool = true, onTodayActionConfirmed: @escaping () -> Void) {
+        self.resumeLatestOnAppear = resumeLatestOnAppear
         _coordinator = StateObject(wrappedValue: coordinator)
         self.onTodayActionConfirmed = onTodayActionConfirmed
     }
@@ -72,7 +75,10 @@ struct PlanningMockFlowContainer: View {
                 onRetry: { send(.retryActiveRequest, payload: .object([:])) }
             )
         }
-        .task { await coordinator.resumeLatest() }
+        .task {
+            guard resumeLatestOnAppear else { return }
+            await coordinator.resumeLatest()
+        }
         .onChange(of: coordinator.viewState.route) { _, route in
             if route == .todayAction { finishIfNeeded() }
         }

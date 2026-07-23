@@ -76,11 +76,21 @@ private actor CompositionRepository: PlanningAggregateRepository {
   private var aggregate: PlanningContractAggregate?
   private let failSave: Bool
   private let failLoad: Bool
+  private let failList: Bool
+  private let listDelayNanoseconds: UInt64
 
-  init(aggregate: PlanningContractAggregate? = nil, failSave: Bool = false, failLoad: Bool = false) {
+  init(
+    aggregate: PlanningContractAggregate? = nil,
+    failSave: Bool = false,
+    failLoad: Bool = false,
+    failList: Bool = false,
+    listDelayNanoseconds: UInt64 = 0
+  ) {
     self.aggregate = aggregate
     self.failSave = failSave
     self.failLoad = failLoad
+    self.failList = failList
+    self.listDelayNanoseconds = listDelayNanoseconds
   }
 
   func save(_ request: PlanningSaveRequest) async throws -> PlanningCommitReceipt {
@@ -104,7 +114,19 @@ private actor CompositionRepository: PlanningAggregateRepository {
       recoveredFromVersion: nil, warnings: [])
   }
 
-  func list() async throws -> [PlanningGoalSummary] { [] }
+  func list() async throws -> [PlanningGoalSummary] {
+    if listDelayNanoseconds > 0 {
+      try await Task.sleep(nanoseconds: listDelayNanoseconds)
+    }
+    if failList { throw CompositionTestFailure(description: "injected list failure") }
+    guard let aggregate else { return [] }
+    return [PlanningGoalSummary(
+      goalId: aggregate.id,
+      aggregateVersion: aggregate.aggregateVersion,
+      normalizedText: aggregate.goal.normalizedText,
+      goalStatus: aggregate.goal.status,
+      updatedAt: aggregate.goal.updatedAt)]
+  }
 
   func recover(goalId: String) async throws -> PlanningRecoveryResult {
     throw CompositionTestFailure(description: "unsupported recovery")
@@ -221,6 +243,58 @@ private enum PlanningSwiftDataCoordinatorCompositionTests {
     try require(failedLoadPublisher.aggregates.isEmpty, "failed load published")
     casesPassed += 1
     checksPassed += 1
+
+    let noMainline = PlanningCoordinator(
+      repository: CompositionRepository(), generator: ThrowingGenerator(),
+      clock: FixedCompositionClock(), todayLinker: PlanningMockTodayActionLinker())
+    let noMainlineResult = await noMainline.resumeLatest()
+    try require(noMainlineResult == .noMainline,
+      "empty repository did not report noMainline")
+    casesPassed += 1
+    checksPassed += 1
+
+    let resumed = PlanningCoordinator(
+      repository: CompositionRepository(
+        aggregate: fixture.value, listDelayNanoseconds: 50_000_000),
+      generator: ThrowingGenerator(),
+      clock: FixedCompositionClock(), todayLinker: PlanningMockTodayActionLinker())
+    let resumedResult = await resumed.resumeLatest()
+    try require(resumedResult == .resumed,
+      "existing aggregate did not report resumed")
+    casesPassed += 1
+    checksPassed += 1
+
+    let failedList = PlanningCoordinator(
+      repository: CompositionRepository(failList: true), generator: ThrowingGenerator(),
+      clock: FixedCompositionClock(), todayLinker: PlanningMockTodayActionLinker())
+    let failedListResult = await failedList.resumeLatest()
+    try require(failedListResult == .unavailable,
+      "list failure was misreported as noMainline")
+    casesPassed += 1
+    checksPassed += 1
+
+    let latestFailedLoad = PlanningCoordinator(
+      repository: CompositionRepository(aggregate: fixture.value, failLoad: true),
+      generator: ThrowingGenerator(), clock: FixedCompositionClock(),
+      todayLinker: PlanningMockTodayActionLinker())
+    let failedLoadResult = await latestFailedLoad.resumeLatest()
+    try require(failedLoadResult == .unavailable,
+      "latest load failure was misreported as noMainline")
+    casesPassed += 1
+    checksPassed += 1
+
+    let invalidPresentation = try presenterInvalidAggregate(fixtureURL: fixtureURL)
+    let presenterFailure = PlanningCoordinator(
+      repository: CompositionRepository(aggregate: invalidPresentation),
+      generator: ThrowingGenerator(), clock: FixedCompositionClock(),
+      todayLinker: PlanningMockTodayActionLinker())
+    let presenterFailureResult = await presenterFailure.resumeLatest()
+    try require(presenterFailureResult == .unavailable,
+      "presenter failure did not fail closed as unavailable")
+    try require(presenterFailure.aggregate == nil,
+      "presenter failure installed an invalid aggregate")
+    casesPassed += 1
+    checksPassed += 2
 
     let unavailable = PlanningPersistenceProductionComposition.makeRepository(
       baseDirectory: FileManager.default.temporaryDirectory
@@ -358,6 +432,30 @@ private enum PlanningSwiftDataCoordinatorCompositionTests {
     historicalStep["title"] = "历史步骤"
     value["steps"] = [historicalStep, originalSteps[1], originalSteps[0]]
 
+    root["value"] = value
+    return try JSONDecoder().decode(
+      AggregateFixture.self,
+      from: JSONSerialization.data(withJSONObject: root)).value
+  }
+
+  private static func presenterInvalidAggregate(
+    fixtureURL: URL
+  ) throws -> PlanningContractAggregate {
+    guard var root = try JSONSerialization.jsonObject(
+      with: Data(contentsOf: fixtureURL)) as? [String: Any],
+      var value = root["value"] as? [String: Any],
+      var goal = value["goal"] as? [String: Any],
+      var versions = value["roadmapVersions"] as? [[String: Any]],
+      var latest = versions.last,
+      var snapshot = latest["snapshot"] as? [String: Any]
+    else { throw CompositionTestFailure(description: "fixture shape changed") }
+    goal["status"] = "draft"
+    value["goal"] = goal
+    value["stages"] = []
+    snapshot["summaryPath"] = "invalid-presentation"
+    latest["snapshot"] = snapshot
+    versions[versions.count - 1] = latest
+    value["roadmapVersions"] = versions
     root["value"] = value
     return try JSONDecoder().decode(
       AggregateFixture.self,

@@ -14,6 +14,7 @@ const exactProductScope = [
   "mylifeos/mylifeos/Views/HomeView.swift",
   "mylifeos/mylifeos/Views/StarterGuidePage.swift",
   "mylifeos/mylifeos/Views/InsightPageLayout.swift",
+  "mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift",
   "mylifeos/mylifeos/Views/BlueprintPageLayout.swift",
   "mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift",
   "mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift",
@@ -49,11 +50,6 @@ const reviewedReachableWriters: Record<
   string,
   { expectedCalls: number; classification: Classification; evidence: string }
 > = {
-  "mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift": {
-    expectedCalls: 3,
-    classification: "formal Planning Command migration",
-    evidence: "redirect expedition goal entry to PlanningCoordinator; never replace through the legacy store",
-  },
   "mylifeos/mylifeos/Views/BlueprintPageLayout.swift": {
     expectedCalls: 32,
     classification: "read-only-after-cutover UI",
@@ -365,6 +361,9 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(dashboard).toContain(
       "- mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only",
     );
+    expect(dashboard).toContain(
+      "- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only",
+    );
     const reviewScopeBlock = review.match(
       /## Exact Allowed Scope\n([\s\S]*?)\n## Required Guard/,
     )?.[1] ?? "";
@@ -415,8 +414,23 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(callCount(starter.slice(legacyStart))).toBe(7);
 
     delete discovered[starterPath];
+    const insightPath = "mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift";
+    const insight = readFileSync(resolve(root, insightPath), "utf8");
+    const insightDecision = functionBodies(insight, "openDecision")[0];
+    expect(storeReferences(insightDecision).map((item) => item.method)).toEqual([
+      "updateDisplayName",
+      "updatePlan",
+      "setGeneratedLevels",
+    ]);
+    expect(insightDecision).toMatch(
+      /guard\s+source\s*!=\s*\.expedition\s+else\s*\{\s*return\s+\.openCoordinator\s*\}/,
+    );
+    expect(insightDecision.indexOf("guard source != .expedition")).toBeLessThan(
+      insightDecision.indexOf("store.updateDisplayName"),
+    );
+    delete discovered[insightPath];
     expect(Object.keys(discovered).every((path) => dashboardScope.includes(path))).toBe(true);
-    expect(Object.values(discovered).reduce((total, count) => total + count, 0)).toBe(53);
+    expect(Object.values(discovered).reduce((total, count) => total + count, 0)).toBe(50);
     expect(discovered).toEqual(
       Object.fromEntries(
         Object.entries(reviewedReachableWriters).map(([path, item]) => [
@@ -519,16 +533,26 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(storeReferences(home)).toEqual([]);
 
     expect(functionBodies(insightEntry, "goalPlanResultScreen")[0]).toContain(
-      "InsightGoalBlueprintBridge.openNavigationPayload(",
+      "InsightGoalBlueprintBridge.openDecision(",
     );
-    expect(functionBodies(insight, "openNavigationPayload")[0]).toContain(
-      "ensureGoalTerritory(goalText: goalText, expectedGoal: expectedGoal)",
+    expect(functionBodies(insightEntry, "goalPlanResultScreen")[0]).toMatch(
+      /case\s+\.openCoordinator:\s*openPlanningGoalEntry\s*\(\s*\)/,
     );
-    expect(storeReferences(functionBodies(insight, "ensureGoalTerritory")[0]).map((item) => item.method)).toEqual([
+    const insightDecision = functionBodies(insight, "openDecision")[0];
+    expect(storeReferences(insightDecision).map((item) => item.method)).toEqual([
       "updateDisplayName",
       "updatePlan",
       "setGeneratedLevels",
     ]);
+    expect(insightDecision).toMatch(
+      /guard\s+source\s*!=\s*\.expedition\s+else\s*\{\s*return\s+\.openCoordinator\s*\}/,
+    );
+    expect(functionBodies(insightEntry, "planningGoalEntryScreen")[0]).toContain(
+      "PlanningMockFlowContainer(",
+    );
+    expect(functionBodies(insightEntry, "openPlanningGoalEntry")[0]).toContain(
+      "await coordinator.resumeLatest()",
+    );
     expect(functionBodies(insight, "resolveSource")[0]).toContain("?? .expedition");
     expect(sanitizeSwiftLexically(insight)).toMatch(/slotSources\s*:[\s\S]*?\.expedition/);
 
@@ -641,7 +665,7 @@ describe("Planning SwiftData cutover source audit", () => {
     expect([
       "default composition closed: lazy PlanningPersistenceBootstrap factory",
       "Home completion closed: direct Blueprint navigation without legacy positioning",
-      "Insight entry: source allocation can overwrite expedition through three store calls",
+      "Insight entry closed: expedition resolves to Coordinator before three non-expedition store calls",
       "Blueprint UI: reachable legacy editors and async callbacks still write",
       "Dragon UI: reachable edits, callbacks, chat, and persistence still write",
       "BlueprintLevelRoute: lifecycle and Action changes reverse-sync to legacy store",
@@ -674,8 +698,9 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(review).toContain(`**${projectionClassification}**`);
     expect(review).toContain("contains seven Store mutation expressions");
     expect(review).toContain("zero constructor references");
-    expect(review).toContain("A separate gate audit did identify a Task 0 governance blocker");
-    expect(review).toContain("Task 14 product changes remain blocked");
+    expect(review).toContain("Task 17 entry verification additionally found");
+    expect(review).toContain("This product-file scope expansion is blocked until Roadmap");
+    expect(review).toContain("Any other Container byte change fails governance");
 
     const allowedNextStep = dashboard.match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1].trim();
     expect(allowedNextStep).toBe(
@@ -683,6 +708,9 @@ describe("Planning SwiftData cutover source audit", () => {
     );
     expect(dashboard).toContain(
       "- mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only",
+    );
+    expect(dashboard).toContain(
+      "- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only",
     );
   });
 });
