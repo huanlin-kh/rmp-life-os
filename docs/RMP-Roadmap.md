@@ -1,4 +1,4 @@
-RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"c2cb25e66280581bc37a6ca7672437b3c7bad8e7fcb2ab8d1750ba5e35a2e297","restrictionsHash":"33ec6fa7d03085977e01d35b62c35888c03e50b35626f5dabb4852b2f29df800"}
+RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"863ef8569e310af87e73554eb96377316abafebdc4c0d9e49c81c70203af9366","restrictionsHash":"33ec6fa7d03085977e01d35b62c35888c03e50b35626f5dabb4852b2f29df800"}
 # RMP Roadmap
 
 RMP roadmap is milestone-gated.
@@ -312,6 +312,7 @@ Scope:
 - tests/fixtures/planning-swiftdata/**
 - tests/kernel/planning-swiftdata-*.test.ts
 - tests/kernel/planning-legacy-migration.integration.test.ts
+- tests/kernel/planning-mock-flow-architecture.acceptance.test.ts
 - mylifeos/mylifeos/Models/PlanningSwiftData/**
 - scripts/run-planning-swiftdata-*.sh
 - scripts/test-planning-swiftdata-*.swift
