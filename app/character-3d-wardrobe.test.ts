@@ -467,6 +467,7 @@ describe("native 3D character wardrobe contract", () => {
     for (const contract of [
       "let scene = SCNScene()",
       "let characterRoot",
+      "private(set) var currentSelection: CharacterAppearanceSelection?",
       'characterRoot.name = "characterRoot"',
       'cameraNode.name = "camera"',
       'name: "keyLight"',
@@ -477,6 +478,9 @@ describe("native 3D character wardrobe contract", () => {
       "SCNCylinder(",
       "Character3DBodyFactory.makeBody(selection: selection)",
       "Character3DOutfitFactory.makeOutfit(selection: selection)",
+      "guard currentSelection != selection else { return }",
+      "SCNTransaction.disableActions = true",
+      "static let platformHeight",
       "init()",
       "func update(selection: CharacterAppearanceSelection)",
     ]) {
@@ -1083,7 +1087,7 @@ do {
         `import Foundation
 import SceneKit
 
-struct CharacterAppearanceSelection {
+struct CharacterAppearanceSelection: Equatable {
     var hair = "0205"
     var top = "01_gree"
     var pants = "05_"
@@ -1101,6 +1105,10 @@ enum RuntimeSceneTestFailure: Error, CustomStringConvertible {
 
 func require(_ condition: Bool, _ message: String) throws {
     guard condition else { throw RuntimeSceneTestFailure.assertion(message) }
+}
+
+func near(_ lhs: CGFloat, _ rhs: CGFloat, tolerance: CGFloat = 0.001) -> Bool {
+    abs(lhs - rhs) <= tolerance
 }
 
 func descendant(_ root: SCNNode, _ name: String) throws -> SCNNode {
@@ -1176,10 +1184,16 @@ func verifySceneUpdates() throws {
     try require(key.light != nil && fill.light != nil && rim.light != nil, "three-point lighting is incomplete")
     try require(platform.geometry is SCNCylinder || platform.geometry is SCNBox, "platform is not volumetric")
     try require(controller.characterRoot.name == "characterRoot", "character root name is unstable")
+    try require(controller.currentSelection == nil, "scene initialization cached a dynamic selection")
     try require(controller.characterRoot.childNodes.isEmpty, "scene initialization created dynamic character nodes")
     try require(sceneRoot.childNodes.count == 6, "unexpected initial scene root hierarchy")
 
+    let bridge = Character3DPreview(selection: selectionA)
+    let bridgeCoordinator = bridge.makeCoordinator()
+    try require(bridgeCoordinator.controller.currentSelection == nil, "bridge coordinator eagerly built a character")
+
     controller.update(selection: selectionA)
+    try require(controller.currentSelection == selectionA, "first update did not cache selection A")
     try require(controller.characterRoot.childNodes.count == 2, "first update did not create body/outfit")
     let bodyA = try descendant(controller.characterRoot, "body")
     let outfitA = try descendant(controller.characterRoot, "outfit")
@@ -1188,7 +1202,17 @@ func verifySceneUpdates() throws {
     let boundsA = controller.characterRoot.boundingBox
     try require(CGFloat(boundsA.min.y) >= Character3DBodyMetrics.groundY - 0.001, "character falls below ground")
     try require(CGFloat(boundsA.max.y) > CGFloat(Character3DBodyMetrics.headCenter.y) + Character3DBodyMetrics.headRadius, "hair top missing from character bounds")
+    let platformTop = CGFloat(platform.position.y + platform.boundingBox.max.y)
+    let sole = try descendant(outfitA, "sole")
+    let soleBottom = CGFloat(worldBoundingCorners(sole, in: sceneRoot).map { $0.y }.min() ?? .infinity)
+    try require(near(platformTop, Character3DBodyMetrics.groundY), "platform top is not exactly groundY")
+    try require(near(soleBottom, platformTop), "shoe sole floats above the platform")
     try verifyCameraFits(controller, aspect: 540.0 / 850.0)
+
+    controller.update(selection: selectionA)
+    try require(bodyA === (try descendant(controller.characterRoot, "body")), "same selection rebuilt body A")
+    try require(outfitA === (try descendant(controller.characterRoot, "outfit")), "same selection rebuilt outfit A")
+    try require(controller.characterRoot.childNodes.count == 2, "same selection changed character child count")
 
     let selectionB = CharacterAppearanceSelection(
         hair: "6b8a", top: "02_bro", pants: "04_bei", shoes: "13_b",
@@ -1199,6 +1223,7 @@ func verifySceneUpdates() throws {
     let outfitB = try descendant(controller.characterRoot, "outfit")
 
     try require(bodyB !== bodyA && outfitB !== outfitA, "dynamic character nodes were reused")
+    try require(controller.currentSelection == selectionB, "selection B was not cached")
     try require(bodyA.parent == nil && outfitA.parent == nil, "old character nodes remain attached")
     try require(camera === (try descendant(sceneRoot, "camera")), "camera was rebuilt")
     try require(key === (try descendant(sceneRoot, "keyLight")), "key light was rebuilt")
@@ -1212,6 +1237,11 @@ func verifySceneUpdates() throws {
     }
     try require(try descendant(bodyB, "leftLowerArm").childNodes.count > 0, "body was not rebuilt for exposed forearms")
     try verifyCameraFits(controller, aspect: 540.0 / 850.0)
+
+    controller.update(selection: selectionB)
+    try require(bodyB === (try descendant(controller.characterRoot, "body")), "same selection rebuilt body B")
+    try require(outfitB === (try descendant(controller.characterRoot, "outfit")), "same selection rebuilt outfit B")
+    try require(controller.characterRoot.childNodes.count == 2, "second selection no-op changed child count")
 
     for _ in 0..<5 {
         controller.update(selection: selectionA)
@@ -1241,7 +1271,8 @@ do {
         `${catalystArchitecture}-apple-ios17.0-macabi`, "-sdk", sdkPath,
         "-F", catalystFrameworks,
         resolve(styleCatalogPath), resolve(geometryPath), resolve(bodyFactoryPath),
-        resolve(outfitFactoryPath), resolve(sceneControllerPath), harnessPath,
+        resolve(outfitFactoryPath), resolve(sceneControllerPath), resolve(character3DPreviewPath),
+        harnessPath,
         "-o", executablePath,
       ]);
       const output = run(executablePath, [], {

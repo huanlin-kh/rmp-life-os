@@ -2,6 +2,8 @@ import SceneKit
 import UIKit
 
 final class Character3DSceneController {
+    private static let platformHeight: CGFloat = 0.12
+
     let scene = SCNScene()
     let characterRoot = SCNNode()
     let cameraNode = SCNNode()
@@ -9,6 +11,7 @@ final class Character3DSceneController {
     let fillLightNode = SCNNode()
     let rimLightNode = SCNNode()
     let platformNode = SCNNode()
+    private(set) var currentSelection: CharacterAppearanceSelection?
 
     init() {
         characterRoot.name = "characterRoot"
@@ -20,9 +23,18 @@ final class Character3DSceneController {
     }
 
     func update(selection: CharacterAppearanceSelection) {
+        guard currentSelection != selection else { return }
+
+        let newBody = Character3DBodyFactory.makeBody(selection: selection)
+        let newOutfit = Character3DOutfitFactory.makeOutfit(selection: selection)
+
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
         characterRoot.childNodes.forEach { $0.removeFromParentNode() }
-        characterRoot.addChildNode(Character3DBodyFactory.makeBody(selection: selection))
-        characterRoot.addChildNode(Character3DOutfitFactory.makeOutfit(selection: selection))
+        characterRoot.addChildNode(newBody)
+        characterRoot.addChildNode(newOutfit)
+        currentSelection = selection
+        SCNTransaction.commit()
     }
 
     private func configureCamera() {
@@ -90,7 +102,7 @@ final class Character3DSceneController {
     }
 
     private func configurePlatform() {
-        let platform = SCNCylinder(radius: 1.35, height: 0.12)
+        let platform = SCNCylinder(radius: 1.35, height: Self.platformHeight)
         platform.radialSegmentCount = 64
         platform.heightSegmentCount = 2
         platform.materials = [Character3DGeometry.material(
@@ -100,7 +112,11 @@ final class Character3DSceneController {
 
         platformNode.name = "platform"
         platformNode.geometry = platform
-        platformNode.position = SCNVector3(0, Float(Character3DBodyMetrics.groundY - 0.07), 0)
+        platformNode.position = SCNVector3(
+            0,
+            Float(Character3DBodyMetrics.groundY - Self.platformHeight / 2),
+            0
+        )
         scene.rootNode.addChildNode(platformNode)
     }
 }
