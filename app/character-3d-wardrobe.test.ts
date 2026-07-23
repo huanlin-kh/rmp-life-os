@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const character3DDirectory = "mylifeos/mylifeos/Views/Character3D";
@@ -18,32 +18,44 @@ const styleCatalogSource = existsSync(styleCatalogPath)
   ? readFileSync(styleCatalogPath, "utf8")
   : "";
 
-const expectedStyleMaps = {
-  hairStyles: {
+const wardrobeCategoryContracts = [
+  {
+    appearanceGroup: ".hair:",
+    styleMap: "hairStyles",
     swiftType: "Character3DHairStyle",
-    assetIDs: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
+    expectedCount: 6,
   },
-  topStyles: {
+  {
+    appearanceGroup: ".top:",
+    styleMap: "topStyles",
     swiftType: "Character3DTopStyle",
-    assetIDs: ["01_gree", "02_bro", "03_b", "09_teal", "11_or"],
+    expectedCount: 5,
   },
-  pantsStyles: {
+  {
+    appearanceGroup: ".pants:",
+    styleMap: "pantsStyles",
     swiftType: "Character3DPantsStyle",
-    assetIDs: ["04_bei", "05_", "06_pl", "10_t", "12_da"],
+    expectedCount: 5,
   },
-  shoeStyles: {
+  {
+    appearanceGroup: ".shoes:",
+    styleMap: "shoeStyles",
     swiftType: "Character3DShoeStyle",
-    assetIDs: ["08_br", "13_b", "15_b", "17_br", "18_m"],
+    expectedCount: 5,
   },
-  accessoryStyles: {
+  {
+    appearanceGroup: ".accessory:",
+    styleMap: "accessoryStyles",
     swiftType: "Character3DAccessoryStyle",
-    assetIDs: ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
+    expectedCount: 5,
   },
-  backStyles: {
+  {
+    appearanceGroup: ".back:",
+    styleMap: "backStyles",
     swiftType: "Character3DBackStyle",
-    assetIDs: ["25_a", "19_a", "20_b", "21_tel", "23_r"],
+    expectedCount: 5,
   },
-} as const;
+] as const;
 
 function swiftStructSource(source: string, structName: string) {
   const declarationStart = source.indexOf(`struct ${structName}`);
@@ -57,6 +69,65 @@ function swiftStructSource(source: string, structName: string) {
     if (source[index] === "{") braceDepth += 1;
     if (source[index] === "}") braceDepth -= 1;
     if (braceDepth === 0) return source.slice(declarationStart, index + 1);
+  }
+
+  return "";
+}
+
+function swiftAssignedCollectionSource(source: string, assignmentMarker: string) {
+  const assignmentStart = source.indexOf(assignmentMarker);
+  if (assignmentStart === -1) return "";
+
+  const equalsIndex = source.indexOf("=", assignmentStart);
+  if (equalsIndex === -1) return "";
+
+  const collectionStart = source.indexOf("[", equalsIndex);
+  if (collectionStart === -1) return "";
+
+  let bracketDepth = 0;
+  for (let index = collectionStart; index < source.length; index += 1) {
+    if (source[index] === "[") bracketDepth += 1;
+    if (source[index] === "]") bracketDepth -= 1;
+    if (bracketDepth === 0) return source.slice(collectionStart, index + 1);
+  }
+
+  return "";
+}
+
+function swiftLabeledArraySource(source: string, label: string) {
+  const labelStart = source.indexOf(label);
+  if (labelStart === -1) return "";
+
+  const arrayStart = source.indexOf("[", labelStart + label.length);
+  if (arrayStart === -1) return "";
+
+  let bracketDepth = 0;
+  for (let index = arrayStart; index < source.length; index += 1) {
+    if (source[index] === "[") bracketDepth += 1;
+    if (source[index] === "]") bracketDepth -= 1;
+    if (bracketDepth === 0) return source.slice(arrayStart, index + 1);
+  }
+
+  return "";
+}
+
+function regexCaptures(source: string, pattern: RegExp) {
+  return [...source.matchAll(pattern)].map((match) => match[1]);
+}
+
+function swiftDictionaryEntrySource(dictionarySource: string, key: string) {
+  const keyStart = dictionarySource.indexOf(`"${key}"`);
+  if (keyStart === -1) return "";
+
+  const initializerStart = dictionarySource.indexOf(".init(", keyStart);
+  if (initializerStart === -1) return "";
+
+  const argumentsStart = dictionarySource.indexOf("(", initializerStart);
+  let parenthesisDepth = 0;
+  for (let index = argumentsStart; index < dictionarySource.length; index += 1) {
+    if (dictionarySource[index] === "(") parenthesisDepth += 1;
+    if (dictionarySource[index] === ")") parenthesisDepth -= 1;
+    if (parenthesisDepth === 0) return dictionarySource.slice(keyStart, index + 1);
   }
 
   return "";
@@ -109,20 +180,80 @@ describe("native 3D character wardrobe contract", () => {
       expect.soft(styleCatalogSource).toContain(requiredDeclaration);
     }
 
-    for (const [mapName, { swiftType, assetIDs }] of Object.entries(expectedStyleMaps)) {
-      expect
-        .soft(styleCatalogSource, `${mapName} should be a typed style dictionary`)
-        .toContain(`static let ${mapName}: [String: ${swiftType}] = [`);
+    const appearanceCatalog = swiftAssignedCollectionSource(
+      catalogSource,
+      "private static let catalog:",
+    );
+    let totalStyleCount = 0;
 
-      for (const assetID of assetIDs) {
-        expect
-          .soft(styleCatalogSource, `${assetID} should have an explicit ${mapName} entry`)
-          .toMatch(new RegExp(`"${assetID}"\\s*:\\s*\\.init\\(`));
-      }
+    for (const {
+      appearanceGroup,
+      styleMap,
+      swiftType,
+      expectedCount,
+    } of wardrobeCategoryContracts) {
+      expect
+        .soft(styleCatalogSource, `${styleMap} should be a typed style dictionary`)
+        .toContain(`static let ${styleMap}: [String: ${swiftType}] = [`);
+
+      const appearanceGroupSource = swiftLabeledArraySource(
+        appearanceCatalog,
+        appearanceGroup,
+      );
+      const appearanceAssetIDs = regexCaptures(
+        appearanceGroupSource,
+        /\bitem\(\s*"([^"]+)"/g,
+      );
+      const styleMapSource = swiftAssignedCollectionSource(
+        styleCatalogSource,
+        `static let ${styleMap}:`,
+      );
+      const styleAssetIDs = regexCaptures(
+        styleMapSource,
+        /"([^"]+)"\s*:\s*\.init\s*\(/g,
+      );
+
+      expect.soft(appearanceAssetIDs).toHaveLength(expectedCount);
+      expect.soft(styleAssetIDs).toHaveLength(expectedCount);
+      expect.soft(new Set(appearanceAssetIDs).size).toBe(appearanceAssetIDs.length);
+      expect.soft(new Set(styleAssetIDs).size).toBe(styleAssetIDs.length);
+      expect.soft([...styleAssetIDs].sort()).toEqual([...appearanceAssetIDs].sort());
+
+      totalStyleCount += styleAssetIDs.length;
     }
 
+    expect(totalStyleCount).toBe(31);
+  });
+
+  it("models the orange hooded vest as a short-sleeve layered top", () => {
+    const topStyles = swiftAssignedCollectionSource(
+      styleCatalogSource,
+      "static let topStyles:",
+    );
+    const orangeVest = swiftDictionaryEntrySource(topStyles, "11_or");
+
+    expect(orangeVest).toContain("construction: .hoodedVest");
+    expect(orangeVest).toContain("armCoverage: .shortSleeve");
+    expect(orangeVest).toContain("collar: .hood");
+    expect(orangeVest).not.toContain("construction: .fieldCoat");
+    expect(orangeVest).not.toContain("armCoverage: .full");
+    expect(orangeVest).not.toContain("collar: .lapel");
+  });
+
+  it("keeps the entire Character3D production directory free of 2D fallbacks", () => {
+    const productionSwiftFiles = existsSync(character3DDirectory)
+      ? readdirSync(character3DDirectory, { recursive: true, encoding: "utf8" }).filter(
+          (fileName) => fileName.endsWith(".swift"),
+        )
+      : [];
+
     for (const forbiddenFallback of ["UIImage", "Image(", ".png", "SCNPlane"]) {
-      expect.soft(styleCatalogSource).not.toContain(forbiddenFallback);
+      for (const fileName of productionSwiftFiles) {
+        const fileSource = readFileSync(`${character3DDirectory}/${fileName}`, "utf8");
+        expect.soft(fileSource, `${fileName} must not use ${forbiddenFallback}`).not.toContain(
+          forbiddenFallback,
+        );
+      }
     }
   });
 });

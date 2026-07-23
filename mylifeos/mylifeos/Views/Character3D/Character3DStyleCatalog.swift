@@ -4,6 +4,7 @@ import UIKit
 enum Character3DArmCoverage {
     case full
     case forearmVisible
+    case shortSleeve
 }
 
 enum Character3DLegCoverage {
@@ -30,7 +31,7 @@ enum Character3DTopConstruction {
     case vest
     case campShirt
     case uniformJacket
-    case fieldCoat
+    case hoodedVest
 }
 
 enum Character3DCollarShape {
@@ -38,6 +39,7 @@ enum Character3DCollarShape {
     case standing
     case folded
     case lapel
+    case hood
 }
 
 enum Character3DPantsConstruction {
@@ -264,15 +266,15 @@ struct Character3DStyleCatalog {
             pocketCount: 2
         ),
         "11_or": .init(
-            construction: .fieldCoat,
-            armCoverage: .full,
-            collar: .lapel,
-            primaryColor: UIColor(red: 0.79, green: 0.30, blue: 0.08, alpha: 1),
-            secondaryColor: UIColor(red: 0.29, green: 0.18, blue: 0.10, alpha: 1),
-            torsoScale: SCNVector3(1.13, 1.06, 1.10),
-            hemLength: 0.84,
-            sleeveRadius: 0.18,
-            openingWidth: 0.11,
+            construction: .hoodedVest,
+            armCoverage: .shortSleeve,
+            collar: .hood,
+            primaryColor: UIColor(red: 0.84, green: 0.37, blue: 0.07, alpha: 1),
+            secondaryColor: UIColor(red: 0.86, green: 0.82, blue: 0.70, alpha: 1),
+            torsoScale: SCNVector3(1.11, 1.01, 1.08),
+            hemLength: 0.72,
+            sleeveRadius: 0.16,
+            openingWidth: 0.16,
             pocketCount: 4
         ),
     ]
