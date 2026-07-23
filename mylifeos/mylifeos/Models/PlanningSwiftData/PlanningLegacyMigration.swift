@@ -107,9 +107,14 @@ nonisolated enum PlanningLegacySelectedFallbackEvidence: Sendable {
   )
 }
 
+nonisolated enum PlanningLegacyReadOnlyRecoveryEvidence: Sendable {
+  case priorSource(repository: PlanningLegacyReadOnlyRepository)
+}
+
 nonisolated struct PlanningLegacyMigrationBootstrapRun: Sendable {
   let outcome: PlanningLegacyMigrationOutcome
   let selectedFallbackEvidence: PlanningLegacySelectedFallbackEvidence?
+  let readOnlyRecoveryEvidence: PlanningLegacyReadOnlyRecoveryEvidence?
 }
 
 nonisolated enum PlanningLegacyMigrationPlanningError: Error, Equatable, Sendable {
@@ -471,36 +476,51 @@ struct PlanningLegacyMigrationOrchestrator: PlanningLegacyMigrationRunning {
         selected: descriptor, userDefaultsDescriptor: userDefaultsDescriptor)
       let outcome = try await migrate(
         descriptor: descriptor, aggregate: aggregate, ledger: ledger, warning: warning)
+      let repository = await fileSource.fallbackRepository()
       return bootstrapRun(
         outcome,
         evidence: .file(
           descriptor: descriptor,
-          repository: await fileSource.fallbackRepository()))
+          repository: repository),
+        recoveryEvidence: recoveryEvidence(for: outcome, repository: repository))
     case let .selectionConflict(candidateSourceIds, candidateSetFingerprint, _):
-      return bootstrapRun(.sourceConflict(selectionConflict(
+      let outcome = PlanningLegacyMigrationOutcome.sourceConflict(selectionConflict(
         code: "SOURCE_SELECTION_CONFLICT", ledger: ledger,
         candidateSourceIds: candidateSourceIds,
-        candidateSetFingerprint: candidateSetFingerprint)))
+        candidateSetFingerprint: candidateSetFingerprint))
+      return bootstrapRun(
+        outcome,
+        recoveryEvidence: .priorSource(
+          repository: PlanningLegacyReadOnlyRepository(
+            repository: await fileSource.fallbackRepository())))
     case let .candidateSetDrift(
       persistedSelectedGoalId, _, observedCandidateSetFingerprint, candidateSourceIds):
-      return bootstrapRun(.sourceConflict(PlanningLegacyMigrationConflict(
-        code: "CANDIDATE_SET_DRIFT",
-        migrationId: ledger?.migrationId,
-        selectedGoalId: persistedSelectedGoalId,
-        candidateSourceIds: candidateSourceIds,
-        candidateSetFingerprint: observedCandidateSetFingerprint,
-        observedSourceFingerprint: nil,
-        blocking: true, readOnly: true, overwriteAllowed: false)))
+      let outcome = PlanningLegacyMigrationOutcome.sourceConflict(
+        PlanningLegacyMigrationConflict(
+          code: "CANDIDATE_SET_DRIFT",
+          migrationId: ledger?.migrationId,
+          selectedGoalId: persistedSelectedGoalId,
+          candidateSourceIds: candidateSourceIds,
+          candidateSetFingerprint: observedCandidateSetFingerprint,
+          observedSourceFingerprint: nil,
+          blocking: true, readOnly: true, overwriteAllowed: false))
+      return bootstrapRun(
+        outcome,
+        recoveryEvidence: .priorSource(
+          repository: PlanningLegacyReadOnlyRepository(
+            repository: await fileSource.fallbackRepository())))
     case let .noEligible(completedGoalIds):
       switch userDefaultsMapping {
       case let .mapped(descriptor, aggregate):
         let outcome = try await migrate(
           descriptor: descriptor, aggregate: aggregate, ledger: ledger, warning: nil)
+        let repository = PlanningLegacyReadOnlyRepository(mapping: userDefaultsMapping)
         return bootstrapRun(
           outcome,
           evidence: .userDefaults(
             descriptor: descriptor,
-            repository: PlanningLegacyReadOnlyRepository(mapping: userDefaultsMapping)))
+            repository: repository),
+          recoveryEvidence: recoveryEvidence(for: outcome, repository: repository))
       case .conflict:
         return bootstrapRun(.sourceConflict(selectionConflict(
           code: "USER_DEFAULTS_MAPPING_CONFLICT", ledger: ledger,
@@ -525,7 +545,8 @@ struct PlanningLegacyMigrationOrchestrator: PlanningLegacyMigrationRunning {
 
   private func bootstrapRun(
     _ outcome: PlanningLegacyMigrationOutcome,
-    evidence: PlanningLegacySelectedFallbackEvidence? = nil
+    evidence: PlanningLegacySelectedFallbackEvidence? = nil,
+    recoveryEvidence: PlanningLegacyReadOnlyRecoveryEvidence? = nil
   ) -> PlanningLegacyMigrationBootstrapRun {
     let allowedEvidence: PlanningLegacySelectedFallbackEvidence?
     switch outcome {
@@ -534,8 +555,26 @@ struct PlanningLegacyMigrationOrchestrator: PlanningLegacyMigrationRunning {
     case .alreadyCompleted, .noEligibleSource, .sourceConflict, .sourceUnavailable:
       allowedEvidence = nil
     }
+    let allowedRecoveryEvidence: PlanningLegacyReadOnlyRecoveryEvidence?
+    if case .sourceConflict = outcome {
+      allowedRecoveryEvidence = recoveryEvidence
+    } else {
+      allowedRecoveryEvidence = nil
+    }
     return PlanningLegacyMigrationBootstrapRun(
-      outcome: outcome, selectedFallbackEvidence: allowedEvidence)
+      outcome: outcome,
+      selectedFallbackEvidence: allowedEvidence,
+      readOnlyRecoveryEvidence: allowedRecoveryEvidence)
+  }
+
+  private func recoveryEvidence(
+    for outcome: PlanningLegacyMigrationOutcome,
+    repository: any PlanningAggregateRepository
+  ) -> PlanningLegacyReadOnlyRecoveryEvidence? {
+    guard case let .sourceConflict(conflict) = outcome,
+      conflict.code != "COMPLETED_SOURCE_CHANGED"
+    else { return nil }
+    return .priorSource(repository: PlanningLegacyReadOnlyRepository(repository: repository))
   }
 
   @MainActor

@@ -12,14 +12,23 @@ nonisolated struct PlanningLegacyReadOnlyRepositoryError: Error, Equatable, Send
 }
 
 nonisolated struct PlanningLegacyReadOnlyRepository: PlanningAggregateRepository {
-  private let aggregate: PlanningContractAggregate?
+  private enum Backing: Sendable {
+    case snapshot(PlanningContractAggregate?)
+    case repository(any PlanningAggregateRepository)
+  }
+
+  private let backing: Backing
 
   init(mapping: PlanningLegacyUserDefaultsMapping) {
     guard case let .mapped(_, aggregate) = mapping else {
-      self.aggregate = nil
+      backing = .snapshot(nil)
       return
     }
-    self.aggregate = aggregate
+    backing = .snapshot(aggregate)
+  }
+
+  init(repository: any PlanningAggregateRepository) {
+    backing = .repository(repository)
   }
 
   func save(_ request: PlanningSaveRequest) async throws -> PlanningCommitReceipt {
@@ -27,24 +36,34 @@ nonisolated struct PlanningLegacyReadOnlyRepository: PlanningAggregateRepository
   }
 
   func load(goalId: String) async throws -> PlanningLoadResult {
-    guard let aggregate else {
-      throw PlanningLegacyReadOnlyRepositoryError(code: .unavailable, goalId: goalId)
+    switch backing {
+    case let .snapshot(aggregate):
+      guard let aggregate else {
+        throw PlanningLegacyReadOnlyRepositoryError(code: .unavailable, goalId: goalId)
+      }
+      guard aggregate.id == goalId else {
+        throw PlanningLegacyReadOnlyRepositoryError(code: .goalNotFound, goalId: goalId)
+      }
+      return PlanningLoadResult(
+        aggregate: aggregate, source: .primary, recoveredFromVersion: nil, warnings: [])
+    case let .repository(repository):
+      return try await repository.load(goalId: goalId)
     }
-    guard aggregate.id == goalId else {
-      throw PlanningLegacyReadOnlyRepositoryError(code: .goalNotFound, goalId: goalId)
-    }
-    return PlanningLoadResult(
-      aggregate: aggregate, source: .primary, recoveredFromVersion: nil, warnings: [])
   }
 
   func list() async throws -> [PlanningGoalSummary] {
-    guard let aggregate else {
-      throw PlanningLegacyReadOnlyRepositoryError(code: .unavailable, goalId: nil)
+    switch backing {
+    case let .snapshot(aggregate):
+      guard let aggregate else {
+        throw PlanningLegacyReadOnlyRepositoryError(code: .unavailable, goalId: nil)
+      }
+      return [PlanningGoalSummary(
+        goalId: aggregate.id, aggregateVersion: aggregate.aggregateVersion,
+        normalizedText: aggregate.goal.normalizedText, goalStatus: aggregate.goal.status,
+        updatedAt: aggregate.goal.updatedAt)]
+    case let .repository(repository):
+      return try await repository.list()
     }
-    return [PlanningGoalSummary(
-      goalId: aggregate.id, aggregateVersion: aggregate.aggregateVersion,
-      normalizedText: aggregate.goal.normalizedText, goalStatus: aggregate.goal.status,
-      updatedAt: aggregate.goal.updatedAt)]
   }
 
   func recover(goalId: String) async throws -> PlanningRecoveryResult {

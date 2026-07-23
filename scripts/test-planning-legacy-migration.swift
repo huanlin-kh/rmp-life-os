@@ -1055,6 +1055,48 @@ private func runCases(fixturePath: String) async -> TestSummary {
       "no-source outcome has no fallback evidence")
   }
 
+  await run("bootstrap File selection conflict carries independent read-only recovery evidence") {
+    let backing = AggregateRepositoryDouble([fileAggregate])
+    let source = SingleScanFileSourceDouble(
+      firstSelection: .selectionConflict(
+        candidateSourceIds: ["file:one", "file:two"],
+        candidateSetFingerprint: String(repeating: "7", count: 64),
+        completedGoalIds: []),
+      repository: backing)
+    let result = try await makeOrchestrator(
+      fileSource: source,
+      userDefaults: .absent,
+      importer: ImporterDouble()).runForBootstrap()
+    guard case .sourceConflict = result.outcome,
+      case let .priorSource(repository) = result.readOnlyRecoveryEvidence
+    else { throw TestFailure(description: "File conflict must retain prior read evidence") }
+    try check(
+      result.selectedFallbackEvidence == nil,
+      "File conflict still carries no selected read-write fallback evidence")
+    let listed = try await repository.list()
+    let loaded = try await repository.load(goalId: fileAggregate.id)
+    try check(
+      listed.map(\.goalId) == [fileAggregate.id] && loaded.aggregate == fileAggregate,
+      "recovery evidence is bound to the same prior File repository")
+    do {
+      _ = try await repository.save(PlanningSaveRequest(
+        aggregate: fileAggregate,
+        expectedStoredVersion: fileAggregate.aggregateVersion,
+        savedAt: fileAggregate.goal.updatedAt))
+      throw TestFailure(description: "recovery evidence must reject save")
+    } catch let error as PlanningLegacyReadOnlyRepositoryError {
+      try check(error.code == .readOnly, "recovery evidence rejects save directly")
+    }
+    do {
+      _ = try await repository.recover(goalId: fileAggregate.id)
+      throw TestFailure(description: "recovery evidence must reject recover")
+    } catch let error as PlanningLegacyReadOnlyRepositoryError {
+      try check(error.code == .readOnly, "recovery evidence rejects recover directly")
+    }
+    let scans = await source.scanCount
+    try check(scans == 1, "recovery evidence does not trigger a second source scan")
+  }
+
   await run("selected migration conflicts never expose fallback repository evidence") {
     let fileImporter = ImporterDouble()
     try expectCompleted(try await makeOrchestrator(

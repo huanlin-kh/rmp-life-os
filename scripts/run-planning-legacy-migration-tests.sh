@@ -7,7 +7,7 @@ printf '%s\n' "$ACTUAL"
 python3 - "$ACTUAL" <<'PY'
 import json, sys
 actual = json.loads(sys.argv[1])
-expected = {"casesPassed": 42, "checksPassed": 172, "failures": []}
+expected = {"casesPassed": 43, "checksPassed": 177, "failures": []}
 if actual != expected:
     raise SystemExit(f"unexpected Swift summary: {actual}")
 PY

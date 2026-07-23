@@ -13,7 +13,7 @@ describe("Planning legacy migration integration", () => {
       [resolve(root, "scripts/run-planning-legacy-migration-tests.sh")],
       { cwd: root, encoding: "utf8" },
     ).trim();
-    expect(JSON.parse(output)).toEqual({ casesPassed: 42, checksPassed: 172, failures: [] });
+    expect(JSON.parse(output)).toEqual({ casesPassed: 43, checksPassed: 177, failures: [] });
   }, 180_000);
 
   test("orchestrator stays behind ports and does not import or cast SwiftData", () => {
@@ -27,6 +27,7 @@ describe("Planning legacy migration integration", () => {
     expect(source).toContain("PlanningLegacyMigrationRunning");
     expect(source).toContain("runForBootstrap()");
     expect(source).toContain("selectedFallbackEvidence");
+    expect(source).toContain("readOnlyRecoveryEvidence");
     expect(source).toContain("fileSource.fallbackRepository()");
     expect(source).toContain("case .completed, .failed:");
     expect(source).toContain("allowedEvidence = nil");
