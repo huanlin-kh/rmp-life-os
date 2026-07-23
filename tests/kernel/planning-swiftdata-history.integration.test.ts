@@ -28,6 +28,6 @@ describe("Planning SwiftData history integration", () => {
   test("runs the real in-memory history and import suite", () => {
     const result = spawnSync("./scripts/run-planning-swiftdata-history-tests.sh", [], { encoding: "utf8" });
     expect(result.status, `${result.stdout}${result.stderr}`).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({ casesPassed: 27, checksPassed: 165, failures: [] });
+    expect(JSON.parse(result.stdout)).toEqual({ casesPassed: 30, checksPassed: 179, failures: [] });
   }, 75_000);
 });

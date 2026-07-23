@@ -169,6 +169,31 @@ export function validatePlanningSwiftDataKnowledgeLibrary(
     ])) {
     errors.push("migration recovery must resume verification and cleanup idempotently");
   }
+  if (!same(library.migration.transitionPrecedence, [
+    "migration_and_selected_goal_binding", "candidate_set_drift",
+    "status_specific_source_drift", "status_specific_destination_binding",
+  ])
+    || library.migration.failedCleanup.ownedRows
+      !== "resume_cleanup_before_destination_binding"
+    || library.migration.failedCleanup.interrupted
+      !== "resume_cleanup_before_destination_binding"
+    || library.migration.failedCleanup.emptyOwnedRows
+      !== "discard_failed_then_start_fresh_without_destination_binding") {
+    errors.push(
+      "migration transition precedence must fail closed without masking source drift or cleanup recovery",
+    );
+  }
+  if (library.migration.failedCleanup.aggregateRecordKindCount !== 12
+    || library.migration.failedCleanup.actualOwnedRecordMatch !== "exact_ids_and_count"
+    || !same(library.migration.failedCleanup.successTransaction, [
+      "delete_exact_owned_aggregate_rows", "rewrite_failed_ledger_empty",
+    ])
+    || library.migration.failedCleanup.missingOrMismatchedRowsOutcome
+      !== "integrity_mismatch_keep_marker") {
+    errors.push(
+      "migration failed cleanup must match exact owned rows and atomically retain its ledger marker",
+    );
+  }
   if (!library.migration.failureAtomicRollback
     || !library.migration.retainLegacySource
     || !library.migration.keepPriorSourceReadable

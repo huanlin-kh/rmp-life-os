@@ -293,6 +293,114 @@ describe("Planning SwiftData pure migration Engine", () => {
     });
   });
 
+  test("applies candidate, source, and destination checks in the declared status-specific order", () => {
+    const changedSource = { ...source("alpha"), sourceFingerprint: fingerprint("b") };
+    const changedCandidate = {
+      ...changedSource,
+      candidateSetFingerprint: fingerprint("f"),
+    };
+    const changedDestination = fingerprint("e");
+    const completed: PlanningMigrationLedger = {
+      ...startedLedger,
+      status: "completed",
+      verifiedAt: "2026-07-22T00:01:00.000Z",
+      completedAt: "2026-07-22T00:02:00.000Z",
+    };
+
+    expect(planPlanningMigrationTransition(transitionInput({
+      source: changedCandidate,
+      ledger: completed,
+      destinationFingerprint: changedDestination,
+    }))).toMatchObject({ kind: "candidateSetDrift" });
+    expect(planPlanningMigrationTransition(transitionInput({
+      source: changedSource,
+      ledger: completed,
+      destinationFingerprint: changedDestination,
+    }))).toMatchObject({ kind: "migrationSourceConflict" });
+    expect(planPlanningMigrationTransition(transitionInput({
+      ledger: completed,
+      destinationFingerprint: changedDestination,
+    }))).toMatchObject({ kind: "contractRejected", errors: ["MIGRATION_LEDGER_BINDING_MISMATCH"] });
+
+    expect(planPlanningMigrationTransition(transitionInput({
+      source: changedSource,
+      ledger: startedLedger,
+      destinationFingerprint: changedDestination,
+    }))).toMatchObject({ kind: "discardPreparedAndRetry" });
+    expect(planPlanningMigrationTransition(transitionInput({
+      ledger: startedLedger,
+      destinationFingerprint: changedDestination,
+    }))).toMatchObject({ kind: "contractRejected", errors: ["MIGRATION_LEDGER_BINDING_MISMATCH"] });
+  });
+
+  test("resumes or retries failed imports without stale destination binding", () => {
+    const changedDestination = fingerprint("e");
+    const failedWithOwned: PlanningMigrationLedger = {
+      ...startedLedger,
+      status: "failed",
+      failure: {
+        category: "migrationFailure",
+        code: "CLEANUP_INTERRUPTED",
+        retryable: true,
+        messageKey: "planning.migration.failed",
+      },
+    };
+    const failedEmpty: PlanningMigrationLedger = {
+      ...failedWithOwned,
+      ownedRecordIds: [],
+    };
+    expect(planPlanningMigrationTransition(transitionInput({
+      ledger: failedWithOwned,
+      destinationFingerprint: changedDestination,
+    }))).toMatchObject({ kind: "resumeCleanup", ownedRecordIds: ["alpha", "event-1"] });
+    expect(planPlanningMigrationTransition(transitionInput({
+      ledger: failedEmpty,
+      destinationFingerprint: changedDestination,
+    }))).toMatchObject({
+      kind: "retryFailedImport",
+      actions: ["discard_failed_import", "start_fresh_import"],
+    });
+    expect(planPlanningMigrationTransition(transitionInput({
+      ledger: failedEmpty,
+      destinationFingerprint: changedDestination,
+      cleanupState: "interrupted",
+    }))).toMatchObject({ kind: "resumeCleanup", ownedRecordIds: [] });
+  });
+
+  test("keeps an existing conflict terminal after candidate binding even when source and destination drift", () => {
+    const completed: PlanningMigrationLedger = {
+      ...startedLedger,
+      status: "completed",
+      verifiedAt: "2026-07-22T00:01:00.000Z",
+      completedAt: "2026-07-22T00:02:00.000Z",
+    };
+    const conflictValue = {
+      migrationId: "migration-a",
+      selectedGoalId: "alpha",
+      completedAt: "2026-07-22T00:02:00.000Z",
+      completedSourceFingerprint: fingerprint("a"),
+      observedSourceFingerprint: fingerprint("b"),
+      candidateSetFingerprint: fingerprint("c"),
+      blocking: true,
+      readOnly: true,
+      overwriteAllowed: false,
+    } as const;
+    const conflict: PlanningMigrationLedger = {
+      ...completed,
+      status: "conflict",
+      conflict: conflictValue,
+    };
+    expect(planPlanningMigrationTransition(transitionInput({
+      ledger: conflict,
+      source: { ...source("alpha"), sourceFingerprint: fingerprint("f") },
+      destinationFingerprint: fingerprint("e"),
+    }))).toEqual({
+      kind: "conflictNoOp",
+      conflict: conflictValue,
+      actions: ["enter_read_only_recovery"],
+    });
+  });
+
   test("resumes fresh verification and completes only a matching verified receipt", () => {
     expect(planPlanningMigrationTransition(transitionInput({ ledger: startedLedger }))).toEqual({
       kind: "resumePreparedVerification",

@@ -273,6 +273,24 @@ describe("Planning SwiftData Knowledge Library", () => {
       matchingPreparedImportRecovery: ["resume_fresh_context_verification", "complete_transaction_b"],
       cleanupInterruptionRecovery: "resume_idempotent_bounded_cleanup",
       failedImportRetry: ["discard_failed_import", "start_fresh_import"],
+      transitionPrecedence: [
+        "migration_and_selected_goal_binding",
+        "candidate_set_drift",
+        "status_specific_source_drift",
+        "status_specific_destination_binding",
+      ],
+      failedCleanup: {
+        ownedRows: "resume_cleanup_before_destination_binding",
+        interrupted: "resume_cleanup_before_destination_binding",
+        emptyOwnedRows: "discard_failed_then_start_fresh_without_destination_binding",
+        aggregateRecordKindCount: 12,
+        actualOwnedRecordMatch: "exact_ids_and_count",
+        successTransaction: [
+          "delete_exact_owned_aggregate_rows",
+          "rewrite_failed_ledger_empty",
+        ],
+        missingOrMismatchedRowsOutcome: "integrity_mismatch_keep_marker",
+      },
       failureAtomicRollback: true,
       retainLegacySource: true,
       keepPriorSourceReadable: true,
@@ -416,6 +434,24 @@ describe("Planning SwiftData Knowledge Library", () => {
     unsafeCutover.migration.dualWrite = true;
     expect(validatePlanningSwiftDataKnowledgeLibrary(unsafeCutover).errors).toContain(
       "migration must retain legacy data and forbid dual-write",
+    );
+
+    const unsafeTransitionPriority = cloneLibrary();
+    unsafeTransitionPriority.migration.transitionPrecedence = [
+      "migration_and_selected_goal_binding",
+      "status_specific_destination_binding",
+      "candidate_set_drift",
+      "status_specific_source_drift",
+    ];
+    expect(validatePlanningSwiftDataKnowledgeLibrary(unsafeTransitionPriority).errors).toContain(
+      "migration transition precedence must fail closed without masking source drift or cleanup recovery",
+    );
+
+    const unsafeFailedCleanup = cloneLibrary();
+    (unsafeFailedCleanup.migration.failedCleanup as { actualOwnedRecordMatch: string })
+      .actualOwnedRecordMatch = "set_only";
+    expect(validatePlanningSwiftDataKnowledgeLibrary(unsafeFailedCleanup).errors).toContain(
+      "migration failed cleanup must match exact owned rows and atomically retain its ledger marker",
     );
   });
 

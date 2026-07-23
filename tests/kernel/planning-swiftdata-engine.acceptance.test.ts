@@ -20,13 +20,15 @@ type DurableRetryAction =
   | "discard_prepared_import"
   | "record_failed_in_separate_transaction"
   | "discard_failed_import"
-  | "start_fresh_import";
+  | "start_fresh_import"
+  | "resume_idempotent_bounded_cleanup";
 
 const durableActionPort = {
   discard_prepared_import: "discardPreparedImport",
   record_failed_in_separate_transaction: "recordFailedImport",
   discard_failed_import: "discardPreparedImport",
   start_fresh_import: "importValidatedAggregate",
+  resume_idempotent_bounded_cleanup: "discardPreparedImport",
 } as const satisfies Record<DurableRetryAction, keyof PlanningMigrationImporting>;
 
 describe("Planning SwiftData Engine acceptance", () => {
@@ -48,8 +50,21 @@ describe("Planning SwiftData Engine acceptance", () => {
         "start_fresh_import",
       ],
     });
+    const failedEmpty = migrationLedger("failed");
+    if (failedEmpty.status !== "failed") throw new Error("failed ledger fixture required");
+    const failedWithOwned: PlanningMigrationLedger = {
+      ...failedEmpty,
+      ownedRecordIds: ["alpha"],
+    };
+    const cleanupResume = planPlanningMigrationTransition(
+      migrationInput(failedWithOwned, migrationSource()),
+    );
+    expect(cleanupResume).toMatchObject({
+      kind: "resumeCleanup",
+      actions: ["resume_idempotent_bounded_cleanup"],
+    });
     const failedRetry = planPlanningMigrationTransition(
-      migrationInput(migrationLedger("failed"), migrationSource()),
+      migrationInput(failedEmpty, migrationSource()),
     );
     expect(failedRetry).toMatchObject({
       kind: "retryFailedImport",
@@ -57,7 +72,7 @@ describe("Planning SwiftData Engine acceptance", () => {
     });
     const executableMethods: (keyof PlanningMigrationImporting)[] = [
       "currentMigrationLedger",
-      ...[...sourceDrift.actions, ...failedRetry.actions]
+      ...[...sourceDrift.actions, ...cleanupResume.actions, ...failedRetry.actions]
         .map((action) => durableActionPort[action as DurableRetryAction]),
     ];
     expect(executableMethods).toEqual([
@@ -66,6 +81,7 @@ describe("Planning SwiftData Engine acceptance", () => {
       "recordFailedImport",
       "discardPreparedImport",
       "importValidatedAggregate",
+      "discardPreparedImport",
       "discardPreparedImport",
       "importValidatedAggregate",
     ]);

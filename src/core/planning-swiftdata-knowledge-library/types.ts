@@ -91,6 +91,24 @@ export type PlanningSwiftDataKnowledgeLibrary = {
     readonly matchingPreparedImportRecovery: readonly string[];
     readonly cleanupInterruptionRecovery: string;
     readonly failedImportRetry: readonly ["discard_failed_import", "start_fresh_import"];
+    readonly transitionPrecedence: readonly [
+      "migration_and_selected_goal_binding",
+      "candidate_set_drift",
+      "status_specific_source_drift",
+      "status_specific_destination_binding",
+    ];
+    readonly failedCleanup: {
+      readonly ownedRows: "resume_cleanup_before_destination_binding";
+      readonly interrupted: "resume_cleanup_before_destination_binding";
+      readonly emptyOwnedRows: "discard_failed_then_start_fresh_without_destination_binding";
+      readonly aggregateRecordKindCount: 12;
+      readonly actualOwnedRecordMatch: "exact_ids_and_count";
+      readonly successTransaction: readonly [
+        "delete_exact_owned_aggregate_rows",
+        "rewrite_failed_ledger_empty",
+      ];
+      readonly missingOrMismatchedRowsOutcome: "integrity_mismatch_keep_marker";
+    };
     readonly failureAtomicRollback: boolean;
     readonly retainLegacySource: boolean;
     readonly keepPriorSourceReadable: boolean;

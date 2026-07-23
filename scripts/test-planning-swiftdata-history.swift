@@ -282,6 +282,35 @@ private func failedLedger(_ container: ModelContainer, migrationId: String)
   try migrationLedger(container, migrationId: migrationId)
 }
 
+@discardableResult
+private func markStartedLedgerFailed(
+  _ container: ModelContainer,
+  migrationId: String,
+  ownedRecordIds: [String]? = nil
+) throws -> PlanningSwiftDataMigrationLedger {
+  let context = ModelContext(container)
+  context.autosaveEnabled = false
+  let records = try context.fetch(FetchDescriptor<PlanningMigrationRecord>())
+    .filter { $0.migrationId == migrationId }
+  try require(records.count == 1, "expected one migration ledger to mark failed")
+  let record = records[0]
+  var object = try JSONSerialization.jsonObject(with: record.payload) as! [String: Any]
+  object["status"] = PlanningSwiftDataMigrationStatus.failed.rawValue
+  if let ownedRecordIds { object["ownedRecordIds"] = ownedRecordIds }
+  object["verifiedAt"] = NSNull()
+  object["completedAt"] = NSNull()
+  object["failure"] = [
+    "category": "migrationFailure", "code": "CLEANUP_INTERRUPTED", "retryable": true,
+    "messageKey": "planning.migration.failed",
+  ]
+  object["conflict"] = NSNull()
+  record.status = PlanningSwiftDataMigrationStatus.failed.rawValue
+  record.payload = try JSONSerialization.data(
+    withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
+  try context.save()
+  return try migrationLedger(container, migrationId: migrationId)
+}
+
 private func invalidImportRequest(
   _ request: PlanningSwiftDataImportRequest,
   goalId: String? = nil,
@@ -829,6 +858,150 @@ private enum PlanningSwiftDataHistoryTests {
       try require(current == nil, "failed discard removes ledger")
       let retried = try await repository.importValidatedAggregate(migration)
       try require(retried.kind == "prepared", "explicit retry can prepare again")
+      return 3
+    }
+
+    await run("failed-with-owned-discard-cleans-and-rewrites-empty-ledger-atomically") {
+      let container = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let repository = PlanningSwiftDataRepository(modelContainer: container)
+      let imported = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-failed-owned", version: 2)
+      let migration = try importRequest(
+        aggregate: imported, migrationId: "migration-failed-owned")
+      _ = try await repository.importValidatedAggregate(migration)
+      let failedBefore = try markStartedLedgerFailed(
+        container, migrationId: migration.migrationId)
+      try require(!failedBefore.ownedRecordIds.isEmpty, "failed crash marker retains owned IDs")
+
+      let receipt = try await repository.discardPreparedImport(
+        migrationId: migration.migrationId)
+      let failedAfter = try await repository.currentMigrationLedger()
+      try require(
+        Set(receipt.discardedOwnedRecordIds ?? []) == Set(failedBefore.ownedRecordIds),
+        "receipt reports exactly the deleted aggregate IDs")
+      try require(
+        failedAfter?.status == .failed && failedAfter?.ownedRecordIds == [],
+        "same transaction rewrites failed ledger to empty ownership")
+      try require(
+        failedAfter?.schemaVersion == failedBefore.schemaVersion
+          && failedAfter?.migrationId == failedBefore.migrationId
+          && failedAfter?.sourceFingerprint == failedBefore.sourceFingerprint
+          && failedAfter?.destinationFingerprint == failedBefore.destinationFingerprint
+          && failedAfter?.selectedGoalId == failedBefore.selectedGoalId
+          && failedAfter?.candidateSetFingerprint == failedBefore.candidateSetFingerprint
+          && failedAfter?.preparedAt == failedBefore.preparedAt
+          && failedAfter?.failure == failedBefore.failure,
+        "cleanup preserves every failed-ledger binding and failure field")
+      let afterCleanupCounts = try migrationCounts(container)
+      try require(afterCleanupCounts == (0, 0, 1), "only empty failed marker remains")
+
+      _ = try await repository.discardPreparedImport(migrationId: migration.migrationId)
+      let removedMarker = try await repository.currentMigrationLedger()
+      try require(removedMarker == nil, "next retry removes empty marker")
+      return 5
+    }
+
+    await run("failed-with-owned-discard-rejects-absent-or-mismatched-owned-rows") {
+      let absentContainer = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let absentRepository = PlanningSwiftDataRepository(modelContainer: absentContainer)
+      let absentAggregate = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-failed-owned-absent", version: 1)
+      let absentMigration = try importRequest(
+        aggregate: absentAggregate, migrationId: "migration-failed-owned-absent")
+      _ = try await absentRepository.importValidatedAggregate(absentMigration)
+      let started = try await absentRepository.currentMigrationLedger()!
+      _ = try await absentRepository.discardPreparedImport(migrationId: absentMigration.migrationId)
+      let absentFailed = try markStartedLedgerFailed(
+        absentContainer, migrationId: absentMigration.migrationId,
+        ownedRecordIds: started.ownedRecordIds)
+      let absentCounts = try migrationCounts(absentContainer)
+      try await expectIntegrityFailure {
+        try await absentRepository.discardPreparedImport(migrationId: absentMigration.migrationId)
+      }
+      let absentAfterLedger = try await absentRepository.currentMigrationLedger()
+      let absentAfterCounts = try migrationCounts(absentContainer)
+      try require(
+        absentAfterLedger == absentFailed && absentAfterCounts == absentCounts,
+        "missing owned rows are store corruption and cannot delete the marker")
+
+      let mismatchContainer = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let mismatchRepository = PlanningSwiftDataRepository(modelContainer: mismatchContainer)
+      let mismatchAggregate = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-failed-owned-mismatch", version: 1)
+      let mismatchMigration = try importRequest(
+        aggregate: mismatchAggregate, migrationId: "migration-failed-owned-mismatch")
+      _ = try await mismatchRepository.importValidatedAggregate(mismatchMigration)
+      let mismatchStarted = try await mismatchRepository.currentMigrationLedger()!
+      let mismatchedIDs = Array(mismatchStarted.ownedRecordIds.dropLast())
+      let mismatchFailed = try markStartedLedgerFailed(
+        mismatchContainer, migrationId: mismatchMigration.migrationId,
+        ownedRecordIds: mismatchedIDs)
+      let mismatchCounts = try migrationCounts(mismatchContainer)
+      try await expectIntegrityFailure {
+        try await mismatchRepository.discardPreparedImport(migrationId: mismatchMigration.migrationId)
+      }
+      let mismatchAfterLedger = try await mismatchRepository.currentMigrationLedger()
+      let mismatchAfterCounts = try migrationCounts(mismatchContainer)
+      try require(
+        mismatchAfterLedger == mismatchFailed && mismatchAfterCounts == mismatchCounts,
+        "owned-ID mismatch rejects without deleting rows or marker")
+
+      let duplicateContainer = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let duplicateRepository = PlanningSwiftDataRepository(modelContainer: duplicateContainer)
+      let duplicateAggregate = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-failed-owned-duplicate", version: 1)
+      let duplicateMigration = try importRequest(
+        aggregate: duplicateAggregate, migrationId: "migration-failed-owned-duplicate")
+      _ = try await duplicateRepository.importValidatedAggregate(duplicateMigration)
+      let duplicateFailed = try markStartedLedgerFailed(
+        duplicateContainer, migrationId: duplicateMigration.migrationId)
+      let duplicateContext = ModelContext(duplicateContainer)
+      duplicateContext.autosaveEnabled = false
+      let duplicateEvent = try PlanningSwiftDataCodec.encode(
+        duplicateAggregate, migrationId: duplicateMigration.migrationId).events[0]
+      duplicateContext.insert(duplicateEvent)
+      try duplicateContext.save()
+      let duplicateCounts = try migrationCounts(duplicateContainer)
+      try await expectIntegrityFailure {
+        try await duplicateRepository.discardPreparedImport(
+          migrationId: duplicateMigration.migrationId)
+      }
+      let duplicateAfterLedger = try await duplicateRepository.currentMigrationLedger()
+      let duplicateAfterCounts = try migrationCounts(duplicateContainer)
+      try require(
+        duplicateAfterLedger == duplicateFailed && duplicateAfterCounts == duplicateCounts,
+        "duplicate actual row ID is a count mismatch and rolls back every pending deletion")
+      return 6
+    }
+
+    await run("failed-with-owned-cleanup-save-failure-rolls-back-and-retries-on-same-actor") {
+      let container = try PlanningSwiftDataContainerFactory.makeInMemory()
+      let repository = PlanningSwiftDataRepository(modelContainer: container)
+      let imported = try aggregate(
+        fixtureURL: fixtureURL, goalId: "goal-failed-owned-rollback", version: 2)
+      let migration = try importRequest(
+        aggregate: imported, migrationId: "migration-failed-owned-rollback")
+      _ = try await repository.importValidatedAggregate(migration)
+      let failed = try markStartedLedgerFailed(container, migrationId: migration.migrationId)
+      let before = try migrationCounts(container)
+      await repository.setSaveFailureHook {
+        throw TestFailure(description: "failed-owned cleanup save failure")
+      }
+      try await expectPersistenceError(.ioOperationFailed) {
+        try await repository.discardPreparedImport(migrationId: migration.migrationId)
+      }
+      let rollbackLedger = try await repository.currentMigrationLedger()
+      let rollbackCounts = try migrationCounts(container)
+      try require(
+        rollbackLedger == failed && rollbackCounts == before,
+        "rollback and refetch restore owned rows and failed marker on the same actor")
+      await repository.setSaveFailureHook {}
+      let retry = try await repository.discardPreparedImport(migrationId: migration.migrationId)
+      let after = try await repository.currentMigrationLedger()
+      try require(
+        Set(retry.discardedOwnedRecordIds ?? []) == Set(failed.ownedRecordIds)
+          && after?.status == .failed && after?.ownedRecordIds == [],
+        "same actor retry completes bounded cleanup and empty-ledger rewrite")
       return 3
     }
 

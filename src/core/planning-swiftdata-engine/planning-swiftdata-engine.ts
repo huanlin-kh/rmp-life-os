@@ -308,49 +308,59 @@ export function planPlanningMigrationTransition(value: unknown): PlanningMigrati
     return { kind: "startImport", importPlan, actions: ["start_transaction_a"] };
   }
   const ledger = input.ledger;
-  if (ledger.migrationId !== input.migrationId || ledger.selectedGoalId !== input.source.goalId
-    || ledger.destinationFingerprint !== input.destinationFingerprint) return reject("MIGRATION_LEDGER_BINDING_MISMATCH");
+  if (ledger.migrationId !== input.migrationId || ledger.selectedGoalId !== input.source.goalId) {
+    return reject("MIGRATION_LEDGER_BINDING_MISMATCH");
+  }
   if (ledger.candidateSetFingerprint !== input.source.candidateSetFingerprint) return {
     kind: "candidateSetDrift",
     migrationId: ledger.migrationId,
     actions: ["enter_read_only_recovery"],
   };
-  if (ledger.status !== "started"
-    && (input.preparedReceipt !== null || input.verificationOutcome.kind !== "not_run"
-      || ledger.status !== "failed" && input.cleanupState !== "not_started")) {
-    return reject("CONTRADICTORY_PHASE_EVIDENCE");
-  }
   if (ledger.status === "completed") {
-    if (ledger.sourceFingerprint === input.source.sourceFingerprint) return {
+    if (ledger.sourceFingerprint !== input.source.sourceFingerprint) {
+      const conflict: PlanningMigrationSourceConflict = {
+        migrationId: ledger.migrationId,
+        selectedGoalId: ledger.selectedGoalId,
+        completedAt: ledger.completedAt,
+        completedSourceFingerprint: ledger.sourceFingerprint,
+        observedSourceFingerprint: input.source.sourceFingerprint,
+        candidateSetFingerprint: ledger.candidateSetFingerprint,
+        blocking: true,
+        readOnly: true,
+        overwriteAllowed: false,
+      };
+      const validation = validateMigrationSourceConflict(conflict);
+      if (!validation.ok) return reject(...validation.errors);
+      return {
+        kind: "migrationSourceConflict",
+        conflict,
+        actions: ["record_migration_source_conflict", "enter_read_only_recovery"],
+      };
+    }
+    if (ledger.destinationFingerprint !== input.destinationFingerprint) {
+      return reject("MIGRATION_LEDGER_BINDING_MISMATCH");
+    }
+    if (input.preparedReceipt !== null || input.verificationOutcome.kind !== "not_run"
+      || input.cleanupState !== "not_started") return reject("CONTRADICTORY_PHASE_EVIDENCE");
+    return {
       kind: "completedNoOp",
       migrationId: ledger.migrationId,
       actions: ["observe_completed"],
     };
-    const conflict: PlanningMigrationSourceConflict = {
-      migrationId: ledger.migrationId,
-      selectedGoalId: ledger.selectedGoalId,
-      completedAt: ledger.completedAt,
-      completedSourceFingerprint: ledger.sourceFingerprint,
-      observedSourceFingerprint: input.source.sourceFingerprint,
-      candidateSetFingerprint: ledger.candidateSetFingerprint,
-      blocking: true,
-      readOnly: true,
-      overwriteAllowed: false,
-    };
-    const validation = validateMigrationSourceConflict(conflict);
-    if (!validation.ok) return reject(...validation.errors);
+  }
+  if (ledger.status === "conflict") {
+    if (input.preparedReceipt !== null || input.verificationOutcome.kind !== "not_run"
+      || input.cleanupState !== "not_started") return reject("CONTRADICTORY_PHASE_EVIDENCE");
     return {
-      kind: "migrationSourceConflict",
-      conflict,
-      actions: ["record_migration_source_conflict", "enter_read_only_recovery"],
+      kind: "conflictNoOp",
+      conflict: ledger.conflict,
+      actions: ["enter_read_only_recovery"],
     };
   }
-  if (ledger.status === "conflict") return {
-    kind: "conflictNoOp",
-    conflict: ledger.conflict,
-    actions: ["enter_read_only_recovery"],
-  };
   if (ledger.status === "failed") {
+    if (input.preparedReceipt !== null || input.verificationOutcome.kind !== "not_run") {
+      return reject("CONTRADICTORY_PHASE_EVIDENCE");
+    }
     if (ledger.ownedRecordIds.length > 0 || input.cleanupState === "interrupted") return {
       kind: "resumeCleanup",
       migrationId: ledger.migrationId,
@@ -363,14 +373,17 @@ export function planPlanningMigrationTransition(value: unknown): PlanningMigrati
       actions: [...PLANNING_SWIFTDATA_KNOWLEDGE.migration.failedImportRetry],
     };
   }
-  if (input.cleanupState !== "not_started" && input.verificationOutcome.kind === "matched") {
-    return reject("CONTRADICTORY_PHASE_EVIDENCE");
-  }
   if (ledger.sourceFingerprint !== input.source.sourceFingerprint) return {
     kind: "discardPreparedAndRetry",
     migrationId: ledger.migrationId,
     actions: [...PLANNING_SWIFTDATA_KNOWLEDGE.migration.uncompletedSourceChangeRecovery],
   };
+  if (ledger.destinationFingerprint !== input.destinationFingerprint) {
+    return reject("MIGRATION_LEDGER_BINDING_MISMATCH");
+  }
+  if (input.cleanupState !== "not_started" && input.verificationOutcome.kind === "matched") {
+    return reject("CONTRADICTORY_PHASE_EVIDENCE");
+  }
   if (input.cleanupState === "interrupted") return {
     kind: "resumeCleanup",
     migrationId: ledger.migrationId,

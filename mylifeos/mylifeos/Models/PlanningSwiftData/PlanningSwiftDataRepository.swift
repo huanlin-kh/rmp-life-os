@@ -210,10 +210,32 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
             try commitContext()
           }
         case .failed:
-          guard try !hasRowsOwned(
-            by: migrationId, ignoringMigrationRecordID: ledgerRecord.id)
-          else { throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId) }
-          modelContext.delete(ledgerRecord)
+          if ledger.ownedRecordIds.isEmpty {
+            guard try !hasRowsOwned(
+              by: migrationId, ignoringMigrationRecordID: ledgerRecord.id)
+            else { throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId) }
+            modelContext.delete(ledgerRecord)
+          } else {
+            discarded = try deleteAggregateRowsOwned(by: migrationId)
+            guard discarded.count == ledger.ownedRecordIds.count,
+              Set(discarded) == Set(ledger.ownedRecordIds)
+            else { throw repositoryError(.integrityMismatch, goalId: ledger.selectedGoalId) }
+            let cleaned = PlanningSwiftDataMigrationLedger(
+              schemaVersion: ledger.schemaVersion,
+              migrationId: ledger.migrationId,
+              status: .failed,
+              sourceFingerprint: ledger.sourceFingerprint,
+              destinationFingerprint: ledger.destinationFingerprint,
+              selectedGoalId: ledger.selectedGoalId,
+              candidateSetFingerprint: ledger.candidateSetFingerprint,
+              ownedRecordIds: [],
+              preparedAt: ledger.preparedAt,
+              verifiedAt: ledger.verifiedAt,
+              completedAt: ledger.completedAt,
+              failure: ledger.failure,
+              conflict: ledger.conflict)
+            ledgerRecord.payload = try encodeLedger(cleaned)
+          }
           try saveFailureHook()
           try commitContext()
         case .completed, .conflict:
@@ -927,31 +949,31 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
   }
 
   private func deleteAggregateRowsOwned(by migrationId: String) throws -> [String] {
-    var ids = Set<String>()
+    var ids: [String] = []
     for record in try modelContext.fetch(FetchDescriptor<PlanningGoalRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningRoadmapVersionRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningRoadmapRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningStageRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningQuestRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningMilestoneRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningStepRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningPositioningSessionRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningAIGenerationRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningEventRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningUserCorrectionRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     for record in try modelContext.fetch(FetchDescriptor<PlanningTodayActionLinkRecord>())
-    where record.migrationId == migrationId { ids.insert(record.id); modelContext.delete(record) }
+    where record.migrationId == migrationId { ids.append(record.id); modelContext.delete(record) }
     return ids.sorted(by: codepointLess)
   }
 
