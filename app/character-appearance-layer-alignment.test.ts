@@ -50,12 +50,10 @@ describe("character appearance preview alignment", () => {
     expect(rigSource).toContain(
       "static let previewCenter = CGPoint(x: 270, y: 425)",
     );
-    expect(rigSource).toContain(
-      "static let layerOrder: [CharacterAppearanceCategory] = [",
+    expect(rigSource).toContain("static let layerOrder: [CharacterWardrobeLayer] = [");
+    expect(rigSource).toMatch(
+      /\.back,\s*\.base,\s*\.pants,\s*\.top,\s*\.shoes,\s*\.accessory,\s*\.hair,/,
     );
-    for (const category of [".back", ".pants", ".top", ".shoes", ".accessory", ".hair"]) {
-      expect(rigSource).toContain(category);
-    }
   });
 
   it("renders every slot through the one fixed wardrobe rig", () => {
@@ -65,13 +63,17 @@ describe("character appearance preview alignment", () => {
     expect(previewSource).toContain("CharacterWardrobeRig.previewViewport.width");
     expect(previewSource).toContain("CharacterWardrobeRig.previewCanvas.width");
     expect(previewSource).toContain("CharacterWardrobeRig.previewCenter");
+    expect(previewSource).toContain("ForEach(CharacterWardrobeRig.layerOrder");
+    expect(previewSource).toContain("fixedLayer(image(for: layer))");
     expect(previewSource).not.toContain("character_wardrobe_base_v3");
     expect(previewSource).not.toContain("wearableShoulderUnderlay");
     expect(previewSource).not.toContain("bodyVisibleHeight");
 
     for (const category of ["back", "pants", "top", "shoes", "accessory", "hair"]) {
-      expect(previewSource).toContain(`wardrobeLayer(selection.${category}, category: .${category})`);
+      expect(previewSource).toContain(`case .${category}:`);
+      expect(previewSource).toContain(`wearableImage(for: .${category})`);
     }
+    expect(previewSource).toContain("selection[category]");
   });
 
   it("uses the shared preview for both draft and saved selections", () => {
@@ -103,6 +105,19 @@ describe("character appearance preview alignment", () => {
       /private func appearanceAsset[\s\S]*?Image\(name\)/,
     );
     expect(catalogSource).toContain('"wear_\\(assetPrefix)_\\(assetName)"');
+  });
+
+  it("keeps 7bd6 as the unique transparent fixed-canvas body asset", async () => {
+    const basePath =
+      "mylifeos/mylifeos/Assets.xcassets/7bd6.imageset/已移除背景的7bd6cb74f4ae4e4e4761e8a76d4d0c28.png";
+    expect(existsSync(basePath)).toBe(true);
+
+    const metadata = await sharp(basePath).metadata();
+    expect(metadata.format).toBe("png");
+    expect(metadata.width).toBe(1024);
+    expect(metadata.height).toBe(1536);
+    expect(metadata.hasAlpha).toBe(true);
+    expect((rigSource.match(/baseAssetName/g) ?? [])).toHaveLength(1);
   });
 
   it("keeps all 31 wearable PNGs on the fixed transparent source canvas", async () => {

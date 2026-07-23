@@ -79,7 +79,8 @@ describe("character appearance modal replica", () => {
       "CharacterAppearancePreview(selection: draftSelection)"
     );
     expect(previewSource).toContain("CharacterWardrobeRig.baseAssetName");
-    expect(previewSource).toContain("wardrobeLayer(selection.top, category: .top)");
+    expect(previewSource).toContain("ForEach(CharacterWardrobeRig.layerOrder");
+    expect(previewSource).toContain("wearableImage(for: .top)");
     expect(previewSource).toContain("CharacterWardrobeRig.previewViewport.width");
     expect(previewSource).not.toContain("character_wardrobe_base_v3");
     expect(previewSource).toContain("ZStack");

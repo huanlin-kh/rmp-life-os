@@ -88,8 +88,10 @@ describe("character appearance category switching", () => {
 
     expect(modalSource).toContain("CharacterAppearancePreview(selection: draftSelection)");
     for (const category of ["hair", "top", "pants", "shoes", "accessory", "back"]) {
-      expect(previewSource).toContain(`wardrobeLayer(selection.${category}, category: .${category})`);
+      expect(previewSource).toContain(`case .${category}:`);
+      expect(previewSource).toContain(`wearableImage(for: .${category})`);
     }
+    expect(previewSource).toContain("selection[category]");
     expect(previewSource).toContain("CharacterWardrobeRig.baseAssetName");
   });
 

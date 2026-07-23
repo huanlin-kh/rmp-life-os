@@ -190,13 +190,9 @@ struct CharacterAppearancePreview: View {
 
     var body: some View {
         ZStack {
-            wardrobeLayer(selection.back, category: .back)
-            fixedLayer(Image(CharacterWardrobeRig.baseAssetName))
-            wardrobeLayer(selection.pants, category: .pants)
-            wardrobeLayer(selection.top, category: .top)
-            wardrobeLayer(selection.shoes, category: .shoes)
-            wardrobeLayer(selection.accessory, category: .accessory)
-            wardrobeLayer(selection.hair, category: .hair)
+            ForEach(CharacterWardrobeRig.layerOrder, id: \.self) { layer in
+                fixedLayer(image(for: layer))
+            }
         }
         .frame(
             width: CharacterWardrobeRig.previewViewport.width,
@@ -204,11 +200,27 @@ struct CharacterAppearancePreview: View {
         )
     }
 
-    private func wardrobeLayer(
-        _ assetName: String,
-        category: CharacterAppearanceCategory
-    ) -> some View {
-        fixedLayer(Image(category.wearableAssetName(for: assetName)))
+    private func image(for layer: CharacterWardrobeLayer) -> Image {
+        switch layer {
+        case .base:
+            Image(CharacterWardrobeRig.baseAssetName)
+        case .back:
+            wearableImage(for: .back)
+        case .pants:
+            wearableImage(for: .pants)
+        case .top:
+            wearableImage(for: .top)
+        case .shoes:
+            wearableImage(for: .shoes)
+        case .accessory:
+            wearableImage(for: .accessory)
+        case .hair:
+            wearableImage(for: .hair)
+        }
+    }
+
+    private func wearableImage(for category: CharacterAppearanceCategory) -> Image {
+        Image(category.wearableAssetName(for: selection[category]))
     }
 
     private func fixedLayer(_ image: Image) -> some View {
