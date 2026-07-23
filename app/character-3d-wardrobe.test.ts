@@ -37,6 +37,14 @@ const outfitFactoryPath = `${character3DDirectory}/Character3DOutfitFactory.swif
 const outfitFactorySource = existsSync(outfitFactoryPath)
   ? readFileSync(outfitFactoryPath, "utf8")
   : "";
+const sceneControllerPath = `${character3DDirectory}/Character3DSceneController.swift`;
+const sceneControllerSource = existsSync(sceneControllerPath)
+  ? readFileSync(sceneControllerPath, "utf8")
+  : "";
+const character3DPreviewPath = `${character3DDirectory}/Character3DPreview.swift`;
+const character3DPreviewSource = existsSync(character3DPreviewPath)
+  ? readFileSync(character3DPreviewPath, "utf8")
+  : "";
 
 function catalystSwiftArchitecture(nodeArchitecture: NodeJS.Architecture) {
   switch (nodeArchitecture) {
@@ -447,6 +455,59 @@ describe("native 3D character wardrobe contract", () => {
     expect(() => catalystSwiftArchitecture("ia32")).toThrow(
       "Unsupported Catalyst test architecture: ia32",
     );
+  });
+
+  it("owns one stable SceneKit scene and replaces only the character subtree", () => {
+    expect(sceneControllerSource, `${sceneControllerPath} should exist`).not.toBe("");
+    const controller = swiftStructSource(
+      sceneControllerSource.replace("final class Character3DSceneController", "struct Character3DSceneController"),
+      "Character3DSceneController",
+    );
+
+    for (const contract of [
+      "let scene = SCNScene()",
+      "let characterRoot",
+      'characterRoot.name = "characterRoot"',
+      'cameraNode.name = "camera"',
+      'name: "keyLight"',
+      'name: "fillLight"',
+      'name: "rimLight"',
+      'platformNode.name = "platform"',
+      "usesOrthographicProjection = true",
+      "SCNCylinder(",
+      "Character3DBodyFactory.makeBody(selection: selection)",
+      "Character3DOutfitFactory.makeOutfit(selection: selection)",
+      "func update(selection: CharacterAppearanceSelection)",
+    ]) {
+      expect.soft(controller).toContain(contract);
+    }
+    expect(controller).not.toContain("SCNPlane");
+    expect(controller).not.toContain("scene.rootNode.childNodes.forEach");
+  });
+
+  it("bridges the controller through one transparent noninteractive SCNView", () => {
+    expect(character3DPreviewSource, `${character3DPreviewPath} should exist`).not.toBe("");
+    const preview = swiftStructSource(character3DPreviewSource, "Character3DPreview");
+
+    for (const contract of [
+      "UIViewRepresentable",
+      "let selection: CharacterAppearanceSelection",
+      "final class Coordinator",
+      "let controller: Character3DSceneController",
+      "func makeCoordinator() -> Coordinator",
+      "func makeUIView(context: Context) -> SCNView",
+      "view.scene = context.coordinator.controller.scene",
+      "view.pointOfView = context.coordinator.controller.cameraNode",
+      "view.backgroundColor = .clear",
+      "view.isOpaque = false",
+      "view.antialiasingMode = .multisampling4X",
+      "view.allowsCameraControl = false",
+      "func updateUIView(_ view: SCNView, context: Context)",
+      "context.coordinator.controller.update(selection: selection)",
+    ]) {
+      expect.soft(preview).toContain(contract);
+    }
+    expect(preview).not.toContain("SCNScene()");
   });
 
   it("builds the real SceneKit hierarchy and coverage combinations at runtime", () => {
@@ -980,6 +1041,158 @@ do {
         DYLD_FRAMEWORK_PATH: catalystFrameworks,
       });
       expect(output).toContain("Character3DBodyRuntimeHarness: PASS");
+    } finally {
+      rmSync(temporaryDirectory, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it("keeps static scene ownership stable across real controller updates", () => {
+    const temporaryDirectory = mkdtempSync(join(tmpdir(), "character-3d-scene-runtime-"));
+    const harnessPath = join(temporaryDirectory, "main.swift");
+    const executablePath = join(temporaryDirectory, "character-3d-scene-runtime");
+    const repositoryRoot = process.cwd();
+    const catalystArchitecture = catalystSwiftArchitecture(process.arch);
+
+    const run = (command: string, args: string[], environment = process.env) => {
+      const result = spawnSync(command, args, {
+        cwd: repositoryRoot,
+        encoding: "utf8",
+        env: environment,
+      });
+      if (result.status !== 0) {
+        throw new Error(
+          [
+            `${command} ${args.join(" ")} failed with status ${result.status}`,
+            result.stdout,
+            result.stderr,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        );
+      }
+      return result.stdout.trim();
+    };
+
+    try {
+      writeFileSync(
+        harnessPath,
+        `import Foundation
+import SceneKit
+
+struct CharacterAppearanceSelection {
+    var hair = "0205"
+    var top = "01_gree"
+    var pants = "05_"
+    var shoes = "08_br"
+    var accessory = "24_c"
+    var back = "25_a"
+}
+
+enum RuntimeSceneTestFailure: Error, CustomStringConvertible {
+    case assertion(String)
+    var description: String {
+        switch self { case let .assertion(message): return message }
+    }
+}
+
+func require(_ condition: Bool, _ message: String) throws {
+    guard condition else { throw RuntimeSceneTestFailure.assertion(message) }
+}
+
+func descendant(_ root: SCNNode, _ name: String) throws -> SCNNode {
+    if root.name == name { return root }
+    if let found = root.childNode(withName: name, recursively: true) { return found }
+    throw RuntimeSceneTestFailure.assertion("missing node: \\(name)")
+}
+
+func verifySceneUpdates() throws {
+    let selectionA = CharacterAppearanceSelection()
+    let controller = Character3DSceneController(selection: selectionA)
+    let sceneRoot = controller.scene.rootNode
+    let camera = try descendant(sceneRoot, "camera")
+    let key = try descendant(sceneRoot, "keyLight")
+    let fill = try descendant(sceneRoot, "fillLight")
+    let rim = try descendant(sceneRoot, "rimLight")
+    let platform = try descendant(sceneRoot, "platform")
+
+    try require(camera === controller.cameraNode, "point-of-view camera identity is ambiguous")
+    try require(camera.camera?.usesOrthographicProjection == true, "camera is not orthographic")
+    try require(key.light != nil && fill.light != nil && rim.light != nil, "three-point lighting is incomplete")
+    try require(platform.geometry is SCNCylinder || platform.geometry is SCNBox, "platform is not volumetric")
+    try require(controller.characterRoot.name == "characterRoot", "character root name is unstable")
+    try require(controller.characterRoot.childNodes.count == 2, "initial character root is not body/outfit only")
+    try require(sceneRoot.childNodes.count == 6, "unexpected initial scene root hierarchy")
+
+    let bodyA = try descendant(controller.characterRoot, "body")
+    let outfitA = try descendant(controller.characterRoot, "outfit")
+    _ = try descendant(outfitA, "cropped")
+    _ = try descendant(outfitA, "jacket")
+    let boundsA = controller.characterRoot.boundingBox
+    guard let orthographicScale = camera.camera?.orthographicScale else {
+        throw RuntimeSceneTestFailure.assertion("camera missing")
+    }
+    try require(CGFloat(boundsA.min.y) >= Character3DBodyMetrics.groundY - 0.001, "character falls below ground")
+    try require(CGFloat(boundsA.max.y) > CGFloat(Character3DBodyMetrics.headCenter.y) + Character3DBodyMetrics.headRadius, "hair top missing from character bounds")
+    try require(orthographicScale >= Double(boundsA.max.y - boundsA.min.y), "orthographic projection clips character height")
+
+    let selectionB = CharacterAppearanceSelection(
+        hair: "6b8a", top: "02_bro", pants: "04_bei", shoes: "13_b",
+        accessory: "22_go", back: "19_a"
+    )
+    controller.update(selection: selectionB)
+    let bodyB = try descendant(controller.characterRoot, "body")
+    let outfitB = try descendant(controller.characterRoot, "outfit")
+
+    try require(bodyB !== bodyA && outfitB !== outfitA, "dynamic character nodes were reused")
+    try require(bodyA.parent == nil && outfitA.parent == nil, "old character nodes remain attached")
+    try require(camera === (try descendant(sceneRoot, "camera")), "camera was rebuilt")
+    try require(key === (try descendant(sceneRoot, "keyLight")), "key light was rebuilt")
+    try require(fill === (try descendant(sceneRoot, "fillLight")), "fill light was rebuilt")
+    try require(rim === (try descendant(sceneRoot, "rimLight")), "rim light was rebuilt")
+    try require(platform === (try descendant(sceneRoot, "platform")), "platform was rebuilt")
+    try require(controller.characterRoot.childNodes.count == 2, "updated character root leaked children")
+    try require(sceneRoot.childNodes.count == 6, "scene root grew after update")
+    for changedNode in ["centerPart", "vest", "utilityShorts", "deckShoe", "goggles", "anchorPack"] {
+        _ = try descendant(outfitB, changedNode)
+    }
+    try require(try descendant(bodyB, "leftLowerArm").childNodes.count > 0, "body was not rebuilt for exposed forearms")
+
+    for _ in 0..<5 {
+        controller.update(selection: selectionA)
+        try require(controller.characterRoot.childNodes.count == 2, "repeated updates leaked character children")
+        try require(sceneRoot.childNodes.count == 6, "repeated updates leaked scene children")
+    }
+}
+
+do {
+    try verifySceneUpdates()
+    print("Character3DSceneRuntimeHarness: PASS")
+} catch {
+    fputs("Character3DSceneRuntimeHarness: FAIL: \\(error)\\n", stderr)
+    exit(1)
+}
+`,
+        "utf8",
+      );
+
+      const sdkPath = run("xcrun", ["--sdk", "macosx", "--show-sdk-path"]);
+      const catalystFrameworks = join(
+        sdkPath,
+        "System/iOSSupport/System/Library/Frameworks",
+      );
+      run("xcrun", [
+        "--sdk", "macosx", "swiftc", "-O", "-target",
+        `${catalystArchitecture}-apple-ios17.0-macabi`, "-sdk", sdkPath,
+        "-F", catalystFrameworks,
+        resolve(styleCatalogPath), resolve(geometryPath), resolve(bodyFactoryPath),
+        resolve(outfitFactoryPath), resolve(sceneControllerPath), harnessPath,
+        "-o", executablePath,
+      ]);
+      const output = run(executablePath, [], {
+        ...process.env,
+        DYLD_FRAMEWORK_PATH: catalystFrameworks,
+      });
+      expect(output).toContain("Character3DSceneRuntimeHarness: PASS");
     } finally {
       rmSync(temporaryDirectory, { recursive: true, force: true });
     }
