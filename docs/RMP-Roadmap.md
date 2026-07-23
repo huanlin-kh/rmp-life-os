@@ -1,4 +1,4 @@
-RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"742c7a4101af8f53a1f3f2c04c8c66fcc5ac8f0595b9225abe80d461076911ab","restrictionsHash":"33ec6fa7d03085977e01d35b62c35888c03e50b35626f5dabb4852b2f29df800"}
+RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"c2cb25e66280581bc37a6ca7672437b3c7bad8e7fcb2ab8d1750ba5e35a2e297","restrictionsHash":"33ec6fa7d03085977e01d35b62c35888c03e50b35626f5dabb4852b2f29df800"}
 # RMP Roadmap
 
 RMP roadmap is milestone-gated.
@@ -315,8 +315,15 @@ Scope:
 - mylifeos/mylifeos/Models/PlanningSwiftData/**
 - scripts/run-planning-swiftdata-*.sh
 - scripts/test-planning-swiftdata-*.swift
-- scripts/run-planning-legacy-*.sh
-- scripts/test-planning-legacy-*.swift
+- scripts/run-planning-legacy-file-source-swiftc.sh
+- scripts/run-planning-legacy-file-source-tests.sh
+- scripts/run-planning-legacy-migration-swiftc.sh
+- scripts/run-planning-legacy-migration-tests.sh
+- scripts/run-planning-legacy-userdefaults-swiftc.sh
+- scripts/run-planning-legacy-userdefaults-tests.sh
+- scripts/test-planning-legacy-file-source.swift
+- scripts/test-planning-legacy-migration.swift
+- scripts/test-planning-legacy-userdefaults.swift
 - scripts/test-planning-persistence-bootstrap.swift
 - docs/RMP-Roadmap.md
 - docs/FreezePolicy.md
