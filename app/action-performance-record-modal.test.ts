@@ -56,4 +56,29 @@ describe("action performance record modal", () => {
     expect(characterSource).toContain('"action.characterInfoModal.characterTab"');
     expect(characterSource).toContain('"action.characterInfoModal.performanceTab"');
   });
+
+  it("enlarges the marked performance content and uses the character icon", () => {
+    expect(performanceSource).toContain(
+      'asset(assetName, width: 108, height: 97)'
+    );
+    expect(performanceSource).toContain(
+      'asset("2407", width: 134, height: 115)'
+    );
+    expect(performanceSource).toContain(
+      'Text(status.label)\n                .font(.system(size: 29, weight: .black))'
+    );
+    expect(performanceSource).toContain('.frame(width: 104, height: 52)');
+    expect(performanceSource).toContain('return HStack(spacing: 10)');
+    expect(performanceSource).toContain('.font(.system(size: 31, weight: .black))');
+    expect(performanceSource).toContain('.minimumScaleFactor(0.58)');
+    expect(performanceSource).toContain('.font(.system(size: 24, weight: .bold))');
+    expect(performanceSource).toContain('.frame(width: 124, height: 20)');
+    expect(performanceSource).toContain('asset("c99", width: 62, height: 62)');
+    expect(characterSource).toContain(
+      'modalTabButton(.character, assetName: "1cfe1", title: "角色", imageSize: CGSize(width: 84, height: 84))'
+    );
+    expect(characterSource).not.toContain(
+      'modalTabButton(.character, assetName: "0579", title: "角色"'
+    );
+  });
 });

@@ -102,7 +102,7 @@ describe("action character info modal", () => {
       "asset(rankBadgeAsset(forRankIndex: model.rankIndex), width: 122, height: 122)"
     );
     expect(modalSource).toContain(
-      'modalTabButton(.character, assetName: "0579", title: "角色"'
+      'modalTabButton(.character, assetName: "1cfe1", title: "角色"'
     );
     expect(modalSource).toContain("selected: selectedTab == tab");
     expect(modalSource).not.toContain("Text(characterName)");
