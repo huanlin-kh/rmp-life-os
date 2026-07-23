@@ -27,9 +27,29 @@ function swiftStructSource(source: string, structName: string) {
 }
 
 describe("character appearance preview alignment", () => {
-  it("routes the shared appearance preview through the native 3D renderer", () => {
+  it("routes the shared appearance preview exclusively through the fixed native 3D renderer", () => {
     const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
+
     expect(previewSource).toContain("Character3DPreview(selection: selection)");
+    expect(previewSource).toContain(".frame(width: 540, height: 850)");
+    expect(previewSource.match(/Character3DPreview\(/g)).toHaveLength(1);
+
+    for (const legacy2DToken of [
+      "Image(",
+      "ZStack",
+      "wearableLayer",
+      "wardrobeBody",
+      "wear_underlay_top_",
+      "character_wardrobe_base_v3",
+      "wear_hair_",
+      "wear_top_",
+      "wear_pants_",
+      "wear_shoes_",
+      "wear_accessory_",
+      "wear_back_",
+    ]) {
+      expect.soft(previewSource).not.toContain(legacy2DToken);
+    }
   });
 
   it("uses the shared preview for both draft and saved selections", () => {
@@ -48,6 +68,17 @@ describe("character appearance preview alignment", () => {
 
     expect(characterSource).toContain(
       "CharacterAppearancePreview(selection: savedAppearance)",
+    );
+    expect(modalSource.match(/CharacterAppearancePreview\(/g)).toHaveLength(1);
+    expect(characterSource.match(/CharacterAppearancePreview\(/g)).toHaveLength(1);
+  });
+
+  it("keeps PNG rendering confined to catalog item cards", () => {
+    expect(modalSource).toContain(
+      "appearanceAsset(item.assetName, width: 202, height: 134)",
+    );
+    expect(modalSource).toMatch(
+      /private func appearanceAsset[\s\S]*?Image\(name\)/,
     );
   });
 });

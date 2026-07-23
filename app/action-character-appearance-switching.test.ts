@@ -1,0 +1,103 @@
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const catalogPath = "mylifeos/mylifeos/Views/CharacterAppearanceCatalog.swift";
+const modalPath = "mylifeos/mylifeos/Views/CharacterAppearanceModalReplica.swift";
+const characterPath = "mylifeos/mylifeos/Views/CharacterInfoModalReplica.swift";
+
+const catalogSource = existsSync(catalogPath) ? readFileSync(catalogPath, "utf8") : "";
+const modalSource = readFileSync(modalPath, "utf8");
+const characterSource = readFileSync(characterPath, "utf8");
+
+function swiftStructSource(source: string, structName: string) {
+  const declarationStart = source.indexOf(`struct ${structName}`);
+  if (declarationStart === -1) return "";
+
+  const bodyStart = source.indexOf("{", declarationStart);
+  if (bodyStart === -1) return "";
+
+  let braceDepth = 0;
+  for (let index = bodyStart; index < source.length; index += 1) {
+    if (source[index] === "{") braceDepth += 1;
+    if (source[index] === "}") braceDepth -= 1;
+    if (braceDepth === 0) return source.slice(declarationStart, index + 1);
+  }
+
+  return "";
+}
+
+const categoryAssets = {
+  "发型": ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
+  "背饰": ["25_a", "19_a", "20_b", "21_tel", "23_r"],
+  "饰品": ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
+  "鞋子": ["08_br", "13_b", "15_b", "17_br", "18_m"],
+  "裤子": ["04_bei", "05_", "06_pl", "10_t", "12_da"],
+  "上衣": ["01_gree", "02_bro", "03_b", "09_teal", "11_or"],
+};
+
+const categoryCases = {
+  "发型": "hair",
+  "上衣": "top",
+  "裤子": "pants",
+  "鞋子": "shoes",
+  "饰品": "accessory",
+  "背饰": "back",
+};
+
+describe("character appearance category switching", () => {
+  it("registers all 31 items across the six switchable categories", () => {
+    expect(catalogSource).toContain("enum CharacterAppearanceCategory");
+    expect(catalogSource).toContain("struct CharacterAppearanceCatalog");
+    expect(Object.values(categoryAssets).flat()).toHaveLength(31);
+
+    for (const [category, assets] of Object.entries(categoryAssets)) {
+      expect(catalogSource).toContain(
+        `case ${categoryCases[category as keyof typeof categoryCases]} = "${category}"`
+      );
+      for (const asset of assets) {
+        expect(catalogSource).toContain(`"${asset}"`);
+      }
+    }
+  });
+
+  it("shows the active category items and updates selection on tap", () => {
+    expect(modalSource).toContain("private var currentItems: [CharacterAppearanceItem]");
+    expect(modalSource).toContain("ForEach(currentItems)");
+    expect(modalSource).toContain("draftSelection[selectedCategory] = item.assetName");
+    expect(modalSource).toContain("draftSelection[selectedCategory] == item.assetName");
+    expect(modalSource).toContain("selectedCategory = category");
+  });
+
+  it("passes all six live draft categories into one native 3D preview", () => {
+    const selectionSource = swiftStructSource(
+      catalogSource,
+      "CharacterAppearanceSelection"
+    );
+    const previewSource = swiftStructSource(
+      catalogSource,
+      "CharacterAppearancePreview"
+    );
+
+    expect(catalogSource).toContain("struct CharacterAppearanceSelection: Equatable");
+    expect(catalogSource).toContain("struct CharacterAppearancePreview: View");
+    for (const category of ["hair", "top", "pants", "shoes", "accessory", "back"]) {
+      expect(selectionSource).toContain(`var ${category} =`);
+      expect(selectionSource).toContain(`case .${category}: ${category}`);
+      expect(selectionSource).toContain(`case .${category}: ${category} = newValue`);
+    }
+
+    expect(modalSource).toContain("CharacterAppearancePreview(selection: draftSelection)");
+    expect(previewSource).toContain("Character3DPreview(selection: selection)");
+    expect(previewSource).not.toContain("wearableLayer");
+  });
+
+  it("saves the full selection once and renders the committed selection on the character page", () => {
+    expect(modalSource).toContain("onSave(draftSelection)");
+    expect(modalSource).not.toContain("CharacterAppearanceSelectionStore.save(draftSelection)");
+    expect(characterSource).toContain("@State private var savedAppearance = CharacterAppearanceSelectionStore.selectedSelection()");
+    expect(characterSource).toContain("CharacterAppearancePreview(selection: savedAppearance)");
+    expect(characterSource).toContain("guard CharacterAppearanceSelectionStore.save(selection) else { return }");
+    expect(characterSource).toContain("savedAppearance = selection");
+    expect(characterSource).not.toContain("selectedSelection(hairAsset:");
+  });
+});
