@@ -317,7 +317,10 @@ const legacyPlanningHarnessPaths = [
   "scripts/test-planning-persistence-bootstrap.swift",
 ] as const;
 
-const legacyPlanningHarnessScopeHash = "c2cb25e66280581bc37a6ca7672437b3c7bad8e7fcb2ab8d1750ba5e35a2e297";
+const legacyPlanningHarnessScopeHash = "863ef8569e310af87e73554eb96377316abafebdc4c0d9e49c81c70203af9366";
+
+const planningMockFlowArchitectureAcceptancePath =
+  "tests/kernel/planning-mock-flow-architecture.acceptance.test.ts";
 
 function completeFreezeExceptionArtifacts(root: string, failingTest = false): void {
   const files = [
@@ -708,6 +711,35 @@ describe("Closed Beta milestone gate", () => {
       "scripts/run-planning-legacy-new-harness.sh",
       "scripts/test-planning-legacy-new-harness.swift",
       "scripts/unrelated-planning-test.sh",
+    ]) {
+      const rejected = checkMilestoneGate("CBP2-EX1", {
+        cwd: root,
+        changedPaths: [nearMiss],
+        runCommands: false,
+        writeDashboard: false,
+      });
+      expect(rejected.failedItems).toContain(
+        `Governance: changed path is outside CBP2-EX1 scope: ${nearMiss}`,
+      );
+    }
+  });
+
+  test("authorizes only the exact Planning mock-flow architecture acceptance path", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+
+    const allowed = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: [planningMockFlowArchitectureAcceptancePath],
+      runCommands: false,
+      writeDashboard: false,
+    });
+    expect(allowed.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
+
+    for (const nearMiss of [
+      "tests/kernel/planning-mock-flow-architecture.test.ts",
+      "tests/kernel/planning-mock-flow-architecture.acceptance.test.ts.bak",
+      "tests/kernel/planning-mock-flow-new-architecture.acceptance.test.ts",
     ]) {
       const rejected = checkMilestoneGate("CBP2-EX1", {
         cwd: root,

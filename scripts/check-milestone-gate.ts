@@ -109,6 +109,7 @@ export const planningSwiftDataExceptionScope = [
   "tests/fixtures/planning-swiftdata/**",
   "tests/kernel/planning-swiftdata-*.test.ts",
   "tests/kernel/planning-legacy-migration.integration.test.ts",
+  "tests/kernel/planning-mock-flow-architecture.acceptance.test.ts",
   "mylifeos/mylifeos/Models/PlanningSwiftData/**",
   "scripts/run-planning-swiftdata-*.sh",
   "scripts/test-planning-swiftdata-*.swift",
