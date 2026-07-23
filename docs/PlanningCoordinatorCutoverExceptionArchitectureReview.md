@@ -48,11 +48,11 @@ The third allowed destination, **non-authoritative legacy projection**, is reser
 ### Composition, Projection, and Scope Findings
 
 - `PlanningCoordinator.makeDefaultMockFlow()` still directly constructs `PlanningFileRepository()`. Task 15 must replace only this composition seam with the verified bootstrap Repository and publish the non-persistent legacy display projection after successful load/save.
-- All files containing reachable Store mutator calls are already present in the Dashboard exception allowlist. No additional writer file or function scope was discovered.
+- All files containing reachable Store mutator calls are already present in the Dashboard exception allowlist. Task 17 entry verification additionally found that `PlanningMockFlowContainer` unconditionally resumes on appearance: mounting it after the Insight entry has already preloaded and classified the Coordinator would issue a second resume whose result is not owned by the entry decision. The exact container file therefore requires a narrow preloaded-composition seam; no additional writer file or broader view-directory scope was discovered.
 - `ActionPageLayout.swift`, `CompanionTodaySessionPickerOverlay.swift`, `CompanionReviewAdjustPickerOverlay.swift`, `GamePageContainer.swift`, and `HonorReviewPageLayout.swift` observe the Store but call only `displayName(for:)` and/or `snapshot(for:)`; they are read-only consumers and require no exception expansion.
 - `InsightPageLayout.swift` is the reachable Insight UI entry; `BlueprintPageLayout.swift` and `DragonLairTerritoryDetailPage.swift` are the only callers of the bridge-mediated preview writer. These entry/caller files are already allowlisted.
 
-There is no newly discovered product writer path and no product-file scope expansion is authorized. A separate gate audit did identify a Task 0 governance blocker: the already implemented `scripts/run-planning-legacy-*.sh`, `scripts/test-planning-legacy-*.swift`, and `scripts/test-planning-persistence-bootstrap.swift` test harnesses are not matched by the registered script globs. Task 14 product changes remain blocked until Roadmap, FreezePolicy, gate scope, and the generated Dashboard are updated and independently approved for those exact test-only paths. The Task 13 executable pre-change inventory is GREEN only when these exact seven unsafe path groups, the exact writer counts, the Store mutator vocabulary, the Dashboard scope, and the legacy exclusion evidence remain unchanged. The Architecture Review itself remains **FAILED** until Tasks 14–20 close the paths and replace this pre-change inventory with the final no-bypass audit.
+There is no newly discovered product writer path. The exact `PlanningMockFlowContainer.swift` entry-composition path is required only to suppress its default automatic resume when a caller supplies a Coordinator that it has already preloaded; the default behavior for all existing callers remains unchanged. This product-file scope expansion is blocked until Roadmap, FreezePolicy, gate scope, and the generated Dashboard are updated and independently approved. The Task 13 executable pre-change inventory remains GREEN only when its exact unsafe path groups, writer counts, Store mutator vocabulary, Dashboard scope, and legacy exclusion evidence remain unchanged. The Architecture Review itself remains **FAILED** until Tasks 14–20 close the paths and replace this pre-change inventory with the final no-bypass audit.
 
 ## Verdict and Trigger
 
@@ -72,6 +72,7 @@ The implementation may modify only proven callsites/functions in:
 - `mylifeos/mylifeos/Views/HomeView.swift`
 - `mylifeos/mylifeos/Views/StarterGuidePage.swift` (active wrapper or callback signature only; the `LegacyStarterGuidePage` body remains unchanged)
 - `mylifeos/mylifeos/Views/InsightPageLayout.swift`
+- `mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift` (preloaded Coordinator automatic-resume seam only; default behavior remains unchanged)
 - `mylifeos/mylifeos/Views/BlueprintPageLayout.swift`
 - `mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift`
 - `mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift`
@@ -83,6 +84,7 @@ Permitted changes are limited to:
 - publishing a non-persistent aggregate read projection after Coordinator load/save;
 - removing the duplicate Home positioning path already owned by CBP3;
 - making unsupported legacy `.expedition` editors visibly read-only or redirecting them to the Coordinator flow;
+- suppressing the container's automatic resume only when the caller has already completed the authoritative resume/classification;
 - rejecting every `.expedition` legacy mutation before it changes the in-memory root from process initialization in the new release;
 - retaining unchanged behavior for all non-expedition sources.
 

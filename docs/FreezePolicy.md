@@ -193,6 +193,7 @@ Exact allowed scope:
 - `mylifeos/mylifeos/Views/HomeView.swift`
 - `mylifeos/mylifeos/Views/StarterGuidePage.swift`
 - `mylifeos/mylifeos/Views/InsightPageLayout.swift`
+- `mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift`
 - `mylifeos/mylifeos/Views/BlueprintPageLayout.swift`
 - `mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift`
 - `mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift`
@@ -203,7 +204,7 @@ Machine-readable restrictions:
 
 This restriction asks `xcrun swiftc -frontend -dump-parse -` for the unique top-level `struct_decl` range of `StarterGuidePage` in both baseline and current source. Only bytes inside that compiler-reported declaration range may change; the prefix and suffix must remain byte-identical to baseline `18587768ebc0a9805ee8af4941de72523ad1b720`. Parser launch failure, diagnostics that prevent a successful parse, missing or duplicate top-level declarations, and invalid ranges fail closed.
 
-The frozen entry files may change only for the replacements enumerated by the failed cutover review: compose the verified bootstrap Repository, dispatch supported formal edits through Coordinator Commands, publish a non-persistent aggregate projection, remove the duplicate Home positioning entry, make unsupported `.expedition` editors visibly read-only, and reject every `.expedition` legacy mutation before changing the in-memory root. Non-expedition behavior must remain unchanged.
+The frozen entry files may change only for the replacements enumerated by the failed cutover review: compose the verified bootstrap Repository, dispatch supported formal edits through Coordinator Commands, publish a non-persistent aggregate projection, remove the duplicate Home positioning entry, make unsupported `.expedition` editors visibly read-only, prevent an already preloaded Coordinator container from starting a second automatic resume, and reject every `.expedition` legacy mutation before changing the in-memory root. Non-expedition behavior and the container's default automatic-resume behavior must remain unchanged.
 
 The exact `tests/kernel/planning-mock-flow-architecture.acceptance.test.ts` path is authorized only to replace its frozen direct-`PlanningFileRepository` assertion with the approved production-composition boundary assertion; similarly named or adjacent Planning mock-flow tests remain outside this exception.
 

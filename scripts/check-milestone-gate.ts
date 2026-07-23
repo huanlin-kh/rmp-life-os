@@ -134,6 +134,7 @@ export const planningSwiftDataExceptionScope = [
   "mylifeos/mylifeos/Views/HomeView.swift",
   "mylifeos/mylifeos/Views/StarterGuidePage.swift",
   "mylifeos/mylifeos/Views/InsightPageLayout.swift",
+  "mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift",
   "mylifeos/mylifeos/Views/BlueprintPageLayout.swift",
   "mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift",
   "mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift",
