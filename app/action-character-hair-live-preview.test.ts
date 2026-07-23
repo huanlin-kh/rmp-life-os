@@ -115,10 +115,9 @@ describe("character hairstyle live preview", () => {
       "CharacterAppearancePreview(selection: draftSelection)"
     );
     expect(sharedPreviewSource).toContain(
-      "Character3DPreview(selection: selection)"
+      "wearableLayer(selection.hair, category: .hair)"
     );
-    expect(sharedPreviewSource).not.toContain("Image(");
-    expect(sharedPreviewSource).not.toContain("wearableLayer");
+    expect(sharedPreviewSource).toContain('Image("character_wardrobe_base_v3")');
     expect(previewPanelSource).not.toContain('Image("8d3c")');
     expect(appearanceSource).not.toContain("selectedHairItem");
   });

@@ -1,14 +1,6 @@
 import Foundation
 import SwiftUI
 
-struct Character3DPreview: View {
-    let selection: CharacterAppearanceSelection
-
-    var body: some View {
-        EmptyView()
-    }
-}
-
 func require(_ condition: @autoclosure () -> Bool, _ message: String) {
     guard condition() else {
         fputs("FAIL: \(message)\n", stderr)

@@ -189,7 +189,68 @@ struct CharacterAppearancePreview: View {
     let selection: CharacterAppearanceSelection
 
     var body: some View {
-        Character3DPreview(selection: selection)
-            .frame(width: 540, height: 850)
+        ZStack {
+            wearableLayer(selection.back, category: .back)
+
+            wardrobeBody
+            wearableShoulderUnderlay(selection.top)
+
+            wearableLayer(selection.pants, category: .pants)
+            wearableLayer(selection.top, category: .top)
+            wearableLayer(selection.shoes, category: .shoes)
+            wearableLayer(selection.accessory, category: .accessory)
+            wearableLayer(selection.hair, category: .hair)
+        }
+        .frame(width: 540, height: 850)
+    }
+
+    /// One unbroken anatomical model is the rig for every outfit. Only the part physically
+    /// inside the selected footwear is occluded so bare toes cannot leak around shoe art.
+    private var wardrobeBody: some View {
+        Image("character_wardrobe_base_v3")
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: 500, height: 850)
+            .mask(alignment: .top) {
+                Rectangle()
+                    .frame(width: 500, height: bodyVisibleHeight)
+            }
+            .allowsHitTesting(false)
+    }
+
+    private var bodyVisibleHeight: CGFloat {
+        selection.shoes == "08_br" || selection.shoes == "18_m" ? 690 : 730
+    }
+
+    private func wearableShoulderUnderlay(_ topAssetName: String) -> some View {
+        Image("wear_underlay_top_\(topAssetName)")
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: 500, height: 850)
+            .position(x: 270, y: 425)
+            .allowsHitTesting(false)
+    }
+
+    private func wearableLayer(
+        _ assetName: String,
+        category: CharacterAppearanceCategory
+    ) -> some View {
+        Image(wearableAssetName(for: category, assetName: assetName))
+            .renderingMode(.original)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: 500, height: 850)
+            .position(x: 270, y: 425)
+            .allowsHitTesting(false)
+    }
+
+    private func wearableAssetName(
+        for category: CharacterAppearanceCategory,
+        assetName: String
+    ) -> String {
+        category.wearableAssetName(for: assetName)
     }
 }

@@ -68,7 +68,7 @@ describe("character appearance category switching", () => {
     expect(modalSource).toContain("selectedCategory = category");
   });
 
-  it("passes all six live draft categories into one native 3D preview", () => {
+  it("passes all six live draft categories into one layered wardrobe preview", () => {
     const selectionSource = swiftStructSource(
       catalogSource,
       "CharacterAppearanceSelection"
@@ -87,8 +87,10 @@ describe("character appearance category switching", () => {
     }
 
     expect(modalSource).toContain("CharacterAppearancePreview(selection: draftSelection)");
-    expect(previewSource).toContain("Character3DPreview(selection: selection)");
-    expect(previewSource).not.toContain("wearableLayer");
+    for (const category of ["hair", "top", "pants", "shoes", "accessory", "back"]) {
+      expect(previewSource).toContain(`wearableLayer(selection.${category}, category: .${category})`);
+    }
+    expect(previewSource).toContain("wardrobeBody");
   });
 
   it("saves the full selection once and renders the committed selection on the character page", () => {

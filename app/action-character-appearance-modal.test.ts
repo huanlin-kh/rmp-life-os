@@ -69,7 +69,7 @@ describe("character appearance modal replica", () => {
     );
   });
 
-  it("uses the shared wardrobe preview without changing the preview viewport", () => {
+  it("uses the shared layered wardrobe preview without changing the preview viewport", () => {
     const previewSource = swiftStructSource(
       catalogSource,
       "CharacterAppearancePreview"
@@ -78,12 +78,11 @@ describe("character appearance modal replica", () => {
     expect(appearanceSource).toContain(
       "CharacterAppearancePreview(selection: draftSelection)"
     );
-    expect(previewSource).toContain(
-      "Character3DPreview(selection: selection)"
-    );
+    expect(previewSource).toContain("wardrobeBody");
+    expect(previewSource).toContain("wearableLayer(selection.top, category: .top)");
     expect(previewSource).toContain(".frame(width: 540, height: 850)");
-    expect(previewSource).not.toContain("Image(");
-    expect(previewSource).not.toContain("ZStack");
+    expect(previewSource).toContain('Image("character_wardrobe_base_v3")');
+    expect(previewSource).toContain("ZStack");
     expect(appearanceSource).toContain('.frame(width: 522, height: 952)');
   });
 

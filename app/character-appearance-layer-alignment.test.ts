@@ -27,28 +27,18 @@ function swiftStructSource(source: string, structName: string) {
 }
 
 describe("character appearance preview alignment", () => {
-  it("routes the shared appearance preview exclusively through the fixed native 3D renderer", () => {
+  it("uses one fixed-canvas body and pose-matched wearable layers", () => {
     const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
 
-    expect(previewSource).toContain("Character3DPreview(selection: selection)");
+    expect(previewSource).toContain('Image("character_wardrobe_base_v3")');
     expect(previewSource).toContain(".frame(width: 540, height: 850)");
-    expect(previewSource.match(/Character3DPreview\(/g)).toHaveLength(1);
+    expect(previewSource).toContain("wardrobeBody");
+    expect(previewSource).toContain("wearableShoulderUnderlay(selection.top)");
+    expect(previewSource).toContain(".frame(width: 500, height: 850)");
+    expect(previewSource).toContain(".position(x: 270, y: 425)");
 
-    for (const legacy2DToken of [
-      "Image(",
-      "ZStack",
-      "wearableLayer",
-      "wardrobeBody",
-      "wear_underlay_top_",
-      "character_wardrobe_base_v3",
-      "wear_hair_",
-      "wear_top_",
-      "wear_pants_",
-      "wear_shoes_",
-      "wear_accessory_",
-      "wear_back_",
-    ]) {
-      expect.soft(previewSource).not.toContain(legacy2DToken);
+    for (const category of ["back", "pants", "top", "shoes", "accessory", "hair"]) {
+      expect(previewSource).toContain(`wearableLayer(selection.${category}, category: .${category})`);
     }
   });
 
@@ -73,12 +63,13 @@ describe("character appearance preview alignment", () => {
     expect(characterSource.match(/CharacterAppearancePreview\(/g)).toHaveLength(1);
   });
 
-  it("keeps PNG rendering confined to catalog item cards", () => {
+  it("keeps catalog thumbnails separate from full-canvas wearable assets", () => {
     expect(modalSource).toContain(
       "appearanceAsset(item.assetName, width: 202, height: 134)",
     );
     expect(modalSource).toMatch(
       /private func appearanceAsset[\s\S]*?Image\(name\)/,
     );
+    expect(catalogSource).toContain('"wear_\\(assetPrefix)_\\(assetName)"');
   });
 });
