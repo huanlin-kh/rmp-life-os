@@ -1,4 +1,4 @@
-RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"863ef8569e310af87e73554eb96377316abafebdc4c0d9e49c81c70203af9366","restrictionsHash":"33ec6fa7d03085977e01d35b62c35888c03e50b35626f5dabb4852b2f29df800"}
+RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"d96ebe7cfe2af9b33cf3313540d0433be05708a2e7efde45a03ae595a30f57a9","restrictionsHash":"33ec6fa7d03085977e01d35b62c35888c03e50b35626f5dabb4852b2f29df800"}
 # RMP Roadmap
 
 RMP roadmap is milestone-gated.
@@ -337,6 +337,7 @@ Scope:
 - mylifeos/mylifeos/Views/HomeView.swift
 - mylifeos/mylifeos/Views/StarterGuidePage.swift
 - mylifeos/mylifeos/Views/InsightPageLayout.swift
+- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift
 - mylifeos/mylifeos/Views/BlueprintPageLayout.swift
 - mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift
 - mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift
