@@ -6,6 +6,7 @@ protocol PlanningLegacyFileSourcePort: Sendable {
     legacySemanticIdentity: PlanningSwiftDataSemanticIdentity?,
     persistedSelection: PlanningLegacyFilePersistedSelection?
   ) async throws -> PlanningLegacyFileSelection
+  func fallbackRepository() async -> any PlanningAggregateRepository
 }
 
 extension PlanningLegacyFileSource: PlanningLegacyFileSourcePort {}
@@ -15,6 +16,10 @@ protocol PlanningLegacyUserDefaultsSourcePort: Sendable {
 }
 
 extension PlanningLegacyUserDefaultsSource: PlanningLegacyUserDefaultsSourcePort {}
+
+protocol PlanningLegacyMigrationRunning: Sendable {
+  @MainActor func runForBootstrap() async throws -> PlanningLegacyMigrationBootstrapRun
+}
 
 protocol PlanningLegacyMigrationPlanning: Sendable {
   func makeImportRequest(
@@ -89,6 +94,22 @@ nonisolated enum PlanningLegacyMigrationOutcome: Equatable, Sendable {
   case sourceConflict(PlanningLegacyMigrationConflict)
   case sourceUnavailable(PlanningSwiftDataRedactedError)
   case failed(PlanningSwiftDataRedactedError)
+}
+
+nonisolated enum PlanningLegacySelectedFallbackEvidence: Sendable {
+  case file(
+    descriptor: PlanningSwiftDataSourceDescriptor,
+    repository: any PlanningAggregateRepository
+  )
+  case userDefaults(
+    descriptor: PlanningSwiftDataSourceDescriptor,
+    repository: any PlanningAggregateRepository
+  )
+}
+
+nonisolated struct PlanningLegacyMigrationBootstrapRun: Sendable {
+  let outcome: PlanningLegacyMigrationOutcome
+  let selectedFallbackEvidence: PlanningLegacySelectedFallbackEvidence?
 }
 
 nonisolated enum PlanningLegacyMigrationPlanningError: Error, Equatable, Sendable {
@@ -339,7 +360,7 @@ nonisolated struct PlanningLegacyStableMigrationIDs: PlanningLegacyMigrationIDPr
   }
 }
 
-struct PlanningLegacyMigrationOrchestrator {
+struct PlanningLegacyMigrationOrchestrator: PlanningLegacyMigrationRunning {
   private enum DiscardOutcome {
     case valid
     case invalidReceipt
@@ -379,22 +400,32 @@ struct PlanningLegacyMigrationOrchestrator {
 
   @MainActor
   func run() async throws -> PlanningLegacyMigrationOutcome {
+    try await execute().outcome
+  }
+
+  @MainActor
+  func runForBootstrap() async throws -> PlanningLegacyMigrationBootstrapRun {
+    try await execute()
+  }
+
+  @MainActor
+  private func execute() async throws -> PlanningLegacyMigrationBootstrapRun {
     let ledger: PlanningSwiftDataMigrationLedger?
     switch try await readLedger() {
     case let .loaded(value):
       ledger = value
     case .invalid:
-      return storeCorrupted()
+      return bootstrapRun(storeCorrupted())
     case .storeCorrupted:
-      return .failed(redacted(
+      return bootstrapRun(.failed(redacted(
         code: "MIGRATION_STORE_CORRUPTED",
         messageKey: "planning.migration.store_corrupted",
-        retryable: false))
+        retryable: false)))
     case .operationFailed:
-      return .failed(redacted(
+      return bootstrapRun(.failed(redacted(
         code: "MIGRATION_LEDGER_READ_FAILED",
         messageKey: "planning.migration.ledger_read_failed",
-        retryable: false))
+        retryable: false)))
     }
 
     let userDefaultsMapping = await userDefaultsSource.scan()
@@ -427,59 +458,84 @@ struct PlanningLegacyMigrationOrchestrator {
     } catch let interruption as PlanningLegacyMigrationInterruption {
       throw interruption
     } catch let error as PlanningPersistenceError where error.code == .storeCorrupted {
-      return storeCorrupted()
+      return bootstrapRun(storeCorrupted())
     } catch {
-      return .sourceUnavailable(redacted(
+      return bootstrapRun(.sourceUnavailable(redacted(
         code: "FILE_SOURCE_UNAVAILABLE",
-        messageKey: "planning.migration.file_source_unavailable"))
+        messageKey: "planning.migration.file_source_unavailable")))
     }
 
     switch fileSelection {
     case let .selected(descriptor, aggregate, _):
       let warning = reconciliationWarning(
         selected: descriptor, userDefaultsDescriptor: userDefaultsDescriptor)
-      return try await migrate(
+      let outcome = try await migrate(
         descriptor: descriptor, aggregate: aggregate, ledger: ledger, warning: warning)
+      return bootstrapRun(
+        outcome,
+        evidence: .file(
+          descriptor: descriptor,
+          repository: await fileSource.fallbackRepository()))
     case let .selectionConflict(candidateSourceIds, candidateSetFingerprint, _):
-      return .sourceConflict(selectionConflict(
+      return bootstrapRun(.sourceConflict(selectionConflict(
         code: "SOURCE_SELECTION_CONFLICT", ledger: ledger,
         candidateSourceIds: candidateSourceIds,
-        candidateSetFingerprint: candidateSetFingerprint))
+        candidateSetFingerprint: candidateSetFingerprint)))
     case let .candidateSetDrift(
       persistedSelectedGoalId, _, observedCandidateSetFingerprint, candidateSourceIds):
-      return .sourceConflict(PlanningLegacyMigrationConflict(
+      return bootstrapRun(.sourceConflict(PlanningLegacyMigrationConflict(
         code: "CANDIDATE_SET_DRIFT",
         migrationId: ledger?.migrationId,
         selectedGoalId: persistedSelectedGoalId,
         candidateSourceIds: candidateSourceIds,
         candidateSetFingerprint: observedCandidateSetFingerprint,
         observedSourceFingerprint: nil,
-        blocking: true, readOnly: true, overwriteAllowed: false))
+        blocking: true, readOnly: true, overwriteAllowed: false)))
     case let .noEligible(completedGoalIds):
       switch userDefaultsMapping {
       case let .mapped(descriptor, aggregate):
-        return try await migrate(
+        let outcome = try await migrate(
           descriptor: descriptor, aggregate: aggregate, ledger: ledger, warning: nil)
+        return bootstrapRun(
+          outcome,
+          evidence: .userDefaults(
+            descriptor: descriptor,
+            repository: PlanningLegacyReadOnlyRepository(mapping: userDefaultsMapping)))
       case .conflict:
-        return .sourceConflict(selectionConflict(
+        return bootstrapRun(.sourceConflict(selectionConflict(
           code: "USER_DEFAULTS_MAPPING_CONFLICT", ledger: ledger,
-          candidateSourceIds: [], candidateSetFingerprint: nil))
+          candidateSourceIds: [], candidateSetFingerprint: nil)))
       case .unavailable:
-        return .sourceUnavailable(redacted(
+        return bootstrapRun(.sourceUnavailable(redacted(
           code: "USER_DEFAULTS_SOURCE_UNAVAILABLE",
-          messageKey: "planning.migration.source_unavailable"))
+          messageKey: "planning.migration.source_unavailable")))
       case .absent:
         if let ledger {
           if ledger.status == .conflict {
-            return .sourceConflict(conflictOutcome(ledger))
+            return bootstrapRun(.sourceConflict(conflictOutcome(ledger)))
           }
-          return .sourceConflict(selectionConflict(
+          return bootstrapRun(.sourceConflict(selectionConflict(
             code: "MIGRATION_SOURCE_MISSING", ledger: ledger,
-            candidateSourceIds: [], candidateSetFingerprint: nil))
+            candidateSourceIds: [], candidateSetFingerprint: nil)))
         }
-        return .noEligibleSource(completedFileGoalIds: completedGoalIds)
+        return bootstrapRun(.noEligibleSource(completedFileGoalIds: completedGoalIds))
       }
     }
+  }
+
+  private func bootstrapRun(
+    _ outcome: PlanningLegacyMigrationOutcome,
+    evidence: PlanningLegacySelectedFallbackEvidence? = nil
+  ) -> PlanningLegacyMigrationBootstrapRun {
+    let allowedEvidence: PlanningLegacySelectedFallbackEvidence?
+    switch outcome {
+    case .completed, .failed:
+      allowedEvidence = evidence
+    case .alreadyCompleted, .noEligibleSource, .sourceConflict, .sourceUnavailable:
+      allowedEvidence = nil
+    }
+    return PlanningLegacyMigrationBootstrapRun(
+      outcome: outcome, selectedFallbackEvidence: allowedEvidence)
   }
 
   @MainActor

@@ -35,11 +35,19 @@ private struct SourceAwareIDs: PlanningLegacyMigrationIDProviding {
 
 private actor FileSourceDouble: PlanningLegacyFileSourcePort {
   let selection: PlanningLegacyFileSelection
+  private let repository: any PlanningAggregateRepository
   private(set) var semanticIdentity: PlanningSwiftDataSemanticIdentity?
   private(set) var persistedSelection: PlanningLegacyFilePersistedSelection?
   private(set) var scanCount = 0
 
-  init(_ selection: PlanningLegacyFileSelection) { self.selection = selection }
+  init(_ selection: PlanningLegacyFileSelection) {
+    self.selection = selection
+    if case let .selected(_, aggregate, _) = selection {
+      repository = AggregateRepositoryDouble([aggregate])
+    } else {
+      repository = AggregateRepositoryDouble([])
+    }
+  }
 
   func scan(
     legacySemanticIdentity: PlanningSwiftDataSemanticIdentity?,
@@ -50,14 +58,24 @@ private actor FileSourceDouble: PlanningLegacyFileSourcePort {
     self.persistedSelection = persistedSelection
     return selection
   }
+
+  func fallbackRepository() async -> any PlanningAggregateRepository { repository }
 }
 
 private actor CancellingFileSourceDouble: PlanningLegacyFileSourcePort {
+  private let repository: any PlanningAggregateRepository
+
+  init() { repository = AggregateRepositoryDouble([]) }
+
   func scan(
     legacySemanticIdentity: PlanningSwiftDataSemanticIdentity?,
     persistedSelection: PlanningLegacyFilePersistedSelection?
   ) async throws -> PlanningLegacyFileSelection {
     throw CancellationError()
+  }
+
+  func fallbackRepository() async -> any PlanningAggregateRepository {
+    repository
   }
 }
 
@@ -67,12 +85,21 @@ private struct UserDefaultsSourceDouble: PlanningLegacyUserDefaultsSourcePort {
 }
 
 private actor AggregateRepositoryDouble: PlanningAggregateRepository {
-  let aggregates: [PlanningContractAggregate]
+  private var aggregates: [PlanningContractAggregate]
+  private(set) var saveCalls = 0
 
   init(_ aggregates: [PlanningContractAggregate]) { self.aggregates = aggregates }
 
   func save(_ request: PlanningSaveRequest) async throws -> PlanningCommitReceipt {
-    throw PlanningPersistenceError(code: .ioOperationFailed, context: nil)
+    saveCalls += 1
+    if let index = aggregates.firstIndex(where: { $0.id == request.aggregate.id }) {
+      aggregates[index] = request.aggregate
+    } else {
+      aggregates.append(request.aggregate)
+    }
+    return PlanningCommitReceipt(
+      goalId: request.aggregate.id, storedVersion: request.aggregate.aggregateVersion,
+      commitHash: "test-commit", committedAt: request.savedAt, warnings: [])
   }
 
   func load(goalId: String) async throws -> PlanningLoadResult {
@@ -97,8 +124,67 @@ private actor AggregateRepositoryDouble: PlanningAggregateRepository {
   }
 }
 
+private actor UnavailableFileSourceDouble: PlanningLegacyFileSourcePort {
+  private let repository: any PlanningAggregateRepository
+
+  init() { repository = AggregateRepositoryDouble([]) }
+
+  func scan(
+    legacySemanticIdentity: PlanningSwiftDataSemanticIdentity?,
+    persistedSelection: PlanningLegacyFilePersistedSelection?
+  ) async throws -> PlanningLegacyFileSelection {
+    throw TestFailure(description: "file unavailable")
+  }
+
+  func fallbackRepository() async -> any PlanningAggregateRepository {
+    repository
+  }
+}
+
+private actor SingleScanFileSourceDouble: PlanningLegacyFileSourcePort {
+  private let firstSelection: PlanningLegacyFileSelection
+  private let repository: any PlanningAggregateRepository
+  private(set) var scanCount = 0
+
+  init(
+    firstSelection: PlanningLegacyFileSelection,
+    repository: any PlanningAggregateRepository
+  ) {
+    self.firstSelection = firstSelection
+    self.repository = repository
+  }
+
+  func scan(
+    legacySemanticIdentity: PlanningSwiftDataSemanticIdentity?,
+    persistedSelection: PlanningLegacyFilePersistedSelection?
+  ) async throws -> PlanningLegacyFileSelection {
+    scanCount += 1
+    guard scanCount == 1 else {
+      throw TestFailure(description: "second File scan is forbidden")
+    }
+    return firstSelection
+  }
+
+  func fallbackRepository() async -> any PlanningAggregateRepository { repository }
+}
+
+private actor CountingUserDefaultsSourceDouble: PlanningLegacyUserDefaultsSourcePort {
+  private let firstMapping: PlanningLegacyUserDefaultsMapping
+  private(set) var scanCount = 0
+
+  init(_ firstMapping: PlanningLegacyUserDefaultsMapping) {
+    self.firstMapping = firstMapping
+  }
+
+  func scan() async -> PlanningLegacyUserDefaultsMapping {
+    scanCount += 1
+    return scanCount == 1 ? firstMapping : .unavailable(.corruptRoot)
+  }
+}
+
 nonisolated private enum ImportCrashPoint: Equatable, Sendable {
-  case beforeA, afterA, duringVerify, beforeB, afterB, cleanup, recordFailureBefore, recordFailureAfter
+  case beforeA, transactionAIO, afterA, duringVerify, beforeB, afterB, cleanup
+  case recordFailureBefore, recordFailureAfter
   case cancelBeforeA, cancelAfterA, cancelVerify, cancelBeforeB, cancelAfterB
   case cancelConflict, cancelCleanup, cancelRecordFailure
   case recordConflictIO, ledgerCorrupted, ledgerInvalid, ledgerUnknown, verifyCorrupted
@@ -139,6 +225,7 @@ private actor ImporterDouble: PlanningMigrationImporting {
     importedRequests.append(request)
     if consume(.cancelBeforeA) { throw CancellationError() }
     if consume(.beforeA) { throw PlanningLegacyMigrationInterruption(point: .beforeTransactionA) }
+    if consume(.transactionAIO) { throw persistence(.ioOperationFailed) }
     switch state {
     case .empty:
       state = .started(request, rowsPresent: true)
@@ -796,6 +883,20 @@ private func makeOrchestrator(
     idProvider: idProvider)
 }
 
+private func makeOrchestrator(
+  fileSource: any PlanningLegacyFileSourcePort,
+  userDefaultsSource: any PlanningLegacyUserDefaultsSourcePort,
+  importer: any PlanningMigrationImporting,
+  clock: String = "2026-07-22T12:00:00.000Z",
+  idProvider: any PlanningLegacyMigrationIDProviding = FixedIDs(
+    migration: "migration-stable", event: "event-migration-stable")
+) -> PlanningLegacyMigrationOrchestrator {
+  PlanningLegacyMigrationOrchestrator(
+    fileSource: fileSource, userDefaultsSource: userDefaultsSource,
+    planner: PlanningLegacyMigrationPlanner(), importer: importer,
+    clock: FixedClock(value: clock), idProvider: idProvider)
+}
+
 private func reconciliationWarning(
   _ outcome: PlanningLegacyMigrationOutcome
 ) -> PlanningLegacyReconciliationWarning? {
@@ -844,6 +945,234 @@ private func runCases(fixturePath: String) async -> TestSummary {
     descriptor: fileDescriptor, aggregate: fileAggregate, completedGoalIds: ["old-completed"])
   let udMapped = PlanningLegacyUserDefaultsMapping.mapped(
     descriptor: udDescriptor, aggregate: udAggregate)
+
+  await run("bootstrap File evidence preserves descriptor and exact read-write repository") {
+    let fallbackAggregate = try clonedAggregate(
+      fileAggregate, goalId: "goal-bootstrap-file", status: .active,
+      normalizedText: "bootstrap file")
+    let backing = AggregateRepositoryDouble([fallbackAggregate])
+    let source = PlanningLegacyFileSource(repository: backing)
+    let transactionRun = try await makeOrchestrator(
+      fileSource: source, userDefaults: .absent,
+      importer: ImporterDouble(crashes: [.transactionAIO])).runForBootstrap()
+    guard case .failed = transactionRun.outcome,
+      case let .file(descriptor, repository) = transactionRun.selectedFallbackEvidence
+    else {
+      throw TestFailure(
+        description: "File transaction failure must retain evidence: \(transactionRun.outcome)")
+    }
+    try check(
+      descriptor.sourceKind == .fileRepository
+        && descriptor.goalId == fallbackAggregate.id
+        && descriptor.sourceId == "file_repository:\(fallbackAggregate.id)"
+        && descriptor.aggregateVersion == fallbackAggregate.aggregateVersion
+        && descriptor.sourceFingerprint.count == 64
+        && descriptor.candidateSetFingerprint.count == 64,
+      "File evidence binds the complete selected descriptor")
+    let loaded = try await repository.load(goalId: descriptor.goalId)
+    try check(
+      loaded.aggregate == fallbackAggregate,
+      "File evidence loads the exact selected aggregate")
+    let saved = try await repository.save(PlanningSaveRequest(
+      aggregate: fallbackAggregate,
+      expectedStoredVersion: fallbackAggregate.aggregateVersion,
+      savedAt: fallbackAggregate.goal.updatedAt))
+    let saveCalls = await backing.saveCalls
+    try check(
+      saved.goalId == fallbackAggregate.id && saveCalls == 1,
+      "File evidence exposes the same read-write backing port")
+
+    let verificationBacking = AggregateRepositoryDouble([fallbackAggregate])
+    let verificationSource = PlanningLegacyFileSource(repository: verificationBacking)
+    let verificationRun = try await makeOrchestrator(
+      fileSource: verificationSource, userDefaults: .absent,
+      importer: ImporterDouble(verificationMismatch: true)).runForBootstrap()
+    guard case .failed = verificationRun.outcome,
+      case let .file(verifyDescriptor, verifyRepository) =
+        verificationRun.selectedFallbackEvidence
+    else { throw TestFailure(description: "File verification failure must retain evidence") }
+    let verifyLoaded = try await verifyRepository.load(goalId: verifyDescriptor.goalId)
+    try check(
+      verifyDescriptor == descriptor
+        && verifyLoaded.aggregate == fallbackAggregate,
+      "verification failure retains the validated File selection and backing")
+  }
+
+  await run("bootstrap UserDefaults evidence is exact and read-only") {
+    let result = try await makeOrchestrator(
+      file: .noEligible(completedGoalIds: []), userDefaults: udMapped,
+      importer: ImporterDouble(crashes: [.transactionAIO])).runForBootstrap()
+    guard case .failed = result.outcome,
+      case let .userDefaults(descriptor, repository) = result.selectedFallbackEvidence
+    else { throw TestFailure(description: "UserDefaults failure must retain evidence") }
+    try check(
+      descriptor == udDescriptor,
+      "UserDefaults evidence binds the descriptor from this mapped scan")
+    let listed = try await repository.list()
+    let loaded = try await repository.load(goalId: udAggregate.id)
+    try check(
+      listed.map(\.goalId) == [udAggregate.id] && loaded.aggregate == udAggregate,
+      "UserDefaults evidence exposes the exact mapped snapshot")
+    do {
+      _ = try await repository.save(PlanningSaveRequest(
+        aggregate: udAggregate, expectedStoredVersion: udAggregate.aggregateVersion,
+        savedAt: udAggregate.goal.updatedAt))
+      throw TestFailure(description: "UserDefaults evidence save must reject")
+    } catch let error as PlanningLegacyReadOnlyRepositoryError {
+      try check(error.code == .readOnly, "UserDefaults evidence save is READ_ONLY")
+    }
+    do {
+      _ = try await repository.recover(goalId: udAggregate.id)
+      throw TestFailure(description: "UserDefaults evidence recover must reject")
+    } catch let error as PlanningLegacyReadOnlyRepositoryError {
+      try check(error.code == .readOnly, "UserDefaults evidence recover is READ_ONLY")
+    }
+  }
+
+  await run("bootstrap conflict unavailable and no-source outcomes carry no evidence") {
+    let conflict = try await makeOrchestrator(
+      file: .selectionConflict(
+        candidateSourceIds: ["one", "two"],
+        candidateSetFingerprint: String(repeating: "7", count: 64),
+        completedGoalIds: []),
+      userDefaults: .absent, importer: ImporterDouble()).runForBootstrap()
+    try check(
+      conflict.selectedFallbackEvidence == nil,
+      "selection conflict has no selected fallback evidence")
+
+    let unavailable = try await makeOrchestrator(
+      fileSource: UnavailableFileSourceDouble(), userDefaults: .absent,
+      importer: ImporterDouble()).runForBootstrap()
+    try check(
+      unavailable.selectedFallbackEvidence == nil,
+      "File scan failure never fabricates File evidence")
+
+    let noSource = try await makeOrchestrator(
+      file: .noEligible(completedGoalIds: []), userDefaults: .absent,
+      importer: ImporterDouble()).runForBootstrap()
+    try check(
+      noSource.selectedFallbackEvidence == nil,
+      "no-source outcome has no fallback evidence")
+  }
+
+  await run("selected migration conflicts never expose fallback repository evidence") {
+    let fileImporter = ImporterDouble()
+    try expectCompleted(try await makeOrchestrator(
+      file: fileSelected, userDefaults: .absent, importer: fileImporter).run())
+    let changedFileDescriptor = try descriptor(
+      kind: .fileRepository, aggregate: fileAggregate,
+      sourceFingerprint: String(repeating: "9", count: 64),
+      candidateFingerprint: fileDescriptor.candidateSetFingerprint)
+    let changedFile = PlanningLegacyFileSelection.selected(
+      descriptor: changedFileDescriptor, aggregate: fileAggregate,
+      completedGoalIds: [])
+    let completedDrift = try await makeOrchestrator(
+      file: changedFile, userDefaults: .absent,
+      importer: fileImporter).runForBootstrap()
+    guard case .sourceConflict = completedDrift.outcome else {
+      throw TestFailure(description: "completed File drift must conflict")
+    }
+    try check(
+      completedDrift.selectedFallbackEvidence == nil,
+      "completed File source drift cannot leak read-write evidence")
+
+    let existingFileConflict = try await makeOrchestrator(
+      file: changedFile, userDefaults: .absent,
+      importer: fileImporter).runForBootstrap()
+    guard case .sourceConflict = existingFileConflict.outcome else {
+      throw TestFailure(description: "persisted File conflict must remain conflict")
+    }
+    try check(
+      existingFileConflict.selectedFallbackEvidence == nil,
+      "existing File conflict ledger cannot leak read-write evidence")
+
+    let userDefaultsImporter = ImporterDouble()
+    let noFile = PlanningLegacyFileSelection.noEligible(completedGoalIds: [])
+    try expectCompleted(try await makeOrchestrator(
+      file: noFile, userDefaults: udMapped,
+      importer: userDefaultsImporter).run())
+    let changedUDDescriptor = try descriptor(
+      kind: .userDefaultsExpedition, aggregate: udAggregate,
+      sourceFingerprint: String(repeating: "e", count: 64),
+      candidateFingerprint: udDescriptor.candidateSetFingerprint)
+    let changedUD = PlanningLegacyUserDefaultsMapping.mapped(
+      descriptor: changedUDDescriptor, aggregate: udAggregate)
+    let userDefaultsConflict = try await makeOrchestrator(
+      file: noFile, userDefaults: changedUD,
+      importer: userDefaultsImporter).runForBootstrap()
+    guard case .sourceConflict = userDefaultsConflict.outcome else {
+      throw TestFailure(description: "selected UserDefaults ledger must conflict")
+    }
+    try check(
+      userDefaultsConflict.selectedFallbackEvidence == nil,
+      "UserDefaults conflict cannot expose fallback evidence")
+    let existingUserDefaultsConflict = try await makeOrchestrator(
+      file: noFile, userDefaults: changedUD,
+      importer: userDefaultsImporter).runForBootstrap()
+    guard case .sourceConflict = existingUserDefaultsConflict.outcome else {
+      throw TestFailure(description: "persisted UserDefaults conflict must remain conflict")
+    }
+    try check(
+      existingUserDefaultsConflict.selectedFallbackEvidence == nil,
+      "existing UserDefaults conflict ledger cannot expose fallback evidence")
+  }
+
+  await run("bootstrap consumes each source scan once and binds first selection evidence") {
+    let fileRepository = AggregateRepositoryDouble([fileAggregate])
+    let fileSource = SingleScanFileSourceDouble(
+      firstSelection: fileSelected, repository: fileRepository)
+    let absentUD = CountingUserDefaultsSourceDouble(.absent)
+    let fileImporter = ImporterDouble()
+    let fileRun = try await makeOrchestrator(
+      fileSource: fileSource, userDefaultsSource: absentUD,
+      importer: fileImporter).runForBootstrap()
+    guard case .completed = fileRun.outcome,
+      case let .file(descriptor, repository) = fileRun.selectedFallbackEvidence
+    else { throw TestFailure(description: "first File selection must produce evidence") }
+    let fileScans = await fileSource.scanCount
+    let fileUDScans = await absentUD.scanCount
+    let fileImports = await fileImporter.importedRequests
+    try check(
+      fileScans == 1 && fileUDScans == 1 && fileImports.count == 1,
+      "File bootstrap scans each source once and imports at most once")
+    let loadedFile = try await repository.load(goalId: descriptor.goalId)
+    try check(
+      descriptor == fileDescriptor && loadedFile.aggregate == fileAggregate,
+      "File evidence remains bound to the first selected descriptor and repository")
+
+    let noFileSource = SingleScanFileSourceDouble(
+      firstSelection: .noEligible(completedGoalIds: []),
+      repository: AggregateRepositoryDouble([]))
+    let mappedUD = CountingUserDefaultsSourceDouble(udMapped)
+    let udImporter = ImporterDouble()
+    let udRun = try await makeOrchestrator(
+      fileSource: noFileSource, userDefaultsSource: mappedUD,
+      importer: udImporter).runForBootstrap()
+    guard case .completed = udRun.outcome,
+      case let .userDefaults(descriptor, repository) = udRun.selectedFallbackEvidence
+    else { throw TestFailure(description: "first UserDefaults mapping must produce evidence") }
+    let noFileScans = await noFileSource.scanCount
+    let udScans = await mappedUD.scanCount
+    let udImports = await udImporter.importedRequests
+    try check(
+      noFileScans == 1 && udScans == 1 && udImports.count == 1,
+      "UserDefaults bootstrap scans each source once and imports at most once")
+    let loadedUD = try await repository.load(goalId: descriptor.goalId)
+    try check(
+      descriptor == udDescriptor && loadedUD.aggregate == udAggregate,
+      "UserDefaults evidence remains bound to the first mapped descriptor and snapshot")
+  }
+
+  await run("legacy run performs one scan and one migration execution") {
+    let source = FileSourceDouble(fileSelected)
+    let importer = ImporterDouble()
+    try expectCompleted(try await makeOrchestrator(
+      fileSource: source, userDefaults: .absent, importer: importer).run())
+    let scans = await source.scanCount
+    let imports = await importer.importedRequests
+    try check(scans == 1, "run scans the File source exactly once")
+    try check(imports.count == 1, "run executes transaction A exactly once")
+  }
 
   await run("Swift transition planner mirrors Task3 status and drift priority") {
     let planner = PlanningLegacyMigrationPlanner()
@@ -1883,9 +2212,15 @@ private func runCases(fixturePath: String) async -> TestSummary {
       candidateFingerprint: fileDescriptor.candidateSetFingerprint)
     let changed = PlanningLegacyFileSelection.selected(
       descriptor: changedDescriptor, aggregate: changedAggregate, completedGoalIds: [])
-    guard case .sourceConflict = try await makeOrchestrator(
-      file: changed, userDefaults: .absent, importer: repository).run()
-    else { throw TestFailure(description: "real completed source change must conflict") }
+    let conflictRun = try await makeOrchestrator(
+      file: changed, userDefaults: .absent,
+      importer: repository).runForBootstrap()
+    guard case .sourceConflict = conflictRun.outcome else {
+      throw TestFailure(description: "real completed source change must conflict")
+    }
+    try check(
+      conflictRun.selectedFallbackEvidence == nil,
+      "real SwiftData completed drift cannot expose File fallback evidence")
     let conflict = try await repository.currentMigrationLedger()
     try check(conflict?.status == .conflict, "real conflict ledger persisted")
     let rebuilt = PlanningSwiftDataRepository(modelContainer: container)

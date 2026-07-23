@@ -55,6 +55,10 @@ nonisolated struct PlanningLegacyFileSource: Sendable {
     self.repository = repository
   }
 
+  func fallbackRepository() async -> any PlanningAggregateRepository {
+    repository
+  }
+
   func scan(
     legacySemanticIdentity: PlanningSwiftDataSemanticIdentity? = nil,
     persistedSelection: PlanningLegacyFilePersistedSelection? = nil

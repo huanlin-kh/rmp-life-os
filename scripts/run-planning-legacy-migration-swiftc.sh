@@ -48,6 +48,7 @@ sources = [
     "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRepository.swift",
     "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningLegacyFileSource.swift",
     "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningLegacyUserDefaultsSource.swift",
+    "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningLegacyReadOnlyRepository.swift",
     "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningLegacyMigration.swift",
     "scripts/test-planning-legacy-migration.swift",
 ]
