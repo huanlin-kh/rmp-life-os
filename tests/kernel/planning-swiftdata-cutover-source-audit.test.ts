@@ -49,11 +49,6 @@ const reviewedReachableWriters: Record<
   string,
   { expectedCalls: number; classification: Classification; evidence: string }
 > = {
-  "mylifeos/mylifeos/Views/HomeView.swift": {
-    expectedCalls: 1,
-    classification: "read-only-after-cutover UI",
-    evidence: "remove duplicate post-Coordinator positioning and preserve navigation only",
-  },
   "mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift": {
     expectedCalls: 3,
     classification: "formal Planning Command migration",
@@ -84,7 +79,6 @@ const reviewedReachableWriters: Record<
 const projectionClassification: Classification = "non-authoritative legacy projection";
 
 const approvedStoreReceivers: Record<string, readonly string[]> = {
-  "mylifeos/mylifeos/Views/HomeView.swift": ["ExpeditionBlueprintStore.shared"],
   "mylifeos/mylifeos/Views/StarterGuidePage.swift": ["ExpeditionBlueprintStore.shared", "store"],
   "mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift": ["store"],
   "mylifeos/mylifeos/Views/BlueprintPageLayout.swift": ["expeditionBlueprint", "blueprintStore"],
@@ -422,6 +416,7 @@ describe("Planning SwiftData cutover source audit", () => {
 
     delete discovered[starterPath];
     expect(Object.keys(discovered).every((path) => dashboardScope.includes(path))).toBe(true);
+    expect(Object.values(discovered).reduce((total, count) => total + count, 0)).toBe(53);
     expect(discovered).toEqual(
       Object.fromEntries(
         Object.entries(reviewedReachableWriters).map(([path, item]) => [
@@ -478,7 +473,7 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(callCount(activeBody)).toBe(0);
   });
 
-  test("brace-aware evidence identifies every still-open cutover path", () => {
+  test("brace-aware evidence closes Home while identifying every still-open cutover path", () => {
     const coordinator = readFileSync(
       resolve(root, "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift"),
       "utf8",
@@ -516,18 +511,12 @@ describe("Planning SwiftData cutover source audit", () => {
 
     expect(functionBodies(home, "completeStarterGuideRouteGeneration")).toHaveLength(1);
     expect(functionBodies(home, "completeStarterGuideRouteGeneration")[0]).toMatch(
-      /startStarterGuideStartingPointAI\s*\(\s*\)/,
+      /openSecondaryPage\s*\(\s*\.blueprint\s*,\s*source:/,
     );
-    expect(functionBodies(home, "startStarterGuideStartingPointAI")[0]).toMatch(
-      /finishStartingPointPositioning\s*\(\s*position\s*\)/,
-    );
-    expect(storeReferences(functionBodies(home, "finishStartingPointPositioning")[0])).toEqual([
-      expect.objectContaining({
-        receiver: "ExpeditionBlueprintStore.shared",
-        method: "updateStartingPointPosition",
-        isCall: true,
-      }),
-    ]);
+    expect(home).toContain('openSecondaryPage(.blueprint, source: "starter_guide_completed")');
+    expect(functionBodies(home, "startStarterGuideStartingPointAI")).toEqual([]);
+    expect(functionBodies(home, "finishStartingPointPositioning")).toEqual([]);
+    expect(storeReferences(home)).toEqual([]);
 
     expect(functionBodies(insightEntry, "goalPlanResultScreen")[0]).toContain(
       "InsightGoalBlueprintBridge.openNavigationPayload(",
@@ -651,7 +640,7 @@ describe("Planning SwiftData cutover source audit", () => {
 
     expect([
       "default composition closed: lazy PlanningPersistenceBootstrap factory",
-      "Home completion: duplicate positioning reaches legacy expedition write",
+      "Home completion closed: direct Blueprint navigation without legacy positioning",
       "Insight entry: source allocation can overwrite expedition through three store calls",
       "Blueprint UI: reachable legacy editors and async callbacks still write",
       "Dragon UI: reachable edits, callbacks, chat, and persistence still write",
