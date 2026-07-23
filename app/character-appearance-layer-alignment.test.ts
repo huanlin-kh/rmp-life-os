@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 const catalogPath = "mylifeos/mylifeos/Views/CharacterAppearanceCatalog.swift";
@@ -10,6 +11,15 @@ const catalogSource = existsSync(catalogPath) ? readFileSync(catalogPath, "utf8"
 const rigSource = existsSync(rigPath) ? readFileSync(rigPath, "utf8") : "";
 const modalSource = existsSync(modalPath) ? readFileSync(modalPath, "utf8") : "";
 const characterSource = readFileSync(characterPath, "utf8");
+
+const wearableAssets = {
+  hair: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
+  top: ["01_gree", "02_bro", "03_b", "09_teal", "11_or"],
+  pants: ["04_bei", "05_", "06_pl", "10_t", "12_da"],
+  shoes: ["08_br", "13_b", "15_b", "17_br", "18_m"],
+  accessory: ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
+  back: ["25_a", "19_a", "20_b", "21_tel", "23_r"],
+};
 
 function swiftStructSource(source: string, structName: string) {
   const declarationStart = source.indexOf(`struct ${structName}`);
@@ -93,5 +103,32 @@ describe("character appearance preview alignment", () => {
       /private func appearanceAsset[\s\S]*?Image\(name\)/,
     );
     expect(catalogSource).toContain('"wear_\\(assetPrefix)_\\(assetName)"');
+  });
+
+  it("keeps all 31 wearable PNGs on the fixed transparent source canvas", async () => {
+    const entries = Object.entries(wearableAssets).flatMap(([category, assets]) =>
+      assets.map((asset) => ({
+        asset,
+        path: `mylifeos/mylifeos/Assets.xcassets/wear_${category}_${asset}.imageset/wear_${category}_${asset}.png`,
+      })),
+    );
+
+    expect(entries).toHaveLength(31);
+
+    for (const entry of entries) {
+      expect(existsSync(entry.path), entry.path).toBe(true);
+      const image = sharp(entry.path);
+      const metadata = await image.metadata();
+      expect.soft(metadata.format, entry.asset).toBe("png");
+      expect.soft(metadata.width, entry.asset).toBe(1024);
+      expect.soft(metadata.height, entry.asset).toBe(1536);
+      expect.soft(metadata.hasAlpha, entry.asset).toBe(true);
+
+      const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const alphaAt = (x: number, y: number) => data[(y * info.width + x) * info.channels + 3];
+      for (const [x, y] of [[0, 0], [info.width - 1, 0], [0, info.height - 1], [info.width - 1, info.height - 1]]) {
+        expect.soft(alphaAt(x, y), `${entry.asset} corner ${x},${y}`).toBe(0);
+      }
+    }
   });
 });
