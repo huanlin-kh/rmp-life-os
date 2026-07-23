@@ -653,21 +653,91 @@ struct ExpeditionBlueprintRoot: Codable, Equatable {
 }
 
 @MainActor
+protocol ExpeditionBlueprintAuthoritativeProjectionPublishing {
+    func publish(_ snapshot: ExpeditionTerritorySnapshot)
+}
+
+@MainActor
+private struct PlanningCoordinatorExpeditionProjectionAdapter: ExpeditionBlueprintAuthoritativeProjectionPublishing {
+    func publish(_ snapshot: ExpeditionTerritorySnapshot) {
+        ExpeditionBlueprintStore.applyAuthoritativeProjection(snapshot, ExpeditionBlueprintStore.shared)
+    }
+}
+
+#if PLANNING_SWIFTDATA_STORE_GUARD_TESTING
+@MainActor
+private struct PlanningCoordinatorExpeditionProjectionTestingAdapter: ExpeditionBlueprintAuthoritativeProjectionPublishing {
+    private let store: ExpeditionBlueprintStore
+
+    init(store: ExpeditionBlueprintStore) {
+        self.store = store
+    }
+
+    func publish(_ snapshot: ExpeditionTerritorySnapshot) {
+        ExpeditionBlueprintStore.applyAuthoritativeProjection(snapshot, store)
+    }
+}
+#endif
+
+@MainActor
+enum PlanningCoordinatorExpeditionProjectionCapability {
+    static let publisher: any ExpeditionBlueprintAuthoritativeProjectionPublishing =
+        PlanningCoordinatorExpeditionProjectionAdapter()
+
+#if PLANNING_SWIFTDATA_STORE_GUARD_TESTING
+    static let makeForTesting: @MainActor (ExpeditionBlueprintStore) ->
+        any ExpeditionBlueprintAuthoritativeProjectionPublishing = { store in
+            PlanningCoordinatorExpeditionProjectionTestingAdapter(store: store)
+        }
+#endif
+}
+
+@MainActor
 final class ExpeditionBlueprintStore: ObservableObject {
     static let shared = ExpeditionBlueprintStore()
 
+    struct LegacyWriteRejection: Equatable {
+        let operation: String
+        let source: TaskItemSource
+    }
+
+    fileprivate static let applyAuthoritativeProjection: @MainActor (
+        ExpeditionTerritorySnapshot,
+        ExpeditionBlueprintStore
+    ) -> Void = {
+            snapshot, store in
+            store.root.territories[TaskItemSource.expedition.rawValue] = snapshot
+    }
+
+    private let userDefaults: UserDefaults
     private let storageKey = "expedition_blueprint_v1"
+    private let legacyExpeditionSnapshotForPersistence: ExpeditionTerritorySnapshot?
 
     @Published private(set) var root: ExpeditionBlueprintRoot
+    @Published private(set) var lastLegacyWriteRejection: LegacyWriteRejection?
 
-    private init() {
-        if let data = UserDefaults.standard.data(forKey: storageKey),
+    private convenience init() {
+        self.init(userDefaults: .standard)
+    }
+
+    private init(userDefaults: UserDefaults) {
+        self.userDefaults = userDefaults
+        lastLegacyWriteRejection = nil
+        if let data = userDefaults.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode(ExpeditionBlueprintRoot.self, from: data) {
             root = decoded
+            legacyExpeditionSnapshotForPersistence = decoded.territories[TaskItemSource.expedition.rawValue]
         } else {
             root = ExpeditionBlueprintRoot(territories: [:])
+            legacyExpeditionSnapshotForPersistence = nil
         }
     }
+
+#if PLANNING_SWIFTDATA_STORE_GUARD_TESTING
+    convenience init(planningSwiftDataStoreGuardTesting userDefaults: UserDefaults) {
+        self.init(userDefaults: userDefaults)
+    }
+#endif
 
     func snapshot(for source: TaskItemSource) -> ExpeditionTerritorySnapshot {
         root.territories[source.rawValue] ?? .empty()
@@ -681,6 +751,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func updateDisplayName(_ name: String?, for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateDisplayName", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         let t = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         snap.customDisplayName = t.isEmpty ? nil : t
@@ -689,6 +763,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func updatePlan(ultimateGoal: String, pathMilestones: [String], for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updatePlan", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         snap.ultimateGoal = ultimateGoal
         snap.pathMilestones = pathMilestones
@@ -701,6 +779,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
         ultimateGoal: String,
         for source: TaskItemSource
     ) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateGoalDecomposition", source: source)
+            return
+        }
         var snapshot = snapshot(for: source)
         snapshot.goalDecomposition = decomposition
         snapshot.ultimateGoal = ultimateGoal
@@ -714,6 +796,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
         ultimateGoal: String,
         for source: TaskItemSource
     ) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateGoalPathArchitecture", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         let decomposition = LegacyGoalDecompositionAdapter.make(from: architecture)
         snap.goalPathArchitecture = architecture
@@ -732,6 +818,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
         goalFingerprint: String,
         for source: TaskItemSource
     ) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateAcceptedGoalPathArchitecture", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         let decomposition = LegacyGoalDecompositionAdapter.make(from: architecture)
         snap.goalPathArchitecture = architecture
@@ -752,6 +842,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
         _ path: SummaryGrowthPath,
         for source: TaskItemSource
     ) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateSummaryGrowthPath", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         snap.summaryGrowthPath = path
         root.territories[source.rawValue] = snap
@@ -759,6 +853,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func updateStartingPointPosition(_ position: StartingPointCurrentPosition?, for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateStartingPointPosition", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         snap.startingPointPosition = position
         root.territories[source.rawValue] = snap
@@ -772,6 +870,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
         ultimateGoal: String,
         for source: TaskItemSource
     ) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateGoalResearchContext", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         let trim: (String?) -> String? = { raw in
             let t = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -789,6 +891,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func updateQuickDirectionJSON(_ json: String?, for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateQuickDirectionJSON", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         let trimmed = json?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         snap.quickDirectionJSON = trimmed.isEmpty ? nil : trimmed
@@ -797,6 +903,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func updateStrategicDiagnosisJSON(_ json: String?, for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateStrategicDiagnosisJSON", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         let trimmed = json?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         snap.strategicDiagnosisJSON = trimmed.isEmpty ? nil : trimmed
@@ -805,6 +915,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func updateRawBlueprintPlanJSON(_ json: String?, for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "updateRawBlueprintPlanJSON", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         let trimmed = json?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         snap.rawBlueprintPlanJSON = trimmed.isEmpty ? nil : trimmed
@@ -813,6 +927,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func replaceChat(_ messages: [ExpeditionChatMessage], for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "replaceChat", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         snap.chatMessages = messages
         root.territories[source.rawValue] = snap
@@ -820,6 +938,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func appendChat(_ message: ExpeditionChatMessage, for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "appendChat", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         snap.chatMessages.append(message)
         root.territories[source.rawValue] = snap
@@ -827,6 +949,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func replaceChatMessageContent(id: String, content: String, for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "replaceChatMessageContent", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         guard let idx = snap.chatMessages.firstIndex(where: { $0.id == id }) else { return }
         let existing = snap.chatMessages[idx]
@@ -841,6 +967,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func setGeneratedLevels(_ levels: [ExpeditionGeneratedLevel], for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "setGeneratedLevels", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         snap.generatedLevels = levels.sorted { $0.order < $1.order }
         snap.levelsGeneratedAt = Date().timeIntervalSince1970
@@ -849,6 +979,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func appendAdaptiveFeedback(_ signal: String, for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "appendAdaptiveFeedback", source: source)
+            return
+        }
         let trimmed = signal.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         var snap = snapshot(for: source)
@@ -869,6 +1003,10 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func appendRouteGenerationAuditLog(_ log: ExpeditionRouteGenerationAuditLog, for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "appendRouteGenerationAuditLog", source: source)
+            return
+        }
         var snap = snapshot(for: source)
         var list = snap.routeGenerationAuditLogs ?? []
         list.append(log)
@@ -881,12 +1019,23 @@ final class ExpeditionBlueprintStore: ObservableObject {
     }
 
     func removeTerritory(for source: TaskItemSource) {
+        guard source != .expedition else {
+            lastLegacyWriteRejection = LegacyWriteRejection(operation: "removeTerritory", source: source)
+            return
+        }
         root.territories.removeValue(forKey: source.rawValue)
         persist()
     }
 
     private func persist() {
-        guard let data = try? JSONEncoder().encode(root) else { return }
-        UserDefaults.standard.set(data, forKey: storageKey)
+        var persistedRoot = root
+        if let legacyExpeditionSnapshotForPersistence {
+            persistedRoot.territories[TaskItemSource.expedition.rawValue] =
+                legacyExpeditionSnapshotForPersistence
+        } else {
+            persistedRoot.territories.removeValue(forKey: TaskItemSource.expedition.rawValue)
+        }
+        guard let data = try? JSONEncoder().encode(persistedRoot) else { return }
+        userDefaults.set(data, forKey: storageKey)
     }
 }
