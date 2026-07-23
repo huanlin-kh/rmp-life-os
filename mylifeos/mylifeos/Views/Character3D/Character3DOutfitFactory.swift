@@ -4,6 +4,9 @@ import UIKit
 struct Character3DOutfitFactory {
     private static let garmentFrontOffset = Character3DBodyMetrics.chestDepth / 2 + 0.03
     private static let accessoryFrontOffset = garmentFrontOffset
+    private static let outerLayerThickness: CGFloat = 0.07
+    private static let pocketDepth: CGFloat = 0.035
+    private static let strapClearance: CGFloat = 0.04
 
     static func makeOutfit(selection: CharacterAppearanceSelection) -> SCNNode {
         let root = SCNNode()
@@ -102,7 +105,7 @@ struct Character3DOutfitFactory {
 
     private static func makeTop(_ style: Character3DTopStyle) -> SCNNode {
         let root = named("top")
-        root.addChildNode(named(topConstructionName(style.construction)))
+        root.addChildNode(makeTopConstructionDetail(style))
 
         if style.construction == .hoodedVest {
             let underlayer = box(
@@ -115,19 +118,51 @@ struct Character3DOutfitFactory {
             underlayer.name = "ivoryUnderlayer"
             underlayer.position = torsoCenter(height: style.hemLength * 0.96)
             root.addChildNode(underlayer)
-        }
 
-        let torso = box(
-            width: Character3DBodyMetrics.chestWidth * CGFloat(style.torsoScale.x),
-            height: style.hemLength,
-            length: Character3DBodyMetrics.chestDepth * CGFloat(style.torsoScale.z),
-            cornerRadius: Character3DBodyMetrics.chestDepth * 0.18,
-            color: style.primaryColor
-        )
-        torso.name = "torsoShell"
-        torso.position = torsoCenter(height: style.hemLength)
-        torso.scale.y = style.torsoScale.y
-        root.addChildNode(torso)
+            let outerWidth = Character3DBodyMetrics.chestWidth * CGFloat(style.torsoScale.x)
+            let outerDepth = Character3DBodyMetrics.chestDepth * CGFloat(style.torsoScale.z)
+            let backShell = box(
+                width: outerWidth,
+                height: style.hemLength,
+                length: outerLayerThickness,
+                cornerRadius: outerLayerThickness * 0.35,
+                color: style.primaryColor
+            )
+            backShell.name = "torsoShell"
+            backShell.position = torsoCenter(height: style.hemLength)
+            backShell.position.z = Character3DBodyMetrics.chestCenter.z - Float(outerDepth / 2 - outerLayerThickness / 2)
+            root.addChildNode(backShell)
+
+            let openingWidth = max(style.openingWidth, Character3DBodyMetrics.neckRadius)
+            let panelWidth = (outerWidth - openingWidth) / 2
+            let underlayerFront = Character3DBodyMetrics.chestCenter.z + Float(Character3DBodyMetrics.chestDepth * 1.04 / 2)
+            for (name, sign) in [("leftVestPanel", -1.0), ("rightVestPanel", 1.0)] {
+                let panel = box(
+                    width: panelWidth,
+                    height: style.hemLength * 0.94,
+                    length: outerLayerThickness,
+                    cornerRadius: outerLayerThickness * 0.28,
+                    color: style.primaryColor
+                )
+                panel.name = name
+                panel.position = torsoCenter(height: style.hemLength * 0.94)
+                panel.position.x = Float(sign * (openingWidth / 2 + panelWidth / 2))
+                panel.position.z = underlayerFront - Float(outerLayerThickness / 2)
+                root.addChildNode(panel)
+            }
+        } else {
+            let torso = box(
+                width: Character3DBodyMetrics.chestWidth * CGFloat(style.torsoScale.x),
+                height: style.hemLength,
+                length: Character3DBodyMetrics.chestDepth * CGFloat(style.torsoScale.z),
+                cornerRadius: Character3DBodyMetrics.chestDepth * 0.18,
+                color: style.primaryColor
+            )
+            torso.name = "torsoShell"
+            torso.position = torsoCenter(height: style.hemLength)
+            torso.scale.y = style.torsoScale.y
+            root.addChildNode(torso)
+        }
 
         let (collarTransition, collar) = makeCollar(style)
         root.addChildNode(collarTransition)
@@ -136,21 +171,49 @@ struct Character3DOutfitFactory {
         root.addChildNode(makeSleeve(style, left: false))
 
         for index in 0..<style.pocketCount {
+            let pocketAnchor = torsoCenter(height: style.hemLength)
             let pocket = box(
                 width: 0.11 + CGFloat(index % 2) * 0.018,
                 height: 0.10,
-                length: 0.035,
+                length: pocketDepth,
                 cornerRadius: 0.018,
                 color: style.secondaryColor
             )
             pocket.name = "topPocket-\(index)"
             pocket.position = SCNVector3(
                 Float((index.isMultiple(of: 2) ? -1.0 : 1.0) * (0.16 + CGFloat(index / 2) * 0.025)),
-                torso.position.y - Float(style.hemLength * 0.16) + Float(index / 2) * 0.07,
-                torso.position.z + Float(Character3DBodyMetrics.chestDepth * CGFloat(style.torsoScale.z) / 2 + 0.012)
+                pocketAnchor.y - Float(style.hemLength * 0.16) + Float(index / 2) * 0.07,
+                Character3DBodyMetrics.chestCenter.z + Float(Character3DBodyMetrics.chestDepth * CGFloat(style.torsoScale.z) / 2 + pocketDepth / 2)
             )
             root.addChildNode(pocket)
         }
+        return root
+    }
+
+    private static func makeTopConstructionDetail(_ style: Character3DTopStyle) -> SCNNode {
+        let root = named(topConstructionName(style.construction))
+        let frontZ = Character3DBodyMetrics.chestCenter.z + Float(garmentFrontOffset)
+        let detail: SCNNode
+        switch style.construction {
+        case .jacket:
+            detail = cylinder(radius: max(0.009, style.openingWidth * 0.12), height: style.hemLength * 0.78, color: style.secondaryColor)
+            detail.name = "jacketZipper"
+        case .vest:
+            detail = sphere(radius: max(0.022, style.openingWidth * 0.16), color: style.secondaryColor)
+            detail.name = "vestButton"
+        case .campShirt:
+            detail = box(width: max(0.035, style.openingWidth * 0.24), height: style.hemLength * 0.72, length: pocketDepth, cornerRadius: 0.012, color: style.secondaryColor)
+            detail.name = "shirtPlacket"
+        case .uniformJacket:
+            detail = cylinder(radius: 0.055 + CGFloat(style.pocketCount) * 0.004, height: pocketDepth, color: style.secondaryColor)
+            detail.name = "uniformInsignia"
+            detail.eulerAngles.x = .pi / 2
+        case .hoodedVest:
+            detail = capsule(radius: 0.012, height: style.hemLength * 0.52, color: style.secondaryColor)
+            detail.name = "vestOpeningTrim"
+        }
+        detail.position = SCNVector3(0, Character3DBodyMetrics.chestCenter.y, frontZ)
+        root.addChildNode(detail)
         return root
     }
 
@@ -253,7 +316,7 @@ struct Character3DOutfitFactory {
 
     private static func makePants(_ style: Character3DPantsStyle) -> SCNNode {
         let root = named("pants")
-        root.addChildNode(named(pantsConstructionName(style.construction)))
+        root.addChildNode(makePantsConstructionDetail(style))
         let waist = box(
             width: Character3DBodyMetrics.hipsWidth * CGFloat(style.waistScale.x) + 0.06,
             height: Character3DBodyMetrics.hipsHeight * CGFloat(style.waistScale.y) + 0.04,
@@ -278,6 +341,33 @@ struct Character3DOutfitFactory {
             )
             root.addChildNode(pocket)
         }
+        return root
+    }
+
+    private static func makePantsConstructionDetail(_ style: Character3DPantsStyle) -> SCNNode {
+        let root = named(pantsConstructionName(style.construction))
+        let frontZ = Character3DBodyMetrics.hipsCenter.z + Float(Character3DBodyMetrics.hipsDepth / 2 + pocketDepth)
+        let detail: SCNNode
+        switch style.construction {
+        case .utilityShorts:
+            detail = box(width: Character3DBodyMetrics.hipsWidth * CGFloat(style.waistScale.x), height: 0.065, length: pocketDepth, cornerRadius: 0.018, color: style.secondaryColor)
+            detail.name = "utilityBelt"
+        case .cargoTrousers:
+            detail = box(width: 0.16 + CGFloat(style.pocketCount) * 0.006, height: 0.13, length: pocketDepth, cornerRadius: 0.02, color: style.secondaryColor)
+            detail.name = "cargoFlap"
+        case .plaidShorts:
+            detail = box(width: 0.035, height: style.hemHeight, length: pocketDepth, cornerRadius: 0.008, color: style.secondaryColor)
+            detail.name = "plaidStripe"
+        case .toolTrousers:
+            detail = torus(ringRadius: style.legRadius * 0.42, pipeRadius: 0.018, color: style.secondaryColor)
+            detail.name = "toolLoop"
+            detail.eulerAngles.x = .pi / 2
+        case .tailoredShorts:
+            detail = box(width: 0.022, height: style.hemHeight, length: pocketDepth, cornerRadius: 0.006, color: style.secondaryColor)
+            detail.name = "tailoredCrease"
+        }
+        detail.position = SCNVector3(-Float(Character3DBodyMetrics.hipsWidth * 0.22), Character3DBodyMetrics.hipsCenter.y, frontZ)
+        root.addChildNode(detail)
         return root
     }
 
@@ -309,9 +399,39 @@ struct Character3DOutfitFactory {
 
     private static func makeShoes(_ style: Character3DShoeStyle) -> SCNNode {
         let root = named("shoes")
-        root.addChildNode(named(shoeConstructionName(style.construction)))
+        root.addChildNode(makeShoeConstructionDetail(style))
         root.addChildNode(makeShoe(style, left: true))
         root.addChildNode(makeShoe(style, left: false))
+        return root
+    }
+
+    private static func makeShoeConstructionDetail(_ style: Character3DShoeStyle) -> SCNNode {
+        let root = named(shoeConstructionName(style.construction))
+        for (side, center) in [("left", Character3DBodyMetrics.leftFootCenter), ("right", Character3DBodyMetrics.rightFootCenter)] {
+            let detail: SCNNode
+            switch style.construction {
+            case .workBoot:
+                detail = cylinder(radius: 0.012 + style.toeRoundness * 0.004, height: Character3DBodyMetrics.footWidth * 0.72, color: style.soleColor)
+                detail.name = "\(side)BootLace"
+                detail.eulerAngles.z = .pi / 2
+            case .deckShoe:
+                detail = torus(ringRadius: Character3DBodyMetrics.footWidth * 0.22, pipeRadius: 0.010, color: style.soleColor)
+                detail.name = "\(side)DeckSeam"
+                detail.eulerAngles.x = .pi / 2
+            case .buckleShoe:
+                detail = box(width: Character3DBodyMetrics.footWidth * 0.42, height: 0.045, length: pocketDepth, cornerRadius: 0.01, color: style.toeColor)
+                detail.name = "\(side)Buckle"
+            case .dressShoe:
+                detail = box(width: Character3DBodyMetrics.footWidth * 0.54, height: 0.025, length: Character3DBodyMetrics.footLength * 0.24, cornerRadius: 0.01, color: style.toeColor)
+                detail.name = "\(side)DressVamp"
+            case .reinforcedBoot:
+                detail = sphere(radius: Character3DBodyMetrics.footWidth * 0.24 + style.toeRoundness * 0.015, color: style.toeColor)
+                detail.name = "\(side)ToeGuard"
+                detail.scale.z = 1.35
+            }
+            detail.position = SCNVector3(center.x, Float(Character3DBodyMetrics.footTopY + style.soleHeight), center.z + Float(Character3DBodyMetrics.footLength * 0.16))
+            root.addChildNode(detail)
+        }
         return root
     }
 
@@ -378,6 +498,7 @@ struct Character3DOutfitFactory {
                 lens.name = "lens-\(index)"
                 lens.position = SCNVector3(Float((CGFloat(index) - CGFloat(style.segmentCount - 1) / 2) * style.radius * 1.75), Character3DBodyMetrics.faceCenter.y + Float(style.verticalOffset), Character3DBodyMetrics.faceCenter.z + 0.08)
                 lens.scale = style.scale
+                lens.eulerAngles.x = .pi / 2
                 root.addChildNode(lens)
             }
         case .scarf:
@@ -411,7 +532,7 @@ struct Character3DOutfitFactory {
 
     private static func makeBack(_ style: Character3DBackStyle) -> SCNNode {
         let root = named("back")
-        root.addChildNode(named(backConstructionName(style.construction)))
+        root.addChildNode(makeBackConstructionDetail(style))
         let pack = box(
             width: Character3DBodyMetrics.chestWidth * CGFloat(style.packScale.x),
             height: Character3DBodyMetrics.chestHeight * CGFloat(style.packScale.y),
@@ -430,7 +551,11 @@ struct Character3DOutfitFactory {
         for (name, sign) in [("leftStrap", -1.0), ("rightStrap", 1.0)] {
             let strap = capsule(radius: style.strapWidth / 2, height: Character3DBodyMetrics.chestHeight * 0.72, color: style.secondaryColor)
             strap.name = name
-            strap.position = SCNVector3(Float(sign * Character3DBodyMetrics.chestWidth * 0.30), Character3DBodyMetrics.chestCenter.y, Character3DBodyMetrics.chestCenter.z - 0.03)
+            strap.position = SCNVector3(
+                Float(sign * Character3DBodyMetrics.chestWidth * 0.30),
+                Character3DBodyMetrics.chestCenter.y,
+                Character3DBodyMetrics.chestCenter.z + Float(Character3DBodyMetrics.chestDepth / 2 + strapClearance + style.strapWidth / 2)
+            )
             root.addChildNode(strap)
         }
         for index in 0..<style.attachmentCount {
@@ -440,6 +565,36 @@ struct Character3DOutfitFactory {
             attachment.eulerAngles.x = .pi / 2
             root.addChildNode(attachment)
         }
+        return root
+    }
+
+    private static func makeBackConstructionDetail(_ style: Character3DBackStyle) -> SCNNode {
+        let root = named(backConstructionName(style.construction))
+        let backZ = Character3DBodyMetrics.chestCenter.z - Float(Character3DBodyMetrics.chestDepth / 2 + style.depth + pocketDepth)
+        let detail: SCNNode
+        switch style.construction {
+        case .adventurerPack:
+            detail = cylinder(radius: 0.055 + CGFloat(style.attachmentCount) * 0.006, height: style.depth * 0.78, color: style.hardwareColor)
+            detail.name = "adventureBedroll"
+            detail.eulerAngles.x = .pi / 2
+        case .anchorPack:
+            detail = torus(ringRadius: 0.075 + style.strapWidth * 0.2, pipeRadius: 0.018, color: style.hardwareColor)
+            detail.name = "anchorRing"
+            detail.eulerAngles.x = .pi / 2
+        case .travelBag:
+            detail = capsule(radius: style.strapWidth * 0.55, height: Character3DBodyMetrics.chestWidth * CGFloat(style.packScale.x), color: style.secondaryColor)
+            detail.name = "travelHandle"
+            detail.eulerAngles.z = .pi / 2
+        case .telescopePack:
+            detail = cylinder(radius: 0.045 + style.strapWidth * 0.15, height: Character3DBodyMetrics.chestHeight * 0.56, color: style.secondaryColor)
+            detail.name = "telescopeTube"
+        case .rollTopPack:
+            detail = cylinder(radius: Character3DBodyMetrics.chestWidth * CGFloat(style.packScale.x) * 0.28, height: style.depth * 0.82, color: style.secondaryColor)
+            detail.name = "rollTop"
+            detail.eulerAngles.x = .pi / 2
+        }
+        detail.position = SCNVector3(0, Character3DBodyMetrics.chestCenter.y + Float(Character3DBodyMetrics.chestHeight * 0.28), backZ)
+        root.addChildNode(detail)
         return root
     }
 
@@ -454,49 +609,34 @@ struct Character3DOutfitFactory {
         return node
     }
 
-    private static func material(_ color: UIColor) -> SCNMaterial {
-        let material = SCNMaterial()
-        material.lightingModel = .physicallyBased
-        material.diffuse.contents = color
-        material.roughness.contents = 0.58
-        return material
-    }
-
     private static func box(width: CGFloat, height: CGFloat, length: CGFloat, cornerRadius: CGFloat, color: UIColor) -> SCNNode {
-        let geometry = SCNBox(width: width, height: height, length: length, chamferRadius: min(cornerRadius, min(width, min(height, length)) / 2))
-        geometry.chamferSegmentCount = 8
-        geometry.materials = [material(color)]
-        return SCNNode(geometry: geometry)
+        Character3DGeometry.roundedBox(
+            width: width,
+            height: height,
+            length: length,
+            cornerRadius: min(cornerRadius, min(width, min(height, length)) / 2),
+            color: color
+        )
     }
 
     private static func capsule(radius: CGFloat, height: CGFloat, color: UIColor) -> SCNNode {
-        let geometry = SCNCapsule(capRadius: radius, height: max(height, radius * 2))
-        geometry.radialSegmentCount = 32
-        geometry.capSegmentCount = 16
-        geometry.materials = [material(color)]
-        return SCNNode(geometry: geometry)
+        Character3DGeometry.capsule(radius: radius, height: max(height, radius * 2), color: color)
     }
 
     private static func cylinder(radius: CGFloat, height: CGFloat, color: UIColor) -> SCNNode {
-        let geometry = SCNCylinder(radius: radius, height: height)
-        geometry.radialSegmentCount = 32
-        geometry.materials = [material(color)]
-        return SCNNode(geometry: geometry)
+        Character3DGeometry.cylinder(radius: radius, height: height, color: color)
     }
 
     private static func torus(ringRadius: CGFloat, pipeRadius: CGFloat, color: UIColor) -> SCNNode {
         let geometry = SCNTorus(ringRadius: ringRadius, pipeRadius: pipeRadius)
-        geometry.ringSegmentCount = 40
-        geometry.pipeSegmentCount = 16
-        geometry.materials = [material(color)]
+        geometry.ringSegmentCount = 32
+        geometry.pipeSegmentCount = 12
+        geometry.materials = [Character3DGeometry.material(color: color)]
         return SCNNode(geometry: geometry)
     }
 
     private static func sphere(radius: CGFloat, color: UIColor) -> SCNNode {
-        let geometry = SCNSphere(radius: radius)
-        geometry.segmentCount = 40
-        geometry.materials = [material(color)]
-        return SCNNode(geometry: geometry)
+        Character3DGeometry.sphere(radius: radius, color: color)
     }
 
     private static func resolvedStyle<Value>(

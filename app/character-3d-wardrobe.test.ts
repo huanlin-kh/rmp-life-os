@@ -424,14 +424,16 @@ describe("native 3D character wardrobe contract", () => {
     ]) {
       expect.soft(factory).toContain(`Character3DBodyMetrics.${sharedMetric}`);
     }
-    for (const volume of ["SCNBox", "SCNCapsule", "SCNCylinder", "SCNTorus", "SCNSphere"]) {
-      expect.soft(factory).toContain(volume);
-    }
+    expect(factory).toContain("SCNTorus");
     for (const forbidden2D of ["SCNPlane", "UIImage", "Image(", ".png"]) {
       expect.soft(factory).not.toContain(forbidden2D);
     }
     expect(factory).toContain("Unknown 3D style ID");
     expect(factory).toContain("accessoryFrontOffset");
+    for (const sharedFactory of ["roundedBox", "capsule", "cylinder", "sphere", "material"]) {
+      expect.soft(factory).toContain(`Character3DGeometry.${sharedFactory}`);
+    }
+    expect(factory).not.toContain("private static func material(");
     expect(factory).not.toMatch(/position\s*=\s*SCNVector3\([^\n]+,\s*0\.(?:19|23|25)\)/);
     expect(factory).toContain("assertionFailure(");
     expect(factory).toContain("styles.values.first");
@@ -733,8 +735,10 @@ func verifyOutfit(_ selection: CharacterAppearanceSelection) throws -> SCNNode {
     }
     let torso = try descendant(outfit, "torsoShell")
     try require(torso.geometry is SCNBox, "torso is not a rounded volume shell")
-    try require(CGFloat(torso.boundingBox.max.z - torso.boundingBox.min.z) > Character3DBodyMetrics.chestDepth, "torso is a front-mounted plate")
-    try require(near(CGFloat(torso.position.z), CGFloat(Character3DBodyMetrics.chestCenter.z)), "torso shell is not centered on the body")
+    if selection.top != "11_or" {
+        try require(CGFloat(torso.boundingBox.max.z - torso.boundingBox.min.z) > Character3DBodyMetrics.chestDepth, "torso is a front-mounted plate")
+        try require(near(CGFloat(torso.position.z), CGFloat(Character3DBodyMetrics.chestCenter.z)), "torso shell is not centered on the body")
+    }
     for name in ["collarTransition", "collar", "leftSleeve", "rightSleeve", "waistShell", "leftLeg", "rightLeg"] {
         try require(!geometryNodes(try descendant(outfit, name)).isEmpty, "missing volume geometry at \\(name)")
     }
@@ -767,6 +771,12 @@ func verifyOutfitGeometry() throws {
         try require(sleeve.childNode(withName: "upperArmShell", recursively: true) != nil, "short sleeve misses upper arm top")
     }
     try require(try descendant(shortSleeve, "top").childNode(withName: "ivoryUnderlayer", recursively: true) != nil, "orange vest lacks ivory underlayer")
+    let ivoryBounds = worldBounds(try descendant(shortSleeve, "ivoryUnderlayer"), relativeTo: shortSleeve)
+    let leftVestBounds = worldBounds(try descendant(shortSleeve, "leftVestPanel"), relativeTo: shortSleeve)
+    let rightVestBounds = worldBounds(try descendant(shortSleeve, "rightVestPanel"), relativeTo: shortSleeve)
+    try require(leftVestBounds.max.x < 0 && rightVestBounds.min.x > 0, "orange vest panels do not leave a center opening")
+    try require(ivoryBounds.min.x < 0 && ivoryBounds.max.x > 0, "ivory underlayer does not fill the vest opening")
+    try require(ivoryBounds.max.z + 0.001 >= Swift.min(leftVestBounds.max.z, rightVestBounds.max.z), "ivory layer is buried behind the orange outer shell")
 
     for outfit in [full, shortSleeve] {
         for side in ["left", "right"] {
@@ -838,6 +848,38 @@ func verifyOutfitGeometry() throws {
     try require(shellWorld.z > Character3DBodyMetrics.neckCenter.z, "shell necklace is not neck anchored")
     let packWorld = try descendant(full, "packShell").convertPosition(SCNVector3Zero, to: full)
     try require(packWorld.z < Character3DBodyMetrics.chestCenter.z, "back attachment is not behind chest anchor")
+    let bodyChestFront = CGFloat(Character3DBodyMetrics.chestCenter.z) + Character3DBodyMetrics.chestDepth / 2
+    for strapName in ["leftStrap", "rightStrap"] {
+        let strapBounds = worldBounds(try descendant(full, strapName), relativeTo: full)
+        try require(CGFloat(strapBounds.min.z) > bodyChestFront, "backpack strap is buried inside chest/outfit")
+    }
+
+    for accessoryID in ["22_go", "14_ro"] {
+        var eyewearSelection = fullSelection
+        eyewearSelection.accessory = accessoryID
+        let eyewearOutfit = Character3DOutfitFactory.makeOutfit(selection: eyewearSelection)
+        let lensBounds = worldBounds(try descendant(eyewearOutfit, "lens-0"), relativeTo: eyewearOutfit)
+        let width = CGFloat(lensBounds.max.x - lensBounds.min.x)
+        let height = CGFloat(lensBounds.max.y - lensBounds.min.y)
+        let depth = CGFloat(lensBounds.max.z - lensBounds.min.z)
+        try require(width > depth * 2 && height > depth * 2, "eyewear \\(accessoryID) torus is not facing forward in the XY plane")
+    }
+
+    let constructionFixtures: [(WritableKeyPath<CharacterAppearanceSelection, String>, String, [(String, String)])] = [
+        (\\CharacterAppearanceSelection.top, "top", [("01_gree", "jacket"), ("02_bro", "vest"), ("03_b", "campShirt"), ("09_teal", "uniformJacket"), ("11_or", "hoodedVest")]),
+        (\\CharacterAppearanceSelection.pants, "pants", [("04_bei", "utilityShorts"), ("05_", "cargoTrousers"), ("06_pl", "plaidShorts"), ("10_t", "toolTrousers"), ("12_da", "tailoredShorts")]),
+        (\\CharacterAppearanceSelection.shoes, "shoes", [("08_br", "workBoot"), ("13_b", "deckShoe"), ("15_b", "buckleShoe"), ("17_br", "dressShoe"), ("18_m", "reinforcedBoot")]),
+        (\\CharacterAppearanceSelection.back, "back", [("25_a", "adventurerPack"), ("19_a", "anchorPack"), ("20_b", "travelBag"), ("21_tel", "telescopePack"), ("23_r", "rollTopPack")]),
+    ]
+    for (keyPath, categoryName, fixtures) in constructionFixtures {
+        for (id, constructionName) in fixtures {
+            var candidate = fullSelection
+            candidate[keyPath: keyPath] = id
+            let category = try descendant(Character3DOutfitFactory.makeOutfit(selection: candidate), categoryName)
+            let construction = try descendant(category, constructionName)
+            try require(!geometryNodes(construction).isEmpty, "construction \\(constructionName) is only an empty marker")
+        }
+    }
 
     let body = Character3DBodyFactory.makeBody(selection: fullSelection)
     for name in ["chest", "hips", "leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm", "leftThigh", "rightThigh", "leftFoot", "rightFoot"] {
