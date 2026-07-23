@@ -31,7 +31,7 @@
 - Parent: CBP2
 - Trigger: Failed Architecture Review
 - Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720
-- Authorization Baseline: 8847fd72ff8ee5f9130f011b5e9cfe55f66853df
+- Authorization Baseline: 67b5459453a3849795f4891a7c59f6f2c30a57cb
 
 ### Scope
 
@@ -48,6 +48,7 @@
 - tests/fixtures/planning-swiftdata/**
 - tests/kernel/planning-swiftdata-*.test.ts
 - tests/kernel/planning-legacy-migration.integration.test.ts
+- tests/kernel/planning-mock-flow-architecture.acceptance.test.ts
 - mylifeos/mylifeos/Models/PlanningSwiftData/**
 - scripts/run-planning-swiftdata-*.sh
 - scripts/test-planning-swiftdata-*.swift
