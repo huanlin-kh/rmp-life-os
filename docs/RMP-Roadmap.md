@@ -1,4 +1,4 @@
-RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"d96ebe7cfe2af9b33cf3313540d0433be05708a2e7efde45a03ae595a30f57a9","restrictionsHash":"33ec6fa7d03085977e01d35b62c35888c03e50b35626f5dabb4852b2f29df800"}
+RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"d96ebe7cfe2af9b33cf3313540d0433be05708a2e7efde45a03ae595a30f57a9","restrictionsHash":"834a94c9c4be2ce9b58b4eb85d2b2ed7d5ec4e6304d74aa26965e33de96dab8f"}
 # RMP Roadmap
 
 RMP roadmap is milestone-gated.
@@ -344,12 +344,13 @@ Scope:
 
 Restrictions:
 - mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only
+- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only
 
 Rules:
 
 - The exception follows all seven MDS columns independently from CBP2 and CBP4.
 - Frozen CBP1 contracts and the frozen CBP2 FileRepository implementation remain unchanged.
-- The exact frozen entry-file scope above is replacement-only: bootstrap composition, Coordinator projection/Commands, removal of the duplicate positioning entry, visibly read-only unsupported `.expedition` editors, and a pre-mutation fail-closed guard.
+- The exact frozen entry-file scope above is replacement-only: bootstrap composition, Coordinator projection/Commands, removal of the duplicate positioning entry, visibly read-only unsupported `.expedition` editors, preloaded-container automatic-resume suppression with the default behavior preserved, and a pre-mutation fail-closed guard.
 - Any newly discovered frozen callsite requires a governance update and approval before modification.
 - No legacy deletion, post-cutover dual-write, remote sync, second active mainline, or CBP4 AI behavior is authorized.
 
