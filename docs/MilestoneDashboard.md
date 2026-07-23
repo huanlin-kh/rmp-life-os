@@ -31,7 +31,7 @@
 - Parent: CBP2
 - Trigger: Failed Architecture Review
 - Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720
-- Authorization Baseline: 85bf00759900657a5c72c600fdc6e26c90f3ca73
+- Authorization Baseline: 8847fd72ff8ee5f9130f011b5e9cfe55f66853df
 
 ### Scope
 
@@ -51,8 +51,15 @@
 - mylifeos/mylifeos/Models/PlanningSwiftData/**
 - scripts/run-planning-swiftdata-*.sh
 - scripts/test-planning-swiftdata-*.swift
-- scripts/run-planning-legacy-*.sh
-- scripts/test-planning-legacy-*.swift
+- scripts/run-planning-legacy-file-source-swiftc.sh
+- scripts/run-planning-legacy-file-source-tests.sh
+- scripts/run-planning-legacy-migration-swiftc.sh
+- scripts/run-planning-legacy-migration-tests.sh
+- scripts/run-planning-legacy-userdefaults-swiftc.sh
+- scripts/run-planning-legacy-userdefaults-tests.sh
+- scripts/test-planning-legacy-file-source.swift
+- scripts/test-planning-legacy-migration.swift
+- scripts/test-planning-legacy-userdefaults.swift
 - scripts/test-planning-persistence-bootstrap.swift
 - docs/RMP-Roadmap.md
 - docs/FreezePolicy.md
