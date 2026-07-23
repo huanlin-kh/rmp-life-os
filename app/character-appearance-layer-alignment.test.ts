@@ -2,10 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const catalogPath = "mylifeos/mylifeos/Views/CharacterAppearanceCatalog.swift";
+const rigPath = "mylifeos/mylifeos/Views/CharacterWardrobeRig.swift";
 const modalPath = "mylifeos/mylifeos/Views/CharacterAppearanceModalReplica.swift";
 const characterPath = "mylifeos/mylifeos/Views/CharacterInfoModalReplica.swift";
 
 const catalogSource = existsSync(catalogPath) ? readFileSync(catalogPath, "utf8") : "";
+const rigSource = existsSync(rigPath) ? readFileSync(rigPath, "utf8") : "";
 const modalSource = existsSync(modalPath) ? readFileSync(modalPath, "utf8") : "";
 const characterSource = readFileSync(characterPath, "utf8");
 
@@ -27,6 +29,25 @@ function swiftStructSource(source: string, structName: string) {
 }
 
 describe("character appearance preview alignment", () => {
+  it("defines one fixed body canvas and layer contract", () => {
+    expect(rigSource).toContain('static let baseAssetName = "7bd6"');
+    expect(rigSource).toContain(
+      "static let sourceCanvas = CGSize(width: 1024, height: 1536)",
+    );
+    expect(rigSource).toContain(
+      "static let previewCanvas = CGSize(width: 540, height: 810)",
+    );
+    expect(rigSource).toContain(
+      "static let previewCenter = CGPoint(x: 270, y: 425)",
+    );
+    expect(rigSource).toContain(
+      "static let layerOrder: [CharacterAppearanceCategory] = [",
+    );
+    for (const category of [".back", ".pants", ".top", ".shoes", ".accessory", ".hair"]) {
+      expect(rigSource).toContain(category);
+    }
+  });
+
   it("uses one fixed-canvas body and pose-matched wearable layers", () => {
     const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
 
