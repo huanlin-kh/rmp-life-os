@@ -9,12 +9,26 @@ const catalogSource = existsSync(catalogPath) ? readFileSync(catalogPath, "utf8"
 const modalSource = existsSync(modalPath) ? readFileSync(modalPath, "utf8") : "";
 const characterSource = readFileSync(characterPath, "utf8");
 
+function swiftStructSource(source: string, structName: string) {
+  const declarationStart = source.indexOf(`struct ${structName}`);
+  if (declarationStart === -1) return "";
+
+  const bodyStart = source.indexOf("{", declarationStart);
+  if (bodyStart === -1) return "";
+
+  let braceDepth = 0;
+  for (let index = bodyStart; index < source.length; index += 1) {
+    if (source[index] === "{") braceDepth += 1;
+    if (source[index] === "}") braceDepth -= 1;
+    if (braceDepth === 0) return source.slice(declarationStart, index + 1);
+  }
+
+  return "";
+}
+
 describe("character appearance preview alignment", () => {
   it("routes the shared appearance preview through the native 3D renderer", () => {
-    const previewStart = catalogSource.indexOf("struct CharacterAppearancePreview");
-    expect(previewStart).toBeGreaterThanOrEqual(0);
-
-    const previewSource = catalogSource.slice(previewStart);
+    const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
     expect(previewSource).toContain("Character3DPreview(selection: selection)");
   });
 

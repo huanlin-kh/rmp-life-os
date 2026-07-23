@@ -14,15 +14,21 @@ const requiredCharacter3DFiles = [
 const catalogPath = "mylifeos/mylifeos/Views/CharacterAppearanceCatalog.swift";
 const catalogSource = existsSync(catalogPath) ? readFileSync(catalogPath, "utf8") : "";
 
-function characterAppearancePreviewSource() {
-  const previewStart = catalogSource.indexOf("struct CharacterAppearancePreview");
-  expect(previewStart).toBeGreaterThanOrEqual(0);
+function swiftStructSource(source: string, structName: string) {
+  const declarationStart = source.indexOf(`struct ${structName}`);
+  if (declarationStart === -1) return "";
 
-  const nextStructStart = catalogSource.indexOf("\nstruct ", previewStart + 1);
-  return catalogSource.slice(
-    previewStart,
-    nextStructStart === -1 ? catalogSource.length : nextStructStart,
-  );
+  const bodyStart = source.indexOf("{", declarationStart);
+  if (bodyStart === -1) return "";
+
+  let braceDepth = 0;
+  for (let index = bodyStart; index < source.length; index += 1) {
+    if (source[index] === "{") braceDepth += 1;
+    if (source[index] === "}") braceDepth -= 1;
+    if (braceDepth === 0) return source.slice(declarationStart, index + 1);
+  }
+
+  return "";
 }
 
 describe("native 3D character wardrobe contract", () => {
@@ -34,10 +40,11 @@ describe("native 3D character wardrobe contract", () => {
   });
 
   it("makes CharacterAppearancePreview a 3D-only rendering boundary", () => {
-    const previewSource = characterAppearancePreviewSource();
+    const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
 
-    expect(previewSource).toContain("Character3DPreview(selection: selection)");
+    expect.soft(previewSource).toContain("Character3DPreview(selection: selection)");
     for (const legacy2DImplementation of [
+      "Image(",
       "wearableLayer(",
       "wardrobeBody",
       "wear_underlay_top_",
