@@ -203,7 +203,7 @@ struct PerformanceRecordModalReplica: View {
 
     private var trophyPanel: some View {
         HStack(spacing: 20) {
-            asset("2407", width: 116, height: 100)
+            asset("2407", width: 134, height: 115)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(model.trophyCount)")
                     .font(.system(size: 63, weight: .black, design: .rounded))
@@ -272,7 +272,7 @@ struct PerformanceRecordModalReplica: View {
 
     private func summaryItem(assetName: String, title: String, value: String, valueColor: Color) -> some View {
         VStack(spacing: 6) {
-            asset(assetName, width: 94, height: 84)
+            asset(assetName, width: 108, height: 97)
             Text(title)
                 .font(.system(size: 25, weight: .bold))
                 .foregroundStyle(mutedInk)
@@ -314,21 +314,21 @@ struct PerformanceRecordModalReplica: View {
 
     private func challengeRow(_ round: FocusRoundHistoryItem) -> some View {
         let status = challengeStatus(round)
-        return HStack(spacing: 14) {
+        return HStack(spacing: 10) {
             Text(status.label)
-                .font(.system(size: 25, weight: .black))
+                .font(.system(size: 29, weight: .black))
                 .foregroundStyle(.white)
-                .frame(width: 92, height: 46)
+                .frame(width: 104, height: 52)
                 .background(Capsule().fill(status.color))
 
             VStack(alignment: .leading, spacing: 5) {
                 Text("\(round.isAbyssContract ? "契约局" : "专注局") · \(round.taskTitle)")
-                    .font(.system(size: 27, weight: .black))
+                    .font(.system(size: 31, weight: .black))
                     .foregroundStyle(ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.64)
+                    .minimumScaleFactor(0.58)
                 Text("\(round.dateLabel) · \(max(0, round.plannedMinutes)) 分钟")
-                    .font(.system(size: 21, weight: .bold))
+                    .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(mutedInk)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -338,11 +338,11 @@ struct PerformanceRecordModalReplica: View {
                 .overlay(alignment: .leading) {
                     Capsule()
                         .fill(status.color)
-                        .frame(width: round.settled ? 112 : 58)
+                        .frame(width: round.settled ? 124 : 64)
                 }
-                .frame(width: 112, height: 17)
+                .frame(width: 124, height: 20)
 
-            asset("c99", width: 54, height: 54)
+            asset("c99", width: 62, height: 62)
         }
         .padding(.horizontal, 16)
         .frame(width: 670, height: 86)

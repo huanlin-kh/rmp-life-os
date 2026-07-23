@@ -500,7 +500,7 @@ struct CharacterInfoModalReplica: View {
 
     private var bottomNavigation: some View {
         HStack(spacing: 0) {
-            modalTabButton(.character, assetName: "0579", title: "角色", imageSize: CGSize(width: 84, height: 84))
+            modalTabButton(.character, assetName: "1cfe1", title: "角色", imageSize: CGSize(width: 84, height: 84))
             modalTabButton(.performance, assetName: "9f9a6", title: "战绩", imageSize: CGSize(width: 86, height: 88))
             modalTabButton(.adventure, assetName: "f0f2", title: "冒险", imageSize: CGSize(width: 92, height: 88))
             modalTabButton(.tower, assetName: "ec76", title: "无尽之塔", imageSize: CGSize(width: 72, height: 90))
