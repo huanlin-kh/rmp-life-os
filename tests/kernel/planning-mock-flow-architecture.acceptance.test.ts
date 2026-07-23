@@ -73,7 +73,8 @@ describe("Planning Mock Flow architecture boundary", () => {
 
     expect(offenders).toEqual([]);
     expect(coordinator).toContain("PlanningMockAdapter(scenario:");
-    expect(coordinator).toContain("PlanningFileRepository()");
+    expect(coordinator).toContain("PlanningPersistenceProductionComposition.makeRepository()");
+    expect(coordinator).not.toContain("PlanningFileRepository()");
   });
 
   test("keeps Views away from persistence, providers, AI services, and direct state mutation", () => {

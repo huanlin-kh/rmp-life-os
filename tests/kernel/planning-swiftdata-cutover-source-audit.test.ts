@@ -511,7 +511,8 @@ describe("Planning SwiftData cutover source audit", () => {
 
     const factoryBodies = functionBodies(coordinator, "makeDefaultMockFlow");
     expect(factoryBodies).toHaveLength(1);
-    expect(factoryBodies[0].match(/repository\s*:\s*PlanningFileRepository\s*\(\s*\)/g)).toHaveLength(1);
+    expect(factoryBodies[0]).toContain("PlanningPersistenceProductionComposition.makeRepository()");
+    expect(factoryBodies[0]).not.toMatch(/repository\s*:\s*PlanningFileRepository\s*\(\s*\)/);
 
     expect(functionBodies(home, "completeStarterGuideRouteGeneration")).toHaveLength(1);
     expect(functionBodies(home, "completeStarterGuideRouteGeneration")[0]).toMatch(
@@ -649,7 +650,7 @@ describe("Planning SwiftData cutover source audit", () => {
     ]);
 
     expect([
-      "default composition: hard-coded PlanningFileRepository",
+      "default composition closed: lazy PlanningPersistenceBootstrap factory",
       "Home completion: duplicate positioning reaches legacy expedition write",
       "Insight entry: source allocation can overwrite expedition through three store calls",
       "Blueprint UI: reachable legacy editors and async callbacks still write",

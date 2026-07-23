@@ -11,6 +11,7 @@ final class PlanningCoordinator: ObservableObject {
     private let generator: any PlanningMockGenerating
     private let clock: any PlanningClock
     private let todayLinker: any PlanningMockTodayActionLinking
+    private let projectionPublisher: any PlanningAggregateProjectionPublishing
     private var goalInput: PlanningMockScenarioGoalInput
 
     init(
@@ -18,6 +19,7 @@ final class PlanningCoordinator: ObservableObject {
         generator: any PlanningMockGenerating,
         clock: any PlanningClock,
         todayLinker: any PlanningMockTodayActionLinking,
+        projectionPublisher: (any PlanningAggregateProjectionPublishing)? = nil,
         goalInput: PlanningMockScenarioGoalInput = PlanningMockScenarioGoalInput(
             goal: "", deadline: "", optionalContext: nil
         )
@@ -26,6 +28,7 @@ final class PlanningCoordinator: ObservableObject {
         self.generator = generator
         self.clock = clock
         self.todayLinker = todayLinker
+        self.projectionPublisher = projectionPublisher ?? PlanningNoOpAggregateProjectionPublisher()
         self.goalInput = goalInput
         flowState = Self.initialFlowState()
         viewState = PlanningMockFlowViewState(
@@ -46,10 +49,11 @@ final class PlanningCoordinator: ObservableObject {
             preconditionFailure("Planning Mock Flow fixture is missing or invalid")
         }
         return PlanningCoordinator(
-            repository: PlanningFileRepository(),
+            repository: PlanningPersistenceProductionComposition.makeRepository(),
             generator: PlanningMockAdapter(scenario: scenario),
             clock: PlanningSystemClock(),
             todayLinker: PlanningMockTodayActionLinker(),
+            projectionPublisher: PlanningCoordinatorAggregateProjectionAdapter(),
             goalInput: scenario.goalInput
         )
     }
@@ -112,6 +116,7 @@ final class PlanningCoordinator: ObservableObject {
             viewState = try PlanningMockFlowPresenter.present(
                 state: result.state, aggregate: loaded, goalInput: goalInput
             )
+            projectionPublisher.publish(loaded)
         } catch {
             return
         }
@@ -154,6 +159,7 @@ final class PlanningCoordinator: ObservableObject {
                 _ = try await repository.save(PlanningSaveRequest(
                     aggregate: created, expectedStoredVersion: 0, savedAt: clock.nowISO8601()
                 ))
+                projectionPublisher.publish(created)
                 aggregate = created
                 flow = Self.withVersion(flow, created.aggregateVersion)
 
@@ -397,6 +403,7 @@ final class PlanningCoordinator: ObservableObject {
         } catch {
             throw PlanningMockRuntimeError.saveFailed
         }
+        projectionPublisher.publish(next)
         return next
     }
 
