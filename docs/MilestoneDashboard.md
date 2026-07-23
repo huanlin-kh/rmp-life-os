@@ -13,14 +13,13 @@
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP2-EX1 | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | 🟡 |
+| CBP2-EX1 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🟡 |
 | CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
 ### CBP2-EX1
-- Integration: missing tests/kernel/planning-legacy-migration.integration.test.ts
 - Architecture: missing docs/PlanningSwiftDataArchitectureReview.md
 - Architecture: missing tests/kernel/planning-swiftdata-architecture.acceptance.test.ts
 - Freeze: missing docs/Milestones/CBP2-EX1.md
@@ -32,7 +31,7 @@
 - Parent: CBP2
 - Trigger: Failed Architecture Review
 - Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720
-- Authorization Baseline: first Git commit introducing RMP-Freeze-Exception-V1
+- Authorization Baseline: 85bf00759900657a5c72c600fdc6e26c90f3ca73
 
 ### Scope
 
@@ -52,6 +51,9 @@
 - mylifeos/mylifeos/Models/PlanningSwiftData/**
 - scripts/run-planning-swiftdata-*.sh
 - scripts/test-planning-swiftdata-*.swift
+- scripts/run-planning-legacy-*.sh
+- scripts/test-planning-legacy-*.swift
+- scripts/test-planning-persistence-bootstrap.swift
 - docs/RMP-Roadmap.md
 - docs/FreezePolicy.md
 - docs/MilestoneDashboard.md
