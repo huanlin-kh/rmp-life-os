@@ -31,7 +31,7 @@
 - Parent: CBP2
 - Trigger: Failed Architecture Review
 - Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720
-- Authorization Baseline: 4d46ea83795b2ceeca18afbfc804c4c414298595
+- Authorization Baseline: f4981178a6739ef1fff1c30960842f39ae666c90
 
 ### Scope
 
@@ -81,6 +81,7 @@
 ### Restrictions
 
 - mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only
+- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only
 
 ## Golden Dataset
 
