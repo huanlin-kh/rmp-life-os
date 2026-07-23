@@ -1,4 +1,14 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const character3DDirectory = "mylifeos/mylifeos/Views/Character3D";
@@ -367,4 +377,273 @@ describe("native 3D character wardrobe contract", () => {
     expect(factorySource).toContain("Character3DStyleCatalog.pantsStyles[selection.pants]");
     expect(factorySource).toContain("Character3DStyleCatalog.shoeStyles[selection.shoes]");
   });
+
+  it("builds the real SceneKit hierarchy and coverage combinations at runtime", () => {
+    const temporaryDirectory = mkdtempSync(join(tmpdir(), "character-3d-body-runtime-"));
+    const harnessPath = join(temporaryDirectory, "main.swift");
+    const executablePath = join(temporaryDirectory, "character-3d-body-runtime");
+    const repositoryRoot = process.cwd();
+
+    const run = (command: string, args: string[], environment = process.env) => {
+      const result = spawnSync(command, args, {
+        cwd: repositoryRoot,
+        encoding: "utf8",
+        env: environment,
+      });
+      if (result.status !== 0) {
+        throw new Error(
+          [
+            `${command} ${args.join(" ")} failed with status ${result.status}`,
+            result.stdout,
+            result.stderr,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        );
+      }
+      return result.stdout.trim();
+    };
+
+    try {
+      writeFileSync(
+        harnessPath,
+        `import Foundation
+import SceneKit
+
+struct CharacterAppearanceSelection {
+    var hair = "0205"
+    var top: String
+    var pants: String
+    var shoes: String
+    var accessory = "24_c"
+    var back = "25_a"
+}
+
+enum RuntimeBodyTestFailure: Error, CustomStringConvertible {
+    case assertion(String)
+
+    var description: String {
+        switch self {
+        case let .assertion(message): return message
+        }
+    }
+}
+
+func require(_ condition: Bool, _ message: String) throws {
+    guard condition else { throw RuntimeBodyTestFailure.assertion(message) }
+}
+
+func near(_ lhs: CGFloat, _ rhs: CGFloat, tolerance: CGFloat = 0.001) -> Bool {
+    abs(lhs - rhs) <= tolerance
+}
+
+func anchor(_ root: SCNNode, _ name: String) throws -> SCNNode {
+    guard let node = root.childNodes.first(where: { $0.name == name }) else {
+        throw RuntimeBodyTestFailure.assertion("missing direct body anchor: \\(name)")
+    }
+    return node
+}
+
+func hasSkin(_ root: SCNNode, _ name: String) throws -> Bool {
+    try anchor(root, name).childNodes.contains(where: { $0.geometry != nil })
+}
+
+func skinWorldBounds(_ root: SCNNode, _ name: String) throws -> (CGFloat, CGFloat) {
+    let bodyAnchor = try anchor(root, name)
+    guard let skin = bodyAnchor.childNodes.first(where: { $0.geometry != nil }) else {
+        throw RuntimeBodyTestFailure.assertion("missing skin geometry for \\(name)")
+    }
+    let bounds = skin.boundingBox
+    return (
+        CGFloat(bodyAnchor.position.y + skin.position.y + bounds.min.y),
+        CGFloat(bodyAnchor.position.y + skin.position.y + bounds.max.y)
+    )
+}
+
+func selection(top: String, pants: String, shoes: String) -> CharacterAppearanceSelection {
+    CharacterAppearanceSelection(top: top, pants: pants, shoes: shoes)
+}
+
+func verifyPermanentHierarchy(_ root: SCNNode) throws {
+    try require(root.name == "body", "body factory must name its root body")
+    let requiredAnchors = [
+        "head", "face", "neck", "chest", "hips",
+        "leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm",
+        "leftHand", "rightHand", "leftThigh", "rightThigh",
+        "leftShin", "rightShin", "leftFoot", "rightFoot",
+    ]
+    for name in requiredAnchors { _ = try anchor(root, name) }
+    for name in ["head", "face", "neck", "leftHand", "rightHand"] {
+        try require(try hasSkin(root, name), "permanent skin geometry missing: \\(name)")
+    }
+}
+
+func verifyCoverage() throws {
+    let full = Character3DBodyFactory.makeBody(
+        selection: selection(top: "01_gree", pants: "05_", shoes: "08_br")
+    )
+    try verifyPermanentHierarchy(full)
+    for name in ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"] {
+        try require(try !hasSkin(full, name), "full sleeve leaked skin at \\(name)")
+    }
+
+    let forearm = Character3DBodyFactory.makeBody(
+        selection: selection(top: "02_bro", pants: "05_", shoes: "08_br")
+    )
+    for name in ["leftUpperArm", "rightUpperArm"] {
+        try require(try !hasSkin(forearm, name), "forearm-visible top leaked upper-arm skin")
+    }
+    for name in ["leftLowerArm", "rightLowerArm"] {
+        try require(try hasSkin(forearm, name), "forearm-visible top hid lower-arm skin")
+    }
+
+    let shortSleeve = Character3DBodyFactory.makeBody(
+        selection: selection(top: "11_or", pants: "05_", shoes: "08_br")
+    )
+    for name in ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"] {
+        try require(try hasSkin(shortSleeve, name), "short sleeve hid exposed skin at \\(name)")
+    }
+    let upperArmBounds = try skinWorldBounds(shortSleeve, "leftUpperArm")
+    let lowerArmBounds = try skinWorldBounds(shortSleeve, "leftLowerArm")
+    try require(upperArmBounds.0 <= lowerArmBounds.1, "short-sleeve arm geometry is disconnected")
+
+    let lowShorts = Character3DBodyFactory.makeBody(
+        selection: selection(top: "01_gree", pants: "04_bei", shoes: "13_b")
+    )
+    for name in ["leftThigh", "rightThigh", "leftShin", "rightShin"] {
+        try require(try hasSkin(lowShorts, name), "low-shoe shorts hid exposed skin at \\(name)")
+    }
+    for name in ["leftFoot", "rightFoot"] {
+        try require(try !hasSkin(lowShorts, name), "low shoe leaked foot skin at \\(name)")
+    }
+    let lowShinBounds = try skinWorldBounds(lowShorts, "leftShin")
+    let shortsThighBounds = try skinWorldBounds(lowShorts, "leftThigh")
+    try require(near(lowShinBounds.0, Character3DBodyMetrics.footTopY), "low shoe shin begins at wrong height")
+    try require(near(lowShinBounds.1, Character3DBodyMetrics.shinTopY), "low shoe shin ends at wrong height")
+    try require(shortsThighBounds.0 <= lowShinBounds.1, "shorts thigh and shin geometry is disconnected")
+
+    let lowCropped = Character3DBodyFactory.makeBody(
+        selection: selection(top: "01_gree", pants: "05_", shoes: "13_b")
+    )
+    try require(try !hasSkin(lowCropped, "leftThigh"), "cropped pants leaked thigh skin")
+    try require(try hasSkin(lowCropped, "leftShin"), "low shoe and cropped pants must leave an ankle gap")
+    let ankleBounds = try skinWorldBounds(lowCropped, "leftShin")
+    try require(near(ankleBounds.0, Character3DBodyMetrics.footTopY), "ankle gap begins above the shoe incorrectly")
+    try require(near(ankleBounds.1, Character3DBodyMetrics.croppedPantsHemY), "ankle gap crosses the pants hem")
+
+    let bootShorts = Character3DBodyFactory.makeBody(
+        selection: selection(top: "01_gree", pants: "04_bei", shoes: "08_br")
+    )
+    try require(try hasSkin(bootShorts, "leftShin"), "shorts and boots must expose shin above the shaft")
+    let bootShinBounds = try skinWorldBounds(bootShorts, "leftShin")
+    try require(near(bootShinBounds.0, 0.42), "boot shaft did not hide the covered lower shin")
+    try require(near(bootShinBounds.1, Character3DBodyMetrics.shinTopY), "boot hid shin above its shaft")
+
+    let bootCropped = Character3DBodyFactory.makeBody(
+        selection: selection(top: "01_gree", pants: "05_", shoes: "08_br")
+    )
+    for name in ["leftThigh", "rightThigh", "leftShin", "rightShin", "leftFoot", "rightFoot"] {
+        try require(try !hasSkin(bootCropped, name), "boot/cropped coverage leaked skin at \\(name)")
+    }
+
+    let unknown = Character3DBodyFactory.makeBody(
+        selection: selection(top: "unknown", pants: "unknown", shoes: "unknown")
+    )
+    try verifyPermanentHierarchy(unknown)
+    for name in ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm", "leftThigh", "rightThigh", "leftShin", "rightShin", "leftFoot", "rightFoot"] {
+        try require(try !hasSkin(unknown, name), "unknown ID fallback is not deterministic at \\(name)")
+    }
+}
+
+func verifyMetrics() throws {
+    try require(
+        near(Character3DBodyMetrics.footCenterY - Character3DBodyMetrics.footHeight / 2, Character3DBodyMetrics.groundY),
+        "feet do not rest on groundY"
+    )
+    let verticalCenters = [
+        CGFloat(Character3DBodyMetrics.headCenter.y),
+        CGFloat(Character3DBodyMetrics.neckCenter.y),
+        CGFloat(Character3DBodyMetrics.chestCenter.y),
+        CGFloat(Character3DBodyMetrics.hipsCenter.y),
+        CGFloat(Character3DBodyMetrics.leftThighCenter.y),
+        CGFloat(Character3DBodyMetrics.leftShinCenter.y),
+        CGFloat(Character3DBodyMetrics.leftFootCenter.y),
+    ]
+    for pair in zip(verticalCenters, verticalCenters.dropFirst()) {
+        try require(pair.0 > pair.1, "anatomical centers are not ordered head-to-foot")
+    }
+    let symmetricPairs = [
+        (Character3DBodyMetrics.leftUpperArmCenter, Character3DBodyMetrics.rightUpperArmCenter),
+        (Character3DBodyMetrics.leftLowerArmCenter, Character3DBodyMetrics.rightLowerArmCenter),
+        (Character3DBodyMetrics.leftHandCenter, Character3DBodyMetrics.rightHandCenter),
+        (Character3DBodyMetrics.leftThighCenter, Character3DBodyMetrics.rightThighCenter),
+        (Character3DBodyMetrics.leftShinCenter, Character3DBodyMetrics.rightShinCenter),
+        (Character3DBodyMetrics.leftFootCenter, Character3DBodyMetrics.rightFootCenter),
+    ]
+    for (left, right) in symmetricPairs {
+        try require(near(CGFloat(left.x), -CGFloat(right.x)), "left/right x anchors are asymmetric")
+        try require(near(CGFloat(left.y), CGFloat(right.y)), "left/right y anchors are asymmetric")
+        try require(near(CGFloat(left.z), CGFloat(right.z)), "left/right z anchors are asymmetric")
+    }
+
+    let headBottom = CGFloat(Character3DBodyMetrics.headCenter.y) - Character3DBodyMetrics.headRadius
+    let neckTop = CGFloat(Character3DBodyMetrics.neckCenter.y) + Character3DBodyMetrics.neckHeight / 2
+    let neckBottom = CGFloat(Character3DBodyMetrics.neckCenter.y) - Character3DBodyMetrics.neckHeight / 2
+    let chestTop = CGFloat(Character3DBodyMetrics.chestCenter.y) + Character3DBodyMetrics.chestHeight / 2
+    let chestBottom = CGFloat(Character3DBodyMetrics.chestCenter.y) - Character3DBodyMetrics.chestHeight / 2
+    let hipsTop = CGFloat(Character3DBodyMetrics.hipsCenter.y) + Character3DBodyMetrics.hipsHeight / 2
+    let hipsBottom = CGFloat(Character3DBodyMetrics.hipsCenter.y) - Character3DBodyMetrics.hipsHeight / 2
+    let thighTop = CGFloat(Character3DBodyMetrics.leftThighCenter.y) + Character3DBodyMetrics.thighHeight / 2
+    let thighBottom = CGFloat(Character3DBodyMetrics.leftThighCenter.y) - Character3DBodyMetrics.thighHeight / 2
+    let shinTop = CGFloat(Character3DBodyMetrics.leftShinCenter.y) + Character3DBodyMetrics.shinHeight / 2
+    try require(neckTop >= headBottom, "head and neck metrics are disconnected")
+    try require(chestTop >= neckBottom, "neck and chest metrics are disconnected")
+    try require(hipsTop >= chestBottom, "chest and hips metrics are disconnected")
+    try require(thighTop >= hipsBottom, "hips and thighs metrics are disconnected")
+    try require(shinTop >= thighBottom, "thighs and shins metrics are disconnected")
+}
+
+do {
+    try verifyCoverage()
+    try verifyMetrics()
+    print("Character3DBodyRuntimeHarness: PASS")
+} catch {
+    fputs("Character3DBodyRuntimeHarness: FAIL: \\(error)\\n", stderr)
+    exit(1)
+}
+`,
+        "utf8",
+      );
+
+      const sdkPath = run("xcrun", ["--sdk", "macosx", "--show-sdk-path"]);
+      const catalystFrameworks = join(
+        sdkPath,
+        "System/iOSSupport/System/Library/Frameworks",
+      );
+      run("xcrun", [
+        "--sdk",
+        "macosx",
+        "swiftc",
+        "-target",
+        "arm64-apple-ios17.0-macabi",
+        "-sdk",
+        sdkPath,
+        "-F",
+        catalystFrameworks,
+        resolve(styleCatalogPath),
+        resolve(geometryPath),
+        resolve(bodyFactoryPath),
+        harnessPath,
+        "-o",
+        executablePath,
+      ]);
+      const output = run(executablePath, [], {
+        ...process.env,
+        DYLD_FRAMEWORK_PATH: catalystFrameworks,
+      });
+      expect(output).toContain("Character3DBodyRuntimeHarness: PASS");
+    } finally {
+      rmSync(temporaryDirectory, { recursive: true, force: true });
+    }
+  }, 30_000);
 });
