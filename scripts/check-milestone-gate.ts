@@ -103,6 +103,9 @@ export const planningSwiftDataExceptionScope = [
   "mylifeos/mylifeos/Models/PlanningSwiftData/**",
   "scripts/run-planning-swiftdata-*.sh",
   "scripts/test-planning-swiftdata-*.swift",
+  "scripts/run-planning-legacy-*.sh",
+  "scripts/test-planning-legacy-*.swift",
+  "scripts/test-planning-persistence-bootstrap.swift",
   "docs/RMP-Roadmap.md",
   "docs/FreezePolicy.md",
   "docs/MilestoneDashboard.md",
@@ -565,9 +568,7 @@ export function renderDashboard(
       `- Parent: ${activeException.parent}`,
       `- Trigger: ${activeException.trigger}`,
       `- Foundation Baseline: ${spec?.baseline ?? "UNREGISTERED"}`,
-      `- Authorization Baseline: ${authorizationBaseline
-        ? "first Git commit introducing RMP-Freeze-Exception-V1"
-        : "UNAVAILABLE"}`,
+      `- Authorization Baseline: ${authorizationBaseline ?? "UNAVAILABLE"}`,
       "",
       "### Scope",
       "",
@@ -984,7 +985,7 @@ export function collectChangedPaths(cwd: string, baseline: string): string[] {
 export function discoverAuthorizationBaseline(cwd: string): string | undefined {
   const history = spawnSync(
     "git",
-    ["log", "--reverse", "-S", "RMP-Freeze-Exception-V1:", "--format=%H", "--", "docs/RMP-Roadmap.md"],
+    ["log", "-G", "^RMP-Freeze-Exception-V1:", "--format=%H", "--", "docs/RMP-Roadmap.md"],
     { cwd, encoding: "utf8", stdio: "pipe" },
   );
   if (history.status !== 0) return undefined;
@@ -1004,7 +1005,8 @@ function validateAuthorizationAnchor(
   });
   if (anchored.status !== 0) return "cannot read the authorization baseline Roadmap";
   if (parseFreezeExceptionSections(anchored.stdout).length !== 1
-    || parseFreezeExceptionSections(currentRoadmap).length !== 1) {
+    || parseFreezeExceptionSections(currentRoadmap).length !== 1
+    || anchored.stdout.split(/\r?\n/, 1)[0] !== currentRoadmap.split(/\r?\n/, 1)[0]) {
     return "current machine record does not match the authorization baseline";
   }
   return undefined;

@@ -167,6 +167,9 @@ Exact allowed scope:
 - `mylifeos/mylifeos/Models/PlanningSwiftData/**`
 - `scripts/run-planning-swiftdata-*.sh`
 - `scripts/test-planning-swiftdata-*.swift`
+- `scripts/run-planning-legacy-*.sh`
+- `scripts/test-planning-legacy-*.swift`
+- `scripts/test-planning-persistence-bootstrap.swift`
 - `docs/RMP-Roadmap.md`
 - `docs/FreezePolicy.md`
 - `docs/MilestoneDashboard.md`

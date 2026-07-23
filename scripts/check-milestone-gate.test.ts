@@ -304,6 +304,27 @@ function freezeExceptionMachineRecord(status = "Current"): string {
   })}`;
 }
 
+const legacyPlanningHarnessPaths = [
+  "scripts/run-planning-legacy-file-source-swiftc.sh",
+  "scripts/run-planning-legacy-file-source-tests.sh",
+  "scripts/run-planning-legacy-migration-swiftc.sh",
+  "scripts/run-planning-legacy-migration-tests.sh",
+  "scripts/run-planning-legacy-userdefaults-swiftc.sh",
+  "scripts/run-planning-legacy-userdefaults-tests.sh",
+  "scripts/test-planning-legacy-file-source.swift",
+  "scripts/test-planning-legacy-migration.swift",
+  "scripts/test-planning-legacy-userdefaults.swift",
+  "scripts/test-planning-persistence-bootstrap.swift",
+] as const;
+
+const legacyPlanningHarnessScope = [
+  "scripts/run-planning-legacy-*.sh",
+  "scripts/test-planning-legacy-*.swift",
+  "scripts/test-planning-persistence-bootstrap.swift",
+] as const;
+
+const legacyPlanningHarnessScopeHash = "742c7a4101af8f53a1f3f2c04c8c66fcc5ac8f0595b9225abe80d461076911ab";
+
 function completeFreezeExceptionArtifacts(root: string, failingTest = false): void {
   const files = [
     "docs/PlanningSwiftDataKnowledgeLibrary.md",
@@ -661,6 +682,45 @@ describe("Closed Beta milestone gate", () => {
     );
   });
 
+  test("authorizes only the existing legacy Planning test harness paths", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+
+    expect(planningSwiftDataExceptionScope).toEqual(expect.arrayContaining([...legacyPlanningHarnessScope]));
+    expect(freezeExceptionMachineRecord()).toContain(`"scopeHash":"${legacyPlanningHarnessScopeHash}"`);
+
+    const allowed = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: [...legacyPlanningHarnessPaths],
+      runCommands: false,
+      writeDashboard: true,
+    });
+    expect(allowed.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    for (const pattern of legacyPlanningHarnessScope) {
+      expect(dashboard).toContain(`- ${pattern}`);
+    }
+
+    for (const nearMiss of [
+      "scripts/run-planning-legacy.sh",
+      "scripts/run-planning-legacy-file-source.ts",
+      "scripts/test-planning-legacy.swift",
+      "scripts/test-planning-persistence-bootstrap.sh",
+      "scripts/test-planning-persistence-bootstrap.swift.bak",
+      "scripts/unrelated-planning-test.sh",
+    ]) {
+      const rejected = checkMilestoneGate("CBP2-EX1", {
+        cwd: root,
+        changedPaths: [nearMiss],
+        runCommands: false,
+        writeDashboard: false,
+      });
+      expect(rejected.failedItems).toContain(
+        `Governance: changed path is outside CBP2-EX1 scope: ${nearMiss}`,
+      );
+    }
+  });
+
   test.each([
     "/Volumes/SSD/MyProjects/my-life-os-planning-data/docs/RMP-Roadmap.md",
     "../my-life-os-planning-data/docs/RMP-Roadmap.md",
@@ -733,7 +793,7 @@ describe("Closed Beta milestone gate", () => {
     expect(collectChangedPaths(root, baseline).sort()).toEqual(["docs/RMP-Roadmap.md", "outside.txt"]);
   });
 
-  test("anchors changed paths to the first commit that introduced the machine record", () => {
+  test("anchors changed paths to the latest commit that changed the byte-zero machine record", () => {
     const root = makeRepo();
     mkdirSync(join(root, "scripts"), { recursive: true });
     writeFileSync(join(root, "scripts/check-milestone-gate.ts"), "export const gate = 1;\n");
@@ -751,6 +811,19 @@ describe("Closed Beta milestone gate", () => {
     }).trim();
     expect(discoverAuthorizationBaseline(root)).toBe(authorizationBaseline);
 
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), `${freezeExceptionRoadmap()}\nOrdinary prose only.\n`);
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "edit roadmap prose"], { cwd: root });
+    expect(discoverAuthorizationBaseline(root)).toBe(authorizationBaseline);
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "reauthorize exception"], { cwd: root });
+    const reauthorizationBaseline = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root, encoding: "utf8",
+    }).trim();
+    expect(discoverAuthorizationBaseline(root)).toBe(reauthorizationBaseline);
+
     writeFileSync(join(root, "scripts/check-milestone-gate.ts"), "export const gate = 2;\n");
     const result = checkMilestoneGate("CBP2-EX1", {
       cwd: root, runCommands: false, writeDashboard: true,
@@ -759,8 +832,26 @@ describe("Closed Beta milestone gate", () => {
       "Governance: changed path is outside CBP2-EX1 scope: scripts/check-milestone-gate.ts",
     );
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
-    expect(dashboard).toContain("- Authorization Baseline: first Git commit introducing RMP-Freeze-Exception-V1");
+    expect(dashboard).toContain(`- Authorization Baseline: ${reauthorizationBaseline}`);
     expect(dashboard).toContain("- Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720");
+  });
+
+  test("fails closed when an uncommitted byte-zero machine record differs from its authorization commit", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap());
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize exception"], { cwd: root });
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    const result = checkMilestoneGate("CBP2-EX1", {
+      cwd: root, runCommands: false, writeDashboard: false,
+    });
+    expect(result.failedItems).toContain(
+      "Governance: current machine record does not match the authorization baseline",
+    );
   });
 
   test.each([
