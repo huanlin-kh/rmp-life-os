@@ -74,8 +74,12 @@ struct Character3DBodyFactory {
         attachHand(to: leftHand)
         attachHand(to: rightHand)
 
-        let topStyle = Character3DStyleCatalog.topStyles[selection.top]
-            ?? Character3DStyleCatalog.topStyles["01_gree"]!
+        let topStyle = resolvedStyle(
+            selectedID: selection.top,
+            styles: Character3DStyleCatalog.topStyles,
+            fallbackID: "01_gree",
+            category: "top"
+        )
         switch topStyle.armCoverage {
         case .full:
             break
@@ -89,8 +93,12 @@ struct Character3DBodyFactory {
             attachLowerArm(to: rightLowerArm)
         }
 
-        let pantsStyle = Character3DStyleCatalog.pantsStyles[selection.pants]
-            ?? Character3DStyleCatalog.pantsStyles["05_"]!
+        let pantsStyle = resolvedStyle(
+            selectedID: selection.pants,
+            styles: Character3DStyleCatalog.pantsStyles,
+            fallbackID: "05_",
+            category: "pants"
+        )
         switch pantsStyle.legCoverage {
         case .shorts:
             attachShortsThigh(to: leftThigh)
@@ -99,8 +107,12 @@ struct Character3DBodyFactory {
             break
         }
 
-        let shoeStyle = Character3DStyleCatalog.shoeStyles[selection.shoes]
-            ?? Character3DStyleCatalog.shoeStyles["08_br"]!
+        let shoeStyle = resolvedStyle(
+            selectedID: selection.shoes,
+            styles: Character3DStyleCatalog.shoeStyles,
+            fallbackID: "08_br",
+            category: "shoes"
+        )
         switch shoeStyle.footCoverage {
         case .low:
             attachShinsAboveLowShoes(
@@ -119,6 +131,26 @@ struct Character3DBodyFactory {
         }
 
         return root
+    }
+
+    private static func resolvedStyle<Value>(
+        selectedID: String,
+        styles: [String: Value],
+        fallbackID: String,
+        category: String
+    ) -> Value {
+        if let selectedStyle = styles[selectedID] {
+            return selectedStyle
+        }
+
+        assertionFailure("Unknown 3D style ID for \(category): \(selectedID)")
+        if let catalogFallback = styles[fallbackID] {
+            return catalogFallback
+        }
+        if let firstAvailableStyle = styles.values.first {
+            return firstAvailableStyle
+        }
+        preconditionFailure("3D style catalog is empty for category: \(category)")
     }
 
     private static func anchor(root: SCNNode, named name: String, at position: SCNVector3) -> SCNNode {
@@ -161,7 +193,7 @@ struct Character3DBodyFactory {
             height: Character3DBodyMetrics.shortSleeveUpperArmHeight,
             color: skinColor
         )
-        skin.position.y = Character3DBodyMetrics.shortSleeveUpperArmCenterY - anchor.position.y
+        skin.position.y = Float(Character3DBodyMetrics.shortSleeveUpperArmCenterY) - anchor.position.y
         attach(skin, to: anchor)
     }
 
@@ -171,7 +203,7 @@ struct Character3DBodyFactory {
             height: Character3DBodyMetrics.shortsThighHeight,
             color: skinColor
         )
-        skin.position.y = Character3DBodyMetrics.shortsThighCenterY - anchor.position.y
+        skin.position.y = Float(Character3DBodyMetrics.shortsThighCenterY) - anchor.position.y
         attach(skin, to: anchor)
     }
 

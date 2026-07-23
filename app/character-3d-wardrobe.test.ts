@@ -34,6 +34,17 @@ const bodyFactorySource = existsSync(bodyFactoryPath)
   ? readFileSync(bodyFactoryPath, "utf8")
   : "";
 
+function catalystSwiftArchitecture(nodeArchitecture: NodeJS.Architecture) {
+  switch (nodeArchitecture) {
+    case "arm64":
+      return "arm64";
+    case "x64":
+      return "x86_64";
+    default:
+      throw new Error(`Unsupported Catalyst test architecture: ${nodeArchitecture}`);
+  }
+}
+
 const wardrobeCategoryContracts = [
   {
     appearanceGroup: ".hair:",
@@ -322,6 +333,10 @@ describe("native 3D character wardrobe contract", () => {
     }
 
     expect(geometrySource).toMatch(/segmentCount\s*=\s*(?:2[4-9]|[3-9]\d)/);
+    expect(geometrySource).toContain("static let shortSleeveUpperArmCenterY: CGFloat");
+    expect(geometrySource).toContain("static let shortsThighCenterY: CGFloat");
+    expect(geometrySource).not.toContain("shortSleeveUpperArmCenterY: Float");
+    expect(geometrySource).not.toContain("shortsThighCenterY: Float");
     for (const forbidden2D of ["SCNPlane", "UIImage", "Image(", ".png"]) {
       expect.soft(geometrySource).not.toContain(forbidden2D);
     }
@@ -373,9 +388,25 @@ describe("native 3D character wardrobe contract", () => {
     expect(footCoverage).toMatch(/case \.low:[\s\S]*attachShinsAboveLowShoes/);
     expect(footCoverage).toMatch(/case \.boot:[\s\S]*attachShinsExposedAboveBoot/);
     expect(factorySource).not.toContain("attachFoot(");
-    expect(factorySource).toContain("Character3DStyleCatalog.topStyles[selection.top]");
-    expect(factorySource).toContain("Character3DStyleCatalog.pantsStyles[selection.pants]");
-    expect(factorySource).toContain("Character3DStyleCatalog.shoeStyles[selection.shoes]");
+    expect(factorySource).toContain("selectedID: selection.top");
+    expect(factorySource).toContain("styles: Character3DStyleCatalog.topStyles");
+    expect(factorySource).toContain("selectedID: selection.pants");
+    expect(factorySource).toContain("styles: Character3DStyleCatalog.pantsStyles");
+    expect(factorySource).toContain("selectedID: selection.shoes");
+    expect(factorySource).toContain("styles: Character3DStyleCatalog.shoeStyles");
+    expect(factorySource).toContain("assertionFailure(");
+    expect(factorySource).toContain("Unknown 3D style ID");
+    expect(factorySource).toContain("styles.values.first");
+    expect(factorySource).toContain("preconditionFailure(");
+    expect(factorySource).not.toMatch(/Styles\["[^"]+"\]!/);
+  });
+
+  it("maps supported Node architectures to Catalyst Swift targets", () => {
+    expect(catalystSwiftArchitecture("arm64")).toBe("arm64");
+    expect(catalystSwiftArchitecture("x64")).toBe("x86_64");
+    expect(() => catalystSwiftArchitecture("ia32")).toThrow(
+      "Unsupported Catalyst test architecture: ia32",
+    );
   });
 
   it("builds the real SceneKit hierarchy and coverage combinations at runtime", () => {
@@ -383,6 +414,7 @@ describe("native 3D character wardrobe contract", () => {
     const harnessPath = join(temporaryDirectory, "main.swift");
     const executablePath = join(temporaryDirectory, "character-3d-body-runtime");
     const repositoryRoot = process.cwd();
+    const catalystArchitecture = catalystSwiftArchitecture(process.arch);
 
     const run = (command: string, args: string[], environment = process.env) => {
       const result = spawnSync(command, args, {
@@ -536,7 +568,10 @@ func verifyCoverage() throws {
     )
     try require(try hasSkin(bootShorts, "leftShin"), "shorts and boots must expose shin above the shaft")
     let bootShinBounds = try skinWorldBounds(bootShorts, "leftShin")
-    try require(near(bootShinBounds.0, 0.42), "boot shaft did not hide the covered lower shin")
+    guard let bootStyle = Character3DStyleCatalog.shoeStyles["08_br"] else {
+        throw RuntimeBodyTestFailure.assertion("missing runtime boot fixture: 08_br")
+    }
+    try require(near(bootShinBounds.0, bootStyle.shaftHeight), "boot shaft did not hide the covered lower shin")
     try require(near(bootShinBounds.1, Character3DBodyMetrics.shinTopY), "boot hid shin above its shaft")
 
     let bootCropped = Character3DBodyFactory.makeBody(
@@ -624,8 +659,9 @@ do {
         "--sdk",
         "macosx",
         "swiftc",
+        "-O",
         "-target",
-        "arm64-apple-ios17.0-macabi",
+        `${catalystArchitecture}-apple-ios17.0-macabi`,
         "-sdk",
         sdkPath,
         "-F",

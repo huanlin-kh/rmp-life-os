@@ -30,7 +30,7 @@ struct Character3DBodyMetrics {
     static let rightUpperArmCenter = SCNVector3(0.55, 2.72, 0)
     static let upperArmRadius: CGFloat = 0.145
     static let upperArmHeight: CGFloat = 0.68
-    static let shortSleeveUpperArmCenterY: Float = 2.56
+    static let shortSleeveUpperArmCenterY: CGFloat = 2.56
     static let shortSleeveUpperArmHeight: CGFloat = 0.36
 
     static let leftLowerArmCenter = SCNVector3(-0.55, 2.12, 0)
@@ -45,7 +45,7 @@ struct Character3DBodyMetrics {
     static let rightThighCenter = SCNVector3(0.18, 1.56, 0)
     static let thighRadius: CGFloat = 0.175
     static let thighHeight: CGFloat = 1.12
-    static let shortsThighCenterY: Float = 1.30
+    static let shortsThighCenterY: CGFloat = 1.30
     static let shortsThighHeight: CGFloat = 0.62
 
     static let leftShinCenter = SCNVector3(-0.18, 0.67, 0)
