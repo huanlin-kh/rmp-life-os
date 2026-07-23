@@ -48,18 +48,19 @@ describe("character appearance preview alignment", () => {
     }
   });
 
-  it("uses one fixed-canvas body and pose-matched wearable layers", () => {
+  it("renders every slot through the one fixed wardrobe rig", () => {
     const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
 
-    expect(previewSource).toContain('Image("character_wardrobe_base_v3")');
-    expect(previewSource).toContain(".frame(width: 540, height: 850)");
-    expect(previewSource).toContain("wardrobeBody");
-    expect(previewSource).toContain("wearableShoulderUnderlay(selection.top)");
-    expect(previewSource).toContain(".frame(width: 500, height: 850)");
-    expect(previewSource).toContain(".position(x: 270, y: 425)");
+    expect(previewSource).toContain("Image(CharacterWardrobeRig.baseAssetName)");
+    expect(previewSource).toContain("CharacterWardrobeRig.previewViewport.width");
+    expect(previewSource).toContain("CharacterWardrobeRig.previewCanvas.width");
+    expect(previewSource).toContain("CharacterWardrobeRig.previewCenter");
+    expect(previewSource).not.toContain("character_wardrobe_base_v3");
+    expect(previewSource).not.toContain("wearableShoulderUnderlay");
+    expect(previewSource).not.toContain("bodyVisibleHeight");
 
     for (const category of ["back", "pants", "top", "shoes", "accessory", "hair"]) {
-      expect(previewSource).toContain(`wearableLayer(selection.${category}, category: .${category})`);
+      expect(previewSource).toContain(`wardrobeLayer(selection.${category}, category: .${category})`);
     }
   });
 

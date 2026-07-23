@@ -88,9 +88,9 @@ describe("character appearance category switching", () => {
 
     expect(modalSource).toContain("CharacterAppearancePreview(selection: draftSelection)");
     for (const category of ["hair", "top", "pants", "shoes", "accessory", "back"]) {
-      expect(previewSource).toContain(`wearableLayer(selection.${category}, category: .${category})`);
+      expect(previewSource).toContain(`wardrobeLayer(selection.${category}, category: .${category})`);
     }
-    expect(previewSource).toContain("wardrobeBody");
+    expect(previewSource).toContain("CharacterWardrobeRig.baseAssetName");
   });
 
   it("saves the full selection once and renders the committed selection on the character page", () => {
