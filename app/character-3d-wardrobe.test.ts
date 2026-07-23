@@ -17,6 +17,12 @@ const styleCatalogPath = `${character3DDirectory}/Character3DStyleCatalog.swift`
 const styleCatalogSource = existsSync(styleCatalogPath)
   ? readFileSync(styleCatalogPath, "utf8")
   : "";
+const geometryPath = `${character3DDirectory}/Character3DGeometry.swift`;
+const geometrySource = existsSync(geometryPath) ? readFileSync(geometryPath, "utf8") : "";
+const bodyFactoryPath = `${character3DDirectory}/Character3DBodyFactory.swift`;
+const bodyFactorySource = existsSync(bodyFactoryPath)
+  ? readFileSync(bodyFactoryPath, "utf8")
+  : "";
 
 const wardrobeCategoryContracts = [
   {
@@ -255,5 +261,110 @@ describe("native 3D character wardrobe contract", () => {
         );
       }
     }
+  });
+
+  it("defines reusable PBR volume geometry and centralized anatomical anchors", () => {
+    expect(geometrySource, `${geometryPath} should exist`).not.toBe("");
+
+    for (const declaration of [
+      "struct Character3DBodyMetrics",
+      "static let groundY",
+      "static let headCenter",
+      "static let neckCenter",
+      "static let chestCenter",
+      "static let hipsCenter",
+      "static let leftUpperArmCenter",
+      "static let rightUpperArmCenter",
+      "static let leftLowerArmCenter",
+      "static let rightLowerArmCenter",
+      "static let leftHandCenter",
+      "static let rightHandCenter",
+      "static let leftThighCenter",
+      "static let rightThighCenter",
+      "static let leftShinCenter",
+      "static let rightShinCenter",
+      "static let leftFootCenter",
+      "static let rightFootCenter",
+      "static let headRadius",
+      "static let neckRadius",
+      "static let chestWidth",
+      "static let chestHeight",
+      "static let chestDepth",
+      "static let hipsWidth",
+      "static let upperArmRadius",
+      "static let lowerArmRadius",
+      "static let handRadius",
+      "static let thighRadius",
+      "static let shinRadius",
+      "static let footWidth",
+      "static let footHeight",
+      "static let footLength",
+      "static let footCenterY: CGFloat = groundY + footHeight / 2",
+      "SCNVector3(-0.18, Float(footCenterY)",
+      "SCNVector3(0.18, Float(footCenterY)",
+      "SCNSphere(",
+      "SCNCapsule(",
+      "SCNCylinder(",
+      "SCNBox(",
+      "lightingModel = .physicallyBased",
+    ]) {
+      expect.soft(geometrySource).toContain(declaration);
+    }
+
+    expect(geometrySource).toMatch(/segmentCount\s*=\s*(?:2[4-9]|[3-9]\d)/);
+    for (const forbidden2D of ["SCNPlane", "UIImage", "Image(", ".png"]) {
+      expect.soft(geometrySource).not.toContain(forbidden2D);
+    }
+  });
+
+  it("returns a named body hierarchy and omits skin geometry by wardrobe coverage", () => {
+    expect(bodyFactorySource, `${bodyFactoryPath} should exist`).not.toBe("");
+    const factorySource = swiftStructSource(bodyFactorySource, "Character3DBodyFactory");
+
+    expect(factorySource).toContain("static func makeBody(selection: CharacterAppearanceSelection) -> SCNNode");
+    expect(factorySource).toContain('root.name = "body"');
+    for (const permanentNode of ["head", "face", "neck", "leftHand", "rightHand"]) {
+      expect.soft(factorySource).toContain(`named: "${permanentNode}"`);
+    }
+
+    for (const coveredNode of [
+      "chest",
+      "hips",
+      "leftUpperArm",
+      "rightUpperArm",
+      "leftLowerArm",
+      "rightLowerArm",
+      "leftThigh",
+      "rightThigh",
+      "leftShin",
+      "rightShin",
+      "leftFoot",
+      "rightFoot",
+    ]) {
+      expect.soft(factorySource).toContain(`named: "${coveredNode}"`);
+    }
+
+    const armCoverage = factorySource.slice(
+      factorySource.indexOf("switch topStyle.armCoverage"),
+      factorySource.indexOf("switch pantsStyle.legCoverage"),
+    );
+    expect(armCoverage).toMatch(/case \.full:\s*break/);
+    expect(armCoverage).toMatch(/case \.forearmVisible:[\s\S]*leftLowerArm[\s\S]*rightLowerArm/);
+    expect(armCoverage).toMatch(/case \.shortSleeve:[\s\S]*leftUpperArm[\s\S]*rightUpperArm[\s\S]*leftLowerArm[\s\S]*rightLowerArm/);
+
+    const legCoverage = factorySource.slice(
+      factorySource.indexOf("switch pantsStyle.legCoverage"),
+      factorySource.indexOf("switch shoeStyle.footCoverage"),
+    );
+    expect(legCoverage).toMatch(/case \.shorts:[\s\S]*leftThigh[\s\S]*rightThigh/);
+    expect(legCoverage).toMatch(/case \.cropped:\s*break/);
+
+    const footCoverage = factorySource.slice(factorySource.indexOf("switch shoeStyle.footCoverage"));
+    expect(footCoverage).toMatch(/case \.low:[\s\S]*attachShinsAboveLowShoes/);
+    expect(footCoverage).toMatch(/case \.boot:[\s\S]*attachShinsExposedAboveBoot/);
+    expect(factorySource).not.toContain("attachFoot(");
+    expect(factorySource).toContain("Character3DStyleCatalog.topStyles[selection.top]");
+    expect(factorySource).toContain("Character3DStyleCatalog.pantsStyles[selection.pants]");
+    expect(factorySource).toContain("Character3DStyleCatalog.shoeStyles[selection.shoes]");
   });
 });
