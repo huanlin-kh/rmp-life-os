@@ -27,6 +27,8 @@ const transforms = {
   back: { scaleX: 0.9, scaleY: 0.915, top: 3 },
 };
 
+let normalizedCount = 0;
+
 for (const [category, assets] of Object.entries(wearableAssets)) {
   const transform = transforms[category];
   for (const asset of assets) {
@@ -65,7 +67,10 @@ for (const [category, assets] of Object.entries(wearableAssets)) {
       .png()
       .toFile(temporaryFile);
     await rename(temporaryFile, file);
+    normalizedCount += 1;
   }
 }
 
-console.log("Normalized 31 wardrobe overlays to the fixed 1024x1536 rig.");
+console.log(
+  `Normalized ${normalizedCount} wardrobe overlays; all 31 use the fixed 1024x1536 rig.`,
+);
