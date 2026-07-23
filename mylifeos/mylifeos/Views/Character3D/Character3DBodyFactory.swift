@@ -3,11 +3,15 @@ import UIKit
 
 struct Character3DBodyFactory {
     private static let skinColor = UIColor(
-        red: 0.84,
-        green: 0.64,
-        blue: 0.49,
+        red: 0.46,
+        green: 0.25,
+        blue: 0.15,
         alpha: 1
     )
+    private static let eyeWhiteColor = UIColor(red: 0.78, green: 0.75, blue: 0.67, alpha: 1)
+    private static let eyeColor = UIColor(red: 0.018, green: 0.025, blue: 0.030, alpha: 1)
+    private static let browColor = UIColor(red: 0.13, green: 0.07, blue: 0.035, alpha: 1)
+    private static let mouthColor = UIColor(red: 0.32, green: 0.075, blue: 0.065, alpha: 1)
 
     static func makeBody(selection: CharacterAppearanceSelection) -> SCNNode {
         let root = SCNNode()
@@ -63,6 +67,7 @@ struct Character3DBodyFactory {
             ),
             to: face
         )
+        attachFaceFeatures(to: face)
         attach(
             Character3DGeometry.cylinder(
                 radius: Character3DBodyMetrics.neckRadius,
@@ -101,8 +106,8 @@ struct Character3DBodyFactory {
         )
         switch pantsStyle.legCoverage {
         case .shorts:
-            attachShortsThigh(to: leftThigh)
-            attachShortsThigh(to: rightThigh)
+            attachShortsThigh(to: leftThigh, pantsStyle: pantsStyle)
+            attachShortsThigh(to: rightThigh, pantsStyle: pantsStyle)
         case .cropped:
             break
         }
@@ -176,35 +181,137 @@ struct Character3DBodyFactory {
         )
     }
 
-    private static func attachLowerArm(to anchor: SCNNode) {
-        attach(
-            Character3DGeometry.capsule(
-                radius: Character3DBodyMetrics.lowerArmRadius,
-                height: Character3DBodyMetrics.lowerArmHeight,
-                color: skinColor
-            ),
-            to: anchor
+    private static func attachFaceFeatures(to face: SCNNode) {
+        for (side, sign) in [("left", -1.0), ("right", 1.0)] {
+            let eye = Character3DGeometry.sphere(
+                radius: 0.060,
+                color: eyeWhiteColor,
+                scale: SCNVector3(1.0, 0.88, 0.38)
+            )
+            eye.name = "\(side)Eye"
+            eye.position = SCNVector3(Float(sign * 0.105), 0.070, 0.108)
+            face.addChildNode(eye)
+
+            let pupil = Character3DGeometry.sphere(
+                radius: 0.030,
+                color: eyeColor,
+                scale: SCNVector3(0.78, 1.0, 0.38)
+            )
+            pupil.name = "\(side)Pupil"
+            pupil.position = SCNVector3(Float(sign * 0.105), 0.067, 0.137)
+            face.addChildNode(pupil)
+
+            let brow = Character3DGeometry.capsule(radius: 0.012, height: 0.092, color: browColor)
+            brow.name = "\(side)Brow"
+            brow.position = SCNVector3(Float(sign * 0.105), 0.151, 0.112)
+            brow.eulerAngles.z = Float(sign * 0.10 + .pi / 2)
+            face.addChildNode(brow)
+
+            let ear = Character3DGeometry.sphere(
+                radius: 0.075,
+                color: skinColor,
+                scale: SCNVector3(0.48, 1.0, 0.62)
+            )
+            ear.name = "\(side)Ear"
+            ear.position = SCNVector3(Float(sign * 0.288), -0.005, -0.185)
+            face.addChildNode(ear)
+        }
+
+        let nose = Character3DGeometry.sphere(
+            radius: 0.040,
+            color: skinColor,
+            scale: SCNVector3(0.72, 1.0, 0.90)
         )
+        nose.name = "nose"
+        nose.position = SCNVector3(0, -0.014, 0.142)
+        face.addChildNode(nose)
+
+        let mouth = Character3DGeometry.capsule(radius: 0.012, height: 0.105, color: mouthColor)
+        mouth.name = "mouth"
+        mouth.position = SCNVector3(0, -0.112, 0.119)
+        mouth.eulerAngles.z = .pi / 2
+        face.addChildNode(mouth)
+    }
+
+    private static func attachLowerArm(to anchor: SCNNode) {
+        let handTop = CGFloat(Character3DBodyMetrics.leftHandCenter.y)
+            + Character3DBodyMetrics.handRadius * 1.12
+        let lowerBound = handTop - 0.03
+        let upperBound = Character3DBodyMetrics.shortSleeveUpperArmCenterY
+            - Character3DBodyMetrics.shortSleeveUpperArmHeight / 2 + 0.02
+        let skin = Character3DGeometry.capsule(
+            radius: Character3DBodyMetrics.lowerArmRadius,
+            height: upperBound - lowerBound,
+            color: skinColor
+        )
+        skin.name = anchor.name == "leftLowerArm" ? "leftVisibleLowerArm" : "rightVisibleLowerArm"
+        skin.position.y = Float((lowerBound + upperBound) / 2) - anchor.position.y
+        attach(skin, to: anchor)
+
+        let side = anchor.name == "leftLowerArm" ? "left" : "right"
+        let elbow = Character3DGeometry.sphere(radius: Character3DBodyMetrics.lowerArmRadius + 0.008, color: skinColor)
+        elbow.name = "\(side)ElbowJoint"
+        elbow.position.y = Float(upperBound - 0.012) - anchor.position.y
+        attach(elbow, to: anchor)
+
+        let wrist = Character3DGeometry.cylinder(
+            radius: Character3DBodyMetrics.lowerArmRadius * 0.90,
+            height: 0.16,
+            color: skinColor
+        )
+        wrist.name = "\(side)WristJoint"
+        wrist.position.y = Float(handTop - 0.045) - anchor.position.y
+        attach(wrist, to: anchor)
     }
 
     private static func attachShortSleeveUpperArm(to anchor: SCNNode) {
-        let skin = Character3DGeometry.capsule(
+        let sleeveHeight = max(
+            0.34,
+            CGFloat(Character3DBodyMetrics.leftShoulderCenter.y)
+                - Character3DBodyMetrics.shortSleeveUpperArmCenterY + 0.12
+        )
+        let sleeveCenter = CGFloat(Character3DBodyMetrics.leftShoulderCenter.y) - sleeveHeight * 0.43
+        let upperBound = sleeveCenter - sleeveHeight / 2 + 0.025
+        let lowerArmTop = Character3DBodyMetrics.shortSleeveUpperArmCenterY
+            - Character3DBodyMetrics.shortSleeveUpperArmHeight / 2 + 0.02
+        let lowerBound = lowerArmTop - 0.025
+        let skin = Character3DGeometry.cylinder(
             radius: Character3DBodyMetrics.upperArmRadius,
-            height: Character3DBodyMetrics.shortSleeveUpperArmHeight,
+            height: upperBound - lowerBound,
             color: skinColor
         )
-        skin.position.y = Float(Character3DBodyMetrics.shortSleeveUpperArmCenterY) - anchor.position.y
+        skin.name = anchor.name == "leftUpperArm" ? "leftVisibleUpperArm" : "rightVisibleUpperArm"
+        skin.position.y = Float((upperBound + lowerBound) / 2) - anchor.position.y
         attach(skin, to: anchor)
     }
 
-    private static func attachShortsThigh(to anchor: SCNNode) {
+    private static func attachShortsThigh(
+        to anchor: SCNNode,
+        pantsStyle: Character3DPantsStyle
+    ) {
+        let pantHem = CGFloat(Character3DBodyMetrics.hipsCenter.y)
+            - pantsStyle.hemHeight - Character3DBodyMetrics.hipsHeight * 0.12
+        let upperBound = pantHem + 0.025
+        let lowerBound = Character3DBodyMetrics.shinTopY - 0.025
         let skin = Character3DGeometry.capsule(
             radius: Character3DBodyMetrics.thighRadius,
-            height: Character3DBodyMetrics.shortsThighHeight,
+            height: upperBound - lowerBound,
             color: skinColor
         )
-        skin.position.y = Float(Character3DBodyMetrics.shortsThighCenterY) - anchor.position.y
+        let side = anchor.name == "leftThigh" ? "left" : "right"
+        skin.name = "\(side)VisibleThigh"
+        skin.position.y = Float((upperBound + lowerBound) / 2) - anchor.position.y
         attach(skin, to: anchor)
+
+        let hip = Character3DGeometry.sphere(radius: Character3DBodyMetrics.thighRadius * 0.94, color: skinColor)
+        hip.name = "\(side)HipJoint"
+        hip.position.y = Float(upperBound - 0.012) - anchor.position.y
+        attach(hip, to: anchor)
+
+        let knee = Character3DGeometry.sphere(radius: Character3DBodyMetrics.thighRadius * 0.94, color: skinColor)
+        knee.name = "\(side)KneeJoint"
+        knee.position.y = Float(lowerBound + 0.012) - anchor.position.y
+        attach(knee, to: anchor)
     }
 
     private static func attachShinsAboveLowShoes(
@@ -213,13 +320,13 @@ struct Character3DBodyFactory {
         pantsCoverage: Character3DLegCoverage,
         shoeStyle: Character3DShoeStyle
     ) {
-        let lowerBound = max(Character3DBodyMetrics.footTopY, shoeStyle.shaftHeight)
+        let lowerBound = shoeUpperTopY(shoeStyle) - 0.025
         let upperBound: CGFloat
         switch pantsCoverage {
         case .shorts:
             upperBound = Character3DBodyMetrics.shinTopY
         case .cropped:
-            upperBound = Character3DBodyMetrics.croppedPantsHemY
+            upperBound = Character3DBodyMetrics.croppedPantsHemY + 0.025
         }
         attachVisibleShin(to: left, lowerBound: lowerBound, upperBound: upperBound)
         attachVisibleShin(to: right, lowerBound: lowerBound, upperBound: upperBound)
@@ -232,7 +339,7 @@ struct Character3DBodyFactory {
         shoeStyle: Character3DShoeStyle
     ) {
         guard pantsCoverage == .shorts else { return }
-        let lowerBound = max(Character3DBodyMetrics.footTopY, shoeStyle.shaftHeight)
+        let lowerBound = shoeUpperTopY(shoeStyle) - 0.025
         attachVisibleShin(
             to: left,
             lowerBound: lowerBound,
@@ -267,7 +374,29 @@ struct Character3DBodyFactory {
                 color: skinColor
             )
         }
+        skin.name = anchor.name == "leftShin" ? "leftVisibleShin" : "rightVisibleShin"
         skin.position.y = Float((lowerBound + upperBound) / 2) - anchor.position.y
         attach(skin, to: anchor)
+
+        let side = anchor.name == "leftShin" ? "left" : "right"
+        let ankle = Character3DGeometry.cylinder(
+            radius: Character3DBodyMetrics.shinRadius * 0.92,
+            height: 0.15,
+            color: skinColor
+        )
+        ankle.name = "\(side)AnkleJoint"
+        ankle.position.y = Float(lowerBound + 0.035) - anchor.position.y
+        attach(ankle, to: anchor)
+    }
+
+    private static func shoeUpperTopY(_ style: Character3DShoeStyle) -> CGFloat {
+        let width = Character3DBodyMetrics.footWidth * CGFloat(style.footScale.x) + 0.004
+        let upperHeight = Character3DBodyMetrics.footHeight * CGFloat(style.footScale.y) + 0.035
+        let upperTop = Character3DBodyMetrics.groundY + style.soleHeight + upperHeight
+        let toeTop = Character3DBodyMetrics.groundY + style.soleHeight + upperHeight / 2
+            + max(width, upperHeight) / 2 * max(0.58, style.toeRoundness)
+        return style.footCoverage == .boot
+            ? max(style.shaftHeight, max(upperTop, toeTop))
+            : max(upperTop, toeTop)
     }
 }

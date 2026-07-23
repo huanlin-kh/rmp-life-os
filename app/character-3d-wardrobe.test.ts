@@ -619,6 +619,64 @@ func verifyPermanentHierarchy(_ root: SCNNode) throws {
     }
 }
 
+func verifyFaceVolumes() throws {
+    let body = Character3DBodyFactory.makeBody(
+        selection: selection(top: "01_gree", pants: "05_", shoes: "08_br")
+    )
+    let face = try anchor(body, "face")
+    let head = try anchor(body, "head")
+    let neck = try anchor(body, "neck")
+    let requiredFeatures = [
+        "leftEye", "rightEye", "leftPupil", "rightPupil",
+        "leftBrow", "rightBrow", "nose", "mouth", "leftEar", "rightEar",
+    ]
+    for name in requiredFeatures {
+        guard let feature = face.childNode(withName: name, recursively: true) else {
+            throw RuntimeBodyTestFailure.assertion("missing volumetric face feature: \\(name)")
+        }
+        try require(feature.geometry != nil, "face feature has no volume geometry: \\(name)")
+    }
+
+    for (leftName, rightName) in [
+        ("leftEye", "rightEye"), ("leftPupil", "rightPupil"),
+        ("leftBrow", "rightBrow"), ("leftEar", "rightEar"),
+    ] {
+        let left = try descendant(face, leftName).convertPosition(SCNVector3Zero, to: face)
+        let right = try descendant(face, rightName).convertPosition(SCNVector3Zero, to: face)
+        try require(near(CGFloat(left.x), -CGFloat(right.x)), "face pair is not horizontally symmetric: \\(leftName)")
+        try require(near(CGFloat(left.y), CGFloat(right.y)), "face pair is not vertically aligned: \\(leftName)")
+        try require(near(CGFloat(left.z), CGFloat(right.z)), "face pair has inconsistent depth: \\(leftName)")
+    }
+
+    let eye = try descendant(face, "leftEye")
+    let pupil = try descendant(face, "leftPupil")
+    let nose = try descendant(face, "nose")
+    let mouth = try descendant(face, "mouth")
+    for (name, feature) in [("eye", eye), ("pupil", pupil), ("nose", nose), ("mouth", mouth)] {
+        try require(feature.position.z > 0, "\\(name) is not placed on the forward face surface")
+    }
+    try require(pupil.position.z > eye.position.z, "pupil is buried behind the eye volume")
+    try require(nose.position.y < eye.position.y && mouth.position.y < nose.position.y, "eye/nose/mouth corridor is vertically disordered")
+
+    guard let faceColor = face.childNodes.first(where: { $0.geometry != nil })?.geometry?.firstMaterial?.diffuse.contents as? UIColor,
+          let pupilColor = pupil.geometry?.firstMaterial?.diffuse.contents as? UIColor else {
+        throw RuntimeBodyTestFailure.assertion("face and pupil materials must expose colors")
+    }
+    var fr: CGFloat = 0, fg: CGFloat = 0, fb: CGFloat = 0, fa: CGFloat = 0
+    var pr: CGFloat = 0, pg: CGFloat = 0, pb: CGFloat = 0, pa: CGFloat = 0
+    try require(faceColor.getRed(&fr, green: &fg, blue: &fb, alpha: &fa), "face color is not RGB")
+    try require(pupilColor.getRed(&pr, green: &pg, blue: &pb, alpha: &pa), "pupil color is not RGB")
+    let contrast = abs(fr - pr) + abs(fg - pg) + abs(fb - pb)
+    try require(contrast > 0.65, "facial features do not contrast with warm skin")
+    try require(fr < 0.90 && fg < 0.78 && fb < 0.70, "skin material is too close to overexposed white")
+
+    let faceBounds = worldBounds(face, relativeTo: body)
+    let headBounds = worldBounds(head, relativeTo: body)
+    let neckBounds = worldBounds(neck, relativeTo: body)
+    try require(faceBounds.min.y < headBounds.max.y && faceBounds.max.y > headBounds.min.y, "face volume is disconnected from head")
+    try require(headBounds.min.y <= neckBounds.max.y + 0.001, "head and neck volumes are disconnected")
+}
+
 func verifyCoverage() throws {
     let full = Character3DBodyFactory.makeBody(
         selection: selection(top: "01_gree", pants: "05_", shoes: "08_br")
@@ -659,7 +717,7 @@ func verifyCoverage() throws {
     }
     let lowShinBounds = try skinWorldBounds(lowShorts, "leftShin")
     let shortsThighBounds = try skinWorldBounds(lowShorts, "leftThigh")
-    try require(near(lowShinBounds.0, Character3DBodyMetrics.footTopY), "low shoe shin begins at wrong height")
+    try require(lowShinBounds.0 > Character3DBodyMetrics.footTopY, "low shoe shin does not enter the fitted shoe opening")
     try require(near(lowShinBounds.1, Character3DBodyMetrics.shinTopY), "low shoe shin ends at wrong height")
     try require(shortsThighBounds.0 <= lowShinBounds.1, "shorts thigh and shin geometry is disconnected")
 
@@ -669,8 +727,8 @@ func verifyCoverage() throws {
     try require(try !hasSkin(lowCropped, "leftThigh"), "cropped pants leaked thigh skin")
     try require(try hasSkin(lowCropped, "leftShin"), "low shoe and cropped pants must leave an ankle gap")
     let ankleBounds = try skinWorldBounds(lowCropped, "leftShin")
-    try require(near(ankleBounds.0, Character3DBodyMetrics.footTopY), "ankle gap begins above the shoe incorrectly")
-    try require(near(ankleBounds.1, Character3DBodyMetrics.croppedPantsHemY), "ankle gap crosses the pants hem")
+    try require(ankleBounds.0 > Character3DBodyMetrics.footTopY, "ankle begins below the fitted shoe opening")
+    try require(near(ankleBounds.1, Character3DBodyMetrics.croppedPantsHemY + 0.025), "ankle does not overlap the pants hem by 0.025")
 
     let bootShorts = Character3DBodyFactory.makeBody(
         selection: selection(top: "01_gree", pants: "04_bei", shoes: "08_br")
@@ -680,7 +738,7 @@ func verifyCoverage() throws {
     guard let bootStyle = Character3DStyleCatalog.shoeStyles["08_br"] else {
         throw RuntimeBodyTestFailure.assertion("missing runtime boot fixture: 08_br")
     }
-    try require(near(bootShinBounds.0, bootStyle.shaftHeight), "boot shaft did not hide the covered lower shin")
+    try require(near(bootShinBounds.0, bootStyle.shaftHeight - 0.025), "boot shaft does not overlap the lower shin by 0.025")
     try require(near(bootShinBounds.1, Character3DBodyMetrics.shinTopY), "boot hid shin above its shaft")
 
     let bootCropped = Character3DBodyFactory.makeBody(
@@ -851,6 +909,53 @@ func verifyOutfitGeometry() throws {
     try require(panelFront > ivoryFront + 0.004, "orange vest panels are coplanar with the ivory underlayer")
     try require(panelFront - ivoryFront < 0.05, "orange vest panels float too far in front of the ivory underlayer")
 
+    let connectedSelection = selection(top: "11_or", pants: "06_pl", shoes: "15_b")
+    let connectedBody = Character3DBodyFactory.makeBody(selection: connectedSelection)
+    let connectedOutfit = Character3DOutfitFactory.makeOutfit(selection: connectedSelection)
+    for jointName in [
+        "leftElbowJoint", "rightElbowJoint", "leftWristJoint", "rightWristJoint",
+        "leftHipJoint", "rightHipJoint", "leftKneeJoint", "rightKneeJoint",
+        "leftAnkleJoint", "rightAnkleJoint",
+    ] {
+        try require((try descendant(connectedBody, jointName)).geometry != nil, "missing volumetric body bridge: \\(jointName)")
+    }
+    for garmentJointName in ["elbowShell", "cuffShell"] {
+        try require((try descendant(full, garmentJointName)).geometry != nil, "full sleeve lacks fitted joint bridge: \\(garmentJointName)")
+    }
+
+    let visibleThigh = try descendant(connectedBody, "leftVisibleThigh")
+    let visibleShin = try descendant(connectedBody, "leftVisibleShin")
+    let pantLeg = try descendant(try descendant(connectedOutfit, "leftLeg"), "legShell")
+    let shoe = try descendant(connectedOutfit, "leftShoe")
+    let thighBounds = worldBounds(visibleThigh, relativeTo: connectedBody)
+    let shinBounds = worldBounds(visibleShin, relativeTo: connectedBody)
+    let pantBounds = worldBounds(pantLeg, relativeTo: connectedOutfit)
+    let shoeBounds = worldBounds(shoe, relativeTo: connectedOutfit)
+    let pantThighOverlap = CGFloat(thighBounds.max.y - pantBounds.min.y)
+    let thighShinOverlap = CGFloat(shinBounds.max.y - thighBounds.min.y)
+    let shinShoeOverlap = CGFloat(shoeBounds.max.y - shinBounds.min.y)
+    for (overlap, seam) in [
+        (pantThighOverlap, "pants-to-thigh"),
+        (thighShinOverlap, "thigh-to-shin"),
+        (shinShoeOverlap, "shin-to-shoe"),
+    ] {
+        try require(overlap >= 0.01 && overlap <= 0.04, "\\(seam) seam does not have a fitted 0.01...0.04 overlap")
+    }
+
+    let fittedCombinations = [
+        ("01_gree", "04_bei"), ("02_bro", "05_"), ("03_b", "06_pl"),
+        ("09_teal", "10_t"), ("11_or", "12_da"),
+    ]
+    for (topID, pantsID) in fittedCombinations {
+        let fitted = try verifyOutfit(selection(top: topID, pants: pantsID, shoes: "13_b"))
+        let garmentName = topID == "11_or" ? "ivoryUnderlayer" : "torsoShell"
+        let garmentBounds = worldBounds(try descendant(fitted, garmentName), relativeTo: fitted)
+        let waistBounds = worldBounds(try descendant(fitted, "waistShell"), relativeTo: fitted)
+        let overlap = CGFloat(waistBounds.max.y - garmentBounds.min.y)
+        try require(overlap >= 0.02, "top \\(topID) leaves a visible gap above pants \\(pantsID)")
+        try require(overlap <= 0.10, "top \\(topID) overlaps pants \\(pantsID) excessively")
+    }
+
     for outfit in [full, shortSleeve] {
         for side in ["left", "right"] {
             let shoe = try descendant(outfit, "\\(side)Shoe")
@@ -1009,6 +1114,7 @@ func verifyOutfitGeometry() throws {
 
 do {
     try verifyCoverage()
+    try verifyFaceVolumes()
     try verifyMetrics()
     try verifyOutfitGeometry()
     print("Character3DBodyRuntimeHarness: PASS")
@@ -1148,7 +1254,7 @@ func verifyCameraFits(_ controller: Character3DSceneController, aspect: CGFloat)
     }
     let worldCorners = worldBoundingCorners(controller.characterRoot, in: sceneRoot)
     let cameraCorners = worldCorners.map { cameraNode.convertPosition($0, from: sceneRoot) }
-    let verticalHalf = Float(camera.orthographicScale / 2)
+    let verticalHalf = Float(camera.orthographicScale)
     let horizontalHalf = verticalHalf * Float(aspect)
     let margin: Float = 0.05
 
@@ -1160,13 +1266,17 @@ func verifyCameraFits(_ controller: Character3DSceneController, aspect: CGFloat)
     }
 
     let forward = cameraNode.convertVector(SCNVector3(0, 0, -1), to: sceneRoot)
-    try require(abs(forward.x) < 0.001 && abs(forward.y) < 0.001 && forward.z < -0.999, "camera does not face world -Z")
+    try require(abs(forward.x) < 0.001 && forward.y < -0.02 && forward.z < -0.95, "camera does not look slightly downward from the model front")
     try require(Character3DBodyMetrics.faceCenter.z > Character3DBodyMetrics.headCenter.z, "model front does not face +Z")
     let characterMaxZ = worldCorners.map { $0.z }.max() ?? 0
     try require(cameraNode.worldPosition.z > characterMaxZ, "camera is not on the model's front +Z side")
     let cameraY = cameraCorners.map { $0.y }
     try require((cameraY.min() ?? 0) > -verticalHalf + margin, "camera center clips the lower character bound")
     try require((cameraY.max() ?? 0) < verticalHalf - margin, "camera center clips the upper character bound")
+    let projectedHeight = (cameraY.max() ?? 0) - (cameraY.min() ?? 0)
+    let viewportFill = projectedHeight / (verticalHalf * 2)
+    try require(viewportFill >= 0.78 && viewportFill <= 0.92, "character does not fill 78...92 percent of viewport height")
+    try require(camera.orthographicScale >= 2.4 && camera.orthographicScale <= 2.6, "camera scale does not match SceneKit half-height semantics")
 }
 
 func verifySceneUpdates() throws {
@@ -1242,6 +1352,18 @@ func verifySceneUpdates() throws {
     try require(bodyB === (try descendant(controller.characterRoot, "body")), "same selection rebuilt body B")
     try require(outfitB === (try descendant(controller.characterRoot, "outfit")), "same selection rebuilt outfit B")
     try require(controller.characterRoot.childNodes.count == 2, "second selection no-op changed child count")
+
+    let visualAcceptanceSelections = [
+        CharacterAppearanceSelection(hair: "0205", top: "01_gree", pants: "04_bei", shoes: "08_br", accessory: "24_c", back: "25_a"),
+        CharacterAppearanceSelection(hair: "6b8a", top: "02_bro", pants: "05_", shoes: "13_b", accessory: "22_go", back: "19_a"),
+        CharacterAppearanceSelection(hair: "8fca", top: "03_b", pants: "06_pl", shoes: "15_b", accessory: "16_y", back: "20_b"),
+        CharacterAppearanceSelection(hair: "6176", top: "09_teal", pants: "10_t", shoes: "17_br", accessory: "14_ro", back: "21_tel"),
+        CharacterAppearanceSelection(hair: "c2c1", top: "11_or", pants: "12_da", shoes: "18_m", accessory: "07_shell", back: "23_r"),
+    ]
+    for fittedSelection in visualAcceptanceSelections {
+        controller.update(selection: fittedSelection)
+        try verifyCameraFits(controller, aspect: 540.0 / 850.0)
+    }
 
     for _ in 0..<5 {
         controller.update(selection: selectionA)

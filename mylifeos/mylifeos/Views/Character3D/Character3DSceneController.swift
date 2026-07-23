@@ -40,13 +40,14 @@ final class Character3DSceneController {
     private func configureCamera() {
         let camera = SCNCamera()
         camera.usesOrthographicProjection = true
-        camera.orthographicScale = 4.8
+        camera.orthographicScale = 2.5
         camera.zNear = 0.1
         camera.zFar = 30
 
         cameraNode.name = "camera"
         cameraNode.camera = camera
-        cameraNode.position = SCNVector3(0, 2.2, 8)
+        cameraNode.position = SCNVector3(0, 2.72, 8)
+        cameraNode.look(at: SCNVector3(0, 1.96, 0))
         scene.rootNode.addChildNode(cameraNode)
     }
 

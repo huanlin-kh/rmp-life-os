@@ -8,6 +8,11 @@ struct Character3DOutfitFactory {
     private static let layerSeparation = Character3DBodyMetrics.chestDepth * 0.04
     private static let pocketDepth: CGFloat = 0.035
     private static let strapClearance: CGFloat = 0.04
+    private static let torsoTopY = CGFloat(Character3DBodyMetrics.chestCenter.y)
+        + Character3DBodyMetrics.chestHeight / 2 + 0.02
+    private static let garmentHemY = CGFloat(Character3DBodyMetrics.hipsCenter.y)
+        + (Character3DBodyMetrics.hipsHeight + 0.04) / 2 - 0.06
+    private static let fittedTorsoHeight = torsoTopY - garmentHemY
 
     static func makeOutfit(selection: CharacterAppearanceSelection) -> SCNNode {
         let root = SCNNode()
@@ -111,26 +116,26 @@ struct Character3DOutfitFactory {
         if style.construction == .hoodedVest {
             let underlayer = box(
                 width: Character3DBodyMetrics.chestWidth * 1.04,
-                height: style.hemLength * 0.96,
+                height: fittedTorsoHeight * 0.96,
                 length: Character3DBodyMetrics.chestDepth * 1.04,
                 cornerRadius: Character3DBodyMetrics.chestDepth * 0.16,
                 color: style.secondaryColor
             )
             underlayer.name = "ivoryUnderlayer"
-            underlayer.position = torsoCenter(height: style.hemLength * 0.96)
+            underlayer.position = torsoCenter(height: fittedTorsoHeight * 0.96)
             root.addChildNode(underlayer)
 
             let outerWidth = Character3DBodyMetrics.chestWidth * CGFloat(style.torsoScale.x)
             let outerDepth = Character3DBodyMetrics.chestDepth * CGFloat(style.torsoScale.z)
             let backShell = box(
                 width: outerWidth,
-                height: style.hemLength,
+                height: fittedTorsoHeight,
                 length: outerLayerThickness,
                 cornerRadius: outerLayerThickness * 0.35,
                 color: style.primaryColor
             )
             backShell.name = "torsoShell"
-            backShell.position = torsoCenter(height: style.hemLength)
+            backShell.position = torsoCenter(height: fittedTorsoHeight)
             backShell.position.z = Character3DBodyMetrics.chestCenter.z - Float(outerDepth / 2 - outerLayerThickness / 2)
             root.addChildNode(backShell)
 
@@ -140,13 +145,13 @@ struct Character3DOutfitFactory {
             for (name, sign) in [("leftVestPanel", -1.0), ("rightVestPanel", 1.0)] {
                 let panel = box(
                     width: panelWidth,
-                    height: style.hemLength * 0.94,
+                    height: fittedTorsoHeight * 0.94,
                     length: outerLayerThickness,
                     cornerRadius: outerLayerThickness * 0.28,
                     color: style.primaryColor
                 )
                 panel.name = name
-                panel.position = torsoCenter(height: style.hemLength * 0.94)
+                panel.position = torsoCenter(height: fittedTorsoHeight * 0.94)
                 panel.position.x = Float(sign * (openingWidth / 2 + panelWidth / 2))
                 panel.position.z = underlayerFront + Float(layerSeparation - outerLayerThickness / 2)
                 root.addChildNode(panel)
@@ -154,13 +159,17 @@ struct Character3DOutfitFactory {
         } else {
             let torso = box(
                 width: Character3DBodyMetrics.chestWidth * CGFloat(style.torsoScale.x),
-                height: style.hemLength,
+                height: fittedTorsoHeight / CGFloat(style.torsoScale.y),
                 length: Character3DBodyMetrics.chestDepth * CGFloat(style.torsoScale.z),
                 cornerRadius: Character3DBodyMetrics.chestDepth * 0.18,
                 color: style.primaryColor
             )
             torso.name = "torsoShell"
-            torso.position = torsoCenter(height: style.hemLength)
+            torso.position = SCNVector3(
+                Character3DBodyMetrics.chestCenter.x,
+                Float((torsoTopY + garmentHemY) / 2),
+                Character3DBodyMetrics.chestCenter.z
+            )
             torso.scale.y = style.torsoScale.y
             root.addChildNode(torso)
         }
@@ -172,7 +181,7 @@ struct Character3DOutfitFactory {
         root.addChildNode(makeSleeve(style, left: false))
 
         for index in 0..<style.pocketCount {
-            let pocketAnchor = torsoCenter(height: style.hemLength)
+            let pocketAnchor = torsoCenter(height: fittedTorsoHeight)
             let pocket = box(
                 width: 0.11 + CGFloat(index % 2) * 0.018,
                 height: 0.10,
@@ -311,6 +320,31 @@ struct Character3DOutfitFactory {
             lowerShell.name = "lowerArmShell"
             lowerShell.position = SCNVector3(lowerArm.x - shoulder.x, lowerArm.y - shoulder.y, lowerArm.z - shoulder.z)
             root.addChildNode(lowerShell)
+
+            let elbowShell = sphere(
+                radius: max(style.sleeveRadius * 0.88, Character3DBodyMetrics.lowerArmRadius + 0.015),
+                color: style.primaryColor
+            )
+            elbowShell.name = "elbowShell"
+            elbowShell.position = SCNVector3(
+                lowerArm.x - shoulder.x,
+                Float((CGFloat(upperArm.y) + CGFloat(lowerArm.y)) / 2) - shoulder.y,
+                lowerArm.z - shoulder.z
+            )
+            root.addChildNode(elbowShell)
+
+            let cuffShell = cylinder(
+                radius: max(style.sleeveRadius * 0.84, Character3DBodyMetrics.lowerArmRadius + 0.012),
+                height: 0.17,
+                color: style.primaryColor
+            )
+            cuffShell.name = "cuffShell"
+            cuffShell.position = SCNVector3(
+                lowerArm.x - shoulder.x,
+                Character3DBodyMetrics.leftHandCenter.y + 0.13 - shoulder.y,
+                lowerArm.z - shoulder.z
+            )
+            root.addChildNode(cuffShell)
         }
         return root
     }
@@ -621,8 +655,11 @@ struct Character3DOutfitFactory {
     }
 
     private static func torsoCenter(height: CGFloat) -> SCNVector3 {
-        let top = CGFloat(Character3DBodyMetrics.chestCenter.y) + Character3DBodyMetrics.chestHeight / 2 + 0.02
-        return SCNVector3(Character3DBodyMetrics.chestCenter.x, Float(top - height / 2), Character3DBodyMetrics.chestCenter.z)
+        SCNVector3(
+            Character3DBodyMetrics.chestCenter.x,
+            Float(torsoTopY - height / 2),
+            Character3DBodyMetrics.chestCenter.z
+        )
     }
 
     private static func named(_ name: String) -> SCNNode {
