@@ -33,6 +33,10 @@ const bodyFactoryPath = `${character3DDirectory}/Character3DBodyFactory.swift`;
 const bodyFactorySource = existsSync(bodyFactoryPath)
   ? readFileSync(bodyFactoryPath, "utf8")
   : "";
+const outfitFactoryPath = `${character3DDirectory}/Character3DOutfitFactory.swift`;
+const outfitFactorySource = existsSync(outfitFactoryPath)
+  ? readFileSync(outfitFactoryPath, "utf8")
+  : "";
 
 function catalystSwiftArchitecture(nodeArchitecture: NodeJS.Architecture) {
   switch (nodeArchitecture) {
@@ -401,6 +405,37 @@ describe("native 3D character wardrobe contract", () => {
     expect(factorySource).not.toMatch(/Styles\["[^"]+"\]!/);
   });
 
+  it("builds fitted volumetric outfit meshes from shared body metrics", () => {
+    expect(outfitFactorySource, `${outfitFactoryPath} should exist`).not.toBe("");
+    const factory = swiftStructSource(outfitFactorySource, "Character3DOutfitFactory");
+
+    expect(factory).toContain("static func makeOutfit(selection: CharacterAppearanceSelection) -> SCNNode");
+    expect(factory).toContain('root.name = "outfit"');
+    for (const stableNode of [
+      "hair", "top", "torsoShell", "collar", "leftSleeve", "rightSleeve",
+      "pants", "waistShell", "leftLeg", "rightLeg", "shoes", "leftShoe",
+      "rightShoe", "upper", "toe", "sole", "accessory", "back",
+    ]) {
+      expect.soft(factory).toContain(`"${stableNode}"`);
+    }
+    for (const sharedMetric of [
+      "headCenter", "chestCenter", "hipsCenter", "leftShoulderCenter",
+      "rightShoulderCenter", "leftFootCenter", "rightFootCenter", "groundY",
+    ]) {
+      expect.soft(factory).toContain(`Character3DBodyMetrics.${sharedMetric}`);
+    }
+    for (const volume of ["SCNBox", "SCNCapsule", "SCNCylinder", "SCNTorus", "SCNSphere"]) {
+      expect.soft(factory).toContain(volume);
+    }
+    for (const forbidden2D of ["SCNPlane", "UIImage", "Image(", ".png"]) {
+      expect.soft(factory).not.toContain(forbidden2D);
+    }
+    expect(factory).toContain("Unknown 3D style ID");
+    expect(factory).toContain("assertionFailure(");
+    expect(factory).toContain("styles.values.first");
+    expect(factory).not.toMatch(/Styles\["[^"]+"\]!/);
+  });
+
   it("maps supported Node architectures to Catalyst Swift targets", () => {
     expect(catalystSwiftArchitecture("arm64")).toBe("arm64");
     expect(catalystSwiftArchitecture("x64")).toBe("x86_64");
@@ -638,9 +673,146 @@ func verifyMetrics() throws {
     try require(shinTop >= thighBottom, "thighs and shins metrics are disconnected")
 }
 
+func descendant(_ root: SCNNode, _ name: String) throws -> SCNNode {
+    if root.name == name { return root }
+    if let found = root.childNode(withName: name, recursively: true) { return found }
+    throw RuntimeBodyTestFailure.assertion("missing outfit node: \\(name)")
+}
+
+func geometryNodes(_ root: SCNNode) -> [SCNNode] {
+    let own = root.geometry == nil ? [] : [root]
+    return own + root.childNodes.flatMap(geometryNodes)
+}
+
+func geometrySignature(_ root: SCNNode) -> String {
+    geometryNodes(root).map { node in
+        let box = node.boundingBox
+        let nodeName = node.name ?? "unnamed"
+        return "\\(nodeName):\\(String(describing: node.geometry)):\\(box.max.x - box.min.x):\\(box.max.y - box.min.y):\\(box.max.z - box.min.z):\\(node.position)"
+    }.sorted().joined(separator: "|")
+}
+
+func verifyOutfit(_ selection: CharacterAppearanceSelection) throws -> SCNNode {
+    let outfit = Character3DOutfitFactory.makeOutfit(selection: selection)
+    try require(outfit.name == "outfit", "outfit factory must name its root")
+    for name in ["hair", "top", "pants", "shoes", "accessory", "back"] {
+        _ = try descendant(outfit, name)
+    }
+    let torso = try descendant(outfit, "torsoShell")
+    try require(torso.geometry is SCNBox, "torso is not a rounded volume shell")
+    try require(CGFloat(torso.boundingBox.max.z - torso.boundingBox.min.z) > Character3DBodyMetrics.chestDepth, "torso is a front-mounted plate")
+    try require(near(CGFloat(torso.position.z), CGFloat(Character3DBodyMetrics.chestCenter.z)), "torso shell is not centered on the body")
+    for name in ["collar", "leftSleeve", "rightSleeve", "waistShell", "leftLeg", "rightLeg"] {
+        try require(!geometryNodes(try descendant(outfit, name)).isEmpty, "missing volume geometry at \\(name)")
+    }
+    return outfit
+}
+
+func verifyOutfitGeometry() throws {
+    let fullSelection = selection(top: "01_gree", pants: "05_", shoes: "08_br")
+    let full = try verifyOutfit(fullSelection)
+    for sleeveName in ["leftSleeve", "rightSleeve"] {
+        let sleeve = try descendant(full, sleeveName)
+        try require(sleeve.childNode(withName: "upperArmShell", recursively: true) != nil, "full sleeve lacks upper arm shell")
+        try require(sleeve.childNode(withName: "lowerArmShell", recursively: true) != nil, "full sleeve lacks lower arm shell")
+    }
+
+    let forearm = try verifyOutfit(selection(top: "02_bro", pants: "05_", shoes: "08_br"))
+    try require(try descendant(forearm, "leftSleeve").childNode(withName: "lowerArmShell", recursively: true) == nil, "forearm-visible top covers forearm")
+
+    let shortSleeve = try verifyOutfit(selection(top: "11_or", pants: "04_bei", shoes: "13_b"))
+    for sleeveName in ["leftSleeve", "rightSleeve"] {
+        let sleeve = try descendant(shortSleeve, sleeveName)
+        try require(sleeve.childNode(withName: "shoulderShell", recursively: true) != nil, "short sleeve leaves shoulder bare")
+        try require(sleeve.childNode(withName: "upperArmShell", recursively: true) != nil, "short sleeve misses upper arm top")
+    }
+    try require(try descendant(shortSleeve, "top").childNode(withName: "ivoryUnderlayer", recursively: true) != nil, "orange vest lacks ivory underlayer")
+
+    for outfit in [full, shortSleeve] {
+        for side in ["left", "right"] {
+            let shoe = try descendant(outfit, "\\(side)Shoe")
+            let expected = side == "left" ? Character3DBodyMetrics.leftFootCenter : Character3DBodyMetrics.rightFootCenter
+            try require(near(CGFloat(shoe.position.x), CGFloat(expected.x)) && near(CGFloat(shoe.position.y), CGFloat(expected.y)) && near(CGFloat(shoe.position.z), CGFloat(expected.z)), "shoe root is not at foot center")
+            for part in ["upper", "toe", "sole"] {
+                try require((try descendant(shoe, part)).geometry != nil, "shoe lacks \\(part) volume")
+            }
+            let shoeBounds = shoe.boundingBox
+            try require(CGFloat(shoeBounds.max.x - shoeBounds.min.x) > Character3DBodyMetrics.footWidth, "shoe is narrower than hidden foot")
+            try require(CGFloat(shoeBounds.max.y - shoeBounds.min.y) > Character3DBodyMetrics.footHeight, "shoe is shorter than hidden foot")
+            try require(CGFloat(shoeBounds.max.z - shoeBounds.min.z) > Character3DBodyMetrics.footLength, "shoe is shallower than hidden foot")
+            let sole = try descendant(shoe, "sole")
+            let bottom = CGFloat(shoe.position.y + sole.position.y + sole.boundingBox.min.y)
+            try require(near(bottom, Character3DBodyMetrics.groundY), "sole does not rest on groundY")
+        }
+    }
+    let bootShaft = try descendant(full, "leftShoe").childNode(withName: "shaft", recursively: true)
+    try require(bootShaft != nil, "boot lacks calf shaft")
+    if let shaft = bootShaft, let bootStyle = Character3DStyleCatalog.shoeStyles["08_br"] {
+        let shaftBottom = CGFloat((try descendant(full, "leftShoe")).position.y + shaft.position.y + shaft.boundingBox.min.y)
+        let shaftTop = CGFloat((try descendant(full, "leftShoe")).position.y + shaft.position.y + shaft.boundingBox.max.y)
+        try require(shaftBottom <= Character3DBodyMetrics.footTopY + 0.001 && shaftTop + 0.001 >= bootStyle.shaftHeight, "boot shaft does not enclose the lower calf")
+    }
+    let lowShaft = try descendant(shortSleeve, "leftShoe").childNode(withName: "shaft", recursively: true)
+    try require(lowShaft == nil, "low shoe incorrectly has a boot shaft")
+    let lowShoe = try descendant(shortSleeve, "leftShoe")
+    try require(CGFloat(lowShoe.position.y + lowShoe.boundingBox.max.y) < Character3DBodyMetrics.croppedPantsHemY, "low shoe rises above the ankle")
+    let leftShoe = try descendant(full, "leftShoe")
+    let rightShoe = try descendant(full, "rightShoe")
+    try require(CGFloat(leftShoe.position.x + leftShoe.boundingBox.max.x) < CGFloat(rightShoe.position.x + rightShoe.boundingBox.min.x), "left and right shoes overlap")
+
+    guard let croppedLeg = try descendant(full, "leftLeg").childNode(withName: "legShell", recursively: true),
+          let shortsLeg = try descendant(shortSleeve, "leftLeg").childNode(withName: "legShell", recursively: true),
+          let shortsStyle = Character3DStyleCatalog.pantsStyles["04_bei"] else {
+        throw RuntimeBodyTestFailure.assertion("missing pants runtime fixture")
+    }
+    try require(near(CGFloat(croppedLeg.position.y + croppedLeg.boundingBox.min.y), Character3DBodyMetrics.croppedPantsHemY), "cropped pants hem ignores BodyMetrics")
+    let expectedShortsHem = CGFloat(Character3DBodyMetrics.hipsCenter.y) - shortsStyle.hemHeight - Character3DBodyMetrics.hipsHeight * 0.12
+    try require(near(CGFloat(shortsLeg.position.y + shortsLeg.boundingBox.min.y), expectedShortsHem), "shorts hem ignores style and BodyMetrics")
+    try require(CGFloat(shortsLeg.position.y + shortsLeg.boundingBox.max.y) >= CGFloat(Character3DBodyMetrics.hipsCenter.y) - Character3DBodyMetrics.hipsHeight / 2, "shorts leg is disconnected from hips")
+
+    let hair = try descendant(full, "hair")
+    let faceFront = CGFloat(Character3DBodyMetrics.faceCenter.z) + Character3DBodyMetrics.faceRadius * 0.38
+    for node in geometryNodes(hair) {
+        try require(CGFloat(node.position.z + node.boundingBox.max.z) < faceFront, "hair volume obscures the face front")
+    }
+
+    let body = Character3DBodyFactory.makeBody(selection: fullSelection)
+    for name in ["chest", "hips", "leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm", "leftThigh", "rightThigh", "leftFoot", "rightFoot"] {
+        try require(try !hasSkin(body, name), "covered body anchor leaked skin at \\(name)")
+    }
+
+    let idsByCategory: [(WritableKeyPath<CharacterAppearanceSelection, String>, [String])] = [
+        (\\CharacterAppearanceSelection.hair, Array(Character3DStyleCatalog.hairStyles.keys)),
+        (\\CharacterAppearanceSelection.top, Array(Character3DStyleCatalog.topStyles.keys)),
+        (\\CharacterAppearanceSelection.pants, Array(Character3DStyleCatalog.pantsStyles.keys)),
+        (\\CharacterAppearanceSelection.shoes, Array(Character3DStyleCatalog.shoeStyles.keys)),
+        (\\CharacterAppearanceSelection.accessory, Array(Character3DStyleCatalog.accessoryStyles.keys)),
+        (\\CharacterAppearanceSelection.back, Array(Character3DStyleCatalog.backStyles.keys)),
+    ]
+    var visited = 0
+    for (keyPath, ids) in idsByCategory {
+        var signatures = Set<String>()
+        for id in ids {
+            var candidate = fullSelection
+            candidate[keyPath: keyPath] = id
+            let categoryName = keyPath == \\CharacterAppearanceSelection.hair ? "hair" : keyPath == \\CharacterAppearanceSelection.top ? "top" : keyPath == \\CharacterAppearanceSelection.pants ? "pants" : keyPath == \\CharacterAppearanceSelection.shoes ? "shoes" : keyPath == \\CharacterAppearanceSelection.accessory ? "accessory" : "back"
+            signatures.insert(geometrySignature(try descendant(Character3DOutfitFactory.makeOutfit(selection: candidate), categoryName)))
+            visited += 1
+        }
+        try require(signatures.count == ids.count, "styles in a category collapse to identical construction")
+    }
+    try require(visited == 31, "runtime did not traverse all 31 wardrobe styles")
+    let unknown = CharacterAppearanceSelection(
+        hair: "unknown", top: "unknown", pants: "unknown", shoes: "unknown",
+        accessory: "unknown", back: "unknown"
+    )
+    _ = try verifyOutfit(unknown)
+}
+
 do {
     try verifyCoverage()
     try verifyMetrics()
+    try verifyOutfitGeometry()
     print("Character3DBodyRuntimeHarness: PASS")
 } catch {
     fputs("Character3DBodyRuntimeHarness: FAIL: \\(error)\\n", stderr)
@@ -669,6 +841,7 @@ do {
         resolve(styleCatalogPath),
         resolve(geometryPath),
         resolve(bodyFactoryPath),
+        resolve(outfitFactoryPath),
         harnessPath,
         "-o",
         executablePath,
