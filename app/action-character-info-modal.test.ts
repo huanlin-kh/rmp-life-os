@@ -50,7 +50,7 @@ describe("action character info modal", () => {
 
   it("uses the thirteen approved assets in the fixed-coordinate replica", () => {
     const approvedAssets = [
-      "0579",
+      "1cfe1",
       "9f9a6",
       "ec76",
       "f0f2",
