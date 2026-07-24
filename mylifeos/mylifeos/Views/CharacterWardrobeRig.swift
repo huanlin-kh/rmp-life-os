@@ -20,8 +20,8 @@ enum CharacterWardrobeRig {
     static let layerOrder: [CharacterWardrobeLayer] = [
         .back,
         .base,
-        .pants,
         .top,
+        .pants,
         .shoes,
         .accessory,
         .hair,

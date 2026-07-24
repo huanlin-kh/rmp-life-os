@@ -32,7 +32,7 @@ const categoryAssets = {
   "饰品": ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
   "鞋子": ["08_br", "13_b", "15_b", "17_br", "18_m"],
   "裤子": ["04_bei", "05_", "06_pl", "10_t", "12_da"],
-  "上衣": ["01_gree", "02_bro", "03_b", "09_teal", "11_or"],
+  "上衣": ["5c2a", "9b67", "29d", "063e", "e9ff", "f60"],
 };
 
 const categoryCases = {
@@ -45,10 +45,10 @@ const categoryCases = {
 };
 
 describe("character appearance category switching", () => {
-  it("registers all 31 items across the six switchable categories", () => {
+  it("registers all 32 items across the six switchable categories", () => {
     expect(catalogSource).toContain("enum CharacterAppearanceCategory");
     expect(catalogSource).toContain("struct CharacterAppearanceCatalog");
-    expect(Object.values(categoryAssets).flat()).toHaveLength(31);
+    expect(Object.values(categoryAssets).flat()).toHaveLength(32);
 
     for (const [category, assets] of Object.entries(categoryAssets)) {
       expect(catalogSource).toContain(
@@ -66,6 +66,8 @@ describe("character appearance category switching", () => {
     expect(modalSource).toContain("draftSelection[selectedCategory] = item.assetName");
     expect(modalSource).toContain("draftSelection[selectedCategory] == item.assetName");
     expect(modalSource).toContain("selectedCategory = category");
+    expect(modalSource).not.toContain("draftSelection.pants = CharacterAppearanceSelection().pants");
+    expect(catalogSource).toContain("case .top: assetName");
   });
 
   it("passes all six live draft categories into one layered wardrobe preview", () => {

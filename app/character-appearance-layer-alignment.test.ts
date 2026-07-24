@@ -14,7 +14,7 @@ const characterSource = readFileSync(characterPath, "utf8");
 
 const wearableAssets = {
   hair: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
-  top: ["01_gree", "02_bro", "03_b", "09_teal", "11_or"],
+  top: ["5c2a", "9b67", "29d", "063e", "e9ff", "f60"],
   pants: ["04_bei", "05_", "06_pl", "10_t", "12_da"],
   shoes: ["08_br", "13_b", "15_b", "17_br", "18_m"],
   accessory: ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
@@ -52,7 +52,7 @@ describe("character appearance preview alignment", () => {
     );
     expect(rigSource).toContain("static let layerOrder: [CharacterWardrobeLayer] = [");
     expect(rigSource).toMatch(
-      /\.back,\s*\.base,\s*\.pants,\s*\.top,\s*\.shoes,\s*\.accessory,\s*\.hair,/,
+      /\.back,\s*\.base,\s*\.top,\s*\.pants,\s*\.shoes,\s*\.accessory,\s*\.hair,/,
     );
   });
 
@@ -120,15 +120,18 @@ describe("character appearance preview alignment", () => {
     expect((rigSource.match(/baseAssetName/g) ?? [])).toHaveLength(1);
   });
 
-  it("keeps all 31 wearable PNGs on the fixed transparent source canvas", async () => {
+  it("keeps all 32 wearable PNGs on the fixed transparent source canvas", async () => {
     const entries = Object.entries(wearableAssets).flatMap(([category, assets]) =>
-      assets.map((asset) => ({
-        asset,
-        path: `mylifeos/mylifeos/Assets.xcassets/wear_${category}_${asset}.imageset/wear_${category}_${asset}.png`,
-      })),
+      assets.map((asset) => {
+        const imageSet = category === "top" ? asset : `wear_${category}_${asset}`;
+        const imageSetPath = `mylifeos/mylifeos/Assets.xcassets/${imageSet}.imageset`;
+        const contents = JSON.parse(readFileSync(`${imageSetPath}/Contents.json`, "utf8"));
+        const filename = contents.images.find((image: { filename?: string }) => image.filename)?.filename;
+        return { asset, path: `${imageSetPath}/${filename}` };
+      }),
     );
 
-    expect(entries).toHaveLength(31);
+    expect(entries).toHaveLength(32);
 
     for (const entry of entries) {
       expect(existsSync(entry.path), entry.path).toBe(true);

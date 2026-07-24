@@ -30,7 +30,7 @@ enum CharacterAppearanceSelectionStoreTest {
 
         var selection = CharacterAppearanceSelection()
         selection.hair = "6b8a"
-        selection.top = "02_bro"
+        selection.top = "5c2a"
         selection.pants = "06_pl"
         selection.shoes = "13_b"
         selection.accessory = "22_go"

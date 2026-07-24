@@ -21,7 +21,10 @@ enum CharacterAppearanceCategory: String, CaseIterable, Hashable {
     }
 
     func wearableAssetName(for assetName: String) -> String {
-        "wear_\(assetPrefix)_\(assetName)"
+        switch self {
+        case .top: assetName
+        default: "wear_\(assetPrefix)_\(assetName)"
+        }
     }
 }
 
@@ -36,7 +39,7 @@ struct CharacterAppearanceItem: Identifiable, Equatable {
 
 struct CharacterAppearanceSelection: Equatable {
     var hair = "0205"
-    var top = "01_gree"
+    var top = "f60"
     var pants = "05_"
     var shoes = "08_br"
     var accessory = "24_c"
@@ -77,11 +80,12 @@ struct CharacterAppearanceCatalog {
             item("c2c1", "潮流背头", rating: 0, locked: true),
         ],
         .top: [
-            item("01_gree", "绿色探险夹克"),
-            item("02_bro", "棕色冒险马甲"),
-            item("03_b", "蓝色海岛衫"),
-            item("09_teal", "青色制服夹克"),
-            item("11_or", "橙色探险外套"),
+            item("5c2a", "棕色冒险马甲"),
+            item("9b67", "紫晶暗影外套"),
+            item("29d", "蓝色海岛衫"),
+            item("063e", "青色制服夹克"),
+            item("e9ff", "橙色探险外套"),
+            item("f60", "绿色探险夹克"),
         ],
         .pants: [
             item("04_bei", "米色工装短裤"),
