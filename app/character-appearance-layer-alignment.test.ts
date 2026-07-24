@@ -13,7 +13,7 @@ const modalSource = existsSync(modalPath) ? readFileSync(modalPath, "utf8") : ""
 const characterSource = readFileSync(characterPath, "utf8");
 
 const wearableAssets = {
-  hair: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
+  hair: ["4dd8", "9e55", "47d9", "b2d9", "b246", "ec93"],
   top: ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"],
   pants: ["1fc4", "5e33", "96a6", "262b", "833", "f93ff"],
   shoes: ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
@@ -139,8 +139,9 @@ describe("character appearance preview alignment", () => {
     expect(modalSource).toMatch(
       /private func appearanceAsset[\s\S]*?Image\(name\)/,
     );
-    expect(catalogSource).toContain('"wear_\\(assetPrefix)_\\(assetName)"');
-    expect(catalogSource).toContain("case .shoes: Self.shoeOverlayAssetName(for: assetName)");
+    expect(catalogSource).toContain('default: "wear_\\(assetPrefix)_\\(assetName)"');
+    expect(catalogSource).toContain("case .top: assetName");
+    expect(catalogSource).not.toContain("shoeOverlayAssetName");
   });
 
   it("keeps all six top states on the child source canvas", async () => {

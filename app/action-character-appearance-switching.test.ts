@@ -29,13 +29,21 @@ function swiftStructSource(source: string, structName: string) {
 }
 
 const categoryAssets = {
-  "发型": ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
+  "发型": ["4dd8", "9e55", "47d9", "b2d9", "b246", "ec93"],
   "背饰": ["25_a", "19_a", "20_b", "21_tel", "23_r"],
   "饰品": ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
   "鞋子": ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
   "裤子": ["1fc4", "5e33", "96a6", "262b", "833", "f93ff"],
   "上衣": ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"],
 };
+
+const shoes = [
+  ["2f3c", "紫晶长靴"],
+  ["7dc9", "蓝色甲板鞋"],
+  ["1aa9", "棕色长靴"],
+  ["ea23", "搭扣皮鞋"],
+  ["f900", "金属头靴"],
+] as const;
 
 const categoryCases = {
   "发型": "hair",
@@ -62,10 +70,18 @@ describe("character appearance category switching", () => {
     }
   });
 
+  it("registers exactly the five approved shoes in order", () => {
+    const match = catalogSource.match(/\.shoes:\s*\[([\s\S]*?)\],\s*\.accessory:/);
+    const rows = [...(match?.[1] ?? "").matchAll(/item\("([^"]+)",\s*"([^"]+)"\)/g)]
+      .map(([, id, title]) => [id, title]);
+
+    expect(rows).toEqual(shoes);
+  });
+
   it("uses fixed 49b with independent shoes and the exact six child top states", () => {
     expect(rigSource).toContain('static let baseAssetName = "49b"');
-    expect(catalogSource).toContain('var hair = "0205"');
-    expect(catalogSource).toContain('var shoes = "2f3c"');
+    expect(catalogSource).toContain('var hair = "4dd8"');
+    expect(catalogSource).toContain('var shoes = "1aa9"');
     expect(catalogSource).toContain('var top = "ad4ca"');
 
     for (const asset of categoryAssets["上衣"]) {
@@ -86,7 +102,8 @@ describe("character appearance category switching", () => {
     expect(modalSource).not.toContain("draftSelection.top =");
     expect(modalSource).not.toContain("draftSelection.shoes =");
     expect(catalogSource).toContain("case .top: assetName");
-    expect(catalogSource).toContain("case .shoes: Self.shoeOverlayAssetName(for: assetName)");
+    expect(catalogSource).toContain('default: "wear_\\(assetPrefix)_\\(assetName)"');
+    expect(catalogSource).not.toContain("shoeOverlayAssetName");
   });
 
   it("keeps the category buttons above the item grid so every tab receives taps", () => {
