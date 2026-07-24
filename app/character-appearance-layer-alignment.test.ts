@@ -13,9 +13,9 @@ const modalSource = existsSync(modalPath) ? readFileSync(modalPath, "utf8") : ""
 const characterSource = readFileSync(characterPath, "utf8");
 
 const wearableAssets = {
-  hair: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
+  hair: ["4dd8", "9e55", "47d9", "b2d9", "b246", "ec93"],
   top: ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"],
-  pants: ["3cd4", "9c1f", "af2c", "ec5e", "f146"],
+  pants: ["1fc4", "5e33", "96a6", "262b", "833", "f93ff"],
   shoes: ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
   accessory: ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
   back: ["25_a", "19_a", "20_b", "21_tel", "23_r"],
@@ -55,7 +55,7 @@ describe("character appearance preview alignment", () => {
     );
     expect(rigSource).toContain("static let layerOrder: [CharacterWardrobeLayer] = [");
     expect(rigSource).toMatch(
-      /\.back,\s*\.base,\s*\.top,\s*\.shoes,\s*\.pants,\s*\.accessory,\s*\.hair,/,
+      /\.back,\s*\.base,\s*\.top,\s*\.pants,\s*\.shoes,\s*\.accessory,\s*\.hair,/,
     );
   });
 
@@ -63,6 +63,7 @@ describe("character appearance preview alignment", () => {
     const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
 
     expect(previewSource).toContain("Image(CharacterWardrobeRig.baseAssetName)");
+    expect(previewSource).not.toContain("Image(selection.shoes)");
     expect(previewSource).toContain("CharacterWardrobeRig.previewViewport.width");
     expect(previewSource).toContain("CharacterWardrobeRig.previewCanvas.width");
     expect(previewSource).toContain("CharacterWardrobeRig.previewCenter");
@@ -88,7 +89,7 @@ describe("character appearance preview alignment", () => {
     expect(rigSource).toContain("static let legacyHairScale: CGFloat = 1.25");
     expect(rigSource).toContain("static let legacyHairOffsetY: CGFloat = 50");
     expect(rigSource).toContain("static let legacyPantsScaleY: CGFloat = 0.62");
-    expect(rigSource).toContain("static let legacyPantsOffsetY: CGFloat = 205");
+    expect(rigSource).toContain("static let legacyPantsOffsetY: CGFloat = 170");
     expect(rigSource).toContain("static let legacyShoesScaleX: CGFloat = 1.08");
     expect(rigSource).toContain("static let legacyShoesScaleY: CGFloat = 0.70");
     expect(rigSource).toContain("static let legacyShoesOffsetY: CGFloat = -52");
@@ -139,10 +140,11 @@ describe("character appearance preview alignment", () => {
       /private func appearanceAsset[\s\S]*?Image\(name\)/,
     );
     expect(catalogSource).toContain('"wear_\\(assetPrefix)_\\(assetName)"');
+    expect(catalogSource).toContain("case .shoes: Self.shoeOverlayAssetName(for: assetName)");
   });
 
-  it("keeps 49b and all six top states on the child source canvas", async () => {
-    for (const asset of ["49b", ...wearableAssets.top]) {
+  it("keeps all six top states on the child source canvas", async () => {
+    for (const asset of wearableAssets.top) {
       const imageSetPath = `mylifeos/mylifeos/Assets.xcassets/${asset}.imageset`;
       const contents = JSON.parse(readFileSync(`${imageSetPath}/Contents.json`, "utf8"));
       const filename = contents.images.find((image: { filename?: string }) => image.filename)?.filename;
@@ -158,7 +160,7 @@ describe("character appearance preview alignment", () => {
     expect((rigSource.match(/baseAssetName/g) ?? [])).toHaveLength(1);
   });
 
-  it("keeps all 26 legacy wearable PNGs on the fixed transparent source canvas", async () => {
+  it("keeps all 27 non-top wearable PNGs on the fixed transparent source canvas", async () => {
     const entries = Object.entries(wearableAssets).flatMap(([category, assets]) =>
       category === "top" ? [] :
       assets.map((asset) => {
@@ -170,7 +172,7 @@ describe("character appearance preview alignment", () => {
       }),
     );
 
-    expect(entries).toHaveLength(26);
+    expect(entries).toHaveLength(27);
 
     for (const entry of entries) {
       expect(existsSync(entry.path), entry.path).toBe(true);
