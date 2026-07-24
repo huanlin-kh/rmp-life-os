@@ -134,7 +134,7 @@ struct CharacterAppearanceModalReplica: View {
             .frame(width: 522, height: 220)
             .position(x: 261, y: 846)
 
-            CharacterAppearancePreview(selection: draftSelection)
+            CharacterAppearancePreview(selection: draftSelection, headScale: 1.12)
                 .frame(width: 540, height: 850)
                 .shadow(color: .black.opacity(0.24), radius: 9, y: 7)
                 .position(x: 255, y: 455)

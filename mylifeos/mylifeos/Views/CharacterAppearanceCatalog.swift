@@ -191,12 +191,69 @@ enum CharacterAppearanceSelectionStore {
 
 struct CharacterAppearancePreview: View {
     let selection: CharacterAppearanceSelection
+    let headScale: CGFloat
+
+    init(selection: CharacterAppearanceSelection, headScale: CGFloat = 1.0) {
+        self.selection = selection
+        self.headScale = headScale
+    }
 
     var body: some View {
+        Group {
+            if headScale == 1.0 {
+                fixedLayerStack
+            } else {
+                ZStack {
+                    fixedLayerStack
+                        .mask(bodyWithoutHeadMask)
+
+                    fixedLayerStack
+                        .scaleEffect(
+                            headScale,
+                            anchor: CharacterWardrobeRig.headScaleAnchor
+                        )
+                        .mask(enlargedHeadRegionMask)
+                }
+            }
+        }
+        .frame(
+            width: CharacterWardrobeRig.previewViewport.width,
+            height: CharacterWardrobeRig.previewViewport.height
+        )
+    }
+
+    private var fixedLayerStack: some View {
         ZStack {
             ForEach(CharacterWardrobeRig.layerOrder, id: \.self) { layer in
                 fixedLayer(image(for: layer))
             }
+        }
+    }
+
+    private var bodyWithoutHeadMask: some View {
+        Path { path in
+            path.addRect(
+                CGRect(origin: .zero, size: CharacterWardrobeRig.previewViewport)
+            )
+            path.addRect(CharacterWardrobeRig.headCutout)
+        }
+        .fill(Color.white, style: FillStyle(eoFill: true))
+        .frame(
+            width: CharacterWardrobeRig.previewViewport.width,
+            height: CharacterWardrobeRig.previewViewport.height
+        )
+    }
+
+    private var enlargedHeadRegionMask: some View {
+        let mask = CharacterWardrobeRig.enlargedHeadMask
+
+        return ZStack {
+            Color.clear
+
+            Rectangle()
+                .fill(Color.white)
+                .frame(width: mask.width, height: mask.height)
+                .position(x: mask.midX, y: mask.midY)
         }
         .frame(
             width: CharacterWardrobeRig.previewViewport.width,

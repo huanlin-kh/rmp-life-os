@@ -16,6 +16,9 @@ enum CharacterWardrobeRig {
     static let previewViewport = CGSize(width: 540, height: 850)
     static let previewCanvas = CGSize(width: 540, height: 810)
     static let previewCenter = CGPoint(x: 270, y: 425)
+    static let headCutout = CGRect(x: 140, y: 20, width: 260, height: 185)
+    static let enlargedHeadMask = CGRect(x: 120, y: 0, width: 300, height: 210)
+    static let headScaleAnchor = UnitPoint(x: 0.5, y: 190.0 / 850.0)
 
     static let layerOrder: [CharacterWardrobeLayer] = [
         .back,
