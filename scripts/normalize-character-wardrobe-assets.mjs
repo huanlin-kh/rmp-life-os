@@ -9,7 +9,6 @@ const fixedBodyCenterX = 503;
 
 const wearableAssets = {
   hair: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
-  pants: ["04_bei", "05_", "06_pl", "10_t", "12_da"],
   accessory: ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
   back: ["25_a", "19_a", "20_b", "21_tel", "23_r"],
 };
@@ -18,7 +17,6 @@ const wearableAssets = {
 // onto the fixed 7bd6 body anchors, then stored as a full-size transparent PNG.
 const transforms = {
   hair: { scaleX: 1.1, scaleY: 1.2, top: 20 },
-  pants: { scaleX: 0.9, scaleY: 0.915, top: 3 },
   accessory: { scaleX: 0.9, scaleY: 0.915, top: 3 },
   back: { scaleX: 0.9, scaleY: 0.915, top: 3 },
 };
@@ -68,5 +66,5 @@ for (const [category, assets] of Object.entries(wearableAssets)) {
 }
 
 console.log(
-  `Normalized ${normalizedCount} legacy overlays; 6 top and 5 shoes states already use the fixed 1024x1536 rig.`,
+  `Normalized ${normalizedCount} legacy overlays; 6 top, 5 pants, and 5 shoes states already use the fixed 1024x1536 rig.`,
 );

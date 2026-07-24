@@ -31,7 +31,7 @@ const categoryAssets = {
   "背饰": ["25_a", "19_a", "20_b", "21_tel", "23_r"],
   "饰品": ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
   "鞋子": ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
-  "裤子": ["04_bei", "05_", "06_pl", "10_t", "12_da"],
+  "裤子": ["3cd4", "9c1f", "af2c", "ec5e", "f146"],
   "上衣": ["5c2a", "9b67", "29d", "063e", "e9ff", "f60"],
 };
 
@@ -68,6 +68,7 @@ describe("character appearance category switching", () => {
     expect(modalSource).toContain("selectedCategory = category");
     expect(modalSource).not.toContain("draftSelection.pants = CharacterAppearanceSelection().pants");
     expect(modalSource).not.toContain("draftSelection.top = CharacterAppearanceSelection().top");
+    expect(modalSource).not.toContain("draftSelection.shoes = CharacterAppearanceSelection().shoes");
     expect(catalogSource).toContain("case .top: assetName");
     expect(catalogSource).not.toContain("case .shoes: assetName");
   });
