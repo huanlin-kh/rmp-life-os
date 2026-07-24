@@ -275,6 +275,7 @@ struct CharacterAppearanceModalReplica: View {
                     )
                     .shadow(color: .black.opacity(0.14), radius: 4, y: 4)
             )
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.locked ? "\(item.title)，未解锁" : item.title)
@@ -481,6 +482,7 @@ struct CharacterAppearanceModalReplica: View {
                 .offset(y: offsetY)
                 .frame(width: width, height: height)
                 .clipped()
+                .allowsHitTesting(false)
         } else {
             Color.clear.frame(width: width, height: height)
         }
