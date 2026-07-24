@@ -29,7 +29,7 @@ function swiftStructSource(source: string, structName: string) {
 }
 
 const categoryAssets = {
-  "发型": ["4dd8", "9e55", "47d9", "b2d9", "b246", "ec93"],
+  "发型": ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
   "背饰": ["25_a", "19_a", "20_b", "21_tel", "23_r"],
   "饰品": ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
   "鞋子": ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
@@ -80,7 +80,7 @@ describe("character appearance category switching", () => {
 
   it("uses fixed 49b with independent shoes and the exact six child top states", () => {
     expect(rigSource).toContain('static let baseAssetName = "49b"');
-    expect(catalogSource).toContain('var hair = "4dd8"');
+    expect(catalogSource).toContain('var hair = "0205"');
     expect(catalogSource).toContain('var shoes = "1aa9"');
     expect(catalogSource).toContain('var top = "ad4ca"');
 
