@@ -67,7 +67,7 @@ describe("character appearance preview alignment", () => {
     expect(previewSource).toContain("CharacterWardrobeRig.previewCanvas.width");
     expect(previewSource).toContain("CharacterWardrobeRig.previewCenter");
     expect(previewSource).toContain("ForEach(CharacterWardrobeRig.layerOrder");
-    expect(previewSource).toContain("fixedLayer(image(for: layer))");
+    expect(previewSource).toContain("fixedLayer(image(for: layer), layer: layer)");
     expect(previewSource).not.toContain("character_wardrobe_base_v3");
     expect(previewSource).not.toContain("wearableShoulderUnderlay");
     expect(previewSource).not.toContain("bodyVisibleHeight");
@@ -77,6 +77,26 @@ describe("character appearance preview alignment", () => {
       expect(previewSource).toContain(`wearableImage(for: .${category})`);
     }
     expect(previewSource).toContain("selection[category]");
+  });
+
+  it("clips full-character top states and fits legacy layers to the child body", () => {
+    const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
+
+    expect(rigSource).toContain(
+      "static let topCoverageMask = CGRect(x: 130, y: 155, width: 280, height: 330)",
+    );
+    expect(rigSource).toContain("static let legacyHairScale: CGFloat = 1.25");
+    expect(rigSource).toContain("static let legacyHairOffsetY: CGFloat = 50");
+    expect(rigSource).toContain("static let legacyPantsScaleY: CGFloat = 0.62");
+    expect(rigSource).toContain("static let legacyPantsOffsetY: CGFloat = 205");
+    expect(rigSource).toContain("static let legacyShoesScaleX: CGFloat = 1.08");
+    expect(rigSource).toContain("static let legacyShoesScaleY: CGFloat = 0.70");
+    expect(rigSource).toContain("static let legacyShoesOffsetY: CGFloat = -52");
+    expect(rigSource).toContain(
+      "static let baseFootCutout = CGRect(x: 140, y: 710, width: 260, height: 100)",
+    );
+    expect(previewSource).toContain(".mask(topCoverageMask)");
+    expect(previewSource).toContain("base.mask(baseWithoutFeetMask)");
   });
 
   it("uses the shared preview for both draft and saved selections", () => {
@@ -111,9 +131,9 @@ describe("character appearance preview alignment", () => {
     expect(modalSource).toContain(
       "selectedCategory.wearableAssetName(for: item.assetName)",
     );
-    expect(modalSource).toContain("private func topThumbnailAssetName");
-    for (const thumbnail of ["02_bro", "03_b", "09_teal", "11_or", "01_gree"]) {
-      expect(modalSource).toContain(`return "${thumbnail}"`);
+    expect(modalSource).toContain("private func childTopThumbnailAssetName");
+    for (const thumbnail of ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"]) {
+      expect(modalSource).toContain(`case "${thumbnail}"`);
     }
     expect(modalSource).toMatch(
       /private func appearanceAsset[\s\S]*?Image\(name\)/,
@@ -184,7 +204,7 @@ describe("character appearance preview alignment", () => {
     expect(previewSource).toContain("let headScale: CGFloat");
     expect(previewSource).toContain("headScale: CGFloat = 1.0");
     expect(previewSource).toMatch(
-      /ForEach\(CharacterWardrobeRig\.layerOrder, id: \\.self\) \{ layer in\s*if headScale != 1\.0, shouldScaleHead\(for: layer\) \{\s*headAdjustedLayer\(image\(for: layer\)\)\s*\} else \{\s*fixedLayer\(image\(for: layer\)\)\s*\}\s*\}/,
+      /ForEach\(CharacterWardrobeRig\.layerOrder, id: \\.self\) \{ layer in\s*if headScale != 1\.0, shouldScaleHead\(for: layer\) \{\s*headAdjustedLayer\(image\(for: layer\), layer: layer\)\s*\} else \{\s*fixedLayer\(image\(for: layer\), layer: layer\)\s*\}\s*\}/,
     );
     expect(previewSource).toMatch(
       /private var fixedLayerStack[\s\S]*?\.frame\(\s*width: CharacterWardrobeRig\.previewViewport\.width,\s*height: CharacterWardrobeRig\.previewViewport\.height\s*\)/,
@@ -193,20 +213,20 @@ describe("character appearance preview alignment", () => {
     const policyStart = previewSource.indexOf("private func shouldScaleHead");
     const adjustmentStart = previewSource.indexOf("private func headAdjustedLayer");
     const policySource = previewSource.slice(policyStart, adjustmentStart);
-    expect(policySource).toMatch(/case \.base, \.top, \.hair:\s*true/);
+    expect(policySource).toMatch(/case \.base, \.hair:\s*true/);
     expect(policySource).toMatch(
       /case \.accessory:\s*\["22_go", "14_ro"\]\.contains\(selection\.accessory\)/,
     );
-    expect(policySource).toMatch(/case \.back, \.pants, \.shoes:\s*false/);
+    expect(policySource).toMatch(/case \.back, \.top, \.pants, \.shoes:\s*false/);
     for (const unscaledAccessory of ["24_c", "16_y", "07_shell"]) {
       expect(policySource).not.toContain(unscaledAccessory);
     }
 
     expect(previewSource).toMatch(
-      /fixedLayer\(image\)\s*\.mask\(bodyWithoutHeadMask\)/,
+      /fixedLayer\(image, layer: layer\)\s*\.mask\(bodyWithoutHeadMask\)/,
     );
     expect(previewSource).toMatch(
-      /fixedLayer\(image\)\s*\.mask\(headSourceRegionMask\)\s*\.scaleEffect\(\s*headScale,\s*anchor: CharacterWardrobeRig\.headScaleAnchor\s*\)\s*\.mask\(enlargedHeadRegionMask\)/,
+      /fixedLayer\(image, layer: layer\)\s*\.mask\(headSourceRegionMask\)\s*\.scaleEffect\(\s*headScale,\s*anchor: CharacterWardrobeRig\.headScaleAnchor\s*\)\s*\.mask\(enlargedHeadRegionMask\)/,
     );
 
     const bodyMaskStart = previewSource.indexOf("private var bodyWithoutHeadMask");
