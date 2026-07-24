@@ -14,7 +14,7 @@ const characterSource = readFileSync(characterPath, "utf8");
 
 const wearableAssets = {
   hair: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
-  top: ["5c2a", "9b67", "29d", "063e", "e9ff", "f60"],
+  top: ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"],
   pants: ["3cd4", "9c1f", "af2c", "ec5e", "f146"],
   shoes: ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
   accessory: ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
@@ -40,7 +40,10 @@ function swiftStructSource(source: string, structName: string) {
 
 describe("character appearance preview alignment", () => {
   it("defines one fixed body canvas and layer contract", () => {
-    expect(rigSource).toContain('static let baseAssetName = "7bd6"');
+    expect(rigSource).toContain('static let baseAssetName = "49b"');
+    expect(rigSource).toContain(
+      "static let childSourceCanvas = CGSize(width: 1086, height: 1448)",
+    );
     expect(rigSource).toContain(
       "static let sourceCanvas = CGSize(width: 1024, height: 1536)",
     );
@@ -118,23 +121,28 @@ describe("character appearance preview alignment", () => {
     expect(catalogSource).toContain('"wear_\\(assetPrefix)_\\(assetName)"');
   });
 
-  it("keeps 7bd6 as the unique transparent fixed-canvas body asset", async () => {
-    const basePath =
-      "mylifeos/mylifeos/Assets.xcassets/7bd6.imageset/已移除背景的7bd6cb74f4ae4e4e4761e8a76d4d0c28.png";
-    expect(existsSync(basePath)).toBe(true);
+  it("keeps 49b and all six top states on the child source canvas", async () => {
+    for (const asset of ["49b", ...wearableAssets.top]) {
+      const imageSetPath = `mylifeos/mylifeos/Assets.xcassets/${asset}.imageset`;
+      const contents = JSON.parse(readFileSync(`${imageSetPath}/Contents.json`, "utf8"));
+      const filename = contents.images.find((image: { filename?: string }) => image.filename)?.filename;
+      const imagePath = `${imageSetPath}/${filename}`;
+      expect(existsSync(imagePath), imagePath).toBe(true);
 
-    const metadata = await sharp(basePath).metadata();
-    expect(metadata.format).toBe("png");
-    expect(metadata.width).toBe(1024);
-    expect(metadata.height).toBe(1536);
-    expect(metadata.hasAlpha).toBe(true);
+      const metadata = await sharp(imagePath).metadata();
+      expect.soft(metadata.format, asset).toBe("png");
+      expect.soft(metadata.width, asset).toBe(1086);
+      expect.soft(metadata.height, asset).toBe(1448);
+      expect.soft(metadata.hasAlpha, asset).toBe(true);
+    }
     expect((rigSource.match(/baseAssetName/g) ?? [])).toHaveLength(1);
   });
 
-  it("keeps all 32 wearable PNGs on the fixed transparent source canvas", async () => {
+  it("keeps all 26 legacy wearable PNGs on the fixed transparent source canvas", async () => {
     const entries = Object.entries(wearableAssets).flatMap(([category, assets]) =>
+      category === "top" ? [] :
       assets.map((asset) => {
-        const imageSet = category === "top" ? asset : `wear_${category}_${asset}`;
+        const imageSet = `wear_${category}_${asset}`;
         const imageSetPath = `mylifeos/mylifeos/Assets.xcassets/${imageSet}.imageset`;
         const contents = JSON.parse(readFileSync(`${imageSetPath}/Contents.json`, "utf8"));
         const filename = contents.images.find((image: { filename?: string }) => image.filename)?.filename;
@@ -142,7 +150,7 @@ describe("character appearance preview alignment", () => {
       }),
     );
 
-    expect(entries).toHaveLength(32);
+    expect(entries).toHaveLength(26);
 
     for (const entry of entries) {
       expect(existsSync(entry.path), entry.path).toBe(true);

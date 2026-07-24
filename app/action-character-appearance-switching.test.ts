@@ -2,10 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const catalogPath = "mylifeos/mylifeos/Views/CharacterAppearanceCatalog.swift";
+const rigPath = "mylifeos/mylifeos/Views/CharacterWardrobeRig.swift";
 const modalPath = "mylifeos/mylifeos/Views/CharacterAppearanceModalReplica.swift";
 const characterPath = "mylifeos/mylifeos/Views/CharacterInfoModalReplica.swift";
 
 const catalogSource = existsSync(catalogPath) ? readFileSync(catalogPath, "utf8") : "";
+const rigSource = existsSync(rigPath) ? readFileSync(rigPath, "utf8") : "";
 const modalSource = readFileSync(modalPath, "utf8");
 const characterSource = readFileSync(characterPath, "utf8");
 
@@ -32,7 +34,7 @@ const categoryAssets = {
   "饰品": ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
   "鞋子": ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
   "裤子": ["3cd4", "9c1f", "af2c", "ec5e", "f146"],
-  "上衣": ["5c2a", "9b67", "29d", "063e", "e9ff", "f60"],
+  "上衣": ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"],
 };
 
 const categoryCases = {
@@ -57,6 +59,18 @@ describe("character appearance category switching", () => {
       for (const asset of assets) {
         expect(catalogSource).toContain(`"${asset}"`);
       }
+    }
+  });
+
+  it("uses the child avatar and its exact six top states", () => {
+    expect(rigSource).toContain('static let baseAssetName = "49b"');
+    expect(catalogSource).toContain('var top = "ad4ca"');
+
+    for (const asset of categoryAssets["上衣"]) {
+      expect(catalogSource).toContain(`item("${asset}"`);
+    }
+    for (const removed of ["5c2a", "9b67", "29d", "063e", "e9ff", "f60"]) {
+      expect(catalogSource).not.toContain(`item("${removed}"`);
     }
   });
 

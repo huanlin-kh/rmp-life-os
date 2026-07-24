@@ -30,7 +30,7 @@ enum CharacterAppearanceSelectionStoreTest {
 
         var selection = CharacterAppearanceSelection()
         selection.hair = "6b8a"
-        selection.top = "5c2a"
+        selection.top = "ad4ca"
         selection.pants = "9c1f"
         selection.shoes = "7dc9"
         selection.accessory = "22_go"
@@ -66,6 +66,33 @@ enum CharacterAppearanceSelectionStoreTest {
             CharacterAppearanceSelectionStore.selectedSelection(in: customDefaults) == selection,
             "a rejected invalid top preserves the prior selection"
         )
+
+        var childSelection = CharacterAppearanceSelection()
+        childSelection.top = "7ac1"
+        childSelection.pants = "3cd4"
+        childSelection.shoes = "2f3c"
+        require(
+            CharacterAppearanceSelectionStore.save(childSelection, in: customDefaults),
+            "saves the first child-avatar top"
+        )
+
+        var changedTopSelection = CharacterAppearanceSelectionStore.selectedSelection(
+            in: customDefaults
+        )
+        changedTopSelection.top = "f2a3"
+        require(changedTopSelection.pants == "3cd4", "top change preserves pants")
+        require(changedTopSelection.shoes == "2f3c", "top change preserves shoes")
+        require(
+            CharacterAppearanceSelectionStore.save(changedTopSelection, in: customDefaults),
+            "saves the changed child-avatar top"
+        )
+
+        let reloadedTopSelection = CharacterAppearanceSelectionStore.selectedSelection(
+            in: customDefaults
+        )
+        require(reloadedTopSelection.top == "f2a3", "reloads the changed top")
+        require(reloadedTopSelection.pants == "3cd4", "reloaded top preserves pants")
+        require(reloadedTopSelection.shoes == "2f3c", "reloaded top preserves shoes")
 
         print("PASS CharacterAppearanceSelectionStore")
     }

@@ -11,8 +11,9 @@ enum CharacterWardrobeLayer: String, Hashable {
 }
 
 enum CharacterWardrobeRig {
-    static let baseAssetName = "7bd6"
+    static let baseAssetName = "49b"
     static let sourceCanvas = CGSize(width: 1024, height: 1536)
+    static let childSourceCanvas = CGSize(width: 1086, height: 1448)
     static let previewViewport = CGSize(width: 540, height: 850)
     static let previewCanvas = CGSize(width: 540, height: 810)
     static let previewCenter = CGPoint(x: 270, y: 425)

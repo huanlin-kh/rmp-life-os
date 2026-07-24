@@ -39,7 +39,7 @@ struct CharacterAppearanceItem: Identifiable, Equatable {
 
 struct CharacterAppearanceSelection: Equatable {
     var hair = "0205"
-    var top = "f60"
+    var top = "ad4ca"
     var pants = "f146"
     var shoes = "1aa9"
     var accessory = "24_c"
@@ -80,12 +80,12 @@ struct CharacterAppearanceCatalog {
             item("c2c1", "潮流背头", rating: 0, locked: true),
         ],
         .top: [
-            item("5c2a", "棕色冒险马甲"),
-            item("9b67", "紫晶暗影外套"),
-            item("29d", "蓝色海岛衫"),
-            item("063e", "青色制服夹克"),
-            item("e9ff", "橙色探险外套"),
-            item("f60", "绿色探险夹克"),
+            item("7ac1", "棕色冒险马甲"),
+            item("ad4ca", "绿色探险夹克"),
+            item("b149", "橙色探险外套"),
+            item("c24b", "蓝色海岛衫"),
+            item("d395", "青色制服夹克"),
+            item("f2a3", "紫晶暗影外套"),
         ],
         .pants: [
             item("3cd4", "米色束带工装裤"),
