@@ -206,9 +206,9 @@ struct CharacterAppearancePreview: View {
         ZStack {
             ForEach(CharacterWardrobeRig.layerOrder, id: \.self) { layer in
                 if headScale != 1.0, shouldScaleHead(for: layer) {
-                    headAdjustedLayer(image(for: layer))
+                    headAdjustedLayer(image(for: layer), layer: layer)
                 } else {
-                    fixedLayer(image(for: layer))
+                    fixedLayer(image(for: layer), layer: layer)
                 }
             }
         }
@@ -220,21 +220,24 @@ struct CharacterAppearancePreview: View {
 
     private func shouldScaleHead(for layer: CharacterWardrobeLayer) -> Bool {
         switch layer {
-        case .base, .top, .hair:
+        case .base, .hair:
             true
         case .accessory:
             ["22_go", "14_ro"].contains(selection.accessory)
-        case .back, .pants, .shoes:
+        case .back, .top, .pants, .shoes:
             false
         }
     }
 
-    private func headAdjustedLayer(_ image: Image) -> some View {
+    private func headAdjustedLayer(
+        _ image: Image,
+        layer: CharacterWardrobeLayer
+    ) -> some View {
         ZStack {
-            fixedLayer(image)
+            fixedLayer(image, layer: layer)
                 .mask(bodyWithoutHeadMask)
 
-            fixedLayer(image)
+            fixedLayer(image, layer: layer)
                 .mask(headSourceRegionMask)
                 .scaleEffect(
                     headScale,
@@ -315,8 +318,12 @@ struct CharacterAppearancePreview: View {
         Image(category.wearableAssetName(for: selection[category]))
     }
 
-    private func fixedLayer(_ image: Image) -> some View {
-        image
+    @ViewBuilder
+    private func fixedLayer(
+        _ image: Image,
+        layer: CharacterWardrobeLayer
+    ) -> some View {
+        let base = image
             .renderingMode(.original)
             .resizable()
             .interpolation(.high)
@@ -327,5 +334,65 @@ struct CharacterAppearancePreview: View {
             )
             .position(CharacterWardrobeRig.previewCenter)
             .allowsHitTesting(false)
+
+        switch layer {
+        case .base:
+            base.mask(baseWithoutFeetMask)
+        case .top:
+            base.mask(topCoverageMask)
+        case .hair:
+            base
+                .scaleEffect(CharacterWardrobeRig.legacyHairScale, anchor: .top)
+                .offset(y: CharacterWardrobeRig.legacyHairOffsetY)
+        case .pants:
+            base
+                .scaleEffect(
+                    x: 1,
+                    y: CharacterWardrobeRig.legacyPantsScaleY,
+                    anchor: .top
+                )
+                .offset(y: CharacterWardrobeRig.legacyPantsOffsetY)
+        case .shoes:
+            base
+                .scaleEffect(
+                    x: CharacterWardrobeRig.legacyShoesScaleX,
+                    y: CharacterWardrobeRig.legacyShoesScaleY,
+                    anchor: .bottom
+                )
+                .offset(y: CharacterWardrobeRig.legacyShoesOffsetY)
+        default:
+            base
+        }
+    }
+
+    private var topCoverageMask: some View {
+        let mask = CharacterWardrobeRig.topCoverageMask
+
+        return ZStack {
+            Color.clear
+
+            Rectangle()
+                .fill(Color.white)
+                .frame(width: mask.width, height: mask.height)
+                .position(x: mask.midX, y: mask.midY)
+        }
+        .frame(
+            width: CharacterWardrobeRig.previewViewport.width,
+            height: CharacterWardrobeRig.previewViewport.height
+        )
+    }
+
+    private var baseWithoutFeetMask: some View {
+        Path { path in
+            path.addRect(
+                CGRect(origin: .zero, size: CharacterWardrobeRig.previewViewport)
+            )
+            path.addRect(CharacterWardrobeRig.baseFootCutout)
+        }
+        .fill(Color.white, style: FillStyle(eoFill: true))
+        .frame(
+            width: CharacterWardrobeRig.previewViewport.width,
+            height: CharacterWardrobeRig.previewViewport.height
+        )
     }
 }

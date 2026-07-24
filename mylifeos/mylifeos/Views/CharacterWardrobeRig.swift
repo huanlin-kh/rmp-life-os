@@ -20,6 +20,15 @@ enum CharacterWardrobeRig {
     static let headCutout = CGRect(x: 136, y: 20, width: 268, height: 188)
     static let enlargedHeadMask = CGRect(x: 120, y: 0, width: 300, height: 210)
     static let headScaleAnchor = UnitPoint(x: 0.5, y: 190.0 / 850.0)
+    static let topCoverageMask = CGRect(x: 130, y: 155, width: 280, height: 330)
+    static let legacyHairScale: CGFloat = 1.25
+    static let legacyHairOffsetY: CGFloat = 50
+    static let legacyPantsScaleY: CGFloat = 0.62
+    static let legacyPantsOffsetY: CGFloat = 205
+    static let legacyShoesScaleX: CGFloat = 1.08
+    static let legacyShoesScaleY: CGFloat = 0.70
+    static let legacyShoesOffsetY: CGFloat = -52
+    static let baseFootCutout = CGRect(x: 140, y: 710, width: 260, height: 100)
 
     static let layerOrder: [CharacterWardrobeLayer] = [
         .back,

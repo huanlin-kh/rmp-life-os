@@ -134,6 +134,14 @@ describe("character hairstyle live preview", () => {
     );
   });
 
+  it("uses the six child top states as torso-cropped card artwork", () => {
+    for (const assetName of ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"]) {
+      expect(appearanceSource).toContain(`case "${assetName}":`);
+    }
+    expect(appearanceSource).toContain("childTopThumbnailAssetName");
+    expect(appearanceSource).not.toContain("topThumbnailAssetName");
+  });
+
   it("keeps locked hairstyle cards inert", () => {
     const hairCardSource = expectValidSection(
       sourceSection(appearanceSource, "    private func hairCard", [

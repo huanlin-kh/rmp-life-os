@@ -433,17 +433,7 @@ struct CharacterAppearanceModalReplica: View {
     ) -> some View {
         switch selectedCategory {
         case .top:
-            if let assetName = topThumbnailAssetName(for: item.assetName) {
-                appearanceAsset(assetName, width: width, height: height)
-            } else {
-                croppedEquipmentAsset(
-                    item.assetName,
-                    width: width,
-                    height: height,
-                    scale: 1.5,
-                    offsetY: 80
-                )
-            }
+            appearanceAsset(childTopThumbnailAssetName(for: item.assetName), width: width, height: height)
         case .pants, .shoes:
             let assetName = selectedCategory.wearableAssetName(for: item.assetName)
             let scale: CGFloat = selectedCategory == .pants ? 1.6 : 1.8
@@ -460,14 +450,15 @@ struct CharacterAppearanceModalReplica: View {
         }
     }
 
-    private func topThumbnailAssetName(for assetName: String) -> String? {
+    private func childTopThumbnailAssetName(for assetName: String) -> String {
         switch assetName {
-        case "5c2a": return "02_bro"
-        case "29d": return "03_b"
-        case "063e": return "09_teal"
-        case "e9ff": return "11_or"
-        case "f60": return "01_gree"
-        default: return nil
+        case "7ac1": return "02_bro"
+        case "ad4ca": return "01_gree"
+        case "b149": return "11_or"
+        case "c24b": return "03_b"
+        case "d395": return "09_teal"
+        case "f2a3": return "top_thumbnail_f2a3"
+        default: return "01_gree"
         }
     }
 
