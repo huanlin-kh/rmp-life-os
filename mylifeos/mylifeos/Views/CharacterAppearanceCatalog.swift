@@ -38,9 +38,9 @@ struct CharacterAppearanceItem: Identifiable, Equatable {
 }
 
 struct CharacterAppearanceSelection: Equatable {
-    var hair = "0205"
+    var hair = "4dd8"
     var top = "ad4ca"
-    var pants = "f146"
+    var pants = "1fc4"
     var shoes = "1aa9"
     var accessory = "24_c"
     var back = "25_a"
@@ -72,12 +72,12 @@ struct CharacterAppearanceSelection: Equatable {
 struct CharacterAppearanceCatalog {
     private static let catalog: [CharacterAppearanceCategory: [CharacterAppearanceItem]] = [
         .hair: [
-            item("0205", "冒险短发"),
-            item("6b8a", "海风中分"),
-            item("8fca", "勇者精神"),
-            item("6176", "阳光少年"),
-            item("cc6c", "风语凌乱", rating: 0, locked: true),
-            item("c2c1", "潮流背头", rating: 0, locked: true),
+            item("4dd8", "冒险短发"),
+            item("b246", "海风中分"),
+            item("b2d9", "勇者精神"),
+            item("9e55", "阳光少年"),
+            item("ec93", "风语凌乱"),
+            item("47d9", "潮流背头"),
         ],
         .top: [
             item("7ac1", "棕色冒险马甲"),
@@ -88,11 +88,12 @@ struct CharacterAppearanceCatalog {
             item("f2a3", "紫晶暗影外套"),
         ],
         .pants: [
-            item("3cd4", "米色束带工装裤"),
-            item("9c1f", "棕色格纹短裤"),
-            item("af2c", "深色工装短裤"),
-            item("ec5e", "米色工具短裤"),
-            item("f146", "棕色工装短裤"),
+            item("1fc4", "棕色束带工装裤"),
+            item("5e33", "深青工具工装裤"),
+            item("96a6", "棕色格纹工装裤"),
+            item("262b", "紫晶暗影工装裤"),
+            item("833", "棕色工具工装裤"),
+            item("f93ff", "米色束带工装裤"),
         ],
         .shoes: [
             item("2f3c", "紫晶长靴"),
@@ -338,6 +339,14 @@ struct CharacterAppearancePreview: View {
         switch layer {
         case .base:
             base.mask(baseWithoutFeetMask)
+        case .shoes:
+            base
+                .scaleEffect(
+                    x: CharacterWardrobeRig.legacyShoesScaleX,
+                    y: CharacterWardrobeRig.legacyShoesScaleY,
+                    anchor: .bottom
+                )
+                .offset(y: CharacterWardrobeRig.legacyShoesOffsetY)
         case .top:
             base.mask(topCoverageMask)
         case .hair:
@@ -352,14 +361,6 @@ struct CharacterAppearancePreview: View {
                     anchor: .top
                 )
                 .offset(y: CharacterWardrobeRig.legacyPantsOffsetY)
-        case .shoes:
-            base
-                .scaleEffect(
-                    x: CharacterWardrobeRig.legacyShoesScaleX,
-                    y: CharacterWardrobeRig.legacyShoesScaleY,
-                    anchor: .bottom
-                )
-                .offset(y: CharacterWardrobeRig.legacyShoesOffsetY)
         default:
             base
         }
@@ -395,4 +396,5 @@ struct CharacterAppearancePreview: View {
             height: CharacterWardrobeRig.previewViewport.height
         )
     }
+
 }

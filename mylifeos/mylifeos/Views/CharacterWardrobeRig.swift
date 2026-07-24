@@ -24,7 +24,7 @@ enum CharacterWardrobeRig {
     static let legacyHairScale: CGFloat = 1.25
     static let legacyHairOffsetY: CGFloat = 50
     static let legacyPantsScaleY: CGFloat = 0.62
-    static let legacyPantsOffsetY: CGFloat = 205
+    static let legacyPantsOffsetY: CGFloat = 170
     static let legacyShoesScaleX: CGFloat = 1.08
     static let legacyShoesScaleY: CGFloat = 0.70
     static let legacyShoesOffsetY: CGFloat = -52
@@ -34,8 +34,8 @@ enum CharacterWardrobeRig {
         .back,
         .base,
         .top,
-        .shoes,
         .pants,
+        .shoes,
         .accessory,
         .hair,
     ]
