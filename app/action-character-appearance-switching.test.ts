@@ -73,6 +73,15 @@ describe("character appearance category switching", () => {
     expect(catalogSource).not.toContain("case .shoes: assetName");
   });
 
+  it("keeps the category buttons above the item grid so every tab receives taps", () => {
+    expect(modalSource).toMatch(
+      /categoryTabs\s*\.position\(x: 310, y: 78\)\s*\.zIndex\(2\)\s*\.allowsHitTesting\(true\)/,
+    );
+    expect(modalSource).toMatch(
+      /LazyVGrid\([\s\S]*?\.position\(x: 310, y: 514\)\s*\.zIndex\(1\)/,
+    );
+  });
+
   it("passes all six live draft categories into one layered wardrobe preview", () => {
     const selectionSource = swiftStructSource(
       catalogSource,
@@ -91,7 +100,9 @@ describe("character appearance category switching", () => {
       expect(selectionSource).toContain(`case .${category}: ${category} = newValue`);
     }
 
-    expect(modalSource).toContain("CharacterAppearancePreview(selection: draftSelection)");
+    expect(modalSource).toContain(
+      "CharacterAppearancePreview(selection: draftSelection, headScale: 1.12)"
+    );
     for (const category of ["hair", "top", "pants", "shoes", "accessory", "back"]) {
       expect(previewSource).toContain(`case .${category}:`);
       expect(previewSource).toContain(`wearableImage(for: .${category})`);

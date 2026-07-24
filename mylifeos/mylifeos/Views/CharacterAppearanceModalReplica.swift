@@ -155,6 +155,8 @@ struct CharacterAppearanceModalReplica: View {
 
             categoryTabs
                 .position(x: 310, y: 78)
+                .zIndex(2)
+                .allowsHitTesting(true)
 
             LazyVGrid(
                 columns: [GridItem(.fixed(274), spacing: 20), GridItem(.fixed(274), spacing: 20)],
@@ -166,6 +168,7 @@ struct CharacterAppearanceModalReplica: View {
             }
             .frame(width: 568)
             .position(x: 310, y: 514)
+            .zIndex(1)
         }
         .frame(width: 620, height: 952)
         .position(x: 844, y: 572)
