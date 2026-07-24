@@ -127,7 +127,7 @@ describe("character hairstyle live preview", () => {
       expect(catalogSource).toContain(`item("${assetName}"`);
     }
     expect(appearanceSource).toContain(
-      "appearanceAsset(item.assetName, width: 202, height: 134)"
+      "equipmentThumbnail(item, width: 202, height: 134)"
     );
     expect(appearanceSource).toMatch(
       /private func appearanceAsset[\s\S]*?Image\(name\)/

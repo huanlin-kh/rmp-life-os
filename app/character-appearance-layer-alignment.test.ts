@@ -85,7 +85,7 @@ describe("character appearance preview alignment", () => {
     const draftPreviewSource = modalSource.slice(draftPreviewStart, draftPreviewEnd);
 
     expect(draftPreviewSource).toContain(
-      "CharacterAppearancePreview(selection: draftSelection)",
+      "CharacterAppearancePreview(selection: draftSelection",
     );
     expect(draftPreviewSource).not.toContain('Image("8d3c")');
     expect(draftPreviewSource).not.toContain("selectedHairItem.previewX");
@@ -99,8 +99,19 @@ describe("character appearance preview alignment", () => {
 
   it("keeps catalog thumbnails separate from full-canvas wearable assets", () => {
     expect(modalSource).toContain(
+      "equipmentThumbnail(item, width: 202, height: 134)",
+    );
+    expect(modalSource).not.toContain(
       "appearanceAsset(item.assetName, width: 202, height: 134)",
     );
+    expect(modalSource).toContain("case .pants, .shoes:");
+    expect(modalSource).toContain(
+      "selectedCategory.wearableAssetName(for: item.assetName)",
+    );
+    expect(modalSource).toContain("private func topThumbnailAssetName");
+    for (const thumbnail of ["02_bro", "03_b", "09_teal", "11_or", "01_gree"]) {
+      expect(modalSource).toContain(`return "${thumbnail}"`);
+    }
     expect(modalSource).toMatch(
       /private func appearanceAsset[\s\S]*?Image\(name\)/,
     );
