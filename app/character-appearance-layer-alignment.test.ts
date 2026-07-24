@@ -13,7 +13,7 @@ const modalSource = existsSync(modalPath) ? readFileSync(modalPath, "utf8") : ""
 const characterSource = readFileSync(characterPath, "utf8");
 
 const wearableAssets = {
-  hair: ["4dd8", "9e55", "47d9", "b2d9", "b246", "ec93"],
+  hair: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
   top: ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"],
   pants: ["1fc4", "5e33", "96a6", "262b", "833", "f93ff"],
   shoes: ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
