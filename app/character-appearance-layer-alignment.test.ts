@@ -16,7 +16,7 @@ const wearableAssets = {
   hair: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
   top: ["5c2a", "9b67", "29d", "063e", "e9ff", "f60"],
   pants: ["04_bei", "05_", "06_pl", "10_t", "12_da"],
-  shoes: ["08_br", "13_b", "15_b", "17_br", "18_m"],
+  shoes: ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
   accessory: ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
   back: ["25_a", "19_a", "20_b", "21_tel", "23_r"],
 };
@@ -52,7 +52,7 @@ describe("character appearance preview alignment", () => {
     );
     expect(rigSource).toContain("static let layerOrder: [CharacterWardrobeLayer] = [");
     expect(rigSource).toMatch(
-      /\.back,\s*\.base,\s*\.top,\s*\.pants,\s*\.shoes,\s*\.accessory,\s*\.hair,/,
+      /\.back,\s*\.base,\s*\.top,\s*\.shoes,\s*\.pants,\s*\.accessory,\s*\.hair,/,
     );
   });
 

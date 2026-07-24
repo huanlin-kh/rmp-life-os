@@ -21,8 +21,8 @@ enum CharacterWardrobeRig {
         .back,
         .base,
         .top,
-        .pants,
         .shoes,
+        .pants,
         .accessory,
         .hair,
     ]

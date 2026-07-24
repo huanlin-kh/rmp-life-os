@@ -32,7 +32,7 @@ enum CharacterAppearanceSelectionStoreTest {
         selection.hair = "6b8a"
         selection.top = "5c2a"
         selection.pants = "06_pl"
-        selection.shoes = "13_b"
+        selection.shoes = "7dc9"
         selection.accessory = "22_go"
         selection.back = "19_a"
 
