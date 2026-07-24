@@ -149,4 +149,34 @@ describe("character appearance preview alignment", () => {
       }
     }
   });
+
+  it("enlarges only the appearance-modal head region around the fixed neck anchor", () => {
+    const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
+
+    expect(rigSource).toContain(
+      "static let headCutout = CGRect(x: 140, y: 20, width: 260, height: 185)",
+    );
+    expect(rigSource).toContain(
+      "static let enlargedHeadMask = CGRect(x: 120, y: 0, width: 300, height: 210)",
+    );
+    expect(rigSource).toContain(
+      "static let headScaleAnchor = UnitPoint(x: 0.5, y: 190.0 / 850.0)",
+    );
+    expect(previewSource).toContain("let headScale: CGFloat");
+    expect(previewSource).toContain("headScale: CGFloat = 1.0");
+    expect(previewSource).toContain("bodyWithoutHeadMask");
+    expect(previewSource).toContain("enlargedHeadRegionMask");
+    expect(previewSource).toContain(
+      ".scaleEffect(headScale, anchor: CharacterWardrobeRig.headScaleAnchor)",
+    );
+    expect(modalSource).toContain(
+      "CharacterAppearancePreview(selection: draftSelection, headScale: 1.12)",
+    );
+    expect(characterSource).toContain(
+      "CharacterAppearancePreview(selection: savedAppearance)",
+    );
+    expect(characterSource).not.toContain(
+      "CharacterAppearancePreview(selection: savedAppearance, headScale:",
+    );
+  });
 });
