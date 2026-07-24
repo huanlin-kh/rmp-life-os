@@ -199,20 +199,16 @@ struct CharacterAppearancePreview: View {
     }
 
     var body: some View {
-        Group {
-            if headScale == 1.0 {
-                fixedLayerStack
-            } else {
-                ZStack {
-                    fixedLayerStack
-                        .mask(bodyWithoutHeadMask)
+        fixedLayerStack
+    }
 
-                    fixedLayerStack
-                        .scaleEffect(
-                            headScale,
-                            anchor: CharacterWardrobeRig.headScaleAnchor
-                        )
-                        .mask(enlargedHeadRegionMask)
+    private var fixedLayerStack: some View {
+        ZStack {
+            ForEach(CharacterWardrobeRig.layerOrder, id: \.self) { layer in
+                if headScale != 1.0, shouldScaleHead(for: layer) {
+                    headAdjustedLayer(image(for: layer))
+                } else {
+                    fixedLayer(image(for: layer))
                 }
             }
         }
@@ -222,11 +218,29 @@ struct CharacterAppearancePreview: View {
         )
     }
 
-    private var fixedLayerStack: some View {
+    private func shouldScaleHead(for layer: CharacterWardrobeLayer) -> Bool {
+        switch layer {
+        case .base, .top, .hair:
+            true
+        case .accessory:
+            ["22_go", "14_ro"].contains(selection.accessory)
+        case .back, .pants, .shoes:
+            false
+        }
+    }
+
+    private func headAdjustedLayer(_ image: Image) -> some View {
         ZStack {
-            ForEach(CharacterWardrobeRig.layerOrder, id: \.self) { layer in
-                fixedLayer(image(for: layer))
-            }
+            fixedLayer(image)
+                .mask(bodyWithoutHeadMask)
+
+            fixedLayer(image)
+                .mask(headSourceRegionMask)
+                .scaleEffect(
+                    headScale,
+                    anchor: CharacterWardrobeRig.headScaleAnchor
+                )
+                .mask(enlargedHeadRegionMask)
         }
     }
 
@@ -235,9 +249,26 @@ struct CharacterAppearancePreview: View {
             path.addRect(
                 CGRect(origin: .zero, size: CharacterWardrobeRig.previewViewport)
             )
-            path.addRect(CharacterWardrobeRig.headCutout)
+            path.addRect(CharacterWardrobeRig.enlargedHeadMask)
         }
         .fill(Color.white, style: FillStyle(eoFill: true))
+        .frame(
+            width: CharacterWardrobeRig.previewViewport.width,
+            height: CharacterWardrobeRig.previewViewport.height
+        )
+    }
+
+    private var headSourceRegionMask: some View {
+        let mask = CharacterWardrobeRig.headCutout
+
+        return ZStack {
+            Color.clear
+
+            Rectangle()
+                .fill(Color.white)
+                .frame(width: mask.width, height: mask.height)
+                .position(x: mask.midX, y: mask.midY)
+        }
         .frame(
             width: CharacterWardrobeRig.previewViewport.width,
             height: CharacterWardrobeRig.previewViewport.height

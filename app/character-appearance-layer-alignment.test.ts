@@ -165,7 +165,7 @@ describe("character appearance preview alignment", () => {
     const previewSource = swiftStructSource(catalogSource, "CharacterAppearancePreview");
 
     expect(rigSource).toContain(
-      "static let headCutout = CGRect(x: 140, y: 20, width: 260, height: 185)",
+      "static let headCutout = CGRect(x: 136, y: 20, width: 268, height: 188)",
     );
     expect(rigSource).toContain(
       "static let enlargedHeadMask = CGRect(x: 120, y: 0, width: 300, height: 210)",
@@ -176,11 +176,62 @@ describe("character appearance preview alignment", () => {
     expect(previewSource).toContain("let headScale: CGFloat");
     expect(previewSource).toContain("headScale: CGFloat = 1.0");
     expect(previewSource).toMatch(
-      /fixedLayerStack\s*\.mask\(bodyWithoutHeadMask\)/,
+      /ForEach\(CharacterWardrobeRig\.layerOrder, id: \\.self\) \{ layer in\s*if headScale != 1\.0, shouldScaleHead\(for: layer\) \{\s*headAdjustedLayer\(image\(for: layer\)\)\s*\} else \{\s*fixedLayer\(image\(for: layer\)\)\s*\}\s*\}/,
     );
     expect(previewSource).toMatch(
-      /fixedLayerStack\s*\.scaleEffect\(\s*headScale,\s*anchor:\s*CharacterWardrobeRig\.headScaleAnchor\s*\)\s*\.mask\(enlargedHeadRegionMask\)/,
+      /private var fixedLayerStack[\s\S]*?\.frame\(\s*width: CharacterWardrobeRig\.previewViewport\.width,\s*height: CharacterWardrobeRig\.previewViewport\.height\s*\)/,
     );
+
+    const policyStart = previewSource.indexOf("private func shouldScaleHead");
+    const adjustmentStart = previewSource.indexOf("private func headAdjustedLayer");
+    const policySource = previewSource.slice(policyStart, adjustmentStart);
+    expect(policySource).toMatch(/case \.base, \.top, \.hair:\s*true/);
+    expect(policySource).toMatch(
+      /case \.accessory:\s*\["22_go", "14_ro"\]\.contains\(selection\.accessory\)/,
+    );
+    expect(policySource).toMatch(/case \.back, \.pants, \.shoes:\s*false/);
+    for (const unscaledAccessory of ["24_c", "16_y", "07_shell"]) {
+      expect(policySource).not.toContain(unscaledAccessory);
+    }
+
+    expect(previewSource).toMatch(
+      /fixedLayer\(image\)\s*\.mask\(bodyWithoutHeadMask\)/,
+    );
+    expect(previewSource).toMatch(
+      /fixedLayer\(image\)\s*\.mask\(headSourceRegionMask\)\s*\.scaleEffect\(\s*headScale,\s*anchor: CharacterWardrobeRig\.headScaleAnchor\s*\)\s*\.mask\(enlargedHeadRegionMask\)/,
+    );
+
+    const bodyMaskStart = previewSource.indexOf("private var bodyWithoutHeadMask");
+    const sourceMaskStart = previewSource.indexOf("private var headSourceRegionMask");
+    const enlargedMaskStart = previewSource.indexOf("private var enlargedHeadRegionMask");
+    const bodyMaskSource = previewSource.slice(bodyMaskStart, sourceMaskStart);
+    const sourceMaskSource = previewSource.slice(sourceMaskStart, enlargedMaskStart);
+    expect(bodyMaskSource).toContain(
+      "path.addRect(CharacterWardrobeRig.enlargedHeadMask)",
+    );
+    expect(bodyMaskSource).toContain("FillStyle(eoFill: true)");
+    expect(bodyMaskSource).not.toContain("CharacterWardrobeRig.headCutout");
+    expect(sourceMaskSource).toContain("CharacterWardrobeRig.headCutout");
+    expect(sourceMaskSource).not.toContain("CharacterWardrobeRig.enlargedHeadMask");
+
+    const scale = 1.12;
+    const anchor = { x: 270, y: 190 };
+    const source = { minX: 136, minY: 20, maxX: 404, maxY: 208 };
+    const target = { minX: 120, minY: 0, maxX: 420, maxY: 210 };
+    const scaled = {
+      minX: anchor.x + (source.minX - anchor.x) * scale,
+      minY: anchor.y + (source.minY - anchor.y) * scale,
+      maxX: anchor.x + (source.maxX - anchor.x) * scale,
+      maxY: anchor.y + (source.maxY - anchor.y) * scale,
+    };
+    const coverageGaps = [
+      Math.max(0, scaled.minX - target.minX),
+      Math.max(0, scaled.minY - target.minY),
+      Math.max(0, target.maxX - scaled.maxX),
+      Math.max(0, target.maxY - scaled.maxY),
+    ];
+    for (const gap of coverageGaps) expect(gap).toBeLessThanOrEqual(0.2);
+
     expect(modalSource).toContain(
       "CharacterAppearancePreview(selection: draftSelection, headScale: 1.12)",
     );
