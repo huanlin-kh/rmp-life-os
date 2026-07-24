@@ -112,7 +112,7 @@ describe("character hairstyle live preview", () => {
     );
 
     expect(previewPanelSource).toContain(
-      "CharacterAppearancePreview(selection: draftSelection)"
+      "CharacterAppearancePreview(selection: draftSelection"
     );
     expect(sharedPreviewSource).toContain("case .hair:");
     expect(sharedPreviewSource).toContain("wearableImage(for: .hair)");

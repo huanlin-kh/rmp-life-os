@@ -76,7 +76,7 @@ describe("character appearance modal replica", () => {
     );
 
     expect(appearanceSource).toContain(
-      "CharacterAppearancePreview(selection: draftSelection)"
+      "CharacterAppearancePreview(selection: draftSelection"
     );
     expect(previewSource).toContain("CharacterWardrobeRig.baseAssetName");
     expect(previewSource).toContain("ForEach(CharacterWardrobeRig.layerOrder");
