@@ -175,10 +175,11 @@ describe("character appearance preview alignment", () => {
     );
     expect(previewSource).toContain("let headScale: CGFloat");
     expect(previewSource).toContain("headScale: CGFloat = 1.0");
-    expect(previewSource).toContain("bodyWithoutHeadMask");
-    expect(previewSource).toContain("enlargedHeadRegionMask");
-    expect(previewSource).toContain(
-      ".scaleEffect(headScale, anchor: CharacterWardrobeRig.headScaleAnchor)",
+    expect(previewSource).toMatch(
+      /fixedLayerStack\s*\.mask\(bodyWithoutHeadMask\)/,
+    );
+    expect(previewSource).toMatch(
+      /fixedLayerStack\s*\.scaleEffect\(\s*headScale,\s*anchor:\s*CharacterWardrobeRig\.headScaleAnchor\s*\)\s*\.mask\(enlargedHeadRegionMask\)/,
     );
     expect(modalSource).toContain(
       "CharacterAppearancePreview(selection: draftSelection, headScale: 1.12)",
