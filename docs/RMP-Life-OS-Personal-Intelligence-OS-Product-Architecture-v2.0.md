@@ -16,6 +16,8 @@ Migration Design: `docs/superpowers/specs/2026-07-17-personal-intelligence-os-pr
 
 Downstream Compatibility Authority: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Specification-v2.0.md`
 
+Canonical Product Operating Architecture: `docs/RMP-Life-OS-Personal-Evolution-Architecture-v1.0.md`
+
 Implementation Status: Product architecture only; this document does not authorize implementation
 
 ---
