@@ -10,11 +10,78 @@
 | M4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M5 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP2-EX1 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🟡 |
+| CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
-- None
+### CBP2-EX1
+- Architecture: missing docs/PlanningSwiftDataArchitectureReview.md
+- Architecture: missing tests/kernel/planning-swiftdata-architecture.acceptance.test.ts
+- Freeze: missing docs/Milestones/CBP2-EX1.md
+
+
+## Current Freeze Exception Governance
+
+- ID: CBP2-EX1
+- Parent: CBP2
+- Trigger: Failed Architecture Review
+- Foundation Baseline: 18587768ebc0a9805ee8af4941de72523ad1b720
+- Authorization Baseline: f4981178a6739ef1fff1c30960842f39ae666c90
+
+### Scope
+
+- docs/PlanningSwiftDataExceptionArchitectureReview.md
+- docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md
+- docs/PlanningSwiftDataKnowledgeLibrary.md
+- docs/PlanningSwiftDataAdapterContract.md
+- docs/PlanningSwiftDataArchitectureReview.md
+- docs/Milestones/CBP2-EX1.md
+- docs/CHANGELOG.md
+- src/core/planning-swiftdata-knowledge-library/**
+- src/core/planning-swiftdata-contract/**
+- src/core/planning-swiftdata-engine/**
+- tests/fixtures/planning-swiftdata/**
+- tests/kernel/planning-swiftdata-*.test.ts
+- tests/kernel/planning-legacy-migration.integration.test.ts
+- tests/kernel/planning-mock-flow-architecture.acceptance.test.ts
+- mylifeos/mylifeos/Models/PlanningSwiftData/**
+- scripts/run-planning-swiftdata-*.sh
+- scripts/test-planning-swiftdata-*.swift
+- scripts/run-planning-legacy-file-source-swiftc.sh
+- scripts/run-planning-legacy-file-source-tests.sh
+- scripts/run-planning-legacy-migration-swiftc.sh
+- scripts/run-planning-legacy-migration-tests.sh
+- scripts/run-planning-legacy-userdefaults-swiftc.sh
+- scripts/run-planning-legacy-userdefaults-tests.sh
+- scripts/test-planning-legacy-file-source.swift
+- scripts/test-planning-legacy-migration.swift
+- scripts/test-planning-legacy-userdefaults.swift
+- scripts/test-planning-persistence-bootstrap.swift
+- docs/RMP-Roadmap.md
+- docs/FreezePolicy.md
+- docs/MilestoneDashboard.md
+- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift
+- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowDependencies.swift
+- mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift
+- mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift
+- mylifeos/mylifeos/Models/TerritoryPlanningBlueprintBridge.swift
+- mylifeos/mylifeos/Views/HomeView.swift
+- mylifeos/mylifeos/Views/StarterGuidePage.swift
+- mylifeos/mylifeos/Views/InsightPageLayout.swift
+- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift
+- mylifeos/mylifeos/Views/BlueprintPageLayout.swift
+- mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift
+- mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift
+
+### Restrictions
+
+- mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only
+- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only
 
 ## Golden Dataset
 
@@ -24,7 +91,7 @@
 
 ## Allowed Next Step
 
-- Closed Beta Preparation
+- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)
 
 ## Forbidden
 

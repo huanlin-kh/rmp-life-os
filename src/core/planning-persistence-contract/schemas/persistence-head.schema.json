@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "persistence-head.schema.json", "type": "object", "additionalProperties": false,
+  "required": ["storageFormatVersion", "goalId", "aggregateVersion", "commitDirectory", "commitHash"],
+  "properties": { "storageFormatVersion": { "const": 1 }, "goalId": { "$ref": "persistence-common.schema.json#/$defs/nonEmptyString" }, "aggregateVersion": { "$ref": "persistence-common.schema.json#/$defs/positiveInteger" }, "commitDirectory": { "$ref": "persistence-common.schema.json#/$defs/commitDirectory" }, "commitHash": { "$ref": "persistence-common.schema.json#/$defs/sha256" } }
+}

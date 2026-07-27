@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life-os/schemas/planning/milestone-candidate.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["responsibility", "milestones"],
+  "properties": {
+    "responsibility": { "const": "milestones" },
+    "milestones": { "type": "array", "minItems": 3, "maxItems": 6, "items": { "$ref": "#/$defs/item" } }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "objective", "completionEvidence", "dependencyIds", "order"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "objective": { "type": "string", "minLength": 1 },
+        "completionEvidence": { "$ref": "common.schema.json#/$defs/stringArray" },
+        "dependencyIds": { "type": "array", "items": { "type": "string" } },
+        "order": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

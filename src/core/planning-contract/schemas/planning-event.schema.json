@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life-os/schemas/planning/planning-event.schema.json",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/entityBase" }],
+  "type": "object",
+  "required": ["aggregateId", "aggregateVersion", "commandId", "actor", "eventType", "entityType", "entityId", "fromStatus", "toStatus", "payload", "occurredAt"],
+  "properties": {
+    "aggregateId": { "type": "string" },
+    "aggregateVersion": { "type": "integer", "minimum": 1 },
+    "commandId": { "type": "string" },
+    "actor": { "enum": ["user", "system"] },
+    "eventType": { "type": "string" },
+    "entityType": { "enum": ["goal", "roadmap", "stage", "quest", "milestone", "step", "positioning_session", "ai_generation"] },
+    "entityId": { "type": "string" },
+    "fromStatus": { "type": ["string", "null"] },
+    "toStatus": { "type": ["string", "null"] },
+    "payload": { "type": "object" },
+    "occurredAt": { "type": "string" }
+  }
+}

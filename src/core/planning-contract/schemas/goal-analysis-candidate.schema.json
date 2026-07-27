@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life-os/schemas/planning/goal-analysis-candidate.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["responsibility", "originalText", "normalizedText", "successDefinition", "domain", "pathType", "confidence", "warnings", "stages", "summaryPath"],
+  "properties": {
+    "responsibility": { "const": "goal_analysis" },
+    "originalText": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "normalizedText": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "successDefinition": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "domain": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "pathType": { "$ref": "common.schema.json#/$defs/pathType" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "stages": { "type": "array", "minItems": 3, "maxItems": 8, "items": { "$ref": "#/$defs/stage" } },
+    "summaryPath": { "type": "array", "minItems": 3, "maxItems": 6, "items": { "$ref": "#/$defs/summary" } }
+  },
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "summary", "stateBefore", "stateAfter", "goalContribution", "entryEvidence", "completionEvidence", "dependencyIds", "parallelStageIds", "order"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "title": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "summary": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "stateBefore": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "stateAfter": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "goalContribution": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "entryEvidence": { "$ref": "common.schema.json#/$defs/stringArray" },
+        "completionEvidence": { "$ref": "common.schema.json#/$defs/stringArray" },
+        "dependencyIds": { "type": "array", "items": { "type": "string" } },
+        "parallelStageIds": { "type": "array", "items": { "type": "string" } },
+        "order": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "summary", "sourceStageIds", "order"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "title": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "summary": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "sourceStageIds": { "$ref": "common.schema.json#/$defs/stringArray" },
+        "order": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}
