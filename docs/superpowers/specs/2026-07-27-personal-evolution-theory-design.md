@@ -2,9 +2,9 @@
 
 中文名：RMP Life OS 个人进化理论规范 v1.0
 
-Status: PROPOSED THEORETICAL EXTENSION
+Status: FROZEN
 
-Authority: NON-CANONICAL THEORY AND EVALUATION CONSTRAINT
+Authority: FROZEN THEORETICAL CONSTRAINT; NON-CANONICAL FOR RUNTIME STATE
 
 Upstream Product Authority: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
 
@@ -13,6 +13,10 @@ Upstream Operating Authority: `docs/RMP-Life-OS-Personal-Evolution-Architecture-
 Downstream Protocol Reference: `docs/RMP-Life-OS-Personal-Evolution-Architecture-v1.1.md`
 
 Implementation Status: Theory only; this document does not authorize implementation
+
+Architecture Review: `docs/PersonalEvolutionTheoryReview.md`
+
+Freeze Record: `docs/PersonalEvolutionTheoryFreezeRecord.md`
 
 Date: 2026-07-27
 
@@ -791,15 +795,15 @@ Personal Intelligence OS
 
 ## 50. 冻结与实施决议
 
-本文档当前保持 Proposed，不自动成为 Frozen 权威。
-
-如需正式冻结，必须单独完成：
+本理论规范已完成：
 
 - 与 Product Architecture v2.0 的权威兼容审查；
 - 与 Personal Evolution Architecture v1.0 / v1.1 的重复与冲突审查；
 - 与 Kernel Specification / Detailed Design 的语义对照；
-- 用户主权、身份锁定、过度挑战和指标异化风险审查；
+- 用户主权、身份锁定、过度挑战、错误因果和指标异化风险审查；
 - 理论完整性验收；
-- 明确的 Freeze Record。
+- 用户确认与独立 Freeze Record。
 
-即使本理论未来冻结，也不会因此开放新 Milestone。任何实现仍必须从 Dashboard 允许的 Knowledge Library 开始并完整遵循 MDS。
+冻结范围只包括个人进化的理论定义、Transformation Chain、十一类理论构件、权威映射、MVP 理论验收和安全不变量。
+
+冻结不表示运行时实现已完成，不会开放新 Milestone，不会改变 Dashboard 的 `Allowed Next Step`。任何实现仍必须从 Dashboard 允许的 Knowledge Library 开始并完整遵循 MDS。
