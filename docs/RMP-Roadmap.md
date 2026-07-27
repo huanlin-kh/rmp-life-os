@@ -1,4 +1,4 @@
-RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Frozen","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"d96ebe7cfe2af9b33cf3313540d0433be05708a2e7efde45a03ae595a30f57a9","restrictionsHash":"834a94c9c4be2ce9b58b4eb85d2b2ed7d5ec4e6304d74aa26965e33de96dab8f"}
+RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Current","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"d96ebe7cfe2af9b33cf3313540d0433be05708a2e7efde45a03ae595a30f57a9","restrictionsHash":"834a94c9c4be2ce9b58b4eb85d2b2ed7d5ec4e6304d74aa26965e33de96dab8f"}
 # RMP Roadmap
 
 RMP roadmap is milestone-gated.
@@ -284,7 +284,7 @@ Human-readable mirror only. Authorization comes exclusively from the exact byte-
 
 Parent: CBP2
 
-Status: Frozen
+Status: Current
 
 Trigger: Failed Architecture Review
 
