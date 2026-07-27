@@ -8,7 +8,6 @@ final class DeepFocusFlowViewModel: ObservableObject {
         case launchCountdown
         case authorization
         case appSelection
-        case confirmation
         case focusing
         case settlement
     }
@@ -20,7 +19,12 @@ final class DeepFocusFlowViewModel: ObservableObject {
     @Published private(set) var session: DeepFocusSession?
 
     let taskTitle: String
-    let duration: DeepFocusDuration
+    let durationMinutes: Int
+    let crystalMode: FocusCrystalMode
+    /// 深渊契约手动押注；`nil` 时按时长单位推算。
+    let crystalStakeOverride: Int?
+
+    @Published private(set) var crystalSettlement: FocusCrystalSettlement?
 
     private let authorizationService: ScreenTimeAuthorizationService
     private let selectionStore: DeepFocusSelectionStore
@@ -32,7 +36,9 @@ final class DeepFocusFlowViewModel: ObservableObject {
 
     init(
         taskTitle: String,
-        duration: DeepFocusDuration,
+        durationMinutes: Int,
+        crystalMode: FocusCrystalMode = .abyss,
+        crystalStakeOverride: Int? = nil,
         authorizationService: ScreenTimeAuthorizationService? = nil,
         selectionStore: DeepFocusSelectionStore? = nil,
         restrictionManager: DeepFocusRestrictionManager? = nil,
@@ -41,8 +47,10 @@ final class DeepFocusFlowViewModel: ObservableObject {
         self.taskTitle = taskTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? "修复1条AI测试案例"
             : taskTitle
-        self.duration = duration
-        self.remainingSeconds = Int(duration.seconds)
+        self.durationMinutes = max(1, durationMinutes)
+        self.crystalMode = crystalMode
+        self.crystalStakeOverride = crystalStakeOverride.map { max(0, $0) }
+        self.remainingSeconds = self.durationMinutes * 60
         self.authorizationService = authorizationService ?? ScreenTimeAuthorizationService()
         self.selectionStore = selectionStore ?? DeepFocusSelectionStore()
         self.restrictionManager = restrictionManager ?? DeepFocusRestrictionManager()
@@ -94,7 +102,11 @@ final class DeepFocusFlowViewModel: ObservableObject {
                 authorization: authorizationService.state,
                 hasSelection: selection.hasDeepFocusItems
             ).get()
-            let endDate = try restrictionManager.start(selection: selection, duration: duration, now: now)
+            let endDate = try restrictionManager.start(
+                selection: selection,
+                durationMinutes: durationMinutes,
+                now: now
+            )
             let blocked = DeepFocusBlockedApps(
                 applicationCount: selection.applicationTokens.count,
                 categoryCount: selection.categoryTokens.count,
@@ -103,19 +115,20 @@ final class DeepFocusFlowViewModel: ObservableObject {
             let draft = DeepFocusSession(
                 startTime: now,
                 endTime: endDate,
-                duration: duration.rawValue,
+                duration: durationMinutes,
                 blockedApps: blocked,
                 taskTitle: taskTitle
             )
             session = draft
+            try sessionStore.retireIncompleteSessions(except: draft.id, now: now)
             try sessionStore.save(draft)
-            remainingSeconds = Int(duration.seconds)
+            remainingSeconds = durationMinutes * 60
             phase = .focusing
             startFocusTicker()
         } catch {
             restrictionManager.stop()
             errorMessage = error.localizedDescription
-            phase = authorizationService.state == .approved ? .confirmation : .authorization
+            phase = authorizationService.state == .approved ? .appSelection : .authorization
         }
     }
 
@@ -168,7 +181,12 @@ final class DeepFocusFlowViewModel: ObservableObject {
 
     private func loadSelectionAndAdvance() throws {
         selection = try selectionStore.load()
-        phase = selection.hasDeepFocusItems ? .confirmation : .appSelection
+        guard selection.hasDeepFocusItems else {
+            phase = .appSelection
+            return
+        }
+        // 已有屏蔽名单则跳过二次确认，直接启动深渊。
+        confirmAndStart()
     }
 
     private func startFocusTicker() {
@@ -193,6 +211,12 @@ final class DeepFocusFlowViewModel: ObservableObject {
         session = final
         try? sessionStore.save(final)
         remainingSeconds = 0
+        crystalSettlement = FocusCrystalRewardRules.settle(
+            mode: crystalMode,
+            minutes: durationMinutes,
+            completed: completed,
+            abyssStakeOverride: crystalMode == .abyss ? crystalStakeOverride : nil
+        )
         phase = .settlement
     }
 }

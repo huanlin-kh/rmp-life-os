@@ -92,6 +92,8 @@ Add from the formal product state:
 - `mylifeos/mylifeos/Models/LifeExperienceStore.swift`
 - `mylifeos/mylifeos/Views/LifeExperienceDetailPage.swift`
 - `mylifeos/mylifeos/Views/LifeExperienceStageReviewPage.swift`
+- `mylifeos/mylifeos/Views/WorldMapReplicaPage.swift`
+- `mylifeos/mylifeos/Views/ChinaMainlandReplicaPage.swift`
 
 Synchronize:
 

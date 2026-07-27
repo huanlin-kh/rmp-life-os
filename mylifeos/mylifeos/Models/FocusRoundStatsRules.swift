@@ -120,7 +120,7 @@ enum FocusRoundStatsRules {
         consecutiveStreakLengths(from: outcomes).first ?? 0
     }
 
-    /// 每次打断后的连续成功段长度（不含 0）；按降序排列，供排行榜使用。
+    /// 每次打断后的连续成功段长度（不含 0）；按降序排列（可含相同长度多次出现）。
     static func consecutiveStreakLengths(from outcomes: [Bool]) -> [Int] {
         var streaks: [Int] = []
         var current = 0
@@ -138,13 +138,24 @@ enum FocusRoundStatsRules {
         return streaks.sorted(by: >)
     }
 
-    /// 最高连续行动排行：🥇 / 🥈 / 🥉 / 其余名次。
+    /// 排行榜用：同长度只保留一次（历史最佳按「连续局数」取不同成绩，避免 1 局占两名）。
+    static func uniqueConsecutiveStreakLengths(from outcomes: [Bool]) -> [Int] {
+        var seen = Set<Int>()
+        var unique: [Int] = []
+        for length in consecutiveStreakLengths(from: outcomes) {
+            guard seen.insert(length).inserted else { continue }
+            unique.append(length)
+        }
+        return unique
+    }
+
+    /// 最高连续行动排行：🥇 / 🥈 / 🥉 / 其余名次（按不同连续局数降序）。
     static func rankedConsecutiveStreaks(
         from outcomes: [Bool],
         limit: Int = 20
     ) -> [FocusConsecutiveStreakRank] {
         let capped = max(0, limit)
-        return consecutiveStreakLengths(from: outcomes)
+        return uniqueConsecutiveStreakLengths(from: outcomes)
             .prefix(capped)
             .enumerated()
             .map { index, streak in
@@ -291,32 +302,42 @@ enum FocusRoundStatsStore {
         saveEvents(events, to: defaults)
     }
 
+    /// 是否存在尚未结算的开局（用于避免孤儿结算污染连续行动）。
+    static func hasOpenSession(in defaults: UserDefaults = .standard) -> Bool {
+        loadEvents(from: defaults).contains { !$0.settled }
+    }
+
+    /// 结算最近一局开局。无未结算开局时返回 `false`，不写入连续行动结果。
+    @discardableResult
     static func recordSessionSettlement(
         succeeded: Bool,
         taskTitle: String? = nil,
         plannedMinutes: Int? = nil,
         in defaults: UserDefaults = .standard
-    ) {
+    ) -> Bool {
         var events = loadEvents(from: defaults)
-        if let idx = events.lastIndex(where: { !$0.settled }) {
-            events[idx].settled = true
-            events[idx].succeeded = succeeded
-            if let taskTitle,
-               FocusRoundStatsRules.isMissingTaskTitle(events[idx].taskTitle),
-               !FocusRoundStatsRules.isMissingTaskTitle(taskTitle)
-            {
-                events[idx].taskTitle = taskTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-            if let plannedMinutes, events[idx].plannedMinutes <= 0, plannedMinutes > 0 {
-                events[idx].plannedMinutes = plannedMinutes
-            }
-            saveEvents(events, to: defaults)
+        guard let idx = events.lastIndex(where: { !$0.settled }) else {
+            return false
         }
+        events[idx].settled = true
+        events[idx].succeeded = succeeded
+        if let taskTitle,
+           FocusRoundStatsRules.isMissingTaskTitle(events[idx].taskTitle),
+           !FocusRoundStatsRules.isMissingTaskTitle(taskTitle)
+        {
+            events[idx].taskTitle = taskTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        // 结算时务必写回计划时长，避免开局分钟丢失导致成长值少记。
+        if let plannedMinutes, plannedMinutes > 0 {
+            events[idx].plannedMinutes = max(events[idx].plannedMinutes, plannedMinutes)
+        }
+        saveEvents(events, to: defaults)
 
         var outcomes = loadSettlementOutcomes(from: defaults)
         outcomes.append(succeeded)
-        guard let data = try? JSONEncoder().encode(outcomes) else { return }
+        guard let data = try? JSONEncoder().encode(outcomes) else { return true }
         defaults.set(data, forKey: settlementOutcomesKey)
+        return true
     }
 
     /// 补写最近一局缺失的任务名（开局时任务尚未就绪时用）。
@@ -348,13 +369,13 @@ enum FocusRoundStatsStore {
 
     static func consecutiveSuccessfulCount(in defaults: UserDefaults = .standard) -> Int {
         FocusRoundStatsRules.consecutiveSuccessfulRounds(
-            from: loadSettlementOutcomes(from: defaults)
+            from: settledOutcomes(in: defaults, persistExpiry: true)
         )
     }
 
     static func highestConsecutiveSuccessfulCount(in defaults: UserDefaults = .standard) -> Int {
         FocusRoundStatsRules.highestConsecutiveSuccessfulRounds(
-            from: loadSettlementOutcomes(from: defaults)
+            from: settledOutcomes(in: defaults, persistExpiry: true)
         )
     }
 
@@ -363,9 +384,58 @@ enum FocusRoundStatsStore {
         in defaults: UserDefaults = .standard
     ) -> [FocusConsecutiveStreakRank] {
         FocusRoundStatsRules.rankedConsecutiveStreaks(
-            from: loadSettlementOutcomes(from: defaults),
+            from: settledOutcomes(in: defaults, persistExpiry: true),
             limit: limit
         )
+    }
+
+    /// UI 只读路径：不过期写入，避免 `@AppStorage` 订阅下 body 重入死循环。
+    static func consecutiveSuccessfulCountForDisplay(in defaults: UserDefaults = .standard) -> Int {
+        FocusRoundStatsRules.consecutiveSuccessfulRounds(
+            from: settledOutcomes(in: defaults, persistExpiry: false)
+        )
+    }
+
+    static func highestConsecutiveSuccessfulCountForDisplay(in defaults: UserDefaults = .standard) -> Int {
+        FocusRoundStatsRules.highestConsecutiveSuccessfulRounds(
+            from: settledOutcomes(in: defaults, persistExpiry: false)
+        )
+    }
+
+    static func rankedConsecutiveStreaksForDisplay(
+        limit: Int = 20,
+        in defaults: UserDefaults = .standard
+    ) -> [FocusConsecutiveStreakRank] {
+        FocusRoundStatsRules.rankedConsecutiveStreaks(
+            from: settledOutcomes(in: defaults, persistExpiry: false),
+            limit: limit
+        )
+    }
+
+    static func roundHistoryForDisplay(now: Date = Date(), in defaults: UserDefaults = .standard) -> [FocusRoundHistoryItem] {
+        var events = loadEvents(from: defaults)
+        FocusRoundStatsRules.resolveExpiredUnsettled(&events, now: now)
+        return FocusRoundStatsRules.roundHistory(from: events, now: now)
+    }
+
+    static func daysWithRoundsForDisplay(now: Date = Date(), in defaults: UserDefaults = .standard) -> Set<String> {
+        var events = loadEvents(from: defaults)
+        FocusRoundStatsRules.resolveExpiredUnsettled(&events, now: now)
+        return FocusRoundStatsRules.daysWithRounds(from: events)
+    }
+
+    /// 连续行动以事件库结算结果为准；旧版 outcomes 仅作空库兜底。
+    private static func settledOutcomes(in defaults: UserDefaults, persistExpiry: Bool) -> [Bool] {
+        var events = loadEvents(from: defaults)
+        FocusRoundStatsRules.resolveExpiredUnsettled(&events, now: Date())
+        if persistExpiry {
+            saveEvents(events, to: defaults)
+        }
+        let fromEvents = events.filter(\.settled).map(\.succeeded)
+        if !fromEvents.isEmpty {
+            return fromEvents
+        }
+        return loadSettlementOutcomes(from: defaults)
     }
 
     static func roundHistory(now: Date = Date(), in defaults: UserDefaults = .standard) -> [FocusRoundHistoryItem] {
@@ -401,7 +471,6 @@ enum FocusRoundStatsStore {
     ) -> (completed: Int, total: Int, percent: Int) {
         var events = loadEvents(from: defaults)
         FocusRoundStatsRules.resolveExpiredUnsettled(&events, now: now)
-        saveEvents(events, to: defaults)
 
         let startKey = FocusRoundStatsRules.windowStartDayKey(lastDays: lastDays, now: now)
         let windowed = events.filter { $0.dayKey >= startKey }
@@ -416,7 +485,6 @@ enum FocusRoundStatsStore {
     ) -> (completed: Int, total: Int, percent: Int) {
         var events = loadEvents(from: defaults)
         FocusRoundStatsRules.resolveExpiredUnsettled(&events, now: now)
-        saveEvents(events, to: defaults)
         return FocusRoundStatsRules.summarize(events: events, isAbyssContract: isAbyssContract)
     }
 

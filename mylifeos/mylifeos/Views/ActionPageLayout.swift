@@ -473,6 +473,15 @@ private struct ActionLevelCelebrationContext: Identifiable {
     let xpGain: Int
 }
 
+/// Deep Focus 全屏开局快照：锁定任务标题、时长与晶石契约，避免 cover 读到默认 15 分钟。
+private struct DeepFocusFlowLaunch: Identifiable {
+    let id = UUID()
+    let taskTitle: String
+    let durationMinutes: Int
+    let crystalMode: FocusCrystalMode
+    let crystalStake: Int?
+}
+
 private struct ActionRankPromotionCelebrationContext: Identifiable {
     let id = UUID()
     let fromRankIndex: Int
@@ -532,6 +541,8 @@ struct ActionPageContent: View {
     @AppStorage("action_tasks_v2") private var tasksStore: String = ""
     /// 用户手动「升为主线」后锁定展示与「开始战斗」所用任务 id（避免仍命中旧远征模板主线）。
     @AppStorage("action_preferred_main_task_id_v1") private var preferredMainTaskId: String = ""
+    /// 「今日第一步」弹窗当前选中的任务（可与主线 preferred 不同，含支线）。
+    @AppStorage("action_first_step_task_id_v1") private var firstStepSelectedTaskId: String = ""
     @State private var suppressTasksStoreExternalReload = false
     @AppStorage("game_total_xp_v1") private var totalXP: Int = 0
     @AppStorage("game_total_coins_v1") private var totalCoins: Int = 0
@@ -553,6 +564,8 @@ struct ActionPageContent: View {
     @AppStorage("action_focus_daily_target_task_id_v1") private var focusDailyTargetTaskId: String = ""
     @State private var dailyTargetLineSheetMode: DailyTargetLineSheetMode?
     @AppStorage("action_focus_covenant_planned_start_v1") private var focusCovenantPlannedStartTimestamp: Double = 0
+    /// 深渊设置页确认后的契约时长（分钟）；沙滩专注页唯一权威来源，避免 @State 被重置回 15。
+    @AppStorage("action_abyss_focus_plan_minutes_v1") private var abyssFocusPlanMinutesStored: Int = 0
     @AppStorage("action_focus_phone_lock_enabled_v1") private var focusPhoneLockEnabled = false
     @State private var flow: Flow = .main
     /// 沙滩步进专注页专用任务快照，避免 `activeTaskID` 首帧未就绪时全屏页空白。
@@ -560,8 +573,31 @@ struct ActionPageContent: View {
     /// 用 `fullScreenCover` 承载沙滩步进页，避免与 Tab 容器 chrome / 底图切换竞态导致主页残影。
     @State private var showFocusStepEntryCover = false
     /// 远征主页「开始这一局」进入 Apple Screen Time 深渊模式独立闭环。
-    @State private var showDeepFocusFlow = false
+    /// 用 item 快照锁定开局时长，避免 cover 打开时仍读到默认 15 分钟。
+    @State private var deepFocusFlowLaunch: DeepFocusFlowLaunch?
     @State private var deepFocusTaskTitle = "修复1条AI测试案例"
+    @State private var deepFocusDuration: DeepFocusDuration = .fifteen
+    @State private var deepFocusMinutes: Int = 15
+    @State private var deepFocusCrystalMode: FocusCrystalMode = .normal
+    /// 远征主页「深渊模式」：先选任务与时长，押注由晶石规则自动确定。
+    @State private var showAbyssModeSetupSheet = false
+    /// 「今日第一步」弹窗：选择今日任务 / 专注时长。
+    @State private var showFirstStepTaskPickerSheet = false
+    @State private var showFirstStepDurationPickerSheet = false
+    /// 选完任务后立刻回写弹窗草稿。
+    @State private var pendingFirstStepTaskApply: ((String, String, Int) -> Void)?
+    /// 选完时长后立刻回写弹窗草稿。
+    @State private var pendingFirstStepDurationApply: ((Int, Int) -> Void)?
+    /// 深渊弹窗确认后挂起的任务 id，供屏蔽启动成功后转入沙滩专注页使用。
+    @State private var abyssPendingFocusTaskId: String?
+    /// 当前会话绑定的承诺行动记录（正式开始前退出则标记为「开始前取消」）。
+    @State private var pendingCommittedActionRecordId: String?
+    @State private var activeCommittedActionTaskId: String?
+    /// 本局是否已计入「累计局数」（每局正式开始只 +1）。
+    @State private var focusRoundStartRecordedForSession = false
+    /// 强制远征主页重绑「我的成长」快照（UserDefaults 写入本身不触发 SwiftUI body）。
+    @State private var focusGrowthStatsRevision = 0
+    @State private var deepFocusHandedOffToBeachFocus = false
     /// 专注页 cover 内直接承载胜利结算，避免先 dismiss cover 时结算页被底层 presentation 生命周期吞掉。
     @State private var showVictorySettlementInFocusCover = false
     @State private var pendingBeginnerExpeditionRewardCelebration = false
@@ -654,10 +690,10 @@ struct ActionPageContent: View {
 
     /// true：展示设计稿「今日远征」多卡列表；false：岛屿风「今日行动」主页。
     @State private var showExpeditionTaskListPage = false
-    @State private var suppressExpeditionRouteCharacterTapProxy = false
     @State private var expeditionRouteAdvanceToken = 0
     @State private var expeditionRouteAdvanceStartRounds: Int?
-    @State private var expeditionRouteProgressStep = 0
+    @AppStorage("expedition_route_progress_step_v1") private var expeditionRouteProgressStep = 0
+    @AppStorage("expedition_route_failed_indices_v1") private var expeditionFailedRouteIndicesJSON = "[]"
     @State private var pendingExpeditionRouteAdvanceStartRounds: Int?
     @State private var expeditionListCategoryFilter: ExpeditionListCategoryFilter = .all
     @State private var selectedExpeditionListTaskID: String?
@@ -721,9 +757,13 @@ struct ActionPageContent: View {
     /// 当前计时会话是否以「深渊模式」监控（由开始专注时的开关决定）。
     @State private var focusAbyssEngagedForSession = false
     @State private var showAbyssDepthInterruptOverlay = false
-    /// 本场曾因深渊累计切屏超 30s 中断，结算时用于竞技分文案。
+    /// 本场曾因深渊切屏失败（第 4 次 / 单次超 30s / 关 App），结算时用于竞技分文案与晶石未完成。
     @State private var focusAbyssCumulativeFailActivated = false
     @State private var showAbyssGazeWarning = false
+    /// 深渊第 1～3 次切屏警告文案。
+    @State private var abyssSwitchWarningMessage = ""
+    /// 杀进程 / 退出沙滩页后回到远征主页时，补弹本局失败说明。
+    @State private var showFocusRoundFailureHomeAlert = false
     @State private var covenantPendingMinutes: Int = 15
     @State private var covenantSourceFromSOPHelp: Bool = false
     /// 离开 SOP 拆解页时回到的流程（主页「查看步骤」→ `.main`；专注中求助 → `.battle`）。
@@ -732,7 +772,7 @@ struct ActionPageContent: View {
     @State private var victoryResumeFlow: Flow = .main
     /// 本局清单全部插旗完成：进入胜利页时展示「推进详情」步骤（各弹窗仍由用户手动点按推进）。
     @State private var victoryAllChecklistStepsComplete = false
-    @State private var covenantStake: Int = 50
+    @State private var covenantStake: Int = 1
     @State private var insightFocusCompletionContext: InsightFocusCompletionContext?
     @State private var executionFeedbackStepTitleOverride: String = ""
     /// 由关卡页发起专注时写入；结算或胜利页关闭后用于回蓝图并重新打开该领地关卡。
@@ -780,11 +820,11 @@ struct ActionPageContent: View {
         {
             return normalizedTaskMinutes(m)
         }
-        if task.type == .mainLine || task.type == .sideLine {
-            return actionDefaultFocusMinutes
-        }
         let stored = task.estimatedMinutes
-        return normalizedTaskMinutes(stored > 0 ? stored : actionDefaultFocusMinutes)
+        if stored > 0 {
+            return normalizedTaskMinutes(stored)
+        }
+        return actionDefaultFocusMinutes
     }
 
     /// 与参考稿「今日成果」中的成长行对齐的轻量展示（分钟越多略增，上限约 9.9%）。
@@ -1035,7 +1075,11 @@ struct ActionPageContent: View {
         focusSessionIsBeginnerExpedition = false
         focusAbyssEngagedForSession = false
         focusAbyssCumulativeFailActivated = false
-        FocusEngine.endAbyssSession()
+        if FocusEngine.isFailPending(for: abyssMonitoredTaskId) {
+            recoverPendingFocusRoundFailureIfNeeded()
+        } else {
+            FocusEngine.endAbyssSession()
+        }
         needsProofForSettlement = false
         focusTimerSessionMode = .wholeTask
         /// 关闭段位详情等全屏时父视图常会再 `onAppear`；若此处无条件 `flow = .main`，会把刚切入的沉浸子流程冲掉。
@@ -1078,7 +1122,7 @@ struct ActionPageContent: View {
 
     private func actionPagePresentations(scale: CGFloat) -> AnyView {
         let completedTaskCount = tasks.filter { $0.status == .completed }.count
-        return AnyView(actionPagePresentationsLayer(scale: scale, completedTaskCount: completedTaskCount))
+        return actionPagePresentationsLayer(scale: scale, completedTaskCount: completedTaskCount)
     }
 
     private func actionPageLifecycle(scale: CGFloat) -> AnyView {
@@ -1111,6 +1155,7 @@ struct ActionPageContent: View {
                         clearActionTabOverlayChromePersistence()
                     }
                     syncBottomBarVisibilityForActionFlow()
+                    recoverPendingFocusRoundFailureIfNeeded()
                     DispatchQueue.main.async {
                         if flow == .main, !showFocusStepEntryCover, !showSOPAssistCover {
                             syncBottomBarVisibilityForActionFlow()
@@ -1173,6 +1218,7 @@ struct ActionPageContent: View {
                         focusEntryTask = nil
                     }
                     guard new == .main, old != .main else { return }
+                    bumpFocusGrowthStatsRevision()
                     if old == .victory {
                         userDismissedAutoPromotionRankDetailWhileEligible = false
                         postResumeBlueprintTerritoryIfNeededAfterExpeditionSession()
@@ -1255,26 +1301,98 @@ struct ActionPageContent: View {
         )
     }
 
-    /// 前后台：`FocusEngine` 持久化深渊累计切屏；非深渊沿用单次离屏 >30s 的温和中断。
+    /// 沙滩步进页用 `isPaused=true` 抑制 battle ticker，不能当作深渊切屏监控暂停。
+    private var abyssScreenSwitchMonitoringPaused: Bool {
+        if focusSessionAwaitingSetup || showAbyssDepthInterruptOverlay {
+            return true
+        }
+        if flow == .focusStepEntry || showFocusStepEntryCover {
+            return false
+        }
+        return isPaused
+    }
+
+    /// 沙滩 fullScreenCover 承载专注 UI 时，由 cover 自己闭环 scenePhase，避免父级收不到前后台事件。
+    private var abyssSceneLifecycleOwnedByFocusStepCover: Bool {
+        FocusEngine.isAbyssSessionActive && (showFocusStepEntryCover || flow == .focusStepEntry)
+    }
+
+    /// 沙滩步进 / 战斗页是否应计入切屏（与晶石契约模式解耦，普通专注同样三次警告 + 失败）。
+    private var focusScreenSwitchMonitoringActive: Bool {
+        FocusEngine.isAbyssSessionActive
+    }
+
+    /// 对齐 FocusEngine 与 UI 任务 id：activeTaskID / focusEntryTask / 持久化快照。
+    private var abyssMonitoredTaskId: String? {
+        if let id = activeTaskID?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty {
+            return id
+        }
+        if let id = focusEntryTask?.id.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty {
+            return id
+        }
+        return FocusEngine.storedAbyssTaskId
+    }
+
+    /// 切屏监控：进后台 / 失活计数；回前台闭合离屏时长并驱动警告或失败层。
+    private func reconcileAbyssFocusForScenePhase(_ phase: ScenePhase) {
+        guard focusScreenSwitchMonitoringActive else { return }
+        let surfaceActive = !focusSessionAwaitingSetup
+            && (flow == .battle || flow == .focusStepEntry || showFocusStepEntryCover)
+
+        if phase == .inactive || phase == .background {
+            _ = FocusEngine.sceneDidEnterBackground(isPaused: abyssScreenSwitchMonitoringPaused)
+            return
+        }
+
+        guard phase == .active else { return }
+        let outcome = FocusEngine.sceneDidBecomeActive()
+        guard surfaceActive else { return }
+        applyAbyssDepthInterruptedStateIfNeeded()
+        if !showAbyssDepthInterruptOverlay {
+            presentAbyssSwitchWarningIfNeeded(outcome: outcome)
+        }
+    }
+
+    /// App 重启或已离开沙滩页时，把持久化的失败标记落成路径 ❌ 与主页提示。
+    private func recoverPendingFocusRoundFailureIfNeeded() {
+        guard !showFocusStepEntryCover, flow != .focusStepEntry else { return }
+        guard FocusEngine.isFailPending(for: abyssMonitoredTaskId) else { return }
+        guard FocusEngine.consumeFailPendingIfMatches(taskId: abyssMonitoredTaskId) else { return }
+
+        focusAbyssCumulativeFailActivated = true
+        focusSessionSuppressCompetitiveForBackgroundAway = true
+        markExpeditionRouteNodeFailed()
+        recordFocusRoundSettlementOutcome(succeeded: false)
+
+        if let taskId = abyssMonitoredTaskId {
+            markTaskCommitmentFailed(taskId: taskId, reason: .abyssCovenantFailed)
+        }
+        if focusAbyssEngagedForSession || gameState.abyssModeEnabled {
+            let settlement = FocusCrystalRewardRules.settle(
+                mode: .abyss,
+                minutes: max(1, committedFocusPlanMinutes),
+                completed: false,
+                abyssStakeOverride: covenantStake
+            )
+            applyDeepFocusCrystalDelta(settlement.crystalDelta)
+        }
+
+        gameState.recordAbyssDepthRuptureEvent()
+        FocusEngine.endAbyssSession()
+        focusAbyssEngagedForSession = false
+        showFocusRoundFailureHomeAlert = true
+    }
+
+    /// 前后台：深渊走切屏计数 + 单次 >30s / 关 App 失败；非深渊沿用切屏即中断。
     private func handleFocusBattleScenePhaseChange(_ phase: ScenePhase) {
+        if !abyssSceneLifecycleOwnedByFocusStepCover {
+            reconcileAbyssFocusForScenePhase(phase)
+        }
+
         if phase == .active {
-            if focusAbyssEngagedForSession {
-                FocusEngine.sceneDidBecomeActive()
-                if flow == .battle, !focusSessionAwaitingSetup {
-                    applyAbyssDepthInterruptedStateIfNeeded()
-                    if !showAbyssDepthInterruptOverlay {
-                        considerAbyssGazeWarningAfterForegroundReturn()
-                    }
-                }
-            }
             if flow != .battle || focusSessionAwaitingSetup {
                 battleEnteredBackgroundAt = nil
             }
-        }
-
-        /// 深渊：本场已开启监控时，无论当前是在战斗页还是在 SOP / 凭证等子流程，App 进后台都应累计切屏。
-        if phase == .background, focusAbyssEngagedForSession {
-            FocusEngine.sceneDidEnterBackground(isPaused: isPaused)
         }
 
         guard flow == .battle, !focusSessionAwaitingSetup else { return }
@@ -1312,7 +1430,7 @@ struct ActionPageContent: View {
     /// 离开战斗顶层的专注界面（返回星主主页、前往 SOP、凭证页等）时，在深渊模式下视为一次「切出」以累计时长。
     private func abyssNotifyLeftDedicatedFocusSurface() {
         guard focusAbyssEngagedForSession, FocusEngine.isAbyssSessionActive else { return }
-        FocusEngine.sceneDidEnterBackground(isPaused: isPaused)
+        FocusEngine.sceneDidEnterBackground(isPaused: abyssScreenSwitchMonitoringPaused)
     }
 
     /// 从 SOP / 凭证等子流程回到战斗顶层时，闭合一段页内「切出」时长。
@@ -1322,12 +1440,14 @@ struct ActionPageContent: View {
     }
 
     private func applyAbyssDepthInterruptedStateIfNeeded() {
-        guard focusAbyssEngagedForSession,
-              FocusEngine.consumeFailPendingIfMatches(taskId: activeTaskID) else { return }
+        guard focusScreenSwitchMonitoringActive,
+              FocusEngine.consumeFailPendingIfMatches(taskId: abyssMonitoredTaskId) else { return }
         isPaused = true
         showAbyssDepthInterruptOverlay = true
         focusSessionSuppressCompetitiveForBackgroundAway = true
         focusAbyssCumulativeFailActivated = true
+        markExpeditionRouteNodeFailed()
+        recordFocusRoundSettlementOutcome(succeeded: false)
         gameState.recordAbyssDepthRuptureEvent()
         let name = tasks.first(where: { $0.id == activeTaskID })?.sourceTitle
             ?? tasks.first(where: { $0.id == activeTaskID })?.name
@@ -1335,18 +1455,91 @@ struct ActionPageContent: View {
         gameState.recordVersionUpdateSignal(
             troubleName: name,
             trigger: "abyss_rupture",
-            reason: "行动页深渊中断，脚手架代价设计与现实约束不匹配。"
+            reason: abyssFailSignalReason()
         )
         AudioServicesPlaySystemSound(1107)
     }
 
-    /// 深渊模式：单次离屏较久但未累计超 30s 时的紧急提示。
-    private func considerAbyssGazeWarningAfterForegroundReturn() {
-        guard focusAbyssEngagedForSession else { return }
-        let seg = FocusEngine.lastClosedBackgroundSegmentSeconds
-        let total = FocusEngine.currentAccumulatedBackgroundSeconds()
-        guard seg >= 10, total <= 30, !FocusEngine.isFailPending(for: activeTaskID) else { return }
+    private func abyssFailSignalReason() -> String {
+        switch FocusEngine.lastFailReason {
+        case .fourthSwitch:
+            return "深渊专注第 4 次切屏，本局失败。"
+        case .singleLeaveExceeded30s:
+            return "深渊专注单次切屏超过 30 秒，本局失败。"
+        case .appClosed:
+            return "深渊专注过程中关闭 App，本局失败。"
+        case .none:
+            return "深渊专注切屏失败，本局按未完成结算。"
+        }
+    }
+
+    /// 深渊模式：第 1～3 次切屏返回后弹出警告。
+    private func presentAbyssSwitchWarningIfNeeded(outcome: FocusAbyssLeaveOutcome) {
+        guard focusScreenSwitchMonitoringActive,
+              !FocusEngine.isFailPending(for: abyssMonitoredTaskId) else { return }
+        guard case let .warned(count, remaining) = outcome else { return }
+        abyssSwitchWarningMessage =
+            "第 \(count)/\(FocusEngine.softWarnLimit) 次切屏警告。再切屏 \(remaining) 次、单次离开超过 \(FocusEngine.singleLeaveFailSeconds) 秒或关闭 App，本局将失败。"
         showAbyssGazeWarning = true
+    }
+
+    private func restartAbyssFocusAfterInterrupt() {
+        showFocusBackgroundInterruptOverlay = false
+        showAbyssDepthInterruptOverlay = false
+        focusAbyssCumulativeFailActivated = false
+        FocusEngine.prepareAbyssSessionResumeAfterRestart()
+        if showFocusStepEntryCover || flow == .focusStepEntry {
+            isPaused = false
+            focusStepUIRefreshToken += 1
+            return
+        }
+        applyConfirmedFocusSetup(minutes: committedFocusPlanMinutes, countdown: focusTimerUsesCountDown)
+        if flow == .focusStepEntry || showFocusStepEntryCover {
+            isPaused = false
+        }
+    }
+
+    /// 深渊失败后离开本局：结算未完成契约并回到远征主页。
+    private func abandonAbyssFocusAfterInterrupt() {
+        showFocusBackgroundInterruptOverlay = false
+        showAbyssDepthInterruptOverlay = false
+        if showFocusStepEntryCover || flow == .focusStepEntry {
+            exitFocusStepEntry(returningToMain: true)
+            return
+        }
+        if focusAbyssCumulativeFailActivated,
+           focusAbyssEngagedForSession || gameState.abyssModeEnabled
+        {
+            let settlement = FocusCrystalRewardRules.settle(
+                mode: .abyss,
+                minutes: max(1, committedFocusPlanMinutes),
+                completed: false,
+                abyssStakeOverride: covenantStake
+            )
+            applyDeepFocusCrystalDelta(settlement.crystalDelta)
+        }
+        focusTimerSessionMode = .wholeTask
+        battleEnteredBackgroundAt = nil
+        focusSessionSuppressCompetitiveForBackgroundAway = false
+        focusSessionIsBeginnerExpedition = false
+        focusAbyssEngagedForSession = false
+        focusAbyssCumulativeFailActivated = false
+        FocusEngine.endAbyssSession()
+        stopDeepFocusRestrictionIfActive()
+        clearAbyssFocusPlanMinutesStore()
+        if let taskId = activeTaskID,
+           let idx = tasks.firstIndex(where: { $0.id == taskId && $0.status == .inProgress })
+        {
+            tasks[idx].status = .pending
+            persistTasks()
+        }
+        activeTaskID = nil
+        focusEntryTask = nil
+        remainingSeconds = 0
+        elapsedSeconds = 0
+        isPaused = false
+        flow = .main
+        syncBottomBarVisibilityForActionFlow()
     }
 
     private func tickBattleSecond() {
@@ -1407,7 +1600,113 @@ struct ActionPageContent: View {
         }
     }
 
-    private func actionPagePresentationsLayer(scale: CGFloat, completedTaskCount: Int) -> some View {
+    /// Deep Focus 全屏：单独抽出，减轻 `actionPagePresentationsLayer` 修饰链类型检查压力。
+    @ViewBuilder
+    private func deepFocusFlowCoverContent(_ launch: DeepFocusFlowLaunch) -> some View {
+        DeepFocusFlowView(
+            taskTitle: launch.taskTitle,
+            durationMinutes: launch.durationMinutes,
+            crystalMode: launch.crystalMode,
+            crystalStake: launch.crystalStake,
+            onCrystalDelta: applyDeepFocusCrystalDelta,
+            onSessionSettled: handleDeepFocusSessionSettled,
+            onFocusStarted: { handOffDeepFocusToBeachFocusPage(minutes: launch.durationMinutes) },
+            onClose: dismissDeepFocusFlow
+        )
+        .presentationBackground(.clear)
+    }
+
+    private func presentDeepFocusFlow(
+        taskTitle: String,
+        minutes: Int,
+        crystalMode: FocusCrystalMode,
+        crystalStake: Int?
+    ) {
+        let resolvedMinutes = max(1, min(1_440, minutes))
+        deepFocusTaskTitle = taskTitle
+        deepFocusMinutes = resolvedMinutes
+        deepFocusCrystalMode = crystalMode
+        if let preset = DeepFocusDuration(rawValue: resolvedMinutes) {
+            deepFocusDuration = preset
+        }
+        deepFocusFlowLaunch = DeepFocusFlowLaunch(
+            taskTitle: taskTitle,
+            durationMinutes: resolvedMinutes,
+            crystalMode: crystalMode,
+            crystalStake: crystalStake
+        )
+        patchFocusRoundTaskTitleIfNeeded()
+    }
+
+    private func applyDeepFocusCrystalDelta(_ delta: Int) {
+        totalCoins = max(0, totalCoins + delta)
+    }
+
+    private func dismissDeepFocusFlow() {
+        if !deepFocusHandedOffToBeachFocus {
+            markActiveCommitmentCanceledBeforeStartIfNeeded()
+        }
+        deepFocusFlowLaunch = nil
+    }
+
+    /// 深渊屏蔽启动成功后：关掉引导页，打开沙滩专注页（用户心智中的专注界面）。
+    private func handOffDeepFocusToBeachFocusPage(minutes: Int) {
+        let engageAbyss = deepFocusCrystalMode == .abyss || gameState.abyssModeEnabled
+        let resolvedMinutes = max(1, minutes)
+        persistAbyssFocusPlanMinutes(resolvedMinutes)
+        let pendingTaskId = abyssPendingFocusTaskId
+        abyssPendingFocusTaskId = nil
+        deepFocusMinutes = resolvedMinutes
+        deepFocusFlowLaunch = nil
+        deepFocusHandedOffToBeachFocus = true
+        markActiveCommitmentFormallyStarted()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            self.loadTasksIfNeeded()
+            self.ensureDisplayableMainLineTask()
+            let selected = pendingTaskId.flatMap { id in
+                self.tasks.first(where: { $0.id == id && $0.status != .completed })
+            }
+            guard let task = selected
+                ?? self.expeditionReplicaMainTask
+                ?? self.tasks.first(where: { $0.type == .mainLine && $0.status != .completed })
+            else { return }
+            self.syncTaskEstimatedMinutesForFocusEntry(taskId: task.id, minutes: resolvedMinutes)
+            self.presentFocusStepEntrySurface(
+                for: task,
+                engageAbyss: engageAbyss,
+                focusMinutes: resolvedMinutes
+            )
+        }
+    }
+
+    private var abyssSetupTaskOptions: [AbyssModeSetupTaskOption] {
+        let list = displayedActiveTasks.isEmpty ? activeTasks : displayedActiveTasks
+        return list.map { task in
+            AbyssModeSetupTaskOption(
+                id: task.id,
+                title: {
+                    let name = task.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return name.isEmpty ? "未命名任务" : name
+                }(),
+                lineLabel: task.type == .mainLine ? "主线" : "支线"
+            )
+        }
+    }
+
+    private func actionPagePresentationsLayer(scale: CGFloat, completedTaskCount: Int) -> AnyView {
+        actionPageLatePresentations(
+            base: actionPageMidPresentations(
+                base: actionPageEarlyPresentations(scale: scale),
+                scale: scale
+            ),
+            scale: scale,
+            completedTaskCount: completedTaskCount
+        )
+    }
+
+    /// 任务编辑类 sheet / 重置 alert（分段类型检查，避免整链超时）。
+    private func actionPageEarlyPresentations(scale: CGFloat) -> AnyView {
+        AnyView(
         actionPageLifecycle(scale: scale)
         .sheet(isPresented: $showingAddTaskAlert) {
             ActionAddTaskSheet(
@@ -1543,6 +1842,13 @@ struct ActionPageContent: View {
                 chestPulse = true
             }
         }
+        )
+    }
+
+    /// 已完成任务 / 领地 / 升级与段位庆祝（第二段）。
+    private func actionPageMidPresentations(base: AnyView, scale: CGFloat) -> AnyView {
+        AnyView(
+        base
         .sheet(isPresented: $showingCompletedTasksSheet, onDismiss: {
             if let pending = pendingCompletedTaskDetailItem {
                 pendingCompletedTaskDetailItem = nil
@@ -1681,8 +1987,24 @@ struct ActionPageContent: View {
         .alert("深渊正在凝视你", isPresented: $showAbyssGazeWarning) {
             Button("我已回到", role: .cancel) {}
         } message: {
-            Text("深渊正在凝视你！切屏时间过长将导致毁灭，请立即回归。")
+            Text(
+                abyssSwitchWarningMessage.isEmpty
+                    ? "切屏会被计数。第 4 次切屏、单次离开超过 30 秒或关闭 App，本局将失败。"
+                    : abyssSwitchWarningMessage
+            )
         }
+        .alert("本局专注失败", isPresented: $showFocusRoundFailureHomeAlert) {
+            Button("我知道了", role: .cancel) {}
+        } message: {
+            Text("切屏超过 3 次、单次离开超过 30 秒或关闭 App，本局未通过。远征路径已标记 ❌，路边晶石不会收入囊中。")
+        }
+        )
+    }
+
+    /// 主线详情 / 专注设置 / Deep Focus / 悬浮按钮（第三段）。
+    private func actionPageLatePresentations(base: AnyView, scale: CGFloat, completedTaskCount: Int) -> AnyView {
+        AnyView(
+        base
         .sheet(isPresented: $showMainLineTaskDetailSheet) {
             if let task = expeditionReplicaMainTask,
                let ctx = mainLineBlueprintContext(for: task)
@@ -1801,13 +2123,53 @@ struct ActionPageContent: View {
                 .environmentObject(gameState)
                 .presentationBackground(.clear)
         }
-        .fullScreenCover(isPresented: $showDeepFocusFlow) {
-            DeepFocusFlowView(
-                taskTitle: deepFocusTaskTitle,
-                duration: .fifteen,
-                onClose: { showDeepFocusFlow = false }
+        .sheet(isPresented: $showAbyssModeSetupSheet) {
+            AbyssModeSetupSheet(
+                scale: scale,
+                initialMinutes: deepFocusMinutes,
+                tasks: abyssSetupTaskOptions,
+                initialTaskId: firstStepFocusTask?.id ?? expeditionReplicaMainTask?.id,
+                onCancel: { showAbyssModeSetupSheet = false },
+                onConfirm: { minutes, taskId in
+                    confirmAbyssModeSetup(minutes: minutes, taskId: taskId)
+                }
             )
-            .presentationBackground(.clear)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showFirstStepTaskPickerSheet, onDismiss: {
+            pendingFirstStepTaskApply = nil
+        }) {
+            FirstStepTaskPickerSheet(
+                scale: scale,
+                tasks: firstStepTaskPickerOptions,
+                initialTaskId: firstStepFocusTask?.id ?? expeditionReplicaMainTask?.id,
+                onCancel: { showFirstStepTaskPickerSheet = false },
+                onSelect: { taskId in
+                    selectFirstStepTask(taskId: taskId)
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showFirstStepDurationPickerSheet, onDismiss: {
+            pendingFirstStepDurationApply = nil
+        }) {
+            FirstStepDurationPickerSheet(
+                scale: scale,
+                initialMinutes: deepFocusMinutes,
+                minuteRange: taskMinuteRange,
+                onCancel: { showFirstStepDurationPickerSheet = false },
+                onConfirm: { minutes in
+                    applyFirstStepFocusMinutes(minutes)
+                    showFirstStepDurationPickerSheet = false
+                }
+            )
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(item: $deepFocusFlowLaunch) { launch in
+            deepFocusFlowCoverContent(launch)
         }
         .fullScreenCover(isPresented: $showSOPAssistCover, onDismiss: {
             handleSOPAssistCoverDismissed()
@@ -1816,37 +2178,47 @@ struct ActionPageContent: View {
                 .environmentObject(gameState)
         }
         .overlay(alignment: .bottomLeading) {
-            if flow == .main, !showFocusStepEntryCover, !showSOPAssistCover {
-                Button {
-                    showingCompletedTasksSheet = true
-                } label: {
-                    HStack(spacing: 6 * scale) {
-                        Text("✅")
-                        Text("\(completedTaskCount)")
-                            .gameFont(.chip, scale: scale)
-                    }
-                    .padding(.horizontal, 10 * scale)
-                    .padding(.vertical, 8 * scale)
-                    .background(Color.white.opacity(0.92), in: Capsule())
+            completedTasksFloatingButtonOverlay(scale: scale, completedTaskCount: completedTaskCount)
+        }
+        )
+    }
+
+    @ViewBuilder
+    private func completedTasksFloatingButtonOverlay(scale: CGFloat, completedTaskCount: Int) -> some View {
+        if flow == .main, !showFocusStepEntryCover, !showSOPAssistCover {
+            Button {
+                showingCompletedTasksSheet = true
+            } label: {
+                HStack(spacing: 6 * scale) {
+                    Image(ActionExpeditionHomeAssets.completionMark)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFit()
+                        .frame(width: 22 * scale, height: 22 * scale)
+                    Text("\(completedTaskCount)")
+                        .gameFont(.chip, scale: scale)
                 }
-                .buttonStyle(.plain)
-                .padding(.leading, 6 * scale)
-                .padding(.bottom, 54 * scale)
-                .offset(
-                    x: completedButtonAccumulatedOffset.width + completedButtonDragOffset.width,
-                    y: completedButtonAccumulatedOffset.height + completedButtonDragOffset.height
-                )
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 4)
-                        .updating($completedButtonDragOffset) { value, state, _ in
-                            state = value.translation
-                        }
-                        .onEnded { value in
-                            completedButtonAccumulatedOffset.width += value.translation.width
-                            completedButtonAccumulatedOffset.height += value.translation.height
-                        }
-                )
+                .padding(.horizontal, 12 * scale)
+                .padding(.vertical, 9 * scale)
+                .background(Color.white.opacity(0.92), in: Capsule())
             }
+            .buttonStyle(.plain)
+            .padding(.leading, 6 * scale)
+            .padding(.bottom, 54 * scale)
+            .offset(
+                x: completedButtonAccumulatedOffset.width + completedButtonDragOffset.width,
+                y: completedButtonAccumulatedOffset.height + completedButtonDragOffset.height
+            )
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 4)
+                    .updating($completedButtonDragOffset) { value, state, _ in
+                        state = value.translation
+                    }
+                    .onEnded { value in
+                        completedButtonAccumulatedOffset.width += value.translation.width
+                        completedButtonAccumulatedOffset.height += value.translation.height
+                    }
+            )
         }
     }
 
@@ -2478,6 +2850,7 @@ struct ActionPageContent: View {
         let home = expeditionHomeSnapshot(taskRows: taskRows)
         let routeModel = expeditionRouteHomeModel(taskRows: taskRows, home: home)
         let stableRouteProgressStep = expeditionCompletedRoundCount(taskRows: taskRows)
+        let displayRouteProgressStep = max(stableRouteProgressStep, expeditionRouteProgressStep)
 
         ZStack(alignment: .top) {
             Group {
@@ -2497,7 +2870,7 @@ struct ActionPageContent: View {
                             screenHeight: screenH,
                             tabBarInset: tabBarInset,
                             routeModel: routeModel,
-                            stableRouteProgressStep: stableRouteProgressStep
+                            stableRouteProgressStep: displayRouteProgressStep
                         )
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .ignoresSafeArea(edges: .bottom)
@@ -2551,24 +2924,25 @@ struct ActionPageContent: View {
                 routeAdvanceToken: 0,
                 routeAdvanceStartRounds: nil,
                 routeProgressStep: stableRouteProgressStep,
+                failedRouteNodeIndices: expeditionFailedRouteNodeIndices,
                 onRouteAdvanceAnimationHandled: {
                     // Route advance bridge is intentionally disabled on the home mount.
                 },
                 onFirstStepDialogOverlayActiveChanged: { active in
-                    if suppressExpeditionRouteCharacterTapProxy != active {
-                        suppressExpeditionRouteCharacterTapProxy = active
-                    }
+                    NotificationCenter.default.post(name: .gameContainerHideCompanionOrb, object: active)
                 },
-                onStartFocus: {
-                    showLevelSystemPage = false
-                    pendingPromotionChallengeAfterRankDetailDismiss = false
-                    showActionRankDetailSheet = false
-                    if flow != .main { flow = .main }
-                    showExpeditionTaskListPage = false
+                onSelectFirstStepTask: { apply in
                     loadTasksIfNeeded()
-                    ensureDisplayableMainLineTask()
-                    deepFocusTaskTitle = expeditionReplicaMainTask?.name ?? "修复1条AI测试案例"
-                    showDeepFocusFlow = true
+                    pendingFirstStepTaskApply = apply
+                    showFirstStepTaskPickerSheet = true
+                },
+                onSelectFirstStepDuration: { currentMinutes, apply in
+                    deepFocusMinutes = max(1, currentMinutes)
+                    pendingFirstStepDurationApply = apply
+                    showFirstStepDurationPickerSheet = true
+                },
+                onStartFocus: { engageAbyss, focusMinutes in
+                    startFirstStepFocusFromDialog(engageAbyss: engageAbyss, focusMinutes: focusMinutes)
                 },
                 onOpenRankDetail: {
                     showLevelSystemPage = false
@@ -2592,8 +2966,10 @@ struct ActionPageContent: View {
                     showMainlineTaskPage = true
                 },
                 onOpenAbyssMode: {
-                    gameState.abyssModeEnabled = true
-                    startExpeditionFocusFromHome()
+                    showLevelSystemPage = false
+                    pendingPromotionChallengeAfterRankDetailDismiss = false
+                    showActionRankDetailSheet = false
+                    showAbyssModeSetupSheet = true
                 },
                 onOpenDailyReview: {
                     onOpenDailyReview?()
@@ -2611,6 +2987,9 @@ struct ActionPageContent: View {
                         NotificationCenter.default.post(name: .actionRequestOpenMyWorldOverview, object: nil)
                     }
                 }
+            )
+            .id(
+                "expedition-home-growth-\(focusGrowthStatsRevision)-\(routeModel.totalRounds)-\(routeModel.consecutiveRounds)-\(routeModel.growthValue)"
             )
         )
     }
@@ -2632,7 +3011,20 @@ struct ActionPageContent: View {
     /// 沙滩步进专注 cover：清单完成后在同一 presentation 内切到结算页。
     @ViewBuilder
     private func focusStepEntryCoverContent(scale: CGFloat) -> some View {
-        focusStepEntryPage(scale: scale)
+        ZStack {
+            focusStepEntryPage(scale: scale)
+            FocusStepCoverScenePhaseBridge { phase in
+                reconcileAbyssFocusForScenePhase(phase)
+            }
+            if showAbyssDepthInterruptOverlay {
+                abyssDepthInterruptLayer(
+                    scale: scale,
+                    isAbyssContract: focusAbyssEngagedForSession || gameState.abyssModeEnabled,
+                    onRestart: restartAbyssFocusAfterInterrupt,
+                    onReturnHome: abandonAbyssFocusAfterInterrupt
+                )
+            }
+        }
             .fullScreenCover(isPresented: $showVictorySettlementInFocusCover, onDismiss: {
                 handleFocusCoverVictorySettlementDismissed()
             }) {
@@ -2644,6 +3036,25 @@ struct ActionPageContent: View {
                 if showing {
                     print("[ActionPageLayout] focus cover presenting nested victory settlement")
                 }
+            }
+            .onAppear {
+                applyAbyssDepthInterruptedStateIfNeeded()
+                if !showAbyssDepthInterruptOverlay {
+                    presentAbyssSwitchWarningIfNeeded(outcome: FocusEngine.lastLeaveOutcome)
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard abyssSceneLifecycleOwnedByFocusStepCover else { return }
+                reconcileAbyssFocusForScenePhase(phase)
+            }
+            .alert("深渊正在凝视你", isPresented: $showAbyssGazeWarning) {
+                Button("我已回到", role: .cancel) {}
+            } message: {
+                Text(
+                    abyssSwitchWarningMessage.isEmpty
+                        ? "切屏会被计数。第 4 次切屏、单次离开超过 30 秒或关闭 App，本局将失败。"
+                        : abyssSwitchWarningMessage
+                )
             }
     }
 
@@ -2708,11 +3119,23 @@ struct ActionPageContent: View {
             let task = resolved.task
             let taskId = resolved.taskId
             let _ = focusStepStatusesRevision
+            let planMinutes = focusStepEntryPlanMinutes()
+            let wallClock = focusStepTimerWallClockDates(
+                forAbyss: focusAbyssEngagedForSession,
+                planMinutes: planMinutes
+            )
             ActionFocusStepPage(
                 scale: scale,
                 context: focusStepDisplayContext(taskId: taskId, task: task),
                 mapContext: focusStepMapDisplayContext(taskId: taskId, task: task),
                 creditedStepIndices: loadFocusStepCreditedIndices(taskId: taskId),
+                taskEstimatedMinutes: planMinutes,
+                plannedSessionStartDate: wallClock.start,
+                plannedSessionEndDate: wallClock.end,
+                abyssSessionActive: focusAbyssEngagedForSession,
+                onFocusScenePhaseChange: { phase in
+                    reconcileAbyssFocusForScenePhase(phase)
+                },
                 onCompleteStep: { stepIndex, sessionElapsedSeconds in
                     completeFocusEntryStep(
                         taskId: taskId,
@@ -2727,7 +3150,7 @@ struct ActionPageContent: View {
                     enterFocusStepSettlementManually(taskId: taskId, sessionElapsedSeconds: sessionElapsedSeconds, fallbackTask: task)
                 }
             )
-            .id("\(taskId)-\(focusStepUIRefreshToken)")
+            .id("\(taskId)-\(focusStepUIRefreshToken)-\(planMinutes)")
             .environmentObject(gameState)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onAppear {
@@ -2828,6 +3251,58 @@ struct ActionPageContent: View {
 
     /// 退出沙滩步进页，回到远征主页。
     private func exitFocusStepEntry(returningToMain: Bool) {
+        let hadStartedSession = activeTaskID != nil || focusEntryTask != nil
+        let resolvedTaskId = activeTaskID ?? focusEntryTask?.id
+        if returningToMain, hadStartedSession, !activeCommitmentIsFormallyStarted() {
+            markActiveCommitmentCanceledBeforeStartIfNeeded()
+        }
+
+        // 清单已全部完成却未点「进入结算」就回主页：按成功结算，避免今日计划 1/1 却把连续行动/成长值冲掉。
+        if returningToMain,
+           hadStartedSession,
+           let resolvedTaskId,
+           focusSessionReadyForSuccessSettlement(taskId: resolvedTaskId)
+        {
+            let task = tasks.first(where: { $0.id == resolvedTaskId })
+                ?? focusEntryTask
+            let ctx = task.map { focusStepDisplayContext(taskId: resolvedTaskId, task: $0) }
+            let completedMinutes = ctx?.stepMinutes
+                ?? committedFocusPlanMinutes
+            activeTaskID = resolvedTaskId
+            finalizeFocusStepEntrySessionComplete(
+                taskId: resolvedTaskId,
+                segmentElapsedSeconds: max(1, elapsedSeconds),
+                completedStepMinutes: max(1, completedMinutes)
+            )
+            return
+        }
+
+        let settleAbyssFail = returningToMain && hadStartedSession && focusAbyssCumulativeFailActivated
+        let shouldMarkRouteFailed = returningToMain && hadStartedSession && focusAbyssCumulativeFailActivated
+        if settleAbyssFail {
+            if let resolvedTaskId {
+                markTaskCommitmentFailed(taskId: resolvedTaskId, reason: .abyssCovenantFailed)
+            }
+            if focusAbyssEngagedForSession || gameState.abyssModeEnabled {
+                let settlement = FocusCrystalRewardRules.settle(
+                    mode: .abyss,
+                    minutes: max(1, committedFocusPlanMinutes),
+                    completed: false,
+                    abyssStakeOverride: covenantStake
+                )
+                applyDeepFocusCrystalDelta(settlement.crystalDelta)
+            }
+            recordFocusRoundSettlementOutcome(succeeded: false)
+        } else if returningToMain, hadStartedSession, activeCommitmentIsFormallyStarted() {
+            if let resolvedTaskId {
+                markTaskCommitmentFailed(taskId: resolvedTaskId, reason: .abandonedAfterStart)
+            }
+            recordFocusRoundSettlementOutcome(succeeded: false)
+        } else if returningToMain, hadStartedSession {
+            recordFocusRoundSettlementOutcome(succeeded: false)
+        } else if returningToMain {
+            resetFocusRoundSessionTracking()
+        }
         abyssNotifyLeftDedicatedFocusSurface()
         focusTimerSessionMode = .wholeTask
         battleEnteredBackgroundAt = nil
@@ -2838,6 +3313,8 @@ struct ActionPageContent: View {
         focusAbyssEngagedForSession = false
         focusAbyssCumulativeFailActivated = false
         FocusEngine.endAbyssSession()
+        stopDeepFocusRestrictionIfActive()
+        clearAbyssFocusPlanMinutesStore()
         if let taskId = activeTaskID,
            let idx = tasks.firstIndex(where: { $0.id == taskId && $0.status == .inProgress })
         {
@@ -2850,7 +3327,14 @@ struct ActionPageContent: View {
         if returningToMain, flow != .main {
             flow = .main
         }
+        if returningToMain, shouldMarkRouteFailed {
+            markExpeditionRouteNodeFailed()
+        }
         syncBottomBarVisibilityForActionFlow()
+    }
+
+    private func stopDeepFocusRestrictionIfActive() {
+        DeepFocusRestrictionManager().stop()
     }
 
     @ViewBuilder
@@ -2923,9 +3407,7 @@ struct ActionPageContent: View {
                         showBackgroundInterruptOverlay: showFocusBackgroundInterruptOverlay,
                         backgroundInterruptMessage: focusBackgroundInterruptMessage,
                         onRestartAfterBackgroundInterrupt: {
-                            showFocusBackgroundInterruptOverlay = false
-                            showAbyssDepthInterruptOverlay = false
-                            applyConfirmedFocusSetup(minutes: committedFocusPlanMinutes, countdown: focusTimerUsesCountDown)
+                            restartAbyssFocusAfterInterrupt()
                         }
                     )
                 } else {
@@ -2963,17 +3445,18 @@ struct ActionPageContent: View {
                         showBackgroundInterruptOverlay: showFocusBackgroundInterruptOverlay,
                         backgroundInterruptMessage: focusBackgroundInterruptMessage,
                         onRestartAfterBackgroundInterrupt: {
-                            showFocusBackgroundInterruptOverlay = false
-                            showAbyssDepthInterruptOverlay = false
-                            applyConfirmedFocusSetup(minutes: committedFocusPlanMinutes, countdown: focusTimerUsesCountDown)
+                            restartAbyssFocusAfterInterrupt()
                         },
                         abyssSessionActive: focusAbyssEngagedForSession,
                         showAbyssDepthInterruptOverlay: showAbyssDepthInterruptOverlay,
                         onBattleAppear: {
                             applyAbyssDepthInterruptedStateIfNeeded()
                             if focusAbyssEngagedForSession, !showAbyssDepthInterruptOverlay {
-                                considerAbyssGazeWarningAfterForegroundReturn()
+                                presentAbyssSwitchWarningIfNeeded(outcome: FocusEngine.lastLeaveOutcome)
                             }
+                        },
+                        onReturnHomeAfterAbyssFail: {
+                            abandonAbyssFocusAfterInterrupt()
                         }
                     )
                 }
@@ -3020,9 +3503,15 @@ struct ActionPageContent: View {
                 scale: scale,
                 stepTitle: insightFocusCompletionContext?.stepTitle
                     ?? executionFeedbackStepTitleOverride,
-                onBack: { finalizeTaskSettlement() },
-                onSave: { finalizeTaskSettlement() },
-                onNextStep: { finalizeTaskSettlement() },
+                onBack: { result in
+                    finalizeTaskSettlement(executionFeedback: result)
+                },
+                onSave: { result in
+                    finalizeTaskSettlement(executionFeedback: result)
+                },
+                onNextStep: { result in
+                    finalizeTaskSettlement(executionFeedback: result)
+                },
                 onReviewAdjust: { openExecutionFeedbackTacticsAdjust() }
             )
             .frame(maxWidth: .infinity, minHeight: UIScreen.main.bounds.height)
@@ -3326,7 +3815,8 @@ struct ActionPageContent: View {
 
     private func expeditionRouteHomeModel(taskRows: [ActionTaskItem], home: ExpeditionHomeSnapshot) -> ActionExpeditionHomeReplica.Model {
         let routePlanItems = home.mainTask.map { expeditionRoutePlanItems(for: $0) } ?? []
-        let completedPlanCount = taskRows.filter { $0.status == .completed }.count
+        let growthRates = GrowthWinRateSummary.snapshot()
+        let allTimeRates = GrowthWinRateSummary.allTimeSnapshot()
         let totalTasks = max(1, taskRows.count)
         let doneTasks = taskRows.filter { $0.status == .completed }.count
         let progressPct = min(100, Int((Double(doneTasks) / Double(totalTasks) * 100).rounded()))
@@ -3339,12 +3829,27 @@ struct ActionPageContent: View {
             return "来自：\(goal)"
         }()
 
+        let focusMinutesForHome: Int = {
+            if deepFocusMinutes > 0 {
+                return max(1, deepFocusMinutes)
+            }
+            if let task = firstStepFocusTask ?? home.mainTask {
+                return max(1, mainLineSelectedFocusMinutes(for: task))
+            }
+            return max(1, actionDefaultFocusMinutes)
+        }()
+        let firstStepCopy = firstStepDialogPresentation(for: firstStepFocusTask ?? home.mainTask)
+
         return ActionExpeditionHomeReplica.Model(
             greetingName: "远征者",
             level: gameState.level,
             rankIndex: gameState.rankIndex,
+            rankProgress: gameState.currentRank.progress,
             xpCurrent: gameState.xp,
             xpRequired: xpToNextLevel,
+            milestoneCount: gameState.milestoneCount,
+            accumulatedActiveDays: gameState.accumulatedActiveDays,
+            hasCompletedAction: taskRows.contains { $0.status == .completed },
             actionCrystals: totalCoins,
             energy: gameState.currentEnergy,
             mainGoalTitle: mainTitle.isEmpty ? "RMP Life OS 上架" : mainTitle,
@@ -3356,11 +3861,283 @@ struct ActionPageContent: View {
             todayCrystalsEarned: max(0, calendarFocusSecondsToday / 300),
             crystalRecords: [],
             totalCrystals: max(0, totalCoins),
-            totalRounds: max(0, completedPlanCount),
-            consecutiveDays: max(0, gameState.accumulatedActiveDays),
-            growthValue: gameState.xp,
-            focusMinutes: max(1, focusDailyTargetMinutes)
+            totalRounds: FocusRoundStatsStore.totalStartedCount(),
+            consecutiveRounds: FocusRoundStatsStore.consecutiveSuccessfulCount(),
+            highestConsecutiveRounds: FocusRoundStatsStore.highestConsecutiveSuccessfulCount(),
+            consecutiveStreakRanks: FocusRoundStatsStore.rankedConsecutiveStreaks(),
+            roundHistory: FocusRoundStatsStore.roundHistory(),
+            daysWithRounds: FocusRoundStatsStore.daysWithRounds(),
+            growthValue: {
+                reconcileGrowthValueFromFocusRoundEvents()
+                return GrowthValueStore.total()
+            }(),
+            effectiveActionMinutes: GrowthValueRules.effectiveMinutes(fromGrowthValue: GrowthValueStore.total()),
+            actionWinRatePercent: growthRates.actionWinRatePercent,
+            actionWinRateTotal: growthRates.actionTotal,
+            focusWinRatePercent: growthRates.focusWinRatePercent,
+            focusWinRateTotal: growthRates.focusTotal,
+            contractWinRatePercent: growthRates.contractWinRatePercent,
+            contractWinRateTotal: growthRates.contractTotal,
+            allTimeActionWinRatePercent: allTimeRates.actionWinRatePercent,
+            allTimeActionWinRateTotal: allTimeRates.actionTotal,
+            allTimeFocusWinRatePercent: allTimeRates.focusWinRatePercent,
+            allTimeFocusWinRateTotal: allTimeRates.focusTotal,
+            allTimeContractWinRatePercent: allTimeRates.contractWinRatePercent,
+            allTimeContractWinRateTotal: allTimeRates.contractTotal,
+            winRateWindowDays: growthRates.windowDays,
+            focusMinutes: focusMinutesForHome,
+            firstStepTaskTitle: firstStepCopy.title,
+            firstStepTaskSubtitle: firstStepCopy.subtitle,
+            firstStepCrystalReward: FocusCrystalRewardRules.normalSuccessReward(minutes: focusMinutesForHome)
         )
+    }
+
+    private func firstStepDialogPresentation(for task: ActionTaskItem?) -> (title: String, subtitle: String) {
+        guard let task else {
+            return ("修复 1 条 AI 测试案例", "专注解决一个小问题，向前一格")
+        }
+        // 与「选择今日任务」列表保持同一任务名；关键步骤留给主线详情，避免支线误挂前线关键步骤后标题不刷新。
+        let taskName = task.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = taskName.isEmpty ? "修复 1 条 AI 测试案例" : taskName
+        let subtitle = "专注解决一个小问题，向前一格"
+        return (title, subtitle)
+    }
+
+    private var firstStepTaskPickerOptions: [AbyssModeSetupTaskOption] {
+        let list = displayedActiveTasks.isEmpty ? activeTasks : displayedActiveTasks
+        return list.map { task in
+            AbyssModeSetupTaskOption(
+                id: task.id,
+                title: {
+                    let name = task.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return name.isEmpty ? "未命名任务" : name
+                }(),
+                lineLabel: task.type == .mainLine ? "主线" : "支线"
+            )
+        }
+    }
+
+    private func applyFirstStepFocusMinutes(_ minutes: Int) {
+        let resolved = normalizedTaskMinutes(minutes)
+        deepFocusMinutes = resolved
+        let crystalReward = FocusCrystalRewardRules.normalSuccessReward(minutes: resolved)
+        pendingFirstStepDurationApply?(resolved, crystalReward)
+        pendingFirstStepDurationApply = nil
+        guard let task = firstStepFocusTask ?? expeditionReplicaMainTask else { return }
+        if let ctx = mainLineBlueprintContext(for: task) {
+            let prefs = mainLineResolvedFocusPrefs(for: task, context: ctx)
+            mainLineApplyFocusPrefs(
+                task: task,
+                context: ctx,
+                levelOrder: prefs.levelOrder,
+                stepIndex: prefs.stepIndex,
+                minutes: resolved
+            )
+            return
+        }
+        MainLineTaskFocusPrefsStore.save(
+            taskId: task.id,
+            source: task.source,
+            prefs: MainLineTaskFocusPrefs(levelOrder: nil, stepIndex: nil, estimatedMinutes: resolved)
+        )
+        if let idx = tasks.firstIndex(where: { $0.id == task.id }) {
+            tasks[idx].estimatedMinutes = resolved
+            persistTasks()
+        }
+    }
+
+    private func selectFirstStepTask(taskId: String) {
+        let resolvedId = taskId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !resolvedId.isEmpty,
+              let selected = tasks.first(where: { $0.id == resolvedId && $0.status != .completed })
+        else { return }
+        firstStepSelectedTaskId = resolvedId
+        let minutes = mainLineSelectedFocusMinutes(for: selected)
+        deepFocusMinutes = minutes
+        let presentation = firstStepDialogPresentation(for: selected)
+        pendingFirstStepTaskApply?(presentation.title, presentation.subtitle, minutes)
+        pendingFirstStepTaskApply = nil
+        if selected.type == .mainLine {
+            preferredMainTaskId = resolvedId
+            for i in tasks.indices where tasks[i].status == .inProgress && tasks[i].id != resolvedId {
+                tasks[i].status = .pending
+            }
+            if let idx = tasks.firstIndex(where: { $0.id == resolvedId }) {
+                tasks[idx].status = .inProgress
+                persistTasks()
+            }
+        }
+        showFirstStepTaskPickerSheet = false
+    }
+
+    // MARK: - 行动胜率 · 承诺行动生命周期
+
+    private func registerJoinedTodayActionCommitment(for task: ActionTaskItem) {
+        let recordId = CommittedActionStore.registerJoinedTodayAction(
+            taskId: task.id,
+            completionStandard: task.completionStandard
+        )
+        pendingCommittedActionRecordId = recordId
+        activeCommittedActionTaskId = task.id
+    }
+
+    private func registerConfirmedTodayActionCommitment(for task: ActionTaskItem) {
+        let recordId = CommittedActionStore.registerConfirmedForToday(
+            taskId: task.id,
+            completionStandard: task.completionStandard
+        )
+        pendingCommittedActionRecordId = recordId
+        activeCommittedActionTaskId = task.id
+    }
+
+    private func markActiveCommitmentFormallyStarted() {
+        if let recordId = pendingCommittedActionRecordId {
+            CommittedActionStore.markFormallyStarted(recordId: recordId)
+            recordFocusRoundSessionStartedIfNeeded()
+            patchFocusRoundTaskTitleIfNeeded()
+            return
+        }
+        guard let taskId = activeCommittedActionTaskId ?? activeTaskID ?? focusEntryTask?.id else { return }
+        let dayKey = CommittedActionStore.dayKey()
+        let records = CommittedActionStore.load()
+        if let record = records.first(where: {
+            $0.taskId == taskId && $0.dayKey == dayKey && !$0.formallyStarted && $0.outcome == .pending
+        }) {
+            CommittedActionStore.markFormallyStarted(recordId: record.id)
+            pendingCommittedActionRecordId = record.id
+            recordFocusRoundSessionStartedIfNeeded()
+            patchFocusRoundTaskTitleIfNeeded()
+        }
+    }
+
+    private func markActiveCommitmentCanceledBeforeStartIfNeeded() {
+        let taskId = activeCommittedActionTaskId ?? activeTaskID ?? focusEntryTask?.id
+        if let recordId = pendingCommittedActionRecordId {
+            CommittedActionStore.markCanceledBeforeStart(recordId: recordId)
+        } else if let taskId {
+            CommittedActionStore.markCanceledBeforeStart(taskId: taskId)
+        }
+        pendingCommittedActionRecordId = nil
+        activeCommittedActionTaskId = nil
+    }
+
+    private func markTaskCommitmentCompleted(taskId: String) {
+        CommittedActionStore.markSucceeded(taskId: taskId, method: .focusTimerCompleted)
+        pendingCommittedActionRecordId = nil
+        activeCommittedActionTaskId = nil
+    }
+
+    private func markTaskCommitmentFailed(taskId: String, reason: CommittedActionFailureReason) {
+        CommittedActionStore.markFailed(taskId: taskId, reason: reason)
+        pendingCommittedActionRecordId = nil
+        activeCommittedActionTaskId = nil
+    }
+
+    /// 任务结算时写入承诺行动成功 / 失败（与任务 UI 结算解耦，只服务行动胜率）。
+    private func applyCommitmentOutcomeForSettlement(
+        taskId: String,
+        executionFeedback: ExecutionFeedbackResult? = nil
+    ) {
+        if let executionFeedback {
+            CommittedActionStore.applyExecutionFeedback(taskId: taskId, result: executionFeedback)
+        } else if focusAbyssCumulativeFailActivated {
+            markTaskCommitmentFailed(taskId: taskId, reason: .abyssCovenantFailed)
+        } else if needsProofForSettlement && proofUploaded {
+            CommittedActionStore.markSucceeded(taskId: taskId, method: .aiEvidenceConfirmed)
+        } else if insightFocusCompletionContext != nil {
+            CommittedActionStore.markSucceeded(taskId: taskId, method: .readingCheckIn)
+        } else {
+            markTaskCommitmentCompleted(taskId: taskId)
+        }
+    }
+
+    private func recordFocusRoundSessionStartedIfNeeded() {
+        guard !focusRoundStartRecordedForSession else { return }
+        focusRoundStartRecordedForSession = true
+        let isAbyss = focusAbyssEngagedForSession || gameState.abyssModeEnabled
+        FocusRoundStatsStore.recordSessionStarted(
+            taskTitle: activeFocusRoundTaskTitle(),
+            plannedMinutes: committedFocusPlanMinutes,
+            isAbyssContract: isAbyss
+        )
+        bumpFocusGrowthStatsRevision()
+    }
+
+    private func activeFocusRoundTaskTitle() -> String {
+        let candidates: [String] = [
+            deepFocusTaskTitle,
+            focusEntryTask?.name ?? "",
+            firstStepFocusTask?.name ?? "",
+            activeTask?.name ?? "",
+            expeditionReplicaMainTask?.name ?? "",
+            firstStepDialogPresentation(for: firstStepFocusTask ?? activeTask ?? focusEntryTask ?? expeditionReplicaMainTask).title,
+        ]
+        for raw in candidates {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !FocusRoundStatsRules.isMissingTaskTitle(trimmed) {
+                return trimmed
+            }
+        }
+        return ""
+    }
+
+    private func recordFocusRoundSettlementOutcome(succeeded: Bool) {
+        // 结算只能关闭由正式开始入口创建的局；不得为 DEBUG 跳过或未开始会话补造开局事件。
+        guard focusRoundStartRecordedForSession,
+              FocusRoundStatsStore.hasOpenSession() else {
+            focusRoundStartRecordedForSession = false
+            return
+        }
+        let title = activeFocusRoundTaskTitle()
+        let applied = FocusRoundStatsStore.recordSessionSettlement(
+            succeeded: succeeded,
+            taskTitle: title.isEmpty ? nil : title,
+            plannedMinutes: committedFocusPlanMinutes
+        )
+        // 以成功结算局的计划分钟全量重算成长值：2 局各 15 分钟 → 成长值 2。
+        if applied {
+            reconcileGrowthValueFromFocusRoundEvents()
+        }
+        focusRoundStartRecordedForSession = false
+        if applied {
+            bumpFocusGrowthStatsRevision()
+        }
+    }
+
+    /// 用全部已结算成功局的计划分钟重算成长值，避免 2 局只记成 1。
+    private func reconcileGrowthValueFromFocusRoundEvents() {
+        let minutes = FocusRoundStatsStore.loadEvents()
+            .filter { $0.settled && $0.succeeded }
+            .map(\.plannedMinutes)
+        GrowthValueStore.replaceTotal(fromSuccessfulMinutes: minutes)
+    }
+
+    private func bumpFocusGrowthStatsRevision() {
+        focusGrowthStatsRevision &+= 1
+    }
+
+    private func patchFocusRoundTaskTitleIfNeeded() {
+        let title = activeFocusRoundTaskTitle()
+        guard !title.isEmpty else { return }
+        FocusRoundStatsStore.patchLatestSessionTaskTitle(
+            title,
+            plannedMinutes: committedFocusPlanMinutes
+        )
+    }
+
+    private func resetFocusRoundSessionTracking() {
+        focusRoundStartRecordedForSession = false
+    }
+
+    private func activeCommitmentIsFormallyStarted() -> Bool {
+        if let recordId = pendingCommittedActionRecordId {
+            return CommittedActionStore.load().contains(where: { $0.id == recordId && $0.formallyStarted })
+        }
+        guard let taskId = activeCommittedActionTaskId ?? activeTaskID ?? focusEntryTask?.id else { return false }
+        let dayKey = CommittedActionStore.dayKey()
+        return CommittedActionStore.load().contains(where: {
+            $0.taskId == taskId && $0.dayKey == dayKey && $0.formallyStarted
+        })
     }
 
     private func expeditionRoutePlanItems(for task: ActionTaskItem) -> [ActionExpeditionHomeReplica.PlanItem] {
@@ -3388,6 +4165,48 @@ struct ActionPageContent: View {
         (taskRows ?? tasks).filter { $0.status == .completed }.count
     }
 
+    /// 山径失败节点下标（JSON 数组持久化）。
+    private var expeditionFailedRouteNodeIndices: Set<Int> {
+        guard let data = expeditionFailedRouteIndicesJSON.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([Int].self, from: data)
+        else { return [] }
+        return Set(decoded)
+    }
+
+    private func persistExpeditionFailedRouteNodeIndices(_ indices: Set<Int>) {
+        let sorted = indices.sorted()
+        if let data = try? JSONEncoder().encode(sorted),
+           let json = String(data: data, encoding: .utf8)
+        {
+            expeditionFailedRouteIndicesJSON = json
+        } else {
+            expeditionFailedRouteIndicesJSON = "[]"
+        }
+    }
+
+    /// 当前目标晶石下标（小人前方下一枚；失败不推进 progress）。
+    private func expeditionCurrentTargetCrystalIndex(pathNodeCount: Int = 9) -> Int {
+        let count = max(1, pathNodeCount)
+        return expeditionRouteProgressStep % count
+    }
+
+    /// 强制退出未完成：在当前目标晶石打 ❌，小人不前进。
+    private func markExpeditionRouteNodeFailed() {
+        var failed = expeditionFailedRouteNodeIndices
+        let target = expeditionCurrentTargetCrystalIndex()
+        failed.insert(target)
+        persistExpeditionFailedRouteNodeIndices(failed)
+        print("[ActionPageLayout] mark route node failed index=\(target)")
+    }
+
+    /// 成功走格后清除该节点上的失败标记（若曾失败后又完成）。
+    private func clearExpeditionRouteNodeFailed(at index: Int) {
+        var failed = expeditionFailedRouteNodeIndices
+        guard failed.contains(index) else { return }
+        failed.remove(index)
+        persistExpeditionFailedRouteNodeIndices(failed)
+    }
+
     private func triggerExpeditionRouteAdvance(fromRounds startRounds: Int) {
         showExpeditionTaskListPage = false
         selectedExpeditionListTaskID = nil
@@ -3406,6 +4225,7 @@ struct ActionPageContent: View {
     private func performExpeditionRouteAdvance(fromRounds startRounds: Int) {
         expeditionRouteAdvanceStartRounds = startRounds
         expeditionRouteProgressStep = max(expeditionRouteProgressStep, startRounds) + 1
+        clearExpeditionRouteNodeFailed(at: collectedExpeditionCrystalIndex(for: expeditionRouteProgressStep))
         expeditionRouteAdvanceToken += 1
         totalCoins += 1
         let token = expeditionRouteAdvanceToken
@@ -3418,6 +4238,28 @@ struct ActionPageContent: View {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
             postExpeditionRouteAdvanceNotification(token: token, startRounds: startRounds, endRounds: endRounds)
+        }
+    }
+
+    private func collectedExpeditionCrystalIndex(for rounds: Int, pathNodeCount: Int = 9) -> Int {
+        let count = max(1, pathNodeCount)
+        guard rounds > 0 else { return 0 }
+        return ((rounds - 1) % count)
+    }
+
+    /// 深渊/主页专注结算：成功则走格收晶石；未完成则在目标晶石打 ❌。
+    private func handleDeepFocusSessionSettled(completed: Bool) {
+        if completed {
+            let startRounds = expeditionRouteProgressStep
+            triggerExpeditionRouteAdvance(fromRounds: startRounds)
+        } else {
+            markExpeditionRouteNodeFailed()
+            let taskId = activeTaskID
+                ?? focusEntryTask?.id
+                ?? expeditionReplicaMainTask?.id
+            if let taskId {
+                markTaskCommitmentFailed(taskId: taskId, reason: .abyssCovenantFailed)
+            }
         }
     }
 
@@ -3539,6 +4381,17 @@ struct ActionPageContent: View {
             return hit
         }
         return list.first(where: { $0.type == .mainLine && $0.status != .completed })
+    }
+
+    /// 「今日第一步」弹窗展示与开局的任务：优先用户在弹窗里选中的今日任务。
+    private var firstStepFocusTask: ActionTaskItem? {
+        let selectedId = firstStepSelectedTaskId.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !selectedId.isEmpty,
+           let hit = activeTasks.first(where: { $0.id == selectedId })
+        {
+            return hit
+        }
+        return expeditionReplicaMainTask
     }
 
     private var expeditionReplicaAltTasks: [ActionTaskItem] {
@@ -3691,6 +4544,7 @@ struct ActionPageContent: View {
 
     private func startCurrentMainlineActionFromPage() {
         guard let task = expeditionReplicaMainTask else { return }
+        registerJoinedTodayActionCommitment(for: task)
         showMainlineTaskPage = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             presentFocusStepEntrySurface(for: task)
@@ -3950,7 +4804,9 @@ struct ActionPageContent: View {
             }
             return context.defaultStepIndex(for: levelOrder)
         }()
-        let minutes = prefs?.estimatedMinutes ?? actionDefaultFocusMinutes
+        let minutes = prefs?.estimatedMinutes
+            ?? (task.estimatedMinutes > 0 ? task.estimatedMinutes : nil)
+            ?? actionDefaultFocusMinutes
         return MainLineResolvedFocusPrefs(
             levelOrder: levelOrder,
             stepIndex: stepIndex,
@@ -4048,6 +4904,63 @@ struct ActionPageContent: View {
 
     private func mainLineSelectedFocusMinutes(for task: ActionTaskItem) -> Int {
         effectiveFocusMinutes(for: task)
+    }
+
+    /// 沙滩专注顶栏倒计时：优先对齐进行中的 Deep Focus 契约（含授权/选 App 已耗时长）。
+    private func persistAbyssFocusPlanMinutes(_ minutes: Int) {
+        abyssFocusPlanMinutesStored = max(1, min(1_440, minutes))
+    }
+
+    private func clearAbyssFocusPlanMinutesStore() {
+        abyssFocusPlanMinutesStored = 0
+    }
+
+    private func resolvedAbyssFocusPlanMinutes(fallback: Int) -> Int {
+        if abyssFocusPlanMinutesStored > 0 {
+            return abyssFocusPlanMinutesStored
+        }
+        return max(1, fallback)
+    }
+
+    /// 沙滩专注页顶栏/完成按钮倒计时用的计划分钟。
+    private func focusStepEntryPlanMinutes() -> Int {
+        if focusAbyssEngagedForSession || gameState.abyssModeEnabled {
+            return resolvedAbyssFocusPlanMinutes(fallback: committedFocusPlanMinutes)
+        }
+        return focusStepTimerPlanMinutes(fallback: committedFocusPlanMinutes)
+    }
+
+    private func activeIncompleteDeepFocusSession() -> DeepFocusSession? {
+        DeepFocusSessionStore()
+            .loadSessions()
+            .filter { !$0.completed }
+            .max(by: { $0.startTime < $1.startTime })
+    }
+
+    private func focusStepTimerPlanMinutes(fallback: Int) -> Int {
+        let resolvedFallback = max(1, fallback)
+        guard let session = activeIncompleteDeepFocusSession() else {
+            return resolvedFallback
+        }
+        // 旧会话若仍是默认 15 分钟，不得覆盖深渊设置里刚选定的时长。
+        if session.duration != resolvedFallback {
+            return resolvedFallback
+        }
+        return max(1, session.duration)
+    }
+
+    private func focusStepTimerWallClockDates(forAbyss abyss: Bool, planMinutes: Int) -> (start: Date?, end: Date?) {
+        guard abyss, let session = activeIncompleteDeepFocusSession() else {
+            return (nil, nil)
+        }
+        let plan = max(1, planMinutes)
+        let start = session.startTime
+        // 以契约时长为准推导结束时刻，避免旧 15 分钟会话的 endTime 覆盖用户刚选的 45 分钟。
+        let plannedEnd = start.addingTimeInterval(TimeInterval(plan * 60))
+        if session.duration == plan {
+            return (start, max(plannedEnd, session.endTime))
+        }
+        return (start, plannedEnd)
     }
 
     private func cognitionTaskProgress(for task: ActionTaskItem) -> CognitionTaskProgressSnapshot? {
@@ -4201,7 +5114,11 @@ struct ActionPageContent: View {
     }
 
     /// 进入沙滩步进专注页（步骤卡片 + 土坑）。
-    private func presentFocusStepEntrySurface(for task: ActionTaskItem) {
+    private func presentFocusStepEntrySurface(
+        for task: ActionTaskItem,
+        engageAbyss: Bool = false,
+        focusMinutes: Int? = nil
+    ) {
         suppressAutoPromotionRankDetailAfterTabAppear = true
         showActionRankDetailSheet = false
         showMainLineTaskDetailSheet = false
@@ -4232,25 +5149,46 @@ struct ActionPageContent: View {
         showAbyssDepthInterruptOverlay = false
         focusSessionSuppressCompetitiveForBackgroundAway = false
         focusSessionIsBeginnerExpedition = false
-        focusAbyssEngagedForSession = false
         focusAbyssCumulativeFailActivated = false
-        focusSessionIsBeginnerExpedition = false
-        FocusEngine.endAbyssSession()
+        focusAbyssEngagedForSession = engageAbyss
+        if engageAbyss {
+            FocusEngine.beginAbyssSession(taskId: resolvedId)
+            gameState.abyssModeEnabled = true
+        } else {
+            FocusEngine.endAbyssSession()
+        }
 
         let workingTask = focusEntryTask ?? task
+        registerConfirmedTodayActionCommitment(for: workingTask)
+        // 进入沙滩专注即正式开局，避免只结算未开局导致「我的成长」四格不写盘。
+        markActiveCommitmentFormallyStarted()
         let seed: Int = {
+            if let focusMinutes {
+                return max(1, min(1_440, focusMinutes))
+            }
             if workingTask.id == expeditionReplicaMainTask?.id {
                 return mainLineSelectedFocusMinutes(for: workingTask)
             }
             return normalizedTaskMinutes(workingTask.estimatedMinutes)
         }()
-        pendingFocusMinutesChoice = seed
-        committedFocusPlanMinutes = seed
+        let resolvedPlanMinutes: Int = {
+            if let focusMinutes {
+                return max(1, min(1_440, focusMinutes))
+            }
+            return focusStepTimerPlanMinutes(fallback: seed)
+        }()
+        pendingFocusMinutesChoice = resolvedPlanMinutes
+        committedFocusPlanMinutes = resolvedPlanMinutes
+        if engageAbyss {
+            persistAbyssFocusPlanMinutes(resolvedPlanMinutes)
+        }
+        focusedSessionTotalSecondsBaseline = max(60, resolvedPlanMinutes * 60)
         pendingFocusUsesCountDown = focusPrefStoresCountdown
         focusSessionAwaitingSetup = false
         remainingSeconds = 0
         elapsedSeconds = 0
         isPaused = true
+        focusStepUIRefreshToken += 1
         refreshFocusStepEntryPresentation(taskId: resolvedId)
         flow = .focusStepEntry
         showFocusStepEntryCover = true
@@ -4270,7 +5208,7 @@ struct ActionPageContent: View {
             ?? focusEntryTask
             ?? expeditionReplicaMainTask
         guard let task else { return }
-        presentFocusStepEntrySurface(for: task)
+        presentFocusStepEntrySurface(for: task, engageAbyss: gameState.abyssModeEnabled)
     }
 
     /// 远征主页「开始专注」→ 沙滩步进页（步骤卡片 + 土坑）。
@@ -4280,7 +5218,155 @@ struct ActionPageContent: View {
         guard let task = expeditionReplicaMainTask
             ?? tasks.first(where: { $0.type == .mainLine && $0.status != .completed })
         else { return }
-        presentFocusStepEntrySurface(for: task)
+        presentFocusStepEntrySurface(for: task, engageAbyss: gameState.abyssModeEnabled)
+    }
+
+    /// 「今日第一步」弹窗点「开始这一局」：默认普通模式；勾选深渊后才走倒计时 + Screen Time 闭环。
+    /// `focusMinutes` 必须来自弹窗当前展示时长（如「只需 30 分钟」），禁止只用任务默认 15。
+    private func startFirstStepFocusFromDialog(engageAbyss: Bool, focusMinutes: Int) {
+        showLevelSystemPage = false
+        pendingPromotionChallengeAfterRankDetailDismiss = false
+        showActionRankDetailSheet = false
+        if flow != .main { flow = .main }
+        showExpeditionTaskListPage = false
+        loadTasksIfNeeded()
+        ensureDisplayableMainLineTask()
+
+        let focusTask = firstStepFocusTask ?? expeditionReplicaMainTask
+        guard let task = focusTask else { return }
+        registerConfirmedTodayActionCommitment(for: task)
+
+        let fallback = max(1, mainLineSelectedFocusMinutes(for: task))
+        let minutes = max(1, min(1_440, focusMinutes > 0 ? focusMinutes : fallback))
+        deepFocusMinutes = minutes
+        syncTaskEstimatedMinutesForFocusEntry(taskId: task.id, minutes: minutes)
+        let title = {
+            let raw = task.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            return raw.isEmpty ? "修复1条AI测试案例" : raw
+        }()
+
+        deepFocusHandedOffToBeachFocus = false
+
+        if engageAbyss {
+            let stake = FocusCrystalRewardRules.abyssStake(minutes: minutes)
+            covenantStake = stake
+            pendingFocusMinutesChoice = minutes
+            committedFocusPlanMinutes = minutes
+            deepFocusMinutes = minutes
+            persistAbyssFocusPlanMinutes(minutes)
+            gameState.abyssModeEnabled = true
+            abyssPendingFocusTaskId = task.id
+            presentDeepFocusFlow(
+                taskTitle: title,
+                minutes: minutes,
+                crystalMode: .abyss,
+                crystalStake: stake
+            )
+        } else {
+            gameState.abyssModeEnabled = false
+            presentFocusStepEntrySurface(for: task, engageAbyss: false, focusMinutes: minutes)
+        }
+    }
+
+    /// 把「今日第一步」所选时长写回任务 / 偏好 / SOP 草稿，保证专注页步骤与倒计时同源。
+    private func syncTaskEstimatedMinutesForFocusEntry(taskId: String, minutes: Int) {
+        let m = max(1, min(1_440, minutes))
+        guard let idx = tasks.firstIndex(where: { $0.id == taskId }) else { return }
+        let task = tasks[idx]
+        if let ctx = mainLineBlueprintContext(for: task) {
+            let prefs = mainLineResolvedFocusPrefs(for: task, context: ctx)
+            mainLineApplyFocusPrefs(
+                task: task,
+                context: ctx,
+                levelOrder: prefs.levelOrder,
+                stepIndex: prefs.stepIndex,
+                minutes: m
+            )
+        } else {
+            MainLineTaskFocusPrefsStore.save(
+                taskId: task.id,
+                source: task.source,
+                prefs: MainLineTaskFocusPrefs(levelOrder: nil, stepIndex: nil, estimatedMinutes: m)
+            )
+            tasks[idx].estimatedMinutes = m
+            persistTasks()
+        }
+        if var payload = ActionSOPAssistPersistence.load(taskId: taskId), !payload.steps.isEmpty {
+            payload.editablePlanMinutes = m
+            if payload.steps.count == 1 {
+                payload.steps[0].durationMinutes = m
+            } else {
+                let oldTotal = payload.steps.reduce(0) { $0 + max(1, $1.durationMinutes) }
+                if oldTotal > 0, oldTotal != m {
+                    var allocated = 0
+                    for i in payload.steps.indices {
+                        if i == payload.steps.count - 1 {
+                            payload.steps[i].durationMinutes = max(1, m - allocated)
+                        } else {
+                            let share = max(1, Int((Double(max(1, payload.steps[i].durationMinutes)) / Double(oldTotal) * Double(m)).rounded()))
+                            payload.steps[i].durationMinutes = share
+                            allocated += share
+                        }
+                    }
+                }
+            }
+            // 步骤标题仍为空时，回落到当前任务名，避免展示陈旧死文案。
+            let taskName = tasks[idx].name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !taskName.isEmpty {
+                for i in payload.steps.indices {
+                    let title = payload.steps[i].title.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if title.isEmpty {
+                        payload.steps[i].title = taskName
+                    }
+                }
+            }
+            ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        }
+        if let tIdx = tasks.firstIndex(where: { $0.id == taskId }) {
+            focusEntryTask = tasks[tIdx]
+        }
+    }
+
+    /// 远征主页「深渊模式」弹窗确认：绑定所选任务，按时长写入晶石契约押注，进入深渊闭环。
+    private func confirmAbyssModeSetup(minutes: Int, taskId: String) {
+        let resolvedMinutes = max(1, min(1_440, minutes))
+        let stake = FocusCrystalRewardRules.abyssStake(minutes: resolvedMinutes)
+        covenantStake = stake
+        pendingFocusMinutesChoice = resolvedMinutes
+        committedFocusPlanMinutes = resolvedMinutes
+        deepFocusMinutes = resolvedMinutes
+        persistAbyssFocusPlanMinutes(resolvedMinutes)
+        gameState.abyssModeEnabled = true
+        showAbyssModeSetupSheet = false
+
+        if flow != .main { flow = .main }
+        showExpeditionTaskListPage = false
+        loadTasksIfNeeded()
+        ensureDisplayableMainLineTask()
+        let resolvedId = taskId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let selectedTask = activeTasks.first(where: { $0.id == resolvedId })
+            ?? expeditionReplicaMainTask
+            ?? activeTasks.first
+        abyssPendingFocusTaskId = selectedTask?.id
+        if let selectedTask {
+            registerConfirmedTodayActionCommitment(for: selectedTask)
+            deepFocusHandedOffToBeachFocus = false
+        }
+        let rawTitle = selectedTask?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let fallbackTitle = expeditionReplicaMainTask?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let title = !rawTitle.isEmpty
+            ? rawTitle
+            : (!fallbackTitle.isEmpty ? fallbackTitle : "修复1条AI测试案例")
+        // 先关掉设置 sheet，再 present 深渊全屏，避免同帧双模态冲突。
+        // 时长/押注写入 launch 快照，倒计时页「预计时间」与设置页选定时长一致。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            self.presentDeepFocusFlow(
+                taskTitle: title,
+                minutes: resolvedMinutes,
+                crystalMode: .abyss,
+                crystalStake: stake
+            )
+        }
     }
 
     private func focusStepIslandLabel(for task: ActionTaskItem) -> String {
@@ -4539,6 +5625,7 @@ struct ActionPageContent: View {
     /// 沙滩专注页：标记某步已完成并插旗；停留在步进页，由用户点「进入结算」进入结算链。
     private func completeFocusEntryStep(taskId: String, stepIndex: Int, sessionElapsedSeconds: Int) {
         guard stepIndex >= 0 else { return }
+        markActiveCommitmentFormallyStarted()
 
         guard var payload = ActionSOPAssistPersistence.load(taskId: taskId),
               stepIndex < payload.steps.count
@@ -4605,6 +5692,25 @@ struct ActionPageContent: View {
         let allDoneStatuses = ctx.stepStatuses.count >= ctx.totalSteps
             && ctx.stepStatuses.prefix(ctx.totalSteps).allSatisfy { $0 == .done }
         return allDoneStatuses || allCredited
+    }
+
+    /// 是否应把「离开步进页」视为成功结算（今日计划已全部完成）。
+    private func focusSessionReadyForSuccessSettlement(taskId: String) -> Bool {
+        if let task = tasks.first(where: { $0.id == taskId })
+            ?? focusEntryTask
+            ?? (activeTaskID == taskId ? activeTask : nil)
+        {
+            if focusStepUIReportsAllComplete(taskId: taskId, task: task) {
+                return true
+            }
+        }
+        if let payload = ActionSOPAssistPersistence.load(taskId: taskId),
+           !payload.steps.isEmpty,
+           payload.steps.allSatisfy({ $0.status == .done })
+        {
+            return true
+        }
+        return victoryAllChecklistStepsComplete
     }
 
     /// 步进页已全部点亮时，将持久化清单步骤统一写为 `.done`（避免点击进入结算无响应）。
@@ -4686,6 +5792,7 @@ struct ActionPageContent: View {
         let task = tasks[idx]
         activeTaskID = taskId
         elapsedSeconds = max(elapsedSeconds, sessionElapsedSeconds)
+        markActiveCommitmentFormallyStarted()
 
         if tasks[idx].status == .completed {
             victoryAllChecklistStepsComplete = true
@@ -5092,7 +6199,13 @@ struct ActionPageContent: View {
         let privilege = privileges(forRankIndex: gameState.rankIndex, accumulatedActiveDays: gameState.accumulatedActiveDays)
         victoryFocusElapsedSeconds = secs
         victoryComboMultiplier = comboMultiplier
-        victorySessionCoinsEarned = Int(Double(secs) * 0.5 * comboMultiplier)
+        let crystalSettlement = FocusCrystalRewardRules.settle(
+            mode: focusAbyssEngagedForSession ? .abyss : .normal,
+            minutes: committedFocusPlanMinutes,
+            completed: !focusAbyssCumulativeFailActivated,
+            abyssStakeOverride: focusAbyssEngagedForSession ? covenantStake : nil
+        )
+        victorySessionCoinsEarned = crystalSettlement.crystalDelta
         let taskBurstXp = grantTaskBaseXP
             ? Int(Double(baseXP) * comboMultiplier * privilege.xpMultiplier)
             : 0
@@ -5100,7 +6213,7 @@ struct ActionPageContent: View {
         victorySessionXpBurst = secs
         victoryLootSettlementXpBurst = xpBurstTotal
         totalXP += xpBurstTotal
-        totalCoins += Int(Double(elapsedSeconds) * 0.5 * comboMultiplier)
+        totalCoins = max(0, totalCoins + crystalSettlement.crystalDelta)
         competitiveSettlementResult = gameState.settleCompetitiveScoreFromTaskCompletion(
             taskType: taskType,
             elapsedSeconds: elapsedSeconds,
@@ -5197,6 +6310,7 @@ struct ActionPageContent: View {
         focusAbyssEngagedForSession = false
         focusAbyssCumulativeFailActivated = false
         FocusEngine.endAbyssSession()
+        stopDeepFocusRestrictionIfActive()
 
         if resume == .focusStepEntry, activeTaskID != nil {
             ensureActiveSOPAssistStepForFocus(taskId: activeTaskID!)
@@ -5620,12 +6734,14 @@ struct ActionPageContent: View {
     }
 
     private func cancelFocusSetupAndReturnHome() {
+        markActiveCommitmentCanceledBeforeStartIfNeeded()
         focusSessionAwaitingSetup = false
         isPaused = true
         flow = .main
     }
 
     private func applyConfirmedFocusSetup(minutes: Int, countdown: Bool) {
+        markActiveCommitmentFormallyStarted()
         let m = normalizedTaskMinutes(minutes)
         committedFocusPlanMinutes = m
         pendingFocusMinutesChoice = m
@@ -5644,6 +6760,7 @@ struct ActionPageContent: View {
         showFocusBackgroundInterruptOverlay = false
         showAbyssDepthInterruptOverlay = false
         focusAbyssEngagedForSession = gameState.abyssModeEnabled
+        patchFocusRoundTaskTitleIfNeeded()
         if let tid = activeTaskID, focusAbyssEngagedForSession {
             FocusEngine.beginAbyssSession(taskId: tid)
         } else {
@@ -5716,7 +6833,11 @@ struct ActionPageContent: View {
         max(1, elapsedSeconds, task.actualSeconds ?? 0)
     }
 
-    private func finalizeExpeditionTerritoryStepModeSettlement(activeIdx: Int, ctx: ExpeditionStepFocusBridge.Context) {
+    private func finalizeExpeditionTerritoryStepModeSettlement(
+        activeIdx: Int,
+        ctx: ExpeditionStepFocusBridge.Context,
+        executionFeedback: ExecutionFeedbackResult? = nil
+    ) {
         let idx = activeIdx
         let src = TaskItemSource(rawValue: ctx.sourceRaw) ?? tasks[idx].source
         let sessionElapsed = max(0, elapsedSeconds)
@@ -5787,7 +6908,13 @@ struct ActionPageContent: View {
         tasks[idx].status = .completed
         tasks[idx].actualSeconds = settlementFocusedSeconds
         tasks[idx].completedAtTimeInterval = Date().timeIntervalSince1970
-        triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)
+        applyCommitmentOutcomeForSettlement(taskId: settledTask.id, executionFeedback: executionFeedback)
+        recordFocusRoundSettlementOutcome(succeeded: !focusAbyssCumulativeFailActivated)
+        if focusAbyssCumulativeFailActivated {
+            markExpeditionRouteNodeFailed()
+        } else {
+            triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)
+        }
         if preferredMainTaskId == tasks[idx].id {
             preferredMainTaskId = ""
         }
@@ -5801,13 +6928,19 @@ struct ActionPageContent: View {
         let secs = max(0, settlementFocusedSeconds)
         victoryFocusElapsedSeconds = secs
         victoryComboMultiplier = comboMultiplier
-        victorySessionCoinsEarned = Int(Double(settlementElapsedSeconds) * 0.5 * comboMultiplier)
+        let crystalSettlement = FocusCrystalRewardRules.settle(
+            mode: focusAbyssEngagedForSession || gameState.abyssModeEnabled ? .abyss : .normal,
+            minutes: committedFocusPlanMinutes,
+            completed: !focusAbyssCumulativeFailActivated,
+            abyssStakeOverride: (focusAbyssEngagedForSession || gameState.abyssModeEnabled) ? covenantStake : nil
+        )
+        victorySessionCoinsEarned = crystalSettlement.crystalDelta
         let taskBurstXp = Int(Double(baseXP) * comboMultiplier * privilege.xpMultiplier)
         let xpBurstTotal = taskBurstXp + secs
         victorySessionXpBurst = secs
         victoryLootSettlementXpBurst = xpBurstTotal
         totalXP += xpBurstTotal
-        totalCoins += Int(Double(settlementElapsedSeconds) * 0.5 * comboMultiplier)
+        totalCoins = max(0, totalCoins + crystalSettlement.crystalDelta)
         let settlementResult = gameState.settleCompetitiveScoreFromTaskCompletion(
             taskType: taskType,
             elapsedSeconds: settlementElapsedSeconds,
@@ -5856,6 +6989,7 @@ struct ActionPageContent: View {
         focusAbyssEngagedForSession = false
         focusAbyssCumulativeFailActivated = false
         FocusEngine.endAbyssSession()
+        stopDeepFocusRestrictionIfActive()
         pickedCardIndex = nil
         flow = .victory
     }
@@ -5877,7 +7011,10 @@ struct ActionPageContent: View {
         )
     }
 
-    private func finalizeTaskSettlement(focusStepVictoryTitle: String? = nil) {
+    private func finalizeTaskSettlement(
+        focusStepVictoryTitle: String? = nil,
+        executionFeedback: ExecutionFeedbackResult? = nil
+    ) {
         focusTimerSessionMode = .wholeTask
         guard let activeTaskID,
               let idx = tasks.firstIndex(where: { $0.id == activeTaskID }) else {
@@ -5893,7 +7030,7 @@ struct ActionPageContent: View {
            ctx.taskId == activeTaskID
         {
             _ = ExpeditionStepFocusBridge.takePendingIfTaskMatches(taskId: activeTaskID)
-            finalizeExpeditionTerritoryStepModeSettlement(activeIdx: idx, ctx: ctx)
+            finalizeExpeditionTerritoryStepModeSettlement(activeIdx: idx, ctx: ctx, executionFeedback: executionFeedback)
             return
         }
         let blueprintHonorLines: [String]? = {
@@ -5914,8 +7051,12 @@ struct ActionPageContent: View {
         tasks[idx].status = .completed
         tasks[idx].actualSeconds = settlementElapsedSeconds
         tasks[idx].completedAtTimeInterval = Date().timeIntervalSince1970
+        applyCommitmentOutcomeForSettlement(taskId: settledTask.id, executionFeedback: executionFeedback)
+        recordFocusRoundSettlementOutcome(succeeded: !focusAbyssCumulativeFailActivated)
         if isBeginnerExpeditionTask(settledTask) {
             pendingBeginnerExpeditionRewardCelebration = true
+        } else if focusAbyssCumulativeFailActivated {
+            markExpeditionRouteNodeFailed()
         } else {
             triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)
         }
@@ -5932,14 +7073,20 @@ struct ActionPageContent: View {
         let secs = max(0, settlementElapsedSeconds)
         victoryFocusElapsedSeconds = secs
         victoryComboMultiplier = comboMultiplier
-        victorySessionCoinsEarned = Int(Double(secs) * 0.5 * comboMultiplier)
+        let crystalSettlement = FocusCrystalRewardRules.settle(
+            mode: focusAbyssEngagedForSession || gameState.abyssModeEnabled ? .abyss : .normal,
+            minutes: committedFocusPlanMinutes,
+            completed: !focusAbyssCumulativeFailActivated,
+            abyssStakeOverride: (focusAbyssEngagedForSession || gameState.abyssModeEnabled) ? covenantStake : nil
+        )
+        victorySessionCoinsEarned = crystalSettlement.crystalDelta
         // 战时已由 `battleTicker` 按 1 秒 +1 写入 `gameState.xp`。生涯 `totalXP` 再累加：(1) 任务基础经验×连击×段位；(2) 专注秒数按 1:1——**不再对秒段乘段位倍数**，以免与面板「每秒 1 点」与用户体感不一致。
         let taskBurstXp = Int(Double(baseXP) * comboMultiplier * privilege.xpMultiplier)
         let xpBurstTotal = taskBurstXp + secs
         victorySessionXpBurst = secs
         victoryLootSettlementXpBurst = xpBurstTotal
         totalXP += xpBurstTotal
-        totalCoins += Int(Double(settlementElapsedSeconds) * 0.5 * comboMultiplier)
+        totalCoins = max(0, totalCoins + crystalSettlement.crystalDelta)
         let settlementResult = gameState.settleCompetitiveScoreFromTaskCompletion(
             taskType: taskType,
             elapsedSeconds: settlementElapsedSeconds,
@@ -8176,7 +9323,7 @@ private struct FocusSessionSetupSheet: View {
                     }
 
                     Toggle("手机锁屏设定", isOn: $phoneLockEnabled)
-                    Text("开启后切屏超过 30 秒将触发深渊监控并可能影响本场竞技分。")
+                    Text("开启后：第 1～3 次切屏警告；第 4 次、单次离开超过 30 秒或关闭 App 将导致本局失败。")
                         .gameFont(.hint, scale: s)
                         .foregroundStyle(.secondary)
                 } header: {
@@ -8291,6 +9438,513 @@ private struct FocusSessionSetupSheet: View {
             .foregroundStyle(.primary)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// 「今日第一步」弹窗：选择今日要推进的任务。
+private struct FirstStepTaskPickerSheet: View {
+    let scale: CGFloat
+    let tasks: [AbyssModeSetupTaskOption]
+    let initialTaskId: String?
+    let onCancel: () -> Void
+    let onSelect: (_ taskId: String) -> Void
+
+    @State private var selectedTaskId: String = ""
+    private var s: CGFloat { scale }
+    private var accent: Color { Color(red: 0.09, green: 0.43, blue: 0.95) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 10 * s) {
+                    if tasks.isEmpty {
+                        Text("暂无待办任务，请先在远征主页同步或添加任务。")
+                            .gameFont(.body, scale: s)
+                            .foregroundStyle(AP.textMain.opacity(0.62))
+                            .padding(.top, 12 * s)
+                    } else {
+                        ForEach(tasks) { task in
+                            taskRow(task)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16 * s)
+                .padding(.bottom, 20 * s)
+            }
+            .background(Color(red: 0.93, green: 0.95, blue: 0.98).ignoresSafeArea())
+            .navigationTitle("选择今日任务")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消", action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("确定") {
+                        guard tasks.contains(where: { $0.id == selectedTaskId }) else { return }
+                        onSelect(selectedTaskId)
+                    }
+                    .disabled(!tasks.contains(where: { $0.id == selectedTaskId }))
+                }
+            }
+            .onAppear {
+                if let initialTaskId,
+                   tasks.contains(where: { $0.id == initialTaskId })
+                {
+                    selectedTaskId = initialTaskId
+                } else {
+                    selectedTaskId = tasks.first?.id ?? ""
+                }
+            }
+        }
+    }
+
+    private func taskRow(_ task: AbyssModeSetupTaskOption) -> some View {
+        let selected = selectedTaskId == task.id
+        return Button(action: { selectedTaskId = task.id }) {
+            HStack(spacing: 10 * s) {
+                VStack(alignment: .leading, spacing: 4 * s) {
+                    Text(task.title)
+                        .gameFont(.rowTitle, scale: s)
+                        .foregroundStyle(AP.textMain)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    Text(task.lineLabel)
+                        .gameFont(.hint, scale: s)
+                        .foregroundStyle(selected ? accent : AP.textMain.opacity(0.55))
+                }
+                Spacer(minLength: 0)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 18 * s, weight: .semibold))
+                    .foregroundStyle(selected ? accent : AP.textMain.opacity(0.28))
+            }
+            .padding(.horizontal, 12 * s)
+            .padding(.vertical, 11 * s)
+            .background(
+                RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                    .fill(selected ? accent.opacity(0.12) : Color.white.opacity(0.94))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                    .strokeBorder(selected ? accent.opacity(0.55) : Color.clear, lineWidth: 1.5)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 「今日第一步」弹窗：选择本局专注时长（15 分钟 = 1 枚行动晶石）。
+private struct FirstStepDurationPickerSheet: View {
+    let scale: CGFloat
+    let initialMinutes: Int
+    let minuteRange: ClosedRange<Int>
+    let onCancel: () -> Void
+    let onConfirm: (_ minutes: Int) -> Void
+
+    @State private var minutes: Int = 15
+    @State private var showCustomMinutesSheet = false
+    @State private var customMinutesText = ""
+
+    private static let minutePresets = [15, 30, 45, 60]
+    private var s: CGFloat { scale }
+    private var accent: Color { Color(red: 0.09, green: 0.43, blue: 0.95) }
+    private var isCustomMinutes: Bool { !Self.minutePresets.contains(minutes) }
+    private var crystalReward: Int { FocusCrystalRewardRules.normalSuccessReward(minutes: minutes) }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16 * s) {
+                Capsule()
+                    .fill(Color.secondary.opacity(0.28))
+                    .frame(width: 36 * s, height: 5 * s)
+                    .padding(.top, 8 * s)
+
+                Text("选择专注时长")
+                    .gameFont(.heroLarge, scale: s)
+                    .foregroundStyle(AP.textMain)
+
+                Text("每满 15 分钟获得 1 枚行动晶石。本局完成预计 +\(crystalReward) 晶石。")
+                    .gameFont(.body, scale: s)
+                    .foregroundStyle(AP.textMain.opacity(0.72))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 8 * s)
+
+                HStack(spacing: 8 * s) {
+                    ForEach(Self.minutePresets, id: \.self) { value in
+                        minutesChip(value)
+                    }
+                }
+
+                Button {
+                    customMinutesText = "\(minutes)"
+                    showCustomMinutesSheet = true
+                } label: {
+                    Text(isCustomMinutes ? "自定义 \(minutes) 分" : "自定义时长")
+                        .gameFont(.chip, scale: s)
+                        .foregroundStyle(isCustomMinutes ? .white : AP.textMain)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11 * s)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                                .fill(isCustomMinutes ? accent : Color(red: 0.90, green: 0.93, blue: 0.96))
+                        )
+                }
+                .buttonStyle(.plain)
+
+                HStack(spacing: 12 * s) {
+                    Button(action: onCancel) {
+                        Text("取消")
+                            .gameFont(.subtitle, scale: s)
+                            .foregroundStyle(AP.textMain)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14 * s)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14 * s, style: .continuous)
+                                    .fill(Color.white.opacity(0.94))
+                            )
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: { onConfirm(minutes) }) {
+                        Text("确定")
+                            .gameFont(.subtitle, scale: s)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14 * s)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14 * s, style: .continuous)
+                                    .fill(accent)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16 * s)
+            .padding(.bottom, 20 * s)
+        }
+        .background(Color(red: 0.93, green: 0.95, blue: 0.98).ignoresSafeArea())
+        .onAppear {
+            minutes = max(minuteRange.lowerBound, min(minuteRange.upperBound, initialMinutes))
+        }
+        .sheet(isPresented: $showCustomMinutesSheet) {
+            VStack(spacing: 12 * s) {
+                Text("输入专注时长（分钟）")
+                    .gameFont(.subtitle, scale: s)
+                TextField("例如 45", text: $customMinutesText)
+                    .keyboardType(.numberPad)
+                    .textFieldStyle(.roundedBorder)
+                HStack(spacing: 12 * s) {
+                    Button("取消") { showCustomMinutesSheet = false }
+                        .gameFont(.rowTitle, scale: s)
+                    Button("确认") {
+                        let raw = Int(customMinutesText.trimmingCharacters(in: .whitespacesAndNewlines)) ?? minutes
+                        minutes = min(minuteRange.upperBound, max(minuteRange.lowerBound, raw))
+                        showCustomMinutesSheet = false
+                    }
+                    .gameFont(.rowTitle, scale: s)
+                    .fontWeight(.semibold)
+                }
+            }
+            .padding(16 * s)
+            .presentationDetents([.height(210 * max(s, 0.85))])
+        }
+    }
+
+    private func minutesChip(_ value: Int) -> some View {
+        let selected = minutes == value
+        return Button(action: { minutes = value }) {
+            Text("\(value)分")
+                .gameFont(.chip, scale: s)
+                .foregroundStyle(selected ? .white : AP.textMain)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11 * s)
+                .background(
+                    RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                        .fill(selected ? accent : Color(red: 0.90, green: 0.93, blue: 0.96))
+                )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 深渊设置弹窗里的可选任务行。
+private struct AbyssModeSetupTaskOption: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let lineLabel: String
+}
+
+/// 远征主页「深渊模式」弹窗：选择任务与专注时长；晶石押注/成败由 `FocusCrystalRewardRules` 决定。
+private struct AbyssModeSetupSheet: View {
+    let scale: CGFloat
+    let initialMinutes: Int
+    let tasks: [AbyssModeSetupTaskOption]
+    let initialTaskId: String?
+    let onCancel: () -> Void
+    let onConfirm: (_ minutes: Int, _ taskId: String) -> Void
+
+    @State private var minutes: Int = 15
+    @State private var selectedTaskId: String = ""
+    @State private var showCustomMinutesSheet = false
+    @State private var customMinutesText = ""
+
+    private static let minutePresets = [15, 30, 45, 60]
+    private var s: CGFloat { scale }
+    private var accent: Color { Color(red: 0.35, green: 0.28, blue: 0.88) }
+    private var isCustomMinutes: Bool { !Self.minutePresets.contains(minutes) }
+    private var hasSelectableTask: Bool { tasks.contains(where: { $0.id == selectedTaskId }) }
+    private var settlementPreview: FocusCrystalSettlement {
+        FocusCrystalRewardRules.settle(mode: .abyss, minutes: minutes, completed: true)
+    }
+    private var canConfirm: Bool {
+        settlementPreview.stake > 0 && hasSelectableTask
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16 * s) {
+                Capsule()
+                    .fill(Color.secondary.opacity(0.28))
+                    .frame(width: 36 * s, height: 5 * s)
+                    .padding(.top, 8 * s)
+
+                Text("深渊模式")
+                    .gameFont(.heroLarge, scale: s)
+                    .foregroundStyle(AP.textMain)
+
+                Text("选择任务与专注时长后签订晶石契约。")
+                    .gameFont(.body, scale: s)
+                    .foregroundStyle(AP.textMain.opacity(0.72))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 8 * s)
+
+                VStack(alignment: .leading, spacing: 10 * s) {
+                    Text("选择任务")
+                        .gameFont(.subtitle, scale: s)
+                        .foregroundStyle(AP.textMain)
+                    if tasks.isEmpty {
+                        Text("暂无待办任务，请先在远征主页同步或添加任务。")
+                            .gameFont(.body, scale: s)
+                            .foregroundStyle(AP.textMain.opacity(0.62))
+                    } else {
+                        VStack(spacing: 8 * s) {
+                            ForEach(tasks) { task in
+                                taskRow(task)
+                            }
+                        }
+                    }
+                }
+                .padding(14 * s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 16 * s, style: .continuous)
+                        .fill(Color.white.opacity(0.94))
+                )
+
+                VStack(alignment: .leading, spacing: 10 * s) {
+                    Text("专注时长")
+                        .gameFont(.subtitle, scale: s)
+                        .foregroundStyle(AP.textMain)
+                    HStack(spacing: 8 * s) {
+                        ForEach(Self.minutePresets, id: \.self) { value in
+                            minutesChip(value)
+                        }
+                    }
+                    Button {
+                        customMinutesText = "\(minutes)"
+                        showCustomMinutesSheet = true
+                    } label: {
+                        Text(isCustomMinutes ? "自定义 \(minutes) 分" : "自定义时长")
+                            .gameFont(.chip, scale: s)
+                            .foregroundStyle(isCustomMinutes ? .white : AP.textMain)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11 * s)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                                    .fill(isCustomMinutes ? accent : Color(red: 0.90, green: 0.93, blue: 0.96))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(14 * s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 16 * s, style: .continuous)
+                        .fill(Color.white.opacity(0.94))
+                )
+
+                VStack(alignment: .leading, spacing: 10 * s) {
+                    Text("晶石契约")
+                        .gameFont(.subtitle, scale: s)
+                        .foregroundStyle(AP.textMain)
+                    Text("押注 \(settlementPreview.stake) 晶石")
+                        .gameFont(.section, scale: s)
+                        .foregroundStyle(accent)
+                    Text("成功 +\(settlementPreview.successRewardPreview) 晶石 · 失败 -\(settlementPreview.stake) 晶石")
+                        .gameFont(.body, scale: s)
+                        .foregroundStyle(AP.textMain.opacity(0.78))
+                    Text("规则：每满 15 分钟累加 1 单位（与普通模式相同）。深渊成功翻倍，失败扣除押注。")
+                        .gameFont(.hint, scale: s)
+                        .foregroundStyle(AP.textMain.opacity(0.62))
+                }
+                .padding(14 * s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 16 * s, style: .continuous)
+                        .fill(Color.white.opacity(0.94))
+                )
+
+                Text("若中途专注失败则扣除晶石。若专注成功则获得翻倍晶石。")
+                    .gameFont(.body, scale: s)
+                    .foregroundStyle(Color(red: 0.55, green: 0.28, blue: 0.18))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 10 * s)
+                    .padding(.vertical, 12 * s)
+                    .frame(maxWidth: .infinity)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14 * s, style: .continuous)
+                            .fill(Color(red: 1.0, green: 0.95, blue: 0.88))
+                    )
+
+                HStack(spacing: 12 * s) {
+                    Button(action: onCancel) {
+                        Text("取消")
+                            .gameFont(.subtitle, scale: s)
+                            .foregroundStyle(AP.textMain)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14 * s)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14 * s, style: .continuous)
+                                    .fill(Color.white.opacity(0.94))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14 * s, style: .continuous)
+                                            .strokeBorder(Color(red: 0.88, green: 0.90, blue: 0.93), lineWidth: 1)
+                                    )
+                            )
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: {
+                        guard hasSelectableTask else { return }
+                        onConfirm(minutes, selectedTaskId)
+                    }) {
+                        Text("确认")
+                            .gameFont(.subtitle, scale: s)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14 * s)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14 * s, style: .continuous)
+                                    .fill(accent)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canConfirm)
+                    .opacity(canConfirm ? 1 : 0.45)
+                }
+            }
+            .padding(.horizontal, 16 * s)
+            .padding(.bottom, 20 * s)
+        }
+        .background(Color(red: 0.93, green: 0.95, blue: 0.98).ignoresSafeArea())
+        .onAppear {
+            minutes = max(1, min(1_440, initialMinutes))
+            if let initialTaskId,
+               tasks.contains(where: { $0.id == initialTaskId })
+            {
+                selectedTaskId = initialTaskId
+            } else {
+                selectedTaskId = tasks.first?.id ?? ""
+            }
+        }
+        .sheet(isPresented: $showCustomMinutesSheet) {
+            customNumberEditor(
+                title: "输入专注时长（分钟）",
+                placeholder: "例如 45",
+                text: $customMinutesText,
+                onConfirm: {
+                    let raw = Int(customMinutesText.trimmingCharacters(in: .whitespacesAndNewlines)) ?? minutes
+                    minutes = min(1_440, max(1, raw))
+                    showCustomMinutesSheet = false
+                },
+                onCancel: { showCustomMinutesSheet = false }
+            )
+            .presentationDetents([.height(210 * max(s, 0.85))])
+        }
+    }
+
+    private func taskRow(_ task: AbyssModeSetupTaskOption) -> some View {
+        let selected = selectedTaskId == task.id
+        return Button(action: { selectedTaskId = task.id }) {
+            HStack(spacing: 10 * s) {
+                VStack(alignment: .leading, spacing: 4 * s) {
+                    Text(task.title)
+                        .gameFont(.rowTitle, scale: s)
+                        .foregroundStyle(AP.textMain)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    Text(task.lineLabel)
+                        .gameFont(.hint, scale: s)
+                        .foregroundStyle(selected ? accent : AP.textMain.opacity(0.55))
+                }
+                Spacer(minLength: 0)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 18 * s, weight: .semibold))
+                    .foregroundStyle(selected ? accent : AP.textMain.opacity(0.28))
+            }
+            .padding(.horizontal, 12 * s)
+            .padding(.vertical, 11 * s)
+            .background(
+                RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                    .fill(selected ? accent.opacity(0.12) : Color(red: 0.90, green: 0.93, blue: 0.96))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                    .strokeBorder(selected ? accent.opacity(0.55) : Color.clear, lineWidth: 1.5)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func minutesChip(_ value: Int) -> some View {
+        let selected = minutes == value
+        return Button(action: { minutes = value }) {
+            Text("\(value)分")
+                .gameFont(.chip, scale: s)
+                .foregroundStyle(selected ? .white : AP.textMain)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11 * s)
+                .background(
+                    RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                        .fill(selected ? accent : Color(red: 0.90, green: 0.93, blue: 0.96))
+                )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func customNumberEditor(
+        title: String,
+        placeholder: String,
+        text: Binding<String>,
+        onConfirm: @escaping () -> Void,
+        onCancel: @escaping () -> Void
+    ) -> some View {
+        VStack(spacing: 12 * s) {
+            Text(title)
+                .gameFont(.subtitle, scale: s)
+            TextField(placeholder, text: text)
+                .keyboardType(.numberPad)
+                .textFieldStyle(.roundedBorder)
+            HStack(spacing: 12 * s) {
+                Button("取消", action: onCancel)
+                    .gameFont(.rowTitle, scale: s)
+                Button("确认", action: onConfirm)
+                    .gameFont(.rowTitle, scale: s)
+                    .fontWeight(.semibold)
+            }
+        }
+        .padding(16 * s)
     }
 }
 
@@ -8663,6 +10317,8 @@ private struct ActionBattlePage: View {
     var abyssSessionActive: Bool = false
     var showAbyssDepthInterruptOverlay: Bool = false
     var onBattleAppear: () -> Void = {}
+    /// 深渊失败弹窗「返回主页」；默认走 `onExit`。
+    var onReturnHomeAfterAbyssFail: (() -> Void)? = nil
 
     @State private var showingTaskDetailPopup = false
 
@@ -8770,7 +10426,12 @@ private struct ActionBattlePage: View {
             .disabled(interruptCoversContent)
 
             if showAbyssDepthInterruptOverlay {
-                abyssDepthInterruptLayer(scale: scale, onRestart: onRestartAfterBackgroundInterrupt)
+                abyssDepthInterruptLayer(
+                    scale: scale,
+                    isAbyssContract: abyssSessionActive,
+                    onRestart: onRestartAfterBackgroundInterrupt,
+                    onReturnHome: onReturnHomeAfterAbyssFail ?? onExit
+                )
             } else if showBackgroundInterruptOverlay {
                 focusBackgroundInterruptLayer(
                     scale: scale,
@@ -9203,9 +10864,30 @@ private func focusBackgroundInterruptLayer(
     }
 }
 
-/// 深渊模式：累计切屏超 30 秒后的全屏反馈（经验仍按战时累计，竞技分本场记 0）。
+/// 在沙滩 fullScreenCover 内读取 scenePhase（父级 ActionPageLayout 的 scenePhase 在 cover 展示时可能不更新）。
+private struct FocusStepCoverScenePhaseBridge: View {
+    @Environment(\.scenePhase) private var scenePhase
+    let onChange: (ScenePhase) -> Void
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            .onAppear { onChange(.active) }
+            .onChange(of: scenePhase) { _, phase in
+                onChange(phase)
+            }
+    }
+}
+
+/// 第 4 次切屏 / 单次离屏超 30 秒 / 关闭 App 后的全屏失败反馈。
 @ViewBuilder
-private func abyssDepthInterruptLayer(scale: CGFloat, onRestart: @escaping () -> Void) -> some View {
+private func abyssDepthInterruptLayer(
+    scale: CGFloat,
+    isAbyssContract: Bool = true,
+    onRestart: @escaping () -> Void,
+    onReturnHome: (() -> Void)? = nil
+) -> some View {
     ZStack {
         Color.black.opacity(0.94).ignoresSafeArea()
         VStack(spacing: 22 * scale) {
@@ -9213,15 +10895,15 @@ private func abyssDepthInterruptLayer(scale: CGFloat, onRestart: @escaping () ->
                 .font(.system(size: 44 * scale, weight: .bold))
                 .foregroundStyle(Color.red.opacity(0.85))
                 .padding(.bottom, 4 * scale)
-            Text("深渊模式：专注中断")
+            Text(isAbyssContract ? "深渊模式：专注中断" : "本局专注失败")
                 .gameFont(.hero, scale: scale)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
-            Text("你未能战胜深渊。\n坚持是唯一的出路。")
+            Text(isAbyssContract ? "你未能战胜深渊。\n坚持是唯一的出路。" : "你离开了专注页面太久。\n这一局没有完成。")
                 .gameFont(.rowTitle, scale: scale)
                 .foregroundStyle(Color.white.opacity(0.78))
                 .multilineTextAlignment(.center)
-            Text("本场经验按已专注时长照常结算；竞技分记 0。你可重新开始本轮计时。")
+            Text("切屏超过 3 次、单次离开超过 30 秒或关闭 App 会导致本局失败。路径标记 ❌，不收路边晶石\(isAbyssContract ? "；晶石按未完成契约结算" : "")。")
                 .gameFont(.hint, scale: scale)
                 .foregroundStyle(Color.white.opacity(0.55))
                 .multilineTextAlignment(.center)
@@ -9239,6 +10921,20 @@ private func abyssDepthInterruptLayer(scale: CGFloat, onRestart: @escaping () ->
             }
             .buttonStyle(.plain)
             .padding(.top, 8 * scale)
+            if let onReturnHome {
+                Button(action: onReturnHome) {
+                    Text("返回主页")
+                        .gameFont(.section, scale: scale)
+                        .foregroundStyle(Color.white.opacity(0.9))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14 * scale)
+                        .background(
+                            RoundedRectangle(cornerRadius: 20 * scale, style: .continuous)
+                                .stroke(Color.white.opacity(0.55), lineWidth: 1.5 * scale)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(28 * scale)
         .frame(maxWidth: 340 * scale)

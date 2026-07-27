@@ -25,16 +25,21 @@ final class DeepFocusRestrictionManager {
         duration: DeepFocusDuration,
         now: Date = Date()
     ) throws -> Date {
+        try start(selection: selection, durationMinutes: duration.rawValue, now: now)
+    }
+
+    func start(
+        selection: FamilyActivitySelection,
+        durationMinutes: Int,
+        now: Date = Date()
+    ) throws -> Date {
         guard selection.hasDeepFocusItems else {
             throw DeepFocusServiceError.emptySelection
         }
 
-        let endDate = now.addingTimeInterval(duration.seconds)
-        let schedule = DeviceActivitySchedule(
-            intervalStart: calendar.dateComponents(in: calendar.timeZone, from: now),
-            intervalEnd: calendar.dateComponents(in: calendar.timeZone, from: endDate),
-            repeats: false
-        )
+        let minutes = max(1, durationMinutes)
+        let sessionEndDate = now.addingTimeInterval(TimeInterval(minutes * 60))
+        let schedule = try makeDeviceActivitySchedule(now: now, sessionEnd: sessionEndDate)
 
         do {
             activityCenter.stopMonitoring([.deepFocusSession])
@@ -44,8 +49,8 @@ final class DeepFocusRestrictionManager {
         }
 
         applyShields(selection)
-        defaults.set(endDate, forKey: DeepFocusConstants.activeEndDateKey)
-        return endDate
+        defaults.set(sessionEndDate, forKey: DeepFocusConstants.activeEndDateKey)
+        return sessionEndDate
     }
 
     func stop() {
@@ -64,6 +69,31 @@ final class DeepFocusRestrictionManager {
         return true
     }
 
+    /// DeviceActivity 非重复日程：只用 YMDHMS；跨日则截到当天 23:59:59，避免 "date range is invalid"。
+    private func makeDeviceActivitySchedule(now: Date, sessionEnd: Date) throws -> DeviceActivitySchedule {
+        let components: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        var monitoredUntil = sessionEnd
+
+        if !calendar.isDate(now, inSameDayAs: sessionEnd) {
+            guard let endOfDay = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: now) else {
+                throw DeepFocusServiceError.scheduleFailed("无法计算当日结束时间。")
+            }
+            monitoredUntil = max(endOfDay, now.addingTimeInterval(60))
+        }
+
+        if monitoredUntil <= now {
+            monitoredUntil = now.addingTimeInterval(60)
+        }
+
+        let startComponents = calendar.dateComponents(components, from: now)
+        let endComponents = calendar.dateComponents(components, from: monitoredUntil)
+        return DeviceActivitySchedule(
+            intervalStart: startComponents,
+            intervalEnd: endComponents,
+            repeats: false
+        )
+    }
+
     private func applyShields(_ selection: FamilyActivitySelection) {
         settingsStore.shield.applications = selection.applicationTokens.isEmpty
             ? nil
@@ -80,4 +110,3 @@ final class DeepFocusRestrictionManager {
 extension DeviceActivityName {
     static let deepFocusSession = Self(DeepFocusConstants.activityName)
 }
-
