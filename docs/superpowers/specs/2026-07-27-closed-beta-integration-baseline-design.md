@@ -202,3 +202,7 @@ After the green baseline, merge `codex/planning-data-foundation`. Resolve source
 ## 8. Completion criteria
 
 This design is complete when a clean branch can reproduce the formal product baseline, integrate Planning Data Foundation, pass all verification, and provide auditable CBP2-EX1 freeze evidence without modifying M1-M6, starting M7, or relying on uncommitted files in another working tree.
+
+## 9. Frozen-core exception discovered during certification
+
+The first complete certification found a P0 TypeScript compilation failure in already-diverged M1/M6 type consumers. It is governed separately by `docs/Exceptions/CBP-BASELINE-EX1-Type-Coherence.md`. Only its nine exact files may be synchronized, and the exception is rejected unless TypeScript, full tests, M1, M6, gate and Golden Dataset all pass without changing frozen milestone status.
