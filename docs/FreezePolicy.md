@@ -93,6 +93,30 @@ M6 frozen modules may be modified only when at least one condition is true:
 
 If none of these conditions is true, modifying M6 frozen modules is forbidden.
 
+## Personal Evolution Intelligence Architecture v3.0 Frozen
+
+`docs/RMP-Life-OS-Personal-Evolution-Intelligence-Architecture-v3.0.md` is frozen as the canonical unified architecture and succession index.
+
+The freeze protects:
+
+- the authority succession from Personal Intelligence OS through Personal Evolution Theory and Personal Evolution Architecture to Kernel / CSE and RMP Life OS;
+- the preservation of every existing frozen domain authority;
+- Kernel as the single semantic fact and rule system, and CSE as the single semantic commit authority;
+- the ten semantic roles as governed mappings rather than new peer authorities;
+- the separation of Action, Governed Model Update, and Validated Adaptive Change;
+- governed Capability and Identity transition, including No Identity Change;
+- Challenge as a cross-layer, user-rejectable mechanism;
+- Personal Evolution Assets as user-owned, high-sensitivity personal data;
+- the separation between the current Closed Beta scope and the ten-year architecture.
+
+This freeze does not freeze or authorize code, JSON Schema, persistence schema, API, UI, Prompt, provider, deployment, Earth Online, Eight Islands, AI Agent, Character System, M7, or any future implementation module.
+
+Changes to the frozen v3.0 scope require an Architecture Exception with rationale, affected-domain authority analysis, updated architecture review and freeze record, and a passing:
+
+```bash
+npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
+```
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
@@ -134,6 +158,14 @@ npm run test:m6
 ```
 
 All M6 tests must pass. Otherwise, the pull request must not merge.
+
+Any pull request that modifies the frozen Personal Evolution Intelligence Architecture v3.0 scope must run:
+
+```bash
+npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
+```
+
+The v3.0 architecture review must remain PASS. This rule does not advance the Milestone Dashboard, open M7, or authorize implementation.
 
 ## Development Rule
 

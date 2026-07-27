@@ -222,6 +222,34 @@ Goal:
 
 - Prepare the frozen M1-M6 RMP core loop for closed beta validation.
 
+## Personal Evolution Intelligence Architecture v3.0
+
+Status: Frozen Unified Architecture
+
+Scope:
+
+- canonical unified architecture and succession index;
+- Personal Intelligence OS, Personal Evolution Theory, Personal Evolution Architecture, Kernel / CSE, and RMP Life OS relationship;
+- ten governed semantic roles and their existing authority mappings;
+- Challenge, Capability, Identity, Evolution Quality, Velocity, Reinforcement, and Personal Evolution Assets boundaries;
+- current MVP and ten-year architecture separation.
+
+Authority preservation:
+
+- existing Frozen domain documents remain authoritative in their detailed domains;
+- Kernel remains the single semantic fact and rule system;
+- CSE remains the single semantic commit authority;
+- no new Entity, Engine, database authority, product module, or milestone is opened.
+
+Freeze evidence:
+
+- `docs/RMP-Life-OS-Personal-Evolution-Intelligence-Architecture-v3.0.md`;
+- `docs/PersonalEvolutionIntelligenceArchitectureV3Review.md`;
+- `docs/PersonalEvolutionIntelligenceArchitectureV3FreezeRecord.md`;
+- `tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts`.
+
+This record does not authorize implementation. `Closed Beta Preparation` remains the Dashboard's Allowed Next Step, M1–M6 remain Frozen, and M7 remains locked.
+
 ## M7: Feedback
 
 Status: Not Started

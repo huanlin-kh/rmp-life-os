@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.0.0 - Personal Evolution Intelligence Architecture v3.0
+
+Status: Frozen Unified Architecture
+
+Date: 2026-07-28
+
+Notes:
+
+- Froze v3.0 as the canonical unified architecture and succession index across Personal Intelligence OS, Personal Evolution Theory, Personal Evolution Architecture, Kernel / CSE, and RMP Life OS.
+- Preserved all existing domain authorities and the single Kernel / CSE fact and commit authority.
+- Formalized the ten semantic roles, Challenge cross-layer mechanism, governed identity transition, and user-owned Personal Evolution Assets without creating new fact authorities.
+- Distinguished Action, Governed Model Update, and Validated Adaptive Change.
+- Added an independent PASS review, explicit freeze record, and executable architecture acceptance regression.
+- Implementation remains unauthorized; Dashboard Allowed Next Step remains Closed Beta Preparation and M7 remains locked.
+
 ## 0.6.0 - RMP Milestone M6
 
 Version: 0.6.0
