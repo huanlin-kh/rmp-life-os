@@ -258,7 +258,7 @@ xcodebuild -project mylifeos/mylifeos.xcodeproj -scheme mylifeos \
 
 Expected: all pass; Golden Dataset remains 970/1000; M1-M6 remain green and M7 locked.
 
-If TypeScript fails in frozen core, stop the matrix, activate only `docs/Exceptions/CBP-BASELINE-EX1-Type-Coherence.md`, reproduce the failure, synchronize its nine exact files, and require `npx tsc --noEmit`, `npm test`, `npm run test:m1`, and `npm run test:m6` to pass before resuming this step.
+If TypeScript fails in frozen core, stop the matrix, activate only `docs/Exceptions/CBP-BASELINE-EX1-Type-Coherence.md`, reproduce the failure, synchronize its ten exact files, and require `npx tsc --noEmit`, `npm test`, `npm run test:m1`, and `npm run test:m6` to pass before resuming this step.
 
 - [ ] **Step 2: Create review from actual evidence**
 

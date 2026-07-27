@@ -6,6 +6,7 @@ import { checkStepRequirement } from "./requirements";
 const allowedTransitions: Record<RMPStep, RMPStep[]> = {
   idle: ["intent"],
   intent: ["result_selecting", "unknown_disambiguation"],
+  goal_switch_pending: [],
   unknown_disambiguation: ["result_selecting", "free_text_pending"],
   result_selecting: ["result_confirming", "free_text_pending"],
   free_text_pending: ["result_selecting"],

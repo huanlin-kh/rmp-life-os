@@ -458,8 +458,12 @@ describe("Action Integration", () => {
           currentAction: {
             actionId: "action_create_minimum_service_offer_15m",
             title: "写出一个最小服务方案",
+            description: "明确服务对象、交付内容与价格。",
             durationMinutes: 15,
             successCriteria: "写出完整服务对象 + 交付内容 + 价格。",
+            expectedEvidence: "一份可检查的服务方案文本。",
+            fallbackStrategy: "先只写服务对象和核心交付内容。",
+            nextActionHint: "提交方案作为完成证据。",
           },
         },
       },

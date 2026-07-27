@@ -1,6 +1,6 @@
 # CBP-BASELINE-EX1: Frozen Core Type Coherence Exception
 
-**Status:** ACTIVE — P0 build restoration  
+**Status:** CLOSED — PASS
 **Date:** 2026-07-27  
 **Parent:** Closed Beta Integration Baseline  
 **Milestone effect:** None; M1-M6 remain Frozen and M7 remains Not Started
@@ -19,6 +19,7 @@ This satisfies the FreezePolicy exception condition `A P0 bug is found`: the Typ
 - `src/core/conversation-state/transitions.test.ts` — make the existing Action fixture conform to the current contract.
 - `src/core/kernel/pipeline.ts` — make the fallback Action result conform to the current Action contract.
 - `src/core/result-clarification-orchestrator/result-clarification-orchestrator.ts` — remove an impossible narrowed comparison rejected by the compiler.
+- `src/core/result-depth-gate/types.ts` — preserve the required prompt invariant for result-depth follow-up candidate sets.
 - `tests/e2e/conversation-flow.test.ts` — narrow required identifiers before calling the Blueprint engine.
 - `tests/kernel/action.integration.test.ts` — make the existing Action fixture conform to the current contract.
 - `tests/kernel/cse-state-persistence-regression.test.ts` — avoid an impossible literal comparison while preserving the same state-closure assertion.
@@ -47,3 +48,15 @@ npm run test:golden-dataset
 ```
 
 The iOS Debug build and all Closed Beta baseline checks must also remain green. Any failure rejects the exception and prevents integration/freeze.
+
+## Closure evidence
+
+- `npx tsc --noEmit`: PASS.
+- `npm test`: PASS, 145 files / 1492 tests.
+- `npm run test:m1`: PASS, 5 files / 29 tests.
+- `npm run test:m6`: PASS through M1-M6; final M6 slice 7 files / 105 tests.
+- `npm run gate`: GREEN, next milestone remains `Closed Beta Preparation`.
+- `npm run test:golden-dataset`: PASS, 1 file / 5 tests; governed Dashboard score remains 970/1000.
+- iOS Debug build: PASS before the TypeScript-only exception; no Swift or Xcode project file is part of this exception.
+
+Conclusion: the P0 type-coherence defect is closed without changing public contract fields, frozen milestone status, or runtime authority boundaries.
