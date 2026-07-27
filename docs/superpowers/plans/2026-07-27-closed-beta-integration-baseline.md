@@ -238,6 +238,10 @@ Stage only starter-guide/focus files and run `git commit -m "fix: restore starte
 **Files:**
 - Create: `docs/ClosedBetaIntegrationBaselineReview.md`
 
+- [ ] **Step 0: Close any additional full-regression product slice**
+
+If the first `npm test` reveals a source/test pair outside Tasks 2-4, add it to the design manifest, synchronize only the proven files, run its focused tests, run the iOS Debug build, and commit it as a separate baseline slice before certification. The first observed slice is character appearance: six affected test files, four directly-read SwiftUI sources, and compiler-proven model dependencies from design section 5.5.
+
 - [ ] **Step 1: Run complete verification**
 
 ```bash

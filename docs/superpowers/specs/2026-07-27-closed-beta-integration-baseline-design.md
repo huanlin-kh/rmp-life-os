@@ -124,6 +124,31 @@ The formal workspace also contains newer regression contracts paired with the pr
 
 This is a mechanical baseline transfer, not test weakening. Each transferred test must be byte-identical to the currently passing formal-workspace version, and each source/test slice must pass before commit.
 
+### 5.5 Character appearance baseline discovered by full regression
+
+The first full-suite run proved a fourth product slice that was not visible in the original Planning-candidate failures. Synchronize:
+
+- `mylifeos/mylifeos/Views/CharacterAppearanceCatalog.swift`
+- `mylifeos/mylifeos/Views/CharacterWardrobeRig.swift`
+- `mylifeos/mylifeos/Views/CharacterAppearanceModalReplica.swift`
+- `mylifeos/mylifeos/Views/CharacterInfoModalReplica.swift`
+- `mylifeos/mylifeos/Views/AdventureModalReplica.swift`
+- `mylifeos/mylifeos/Models/CharacterHairSelectionStore.swift` only if compilation proves the catalog/store dependency
+- `mylifeos/mylifeos/Models/GameState.swift` only if compilation proves the saved-character state dependency
+- the 33 wearable image sets enumerated by `character-appearance-layer-alignment.test.ts` plus `character_wardrobe_base_4391.imageset`; no unrelated asset-catalog additions
+
+Paired current regression contracts:
+
+- `app/action-character-appearance-modal.test.ts`
+- `app/action-character-appearance-switching.test.ts`
+- `app/action-character-hair-live-preview.test.ts`
+- `app/character-appearance-layer-alignment.test.ts`
+- `app/character-modal-avatar-position.test.ts`
+- `app/action-focus-step-settlement-entry.test.ts`
+- `app/action-character-info-modal.test.ts`
+- `app/action-character-pants-live-switching.test.ts`
+- `app/character-appearance-equipment-sidecard.test.ts`
+
 Planning-aware conflict resolution happens only after the baseline is green. In overlapping files, the merged result must preserve both the current product behavior and these invariants:
 
 - `PlanningCoordinator` is the sole planning orchestration and mutation entry;
