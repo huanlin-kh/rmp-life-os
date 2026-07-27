@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.1 - CBP2-EX1 SwiftData Freeze Exception
+
+Version: 0.9.1
+
+Milestone: CBP2-EX1
+
+Status: Frozen
+
+Description: SwiftData Adapter and Idempotent Legacy Migration Stable
+
+Notes:
+- SwiftData Repository、规范化记录、不可变历史、幂等双来源迁移及失败关闭恢复已冻结。
+- PlanningCoordinator 保持唯一正式规划写入入口；遗留 `.expedition` 写入在变更前被拒绝。
+- 全量 1986 项测试、TypeScript 类型检查、架构审查与 iOS Debug 构建通过。
+- Personal Evolution 与 M7 未开放；下一允许模块为 Growth Path AI (CBP4)。
+
 ## 0.9.0 - Closed Beta Preparation CBP3
 
 Version: 0.9.0

@@ -141,7 +141,7 @@ CBP3 frozen artifacts may be modified only for a failed Planning Mock Flow regre
 
 ## CBP2-EX1 SwiftData Freeze Exception
 
-CBP2-EX1 Status: Current
+CBP2-EX1 Status: Frozen
 
 Authorization is granted only by the single compact `RMP-Freeze-Exception-V1` JSON record beginning at byte 0 of `docs/RMP-Roadmap.md`. The record must exactly match the registered ID, parent, status, trigger, baseline, and SHA-256 hashes of the canonical scope and restriction arrays. Missing, duplicated, displaced, malformed, extended, or mismatched records fail closed. The Markdown section below is explanatory only and cannot authorize work.
 
