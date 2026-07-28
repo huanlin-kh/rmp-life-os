@@ -42,7 +42,7 @@
 - Parent: CBP4
 - Trigger: Failed Architecture Review
 - Foundation Baseline: b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f
-- Authorization Baseline: 30dd5c048b6a2cf937f32c4c9d24d4dd09ad6639
+- Authorization Baseline: 568550057c1c56e12ccc0df68e46320235066c3f
 
 ### Scope
 
