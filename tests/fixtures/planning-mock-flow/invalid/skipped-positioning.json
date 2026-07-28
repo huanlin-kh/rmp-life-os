@@ -1,0 +1,20 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-mock-scenario",
+  "expected": "invalid",
+  "expectedErrorCodes": ["PROGRESSIVE_GENERATION"],
+  "value": {
+    "scenarioId": "skipped-positioning",
+    "scenarioVersion": "1.0.0",
+    "goalInput": { "goal": "目标", "deadline": "2027-01-01", "optionalContext": null },
+    "exchanges": [
+      { "request": { "requestId": "r1", "requestFingerprint": "f1", "responsibility": "goal_analysis", "goalId": "g1", "targetId": null, "issuedAt": "t" }, "response": { "requestId": "r1", "requestFingerprint": "f1", "responsibility": "goal_analysis", "candidate": { "stages": [] } } },
+      { "request": { "requestId": "r2", "requestFingerprint": "f2", "responsibility": "current_quest", "goalId": "g1", "targetId": "s1", "issuedAt": "t" }, "response": { "requestId": "r2", "requestFingerprint": "f2", "responsibility": "current_quest", "candidate": {} } },
+      { "request": { "requestId": "r3", "requestFingerprint": "f3", "responsibility": "milestones", "goalId": "g1", "targetId": "q1", "issuedAt": "t" }, "response": { "requestId": "r3", "requestFingerprint": "f3", "responsibility": "milestones", "candidate": { "milestones": [] } } },
+      { "request": { "requestId": "r4", "requestFingerprint": "f4", "responsibility": "steps", "goalId": "g1", "targetId": "m1", "issuedAt": "t" }, "response": { "requestId": "r4", "requestFingerprint": "f4", "responsibility": "steps", "candidate": { "steps": [] } } }
+    ],
+    "checkpoints": [],
+    "expectedTodayLink": null,
+    "resume": null
+  }
+}

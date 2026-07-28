@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life/schemas/planning-mock-flow-view-state.schema.json",
+  "title": "Planning Mock Flow View State",
+  "type": "object",
+  "required": ["schemaVersion", "route", "status", "aggregateVersion", "presentation", "error"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "route": { "$ref": "#/$defs/route" },
+    "status": {
+      "enum": ["idle", "loading", "content", "empty", "failed", "retrying", "stale"]
+    },
+    "aggregateVersion": {
+      "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }]
+    },
+    "presentation": { "$ref": "#/$defs/presentation" },
+    "error": {
+      "oneOf": [{ "$ref": "#/$defs/error" }, { "type": "null" }]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "nonEmpty": { "type": "string", "minLength": 1 },
+    "stringList": { "type": "array", "items": { "type": "string" } },
+    "route": {
+      "enum": [
+        "goal_input",
+        "goal_understanding",
+        "stage_selection",
+        "position_follow_up",
+        "quest_generation",
+        "current_quest",
+        "milestones",
+        "steps",
+        "today_action"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": {
+          "enum": ["EMPTY_RESULT", "INVALID_CANDIDATE", "TIMED_OUT", "STALE_RESPONSE", "SAVE_FAILED", "NOT_FOUND"]
+        },
+        "message": { "$ref": "#/$defs/nonEmpty" },
+        "retryable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "summaryNode": {
+      "type": "object",
+      "required": ["id", "title", "summary"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmpty" },
+        "title": { "$ref": "#/$defs/nonEmpty" },
+        "summary": { "$ref": "#/$defs/nonEmpty" }
+      },
+      "additionalProperties": false
+    },
+    "stageOption": {
+      "type": "object",
+      "required": ["id", "title", "evidenceDescription"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmpty" },
+        "title": { "$ref": "#/$defs/nonEmpty" },
+        "evidenceDescription": { "$ref": "#/$defs/nonEmpty" }
+      },
+      "additionalProperties": false
+    },
+    "choice": {
+      "type": "object",
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmpty" },
+        "label": { "$ref": "#/$defs/nonEmpty" }
+      },
+      "additionalProperties": false
+    },
+    "quest": {
+      "type": "object",
+      "required": ["id", "title", "objective", "whyNow", "estimatedEffort", "completionCriteria"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmpty" },
+        "title": { "$ref": "#/$defs/nonEmpty" },
+        "objective": { "$ref": "#/$defs/nonEmpty" },
+        "whyNow": { "$ref": "#/$defs/nonEmpty" },
+        "estimatedEffort": { "$ref": "#/$defs/nonEmpty" },
+        "completionCriteria": { "$ref": "#/$defs/stringList" }
+      },
+      "additionalProperties": false
+    },
+    "milestone": {
+      "type": "object",
+      "required": ["id", "title", "objective", "completionEvidence"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmpty" },
+        "title": { "$ref": "#/$defs/nonEmpty" },
+        "objective": { "$ref": "#/$defs/nonEmpty" },
+        "completionEvidence": { "$ref": "#/$defs/stringList" }
+      },
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "required": ["id", "title", "instruction", "completionCriterion", "estimatedMinutes", "order", "isRecommended"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmpty" },
+        "title": { "$ref": "#/$defs/nonEmpty" },
+        "instruction": { "$ref": "#/$defs/nonEmpty" },
+        "completionCriterion": { "$ref": "#/$defs/nonEmpty" },
+        "estimatedMinutes": { "type": "integer", "minimum": 1 },
+        "order": { "type": "integer", "minimum": 1 },
+        "isRecommended": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "presentation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["route", "initialGoal", "initialDeadline", "optionalContext", "canSubmit"],
+          "properties": {
+            "route": { "const": "goal_input" },
+            "initialGoal": { "type": "string" },
+            "initialDeadline": { "type": "string" },
+            "optionalContext": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+            "canSubmit": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["route", "originalGoal", "normalizedGoal", "successDefinition", "summaryPath", "warnings"],
+          "properties": {
+            "route": { "const": "goal_understanding" },
+            "originalGoal": { "$ref": "#/$defs/nonEmpty" },
+            "normalizedGoal": { "$ref": "#/$defs/nonEmpty" },
+            "successDefinition": { "$ref": "#/$defs/nonEmpty" },
+            "summaryPath": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/summaryNode" } },
+            "warnings": { "$ref": "#/$defs/stringList" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["route", "stages", "noneOptionLabel"],
+          "properties": {
+            "route": { "const": "stage_selection" },
+            "stages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/stageOption" } },
+            "noneOptionLabel": { "$ref": "#/$defs/nonEmpty" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["route", "questionId", "prompt", "options", "questionNumber", "maximumQuestions"],
+          "properties": {
+            "route": { "const": "position_follow_up" },
+            "questionId": { "$ref": "#/$defs/nonEmpty" },
+            "prompt": { "$ref": "#/$defs/nonEmpty" },
+            "options": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/choice" } },
+            "questionNumber": { "type": "integer", "minimum": 1, "maximum": 3 },
+            "maximumQuestions": { "const": 3 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["route", "title", "requestId", "minimumDurationMilliseconds"],
+          "properties": {
+            "route": { "const": "quest_generation" },
+            "title": { "$ref": "#/$defs/nonEmpty" },
+            "requestId": { "$ref": "#/$defs/nonEmpty" },
+            "minimumDurationMilliseconds": { "const": 3000 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["route", "quest"],
+          "properties": {
+            "route": { "const": "current_quest" },
+            "quest": { "$ref": "#/$defs/quest" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["route", "questId", "milestones"],
+          "properties": {
+            "route": { "const": "milestones" },
+            "questId": { "$ref": "#/$defs/nonEmpty" },
+            "milestones": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/milestone" } }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["route", "milestoneId", "steps"],
+          "properties": {
+            "route": { "const": "steps" },
+            "milestoneId": { "$ref": "#/$defs/nonEmpty" },
+            "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["route", "step", "link", "canAdd"],
+          "properties": {
+            "route": { "const": "today_action" },
+            "step": {
+              "type": "object",
+              "required": ["id", "title"],
+              "properties": {
+                "id": { "$ref": "#/$defs/nonEmpty" },
+                "title": { "$ref": "#/$defs/nonEmpty" }
+              },
+              "additionalProperties": false
+            },
+            "link": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["taskItemId", "linkedAt"],
+                  "properties": {
+                    "taskItemId": { "$ref": "#/$defs/nonEmpty" },
+                    "linkedAt": { "$ref": "#/$defs/nonEmpty" }
+                  },
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
+            },
+            "canAdd": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

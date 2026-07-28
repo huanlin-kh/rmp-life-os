@@ -1,0 +1,5 @@
+{
+  "fixtureVersion": 1, "caseId": "invalid-version-gap", "scenario": "version_gap", "expected": { "valid": false, "code": "VERSION_CONFLICT" },
+  "documents": { "metadata": { "storageFormatVersion": 1, "schemaVersion": "1.0.0", "goalId": "goal-a", "aggregateVersion": 3, "parentAggregateVersion": 1, "parentCommitHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "aggregateHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "eventDeltaHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "eventVersionStart": 2, "eventVersionEnd": 3, "normalizedText": "Goal A", "goalStatus": "active", "updatedAt": "2026-07-13T03:00:00.000Z", "committedAt": "2026-07-13T03:00:01.000Z", "commitHash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" } },
+  "evidence": { "storedVersion": 1, "eventVersions": [2, 3], "recoverySelectedVersion": null, "createdEmptyReplacement": false }
+}

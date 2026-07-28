@@ -84,7 +84,7 @@ describe("character hairstyle live preview", () => {
       /init\(\s*initialSelection:\s*CharacterAppearanceSelection,/
     );
     expect(appearanceSource).toMatch(
-      /var\s+normalizedSelection\s*=\s*initialSelection\s*normalizedSelection\.hair\s*=\s*CharacterHairSelectionStore\.normalizedHairAsset\(\s*initialSelection\.hair\s*\)\s*_draftSelection\s*=\s*State\(initialValue:\s*normalizedSelection\)/
+      /var\s+normalizedSelection\s*=\s*initialSelection\s*normalizedSelection\.hair\s*=\s*CharacterHairSelectionStore\.normalizedHairAsset\(\s*initialSelection\.hair\s*\)\s*normalizedSelection\.back\s*=\s*""\s*_draftSelection\s*=\s*State\(initialValue:\s*normalizedSelection\)/
     );
     expect(appearanceSource).not.toContain("@State private var selectedHairAsset");
     expect(appearanceSource).not.toContain("_selectedHairAsset");
@@ -115,17 +115,23 @@ describe("character hairstyle live preview", () => {
       "CharacterAppearancePreview(selection: draftSelection"
     );
     expect(sharedPreviewSource).toContain("case .hair:");
-    expect(sharedPreviewSource).toContain("wearableImage(for: .hair)");
+    expect(sharedPreviewSource).toContain("directHeadLayer(image)");
     expect(sharedPreviewSource).toContain("selection[category]");
     expect(sharedPreviewSource).toContain("CharacterWardrobeRig.baseAssetName");
+    expect(sharedPreviewSource).toContain("wearableImage(for: .shoes)");
     expect(previewPanelSource).not.toContain('Image("8d3c")');
     expect(appearanceSource).not.toContain("selectedHairItem");
   });
 
-  it("keeps all catalog hairstyles selectable while PNGs remain card-only", () => {
-    for (const assetName of ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"]) {
+  it("keeps all six child hairstyles selectable while clothing remains on separate layers", () => {
+    for (const assetName of ["6bd", "27e", "50f", "62", "51", "df"]) {
       expect(catalogSource).toContain(`item("${assetName}"`);
     }
+    for (const removed of ["3d8c", "8c8", "30b8", "922b", "b5a3", "b802"]) {
+      expect(catalogSource).not.toContain(`item("${removed}"`);
+    }
+    expect(catalogSource).toContain('case .hair: "hair"');
+    expect(catalogSource).toContain('default: "wear_\\(assetPrefix)_\\(assetName)"');
     expect(appearanceSource).toContain(
       "equipmentThumbnail(item, width: 202, height: 134)"
     );
@@ -134,8 +140,30 @@ describe("character hairstyle live preview", () => {
     );
   });
 
+  it("shows hair-only artwork in hairstyle cards without a face or body", () => {
+    const expectedHairOnlyThumbnails = {
+      "6bd": "6bd",
+      "27e": "27e",
+      "50f": "50f",
+      "62": "62 1",
+      "51": "51",
+      df: "df",
+    };
+
+    expect(appearanceSource).toContain("case .hair:");
+    expect(appearanceSource).toContain("hairOnlyThumbnailAssetName(for: item.assetName)");
+    expect(appearanceSource).toContain("hairOnlyThumbnail(");
+    for (const [assetName, thumbnailName] of Object.entries(
+      expectedHairOnlyThumbnails
+    )) {
+      expect(appearanceSource).toContain(
+        `case "${assetName}": return "${thumbnailName}"`
+      );
+    }
+  });
+
   it("uses the six child top states as torso-cropped card artwork", () => {
-    for (const assetName of ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"]) {
+    for (const assetName of ["4b8d", "0877f", "4326", "a3075", "c198f", "cd96"]) {
       expect(appearanceSource).toContain(`case "${assetName}":`);
     }
     expect(appearanceSource).toContain("childTopThumbnailAssetName");
@@ -197,7 +225,7 @@ describe("character hairstyle live preview", () => {
     expect(appearanceModalSource).not.toContain("CharacterHairSelectionStore.save");
   });
 
-  it("validates the full selection before persisting hair and non-hair fields", () => {
+  it("validates selectable fields before persisting hair and non-back fields", () => {
     const selectionStoreSaveSource = expectValidSection(
       sourceSection(catalogSource, "    static func save(", [
         "struct CharacterAppearancePreview",
@@ -206,13 +234,13 @@ describe("character hairstyle live preview", () => {
       ["struct CharacterAppearancePreview"]
     );
     const validationIndex = selectionStoreSaveSource.indexOf(
-      "for category in CharacterAppearanceCategory.allCases {"
+      "for category in CharacterAppearanceCategory.allCases where category != .back {"
     );
     const hairWriteIndex = selectionStoreSaveSource.indexOf(
       "guard CharacterHairSelectionStore.save(selection.hair, in: defaults) else { return false }"
     );
     const nonHairLoopIndex = selectionStoreSaveSource.indexOf(
-      "for category in CharacterAppearanceCategory.allCases where category != .hair"
+      "for category in CharacterAppearanceCategory.allCases where category != .hair && category != .back"
     );
     const nonHairWriteIndex = selectionStoreSaveSource.indexOf("defaults.set(");
 

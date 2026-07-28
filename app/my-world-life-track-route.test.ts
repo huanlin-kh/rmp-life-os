@@ -1,7 +1,13 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const overviewSource = readFileSync("mylifeos/mylifeos/Views/MyWorldOverviewPage.swift", "utf8");
+const readIfExists = (path: string) => existsSync(path) ? readFileSync(path, "utf8") : "";
+const lifeExperienceRecordSource = readIfExists("mylifeos/mylifeos/Models/LifeExperienceRecord.swift");
+const lifeExperienceRepositorySource = readIfExists("mylifeos/mylifeos/Models/LifeExperienceRepository.swift");
+const lifeExperienceStoreSource = readIfExists("mylifeos/mylifeos/Models/LifeExperienceStore.swift");
+const lifeExperienceDetailSource = readIfExists("mylifeos/mylifeos/Views/LifeExperienceDetailPage.swift");
+const lifeExperienceStageReviewSource = readIfExists("mylifeos/mylifeos/Views/LifeExperienceStageReviewPage.swift");
 const requestedAssets = ["105fa", "bc16", "51a", "724c", "ed66", "fcfcd", "7e63", "0256", "7a74", "abd4e", "0b0", "6eb", "517f", "e8e", "3642", "d874"];
 const lifeTrackPageSource =
   overviewSource.match(/private struct MyWorldLifeTrackPage[\s\S]*?private struct MyWorldLifeRecordPage/)?.[0] ?? "";
@@ -193,7 +199,7 @@ describe("MyWorldOverviewPage life track route", () => {
     expect(timelineRowSource).toContain(".position(x: 426.5 * s, y: 1186 * s)");
   });
 
-  it("opens the life world portal from the world map button without falling back to blueprint", () => {
+  it("opens the life world portal from Life Sediment and routes the exploration card to the real world map", () => {
     expect(overviewSource).not.toContain("@State private var showWorldLifeTrackPage = false");
     expect(overviewSource).not.toContain("if showWorldLifeTrackPage {");
     expect(overviewSource).not.toContain("onBack: { showWorldLifeTrackPage = false }");
@@ -201,14 +207,20 @@ describe("MyWorldOverviewPage life track route", () => {
     expect(overviewSource).toContain("@State private var presentedWorldLifeSection: MyWorldLifeSection?");
     expect(overviewSource).toContain(".fullScreenCover(item: $presentedWorldLifeSection)");
     expect(overviewSource).toContain("MyWorldLifePortalPage(");
-    expect(overviewSource).toContain("explorationCard(scale: s, onOpenWorldMap: { presentedWorldLifeSection = .track })");
+    expect(overviewSource).toContain('title: "人生沉淀", subtitle: "留下什么"');
+    expect(overviewSource).toContain("action: { presentedWorldLifeSection = .track }");
+    expect(overviewSource).toContain("@State private var showWorldMap = false");
+    expect(overviewSource).toContain(".fullScreenCover(isPresented: $showWorldMap)");
+    expect(overviewSource).toContain("WorldMapReplicaPage(onDismiss:");
+    expect(overviewSource).toContain("explorationCard(scale: s, onOpenWorldMap: { showWorldMap = true })");
+    expect(overviewSource).not.toContain("showWorldMapComingSoon");
     expect(overviewSource).not.toContain("explorationCard(scale: s, onOpenWorldMap: { onOpenSecondaryPage(.blueprint) })");
     expect(overviewSource).toContain("private func explorationCard(scale s: CGFloat, onOpenWorldMap: @escaping () -> Void) -> some View");
     expect(overviewSource).toContain("Button(action: onOpenWorldMap) {");
     expect(explorationCardSource).toContain('Image("0c72")');
-    expect(explorationCardSource).toContain("Text(\"查看我的人生 ›\")");
+    expect(explorationCardSource).not.toContain("Text(\"查看我的人生 ›\")");
     expect(explorationCardSource).not.toContain('Image("19ed")');
-    expect(explorationCardSource).not.toContain("Text(\"查看世界地图 ›\")");
+    expect(explorationCardSource).toContain("Text(\"查看世界地图 ›\")");
   });
 
   it("keeps the life world portal wired to track, record, AI insight, and archive pages", () => {
@@ -235,6 +247,161 @@ describe("MyWorldOverviewPage life track route", () => {
     expect(stableLifeTrackPageSource).toContain(".padding(.bottom, max(148 * s, geo.safeAreaInsets.bottom + 118 * s))");
     expect(stableLifeTrackPageSource).toContain("lifeTrackBottomNav(scale: s)");
     expect(stableLifeTrackPageSource).not.toContain("ScrollView(.vertical, showsIndicators: false) {\n                    VStack(spacing: 0) {\n                        lifeTrackTopBar");
+  });
+
+  it("keeps the complete-experience header below the real device island", () => {
+    expect(stableLifeTrackPageSource).toContain(
+      "let fullExperienceSafeTop = max(geo.safeAreaInsets.top, AppSafeAreaInset.keyWindowTop())",
+    );
+    expect(stableLifeTrackPageSource).toContain(
+      "safeTop: fullExperienceSafeTop, safeBottom: geo.safeAreaInsets.bottom",
+    );
+  });
+
+  it("opens persisted life experience details from all five timeline rows", () => {
+    expect(stableLifeTrackPageSource).toContain("@State private var selectedExperienceID: String?");
+    expect(stableLifeTrackPageSource).toContain("@StateObject private var lifeExperienceStore");
+    expect(stableLifeTrackPageSource).toContain("Button(action: { selectedExperienceID = entry.id })");
+    expect(stableLifeTrackPageSource).toContain("LifeExperienceDetailPage(");
+    for (const id of ["2001", "2005", "2008", "2015", "2023"]) {
+      expect(lifeExperienceRecordSource).toContain(`id: "${id}"`);
+    }
+  });
+
+  it("uses 1f4 only for the 2001 experience hero", () => {
+    expect(lifeExperienceRecordSource).toContain(
+      'id: "2001", year: "2001", date: "2001.08.12", title: "来到这个世界", location: "江西小城",\n            summary: "出生在江西一座小城，家人把我带进烟火气很足的日常。", heroAssetName: "1f4"',
+    );
+    expect(lifeExperienceRecordSource).toContain('id: "2005", year: "2005"');
+    expect(lifeExperienceRecordSource).toContain('heroAssetName: "e8e"');
+    expect(lifeExperienceRecordSource).toContain('heroAssetName: "3642"');
+    expect(lifeExperienceRecordSource).toContain('heroAssetName: "d874"');
+    expect(lifeExperienceRecordSource).toContain('heroAssetName: "517f"');
+  });
+
+  it("renders the persisted year-story detail with the requested reference assets and actions", () => {
+    for (const title of ["那一年发生了什么", "重要小事", "我的关键词", "编辑这一年", "添加回忆", "查看这一阶段"]) {
+      expect(lifeExperienceDetailSource).toContain(`Text("${title}")`);
+    }
+    for (const removed of ["我的记录", "我的想法 & 感想", "我的故事（系统整理）", "关联经历"]) {
+      expect(lifeExperienceDetailSource).not.toContain(`Text("${removed}")`);
+    }
+    expect(lifeExperienceDetailSource).toContain('Image("1f4")');
+    expect(lifeExperienceDetailSource).toContain('Image("a9541")');
+    expect(lifeExperienceDetailSource).toContain("value: record.age");
+    expect(lifeExperienceDetailSource).toContain("value: record.season");
+    expect(lifeExperienceDetailSource).toContain("ForEach(record.keywords.prefix(5)");
+    expect(lifeExperienceDetailSource).toContain('roundButton("chevron.left", scale: s, action: onBack)');
+    expect(lifeExperienceDetailSource).toContain("Button(action: { showStageReview = true })");
+    expect(lifeExperienceDetailSource).toContain("PhotosPicker(");
+    expect(lifeExperienceDetailSource).toContain("store.addSupplement");
+    expect(lifeExperienceDetailSource).toContain("store.update");
+    expect(lifeExperienceDetailSource).toContain("store.delete");
+    expect(lifeExperienceDetailSource).toContain("ShareLink(");
+  });
+
+  it("uses the white structured life experience editor", () => {
+    for (const section of ["基本信息", "年度故事"]) {
+      expect(lifeExperienceDetailSource).toContain(`Text("${section}")`);
+    }
+    expect(lifeExperienceDetailSource).toContain('title: "经历内容"');
+    expect(lifeExperienceDetailSource).toContain('title: "重要小事"');
+    for (const label of [
+      "时间",
+      "事件",
+      "地点",
+      "简要说明",
+      "发生了什么",
+      "当时环境",
+      "我的感受",
+      "人生阶段",
+      "这一年发生",
+      "这一年的关键词",
+      "意义",
+    ]) {
+      expect(lifeExperienceDetailSource).toContain(`Text("${label}")`);
+    }
+    expect(lifeExperienceDetailSource).toContain("Color.white.ignoresSafeArea()");
+    expect(lifeExperienceDetailSource).toContain("$draft.lifeStage");
+    expect(lifeExperienceDetailSource).toContain("$draft.importantStories[index].event");
+    expect(lifeExperienceDetailSource).toContain("$draft.importantStories[index].location");
+    expect(lifeExperienceDetailSource).toContain("$draft.importantStories[index].meaning");
+    expect(lifeExperienceDetailSource).toContain('Button("保存") { onSave(draft) }');
+  });
+
+  it("adds and removes multiple experiences and important stories inline", () => {
+    for (const label of ["添加经历", "添加小事", "经历 ", "删除这条经历？", "删除这件小事？"]) {
+      expect(lifeExperienceDetailSource).toContain(label);
+    }
+    expect(lifeExperienceDetailSource).toContain("draft.experiences.append(");
+    expect(lifeExperienceDetailSource).toContain("draft.importantStories.append(");
+    expect(lifeExperienceDetailSource).toContain("$draft.experiences[index].event");
+    expect(lifeExperienceDetailSource).toContain("$draft.experiences[index].environment");
+    expect(lifeExperienceDetailSource).toContain("$draft.experiences[index].feelings");
+    expect(lifeExperienceDetailSource).toContain("draft.experiences.removeAll");
+    expect(lifeExperienceDetailSource).toContain("draft.importantStories.removeAll");
+    expect(lifeExperienceDetailSource).toContain("scrollProxy.scrollTo(");
+  });
+
+  it("renders all structured experiences and important stories on the fourth page", () => {
+    expect(lifeExperienceDetailSource).toContain("ForEach(record.experiences)");
+    expect(lifeExperienceDetailSource).toContain("Text(experience.event)");
+    expect(lifeExperienceDetailSource).toContain("Text(experience.environment)");
+    expect(lifeExperienceDetailSource).toContain("Text(experience.feelings)");
+    expect(lifeExperienceDetailSource).toContain("ForEach(record.importantStories)");
+    expect(lifeExperienceDetailSource).toContain("Text(story.event)");
+    expect(lifeExperienceDetailSource).toContain("Text(story.location)");
+    expect(lifeExperienceDetailSource).toContain("Text(story.meaning)");
+    expect(lifeExperienceDetailSource).not.toContain("ForEach(record.importantMoments.prefix(3)");
+  });
+
+  it("opens the interactive stage review from a year story", () => {
+    expect(lifeExperienceDetailSource).toContain("showStageReview = true");
+    expect(lifeExperienceDetailSource).toContain("LifeExperienceStageReviewPage(");
+    for (const label of ["我的回忆", "我的想法＆感受", "后来回看", "时间会带来新的理解", "收藏", "时间轴定位", "导出/分享", "更多"]) {
+      expect(lifeExperienceStageReviewSource).toContain(`Text("${label}")`);
+    }
+    expect(lifeExperienceStageReviewSource).toContain("Text(record.thoughts)");
+    expect(lifeExperienceStageReviewSource).toContain("Text(record.retrospective)");
+    expect(lifeExperienceStageReviewSource).toContain("Text(record.retrospectiveDate)");
+    expect(lifeExperienceStageReviewSource).toContain("PhotosPicker(selection:");
+    expect(lifeExperienceStageReviewSource).toContain("store.mediaURL(relativePath:");
+    expect(lifeExperienceStageReviewSource).toContain("store.toggleFavorite");
+    expect(lifeExperienceStageReviewSource).toContain("store.addSupplement");
+    expect(lifeExperienceStageReviewSource).toContain("store.update");
+    expect(lifeExperienceStageReviewSource).toContain("store.delete");
+    expect(lifeExperienceStageReviewSource).toContain("ShareLink(");
+    expect(lifeExperienceStageReviewSource).toContain("onLocateTimeline(record.id)");
+    expect(lifeExperienceStageReviewSource).toContain("safeBottom");
+    expect(lifeExperienceStageReviewSource).toContain(".padding(.bottom, safeBottom +");
+  });
+
+  it("removes a memory photo through the persistent store", () => {
+    expect(lifeExperienceStageReviewSource).toContain("@State private var pendingRemovalAttachmentID: String?");
+    expect(lifeExperienceStageReviewSource).toContain('Image(systemName: "xmark")');
+    expect(lifeExperienceStageReviewSource).toContain('alert("确认移除这张照片？"');
+    expect(lifeExperienceStageReviewSource).toContain(
+      "store.removeAttachment(recordID: record.id, attachmentID: attachmentID)",
+    );
+  });
+
+  it("locates a stage review back on its timeline row", () => {
+    expect(stableLifeTrackPageSource).toContain("@State private var locatedExperienceID: String?");
+    expect(stableLifeTrackPageSource).toContain("ScrollViewReader { proxy in");
+    expect(stableLifeTrackPageSource).toContain("proxy.scrollTo(locatedID, anchor: .center)");
+    expect(stableLifeTrackPageSource).toContain(".id(entry.id)");
+    expect(stableLifeTrackPageSource).toContain("locatedExperienceID == entry.id");
+    expect(stableLifeTrackPageSource).toContain("onLocateTimeline: locateExperienceOnTimeline");
+  });
+
+  it("keeps detail persistence behind the store and repository", () => {
+    expect(lifeExperienceStoreSource).toContain("LifeExperienceRepositoryProtocol");
+    expect(lifeExperienceRepositorySource).toContain("Application Support");
+    expect(lifeExperienceRepositorySource).toContain("records.json");
+    expect(lifeExperienceRepositorySource).toContain("options: .atomic");
+    expect(lifeExperienceDetailSource).not.toContain("UserDefaults.standard");
+    expect(lifeExperienceDetailSource).not.toContain("JSONEncoder()");
+    expect(lifeExperienceDetailSource).not.toContain("FileManager.default");
   });
 
   it("uses the requested image assets for the redesigned life track page", () => {
@@ -278,6 +445,93 @@ describe("MyWorldOverviewPage life track route", () => {
     expect(stableLifeTrackTopBarSource).toContain(".position(x: 196.5 * s, y: safeTop + 88 * s)");
     expect(stableLifeTrackPageSource).toContain("lifeTrackOverview(scale: s)\n                            .padding(.top, geo.safeAreaInsets.top + 184 * s)");
     expect(stableLifeTrackPageSource).toContain("lifeTrackTimeline(scale: s)\n                            .padding(.top, 18 * s)");
+  });
+
+  it("wires the stable life track search and add-node header buttons", () => {
+    expect(stableLifeTrackPageSource).toContain("@State private var showStableLifeTrackSearch = false");
+    expect(stableLifeTrackPageSource).toContain("@State private var stableLifeTrackSearchText = \"\"");
+    expect(stableLifeTrackPageSource).toContain("@State private var showAddLifeNodeSheet = false");
+    expect(stableLifeTrackTopBarSource).toContain("Button(action: { showStableLifeTrackSearch = true })");
+    expect(stableLifeTrackTopBarSource).toContain("Button(action: { showAddLifeNodeSheet = true })");
+    expect(stableLifeTrackPageSource).toContain("stableLifeTrackSearchBar(scale: s)");
+    // Keep the search bar clear of the notch and stop keyboard avoidance from shifting the page.
+    expect(stableLifeTrackPageSource).toContain(".position(x: w / 2, y: max(geo.safeAreaInsets.top, 54) + 100 * s)");
+    expect(stableLifeTrackPageSource).toContain(".ignoresSafeArea(.keyboard)");
+    expect(stableLifeTrackPageSource).toContain("TextField(\"搜索人生节点、事件、年份\", text: $stableLifeTrackSearchText)");
+    expect(stableLifeTrackPageSource).toContain("private var filteredStableLifeRecords: [StableLifeRecord]");
+    expect(stableLifeTrackPageSource).toContain("ForEach(filteredStableLifeRecords)");
+    expect(stableLifeTrackPageSource).toContain("Text(\"没有找到匹配的人生节点\")");
+    expect(stableLifeTrackPageSource).toContain("addLifeNodeSheet(scale: s, width: w, height: h)");
+    expect(stableLifeTrackPageSource).toContain("Text(\"新增人生节点\")");
+    expect(stableLifeTrackPageSource).toContain("addLifeNodeOption(emoji: \"⭐\", title: \"重要人生事件\", subtitle: \"记录改变你的重要经历\", scale: s)");
+    expect(stableLifeTrackPageSource).toContain("addLifeNodeOption(emoji: \"🔄\", title: \"人生转折点\", subtitle: \"记录方向改变的关键时刻\", scale: s)");
+    expect(stableLifeTrackPageSource).toContain("addLifeNodeOption(emoji: \"📌\", title: \"手动添加节点\", subtitle: \"自由记录任意人生节点\", scale: s)");
+  });
+
+  it("supports tap/swipe/long-press management on stable life track records", () => {
+    // 点击=查看详情（默认展开）
+    expect(stableLifeTrackPageSource).toContain("Button(action: { toggleStableRecordDetail(record.id) })");
+    // 左滑编辑已移除，编辑入口在详情面板头部
+    expect(stableLifeTrackPageSource).not.toContain("DragGesture");
+    expect(stableLifeTrackPageSource).not.toContain("swipedRecordID");
+    expect(stableLifeTrackPageSource).toContain("Button(action: { beginEditingRecord(record.id) })");
+    expect(stableLifeTrackPageSource).toContain('Image(systemName: "pencil")');
+    // 编辑内容覆盖标题事件、小字内容、详情页展开内容
+    expect(stableLifeTrackPageSource).toContain('("标题事件", $editDraftTitle)');
+    expect(stableLifeTrackPageSource).toContain('("小字内容", $editDraftSubtitle)');
+    expect(stableLifeTrackPageSource).toContain('("年份", $editDraftYear)');
+    expect(stableLifeTrackPageSource).toContain('("日期", $editDraftDate)');
+    expect(stableLifeTrackPageSource).toContain('("详情标题", $editDraftDetailTitle)');
+    expect(stableLifeTrackPageSource).toContain('("事件", $editDraftEvent)');
+    expect(stableLifeTrackPageSource).toContain('("当时想法", $editDraftThought)');
+    expect(stableLifeTrackPageSource).toContain('("我的选择", $editDraftChoice)');
+    expect(stableLifeTrackPageSource).toContain('("后来理解", $editDraftLater)');
+    expect(stableLifeTrackPageSource).toContain('("形成的身份", $editDraftIdentity)');
+    expect(stableLifeTrackPageSource).toContain('("留下的作品", $editDraftWorks)');
+    expect(stableLifeTrackPageSource).toContain("apply(editDraftEvent) { stableLifeRecords[index].event = $0 }");
+    // 长按弹窗已按需求移除
+    expect(stableLifeTrackPageSource).not.toContain("LongPressGesture");
+    expect(stableLifeTrackPageSource).not.toContain("confirmationDialog");
+    expect(stableLifeTrackPageSource).not.toContain("managedRecordID");
+    // 完整经历进入全屏年份经历页（复刻参考稿）
+    expect(stableLifeTrackPageSource).toContain('Text("完整经历")');
+    expect(stableLifeTrackPageSource).toContain("Button(action: { fullExperienceRecordID = record.id })");
+    expect(stableLifeTrackPageSource).toContain("fullExperiencePage(record: fullRecord, scale: s, width: w, height: h, safeTop: fullExperienceSafeTop, safeBottom: geo.safeAreaInsets.bottom)");
+    expect(stableLifeTrackPageSource).toContain('fullExperienceTab("时间线", scale: s)');
+    expect(stableLifeTrackPageSource).toContain('fullExperienceTab("阶段总结", scale: s)');
+    expect(stableLifeTrackPageSource).toContain('Text("2001 - 2023")');
+    expect(lifeExperienceRecordSource).toContain('title: "来到这个世界"');
+    expect(lifeExperienceRecordSource).toContain('title: "第一次有记忆"');
+    expect(lifeExperienceRecordSource).toContain('title: "小学阶段"');
+    expect(lifeExperienceRecordSource).toContain('title: "青春的开始"');
+    expect(lifeExperienceRecordSource).toContain('title: "考上大学"');
+    expect(stableLifeTrackPageSource).toContain('Text("添加年份经历")');
+    expect(lifeExperienceDetailSource).toContain('systemImage: "square.and.arrow.up"');
+    expect(lifeExperienceDetailSource).toContain('roundButton("ellipsis", scale: s)');
+    // 删除入口在详情页，需要二次确认
+    expect(stableLifeTrackPageSource).toContain('"确认删除该人生节点？"');
+    expect(stableLifeTrackPageSource).toContain('Button("删除", role: .destructive) { confirmDeleteRecord() }');
+    expect(stableLifeTrackPageSource).toContain("Button(action: { pendingDeleteRecordID = record.id })");
+    // 记录集合可变，支持编辑/删除
+    expect(stableLifeTrackPageSource).toContain("@State private var stableLifeRecords: [StableLifeRecord] = MyWorldLifeTrackStablePage.defaultStableLifeRecords");
+    expect(stableLifeTrackPageSource).toContain("private func saveEditedRecord()");
+    expect(stableLifeTrackPageSource).toContain("stableLifeRecords.removeAll { $0.id == id }");
+    expect(stableLifeTrackPageSource).toContain("editLifeNodeSheet(scale: s, width: w, height: h)");
+  });
+
+  it("expands stable timeline records with independent multi-open detail panels", () => {
+    expect(stableLifeTrackPageSource).toContain("@State private var expandedRecordIDs: Set<String> = []");
+    expect(stableLifeTrackPageSource).toContain("toggleStableRecordDetail");
+    expect(stableLifeTrackPageSource).toContain("stableLifeNodeDetail");
+    expect(stableLifeTrackPageSource).toContain('label: "事件"');
+    expect(stableLifeTrackPageSource).toContain('label: "当时想法"');
+    expect(stableLifeTrackPageSource).toContain('label: "我的选择"');
+    expect(stableLifeTrackPageSource).toContain('label: "后来理解"');
+    expect(stableLifeTrackPageSource).toContain('label: "形成的身份"');
+    expect(stableLifeTrackPageSource).toContain('label: "留下的作品"');
+    expect(stableLifeTrackPageSource).not.toContain("chevron.up");
+    expect(stableLifeTrackPageSource).toContain("expandedRecordIDs.contains");
+    expect(stableLifeTrackPageSource).not.toMatch(/@State private var expandedRecordID: String\?/);
   });
 
   it("uses the clean reference-style life track background", () => {
@@ -645,14 +899,14 @@ describe("MyWorldOverviewPage life track route", () => {
     expect(archiveSedimentPageSource).toContain(".position(x: 426.5 * s, y: 128 * s)");
     expect(archiveSedimentPageSource).toContain(".position(x: 426.5 * s, y: 228 * s)");
     expect(archiveSedimentPageSource).toContain(".position(x: 426.5 * s, y: 376 * s)");
-    expect(archiveSedimentPageSource).toContain(".font(.system(size: 42 * s, weight: .black))");
+    expect(archiveSedimentPageSource).toContain(".font(.system(size: 42 * s * sedimentBoardTextScale, weight: .black))");
     expect(archiveSedimentPageSource).toContain(".frame(width: 704 * s, height: 96 * s)");
-    expect(archiveSedimentPageSource).toContain(".font(.system(size: 24 * s, weight: .black))");
-    expect(archiveSedimentPageSource).toContain(".font(.system(size: 19 * s, weight: .semibold))");
+    expect(archiveSedimentPageSource).toContain(".font(.system(size: 24 * s * sedimentBoardTextScale, weight: .black))");
+    expect(archiveSedimentPageSource).toContain(".font(.system(size: 19 * s * sedimentBoardTextScale, weight: .semibold))");
     expect(archiveSedimentPageSource).toContain(".frame(width: 784 * s, height: 170 * s)");
     expect(archiveSedimentPageSource).toContain(".font(.system(size: 28 * s, weight: .bold))");
     expect(archiveSedimentPageSource).toContain(".frame(width: 54 * s, height: 54 * s)");
-    expect(archiveSedimentPageSource).toContain(".font(.system(size: 26 * s, weight: .black))");
+    expect(archiveSedimentPageSource).toContain(".font(.system(size: 26 * s * sedimentBoardTextScale, weight: .black))");
     expect(archiveSedimentPageSource).toContain(".frame(width: 383 * s, height: 360 * s, alignment: .topLeading)");
     expect(archiveSedimentPageSource).toContain("Button(action: onBack)");
     expect(archiveSedimentPageSource).toContain("sedimentBoardSegment(title: \"状态档案\", subtitle: \"现在的我\", selected: false");

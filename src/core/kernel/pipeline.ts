@@ -874,8 +874,12 @@ function runActionEngine(state: ConversationState): EngineResult<ActionPatch> {
       currentAction: {
         actionId: "action-1",
         title: firstStep?.title === "联系3个潜在用户" ? "给3个潜在用户发消息" : firstStep?.title ?? "完成一个最小行动",
+        description: firstStep?.description ?? "完成当前最小行动。",
         durationMinutes: 15,
         successCriteria: firstStep?.successCriteria ?? "留下行动证据",
+        expectedEvidence: firstStep?.expectedEvidence ?? "留下可验证的行动证据",
+        fallbackStrategy: "如果无法完成，记录当前阻塞并缩小行动范围。",
+        nextActionHint: "完成后进入反馈。",
       },
     },
   };

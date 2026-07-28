@@ -92,7 +92,7 @@ Personal Evolution Assets 被明确定位为用户拥有的高敏感个人数据
 
 PASS。
 
-- 当前状态仍是 Closed Beta Preparation；
+- 当前状态仍是 Closed Beta Preparation；完成 CBP2-EX1 集成后，Dashboard 将其细化为 Growth Path AI (CBP4)；
 - M1–M6 仍 Frozen，M7 仍锁定；
 - v3.0 没有将 Earth Online、八岛、Identity Transition、完整 Challenge Intelligence、速度分数或主动 Agent 加入当前开发；
 - Personal Evolution MVP 只要求低风险 Learning / Strategy Update 使下一轮 Context 和建议发生可验证变化；
@@ -104,7 +104,7 @@ PASS。
 - 未来各理论概念仍需分模块 Knowledge Library、Contract、评估和 Freeze；
 - Identity、Health、Finance 和不可逆挑战需要更高领域安全门槛；
 - Evolution Velocity 需要长期校准，不能在没有证据时输出结论性评分；
-- 当前工作树中的 PlanningCoordinator 交接仍属 Closed Beta 必须先解决的现有架构问题；
+- PlanningCoordinator 交接已由 CBP2-EX1 集成完成并保持唯一正式规划写入口；
 - 文档冻结不代表 Personal Evolution Runtime 已实现。
 
 ## 11. Review Decision

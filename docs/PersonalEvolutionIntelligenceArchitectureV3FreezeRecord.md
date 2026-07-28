@@ -81,7 +81,8 @@ v3.0 冻结它们之间的统一关系；各文档继续在各自领域中保持
 
 ```text
 Milestone Dashboard
-→ Allowed Next Step: Closed Beta Preparation
+→ Delivery Phase: Closed Beta Preparation
+→ Allowed Next Step after CBP2-EX1 integration: Growth Path AI (CBP4)
 ```
 
-v3.0 冻结不改变该状态。
+v3.0 冻结不改变该交付阶段，也不授权绕过 CBP4 的 MDS 门禁。
