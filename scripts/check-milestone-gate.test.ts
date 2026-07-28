@@ -949,8 +949,8 @@ describe("Closed Beta milestone gate", () => {
       ["stale target", 'string(object, "targetId") == roadmapVersion.id', 'string(object, "targetId") == "stale"'],
       ["candidate field drift", '"successDefinition": .string(goal.successDefinition),', '"successDefinition": .string("drift"),'],
       ["candidate stage drift", '"order": .number(Double(stage.order)),', '"order": .number(Double(stage.order + 1)),'],
-      ["negative latency", 'return value >= 0 && value.rounded(.towardZero) == value', 'return value >= -1 && value.rounded(.towardZero) == value'],
-      ["fractional latency", 'return value >= 0 && value.rounded(.towardZero) == value', 'return value >= 0'],
+      ["negative latency", 'return value.isFinite && value >= 0 && value.rounded(.towardZero) == value', 'return value.isFinite && value >= -1 && value.rounded(.towardZero) == value'],
+      ["fractional latency", 'return value.isFinite && value >= 0 && value.rounded(.towardZero) == value', 'return value.isFinite && value >= 0'],
       ["validation failure", 'boolean(validationResult, "ok") == true', 'boolean(validationResult, "ok") == false'],
     ];
     for (const [, before, after] of attacks) {
@@ -969,6 +969,36 @@ describe("Closed Beta milestone gate", () => {
     expect(() => execFileSync("xcrun", ["swiftc", "-frontend", "-parse", "-"], {
       input: approved, encoding: "utf8",
     })).not.toThrow();
+  });
+
+  test("rejects invisible request identity and infinite audit latency through one final authorization path", () => {
+    const foundation = "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f";
+    const restriction = growthPathAICutoverExceptionRestrictions[3];
+    const path = restriction.split("::", 1)[0];
+    const baseline = execFileSync("git", ["show", foundation + ":" + path], { cwd: process.cwd(), encoding: "utf8" });
+    const approved = approvedGrowthPathAICutoverSource(restriction, baseline)!;
+    const gateSource = readFileSync(join(process.cwd(), "scripts/check-milestone-gate.ts"), "utf8");
+
+    expect(approved).toContain("hasVisibleText(request.requestId)");
+    expect(approved).toContain("hasVisibleText(request.requestFingerprint)");
+    expect(approved).toContain("return value.isFinite && value >= 0");
+    for (const [name, before, after] of [
+      ["U+200B requestId", "hasVisibleText(request.requestId)", 'request.requestId == "\\u{200B}"'],
+      ["U+200B fingerprint", "hasVisibleText(request.requestFingerprint)", 'request.requestFingerprint == "\\u{200B}"'],
+      ["positive infinity latency", "value.isFinite && value >= 0", "value == .infinity || value >= 0"],
+    ] as const) {
+      const attacked = approved.replace(before, after);
+      expect(attacked, name).not.toBe(approved);
+      expect(validateFreezeExceptionRestriction(restriction, { baseline, current: attacked }), name).toMatch(
+        /changed bytes outside the approved exact cutover transformation/,
+      );
+    }
+    expect(gateSource.match(/function reducerAuditReplacements\(/g)).toHaveLength(1);
+    expect(gateSource.match(/const coordinatorAtomicAuditAfter\s*=/g)).toHaveLength(1);
+    expect(gateSource).not.toContain("finalReducerAuditReplacements");
+    expect(gateSource).not.toContain("finalCoordinatorAtomicAuditAfter");
+    expect(gateSource).not.toContain("void reducerAuditReplacements");
+    expect(gateSource).not.toContain("void coordinatorAtomicAuditAfter");
   });
 
   test("rejects the d265-shaped noncanonical audit and incomplete parsed candidate", () => {
