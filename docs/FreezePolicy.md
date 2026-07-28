@@ -117,6 +117,33 @@ Changes to the frozen v3.0 scope require an Architecture Exception with rational
 npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
 ```
 
+
+## Technical Architecture Specification v1.1 Frozen
+
+`docs/RMP-Life-OS-Technical-Architecture-Specification-v1.1.md` is frozen as the canonical system-level technical architecture.
+
+The freeze protects:
+
+- Product, Application, Kernel, AI, and Infrastructure layer boundaries;
+- Domain Architecture, dependency direction, and single fact ownership;
+- CSE as the single semantic commit authority and stateless Engine rules;
+- SwiftUI, TypeScript RMP Core, Repository, Persistence, and Deployment boundaries;
+- AI Gateway, Event Governance, security, privacy, recovery, and idempotency rules;
+- Personal Evolution Runtime as a cross-layer protocol rather than a sixth technical layer;
+- Evolution Orchestrator as the single Personal Evolution Loop application entry;
+- Model Alignment as a rebuildable Projection;
+- Prediction Error and Model Error separation;
+- the four semantic contracts and target-specific Self / World correction paths;
+- the non-authorizing MVP and ten-year evolution boundary.
+
+This freeze does not freeze or authorize database fields, API details, JSON Schema, UI, Prompt, Provider, runtime code, cloud synchronization, microservices, M7, or any implementation module.
+
+Changes to the frozen scope require an Architecture Exception, upstream compatibility analysis, updated Architecture Review and Freeze Record, explicit user confirmation, and a passing:
+
+```bash
+npx vitest run tests/kernel/technical-architecture-v1.1.acceptance.test.ts
+```
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
@@ -166,6 +193,15 @@ npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acce
 ```
 
 The v3.0 architecture review must remain PASS. This rule does not advance the Milestone Dashboard, open M7, or authorize implementation.
+
+
+Any pull request that modifies the frozen Technical Architecture v1.1 scope must run:
+
+```bash
+npx vitest run tests/kernel/technical-architecture-v1.1.acceptance.test.ts
+```
+
+The Technical Architecture v1.1 Review must remain PASS. This rule does not authorize Database Design, API Design, M7, or implementation and does not change the Dashboard's Allowed Next Step.
 
 ## Development Rule
 

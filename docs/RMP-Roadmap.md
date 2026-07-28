@@ -222,6 +222,29 @@ Goal:
 
 - Prepare the frozen M1-M6 RMP core loop for closed beta validation.
 
+
+## Technical Architecture v1.1
+
+Status: Frozen Canonical Technical Architecture
+
+Scope:
+
+- five-layer system architecture and Domain boundaries;
+- Kernel / CSE / Engine / Projection authority rules;
+- SwiftUI, TypeScript RMP Core, Repository, Persistence, AI Gateway, Event, Security, and Deployment boundaries;
+- Personal Evolution Runtime cross-layer mapping;
+- Evolution Orchestrator, Model Alignment Projection, four semantic contracts, and Prediction–Reality–Correction flow;
+- Local-first MVP and ten-year evolution constraints.
+
+Freeze evidence:
+
+- `docs/RMP-Life-OS-Technical-Architecture-Specification-v1.1.md`;
+- `docs/TechnicalArchitectureV1.1Review.md`;
+- `docs/TechnicalArchitectureV1.1FreezeRecord.md`;
+- `tests/kernel/technical-architecture-v1.1.acceptance.test.ts`.
+
+Technical Architecture v1.1 may serve as the formal upstream for future Database Design and API Design, but this record does not authorize either activity. `Closed Beta Preparation` remains the Dashboard's Allowed Next Step, M1–M6 remain Frozen, and M7 remains locked.
+
 ## Personal Evolution Intelligence Architecture v3.0
 
 Status: Frozen Unified Architecture

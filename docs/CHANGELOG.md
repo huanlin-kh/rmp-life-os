@@ -1,5 +1,19 @@
 # Changelog
 
+## Technical Architecture v1.1 - Canonical Freeze
+
+Status: Frozen Canonical Technical Architecture
+
+Date: 2026-07-28
+
+Notes:
+
+- Froze Technical Architecture v1.1 as the canonical system-level technical architecture and preserved v1.0 as its historical baseline.
+- Preserved the Product, Application, Kernel, AI, and Infrastructure five-layer model, CSE single commit authority, stateless Engine rule, Repository boundary, Local-first deployment, AI Gateway, and Event Governance.
+- Added the governed Personal Evolution Runtime mapping: Evolution Orchestrator, Model Alignment Projection, Prediction–Reality–Correction flow, four semantic contracts, and separate Self / World correction targets.
+- Added an independent PASS review, explicit freeze record, and executable architecture acceptance regression.
+- Database Design, API Design, UI, Prompt, Provider, Runtime implementation, M7, and all new implementation work remain unauthorized; Dashboard Allowed Next Step remains Closed Beta Preparation.
+
 ## 3.0.0 - Personal Evolution Intelligence Architecture v3.0
 
 Status: Frozen Unified Architecture

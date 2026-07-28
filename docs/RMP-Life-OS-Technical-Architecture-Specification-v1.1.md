@@ -2,21 +2,27 @@
 
 中文名：RMP Life OS 技术架构规范 v1.1
 
-Status: PROPOSED FOR REVIEW
+Status: FROZEN
 
-Revision Decision: v1.1 UPGRADE REQUESTED BY USER
+Authority: CANONICAL TECHNICAL ARCHITECTURE
 
-Candidate Date: 2026-07-28
+Date: 2026-07-28
+
+Freeze Date: 2026-07-28
+
+Approved Candidate Baseline: commit `c9e213687`
+
+Architecture Review: `docs/TechnicalArchitectureV1.1Review.md`
+
+Freeze Record: `docs/TechnicalArchitectureV1.1FreezeRecord.md`
+
+User Confirmation: CONFIRMED
 
 Predecessor Document: `docs/RMP-Life-OS-Technical-Architecture-Specification-v1.0.md`
 
 Predecessor Revision Baseline: commit `f5feba0d8`
 
 Prior Frozen v1.0 Baseline: commit `cdafb08a`
-
-Authority: TECHNICAL ARCHITECTURE v1.1 REVISION CANDIDATE
-
-Date: 2026-07-28
 
 Document Type: System-level technical architecture specification
 
@@ -34,7 +40,7 @@ Scope: Product, Application, Kernel, AI, Infrastructure, data-flow, deployment, 
 
 Implementation Status: Architecture only; this document does not authorize implementation
 
-Downstream: Database Design 与 API Design 暂停；本规范重新批准并冻结前不得进入下游设计
+Downstream: 可作为 Database Design 与 API Design 的正式上游依据，但任何下游工作仍须由 Dashboard 与用户明确授权
 
 ---
 
@@ -2426,7 +2432,7 @@ Dashboard 决定下一步，MDS 决定如何开发。
 
 #### ADR-011：Personal Evolution Runtime 不成为第六技术层
 
-- **Status：** Proposed for v1.1。
+- **Status：** Accepted。
 - **Context：** 冻结 Runtime v2.0 定义了完整个人进化运行协议，但现有 Technical Architecture 已有 Product、Application、Kernel、AI、Infrastructure 五层。
 - **Decision：** Runtime 作为跨层操作协议，由 Application Orchestrator、Projection、既有 Kernel Engine、Human Governance 和 CSE 共同承载，不创建第六技术层或独立部署单元。
 - **Why：** Runtime 描述运行顺序而非新的状态所有者；新增顶层会重复 Application 与 Kernel 责任并制造第二权威。
@@ -2435,7 +2441,7 @@ Dashboard 决定下一步，MDS 决定如何开发。
 
 #### ADR-012：Model Alignment 采用 Projection
 
-- **Status：** Proposed for v1.1。
+- **Status：** Accepted。
 - **Context：** 系统需要跨 Prediction、Outcome、Feedback 和 Model Claim 显示尚未解决的差异，但误差归因会随目的、时间、证据与竞争解释变化。
 - **Decision：** Model Alignment 建模为 purpose-specific、version-bound、可失效和重建的 Projection。
 - **Why：** 它不是独立人生事实，也不能替代规范 Feedback 或 Model Update Proposal。
@@ -2444,7 +2450,7 @@ Dashboard 决定下一步，MDS 决定如何开发。
 
 #### ADR-013：Evolution Orchestrator 是唯一进化流程编排入口
 
-- **Status：** Proposed for v1.1。
+- **Status：** Accepted。
 - **Context：** Prediction、Experiment、Feedback、Learning、Governance 与 Context Rebuild 跨多个 Use Case，需要可恢复编排，但不能由 Event Handler、AI Agent 或多个 Coordinator 分散控制。
 - **Decision：** 将 v1.0 Evolution Dynamics Coordinator 统一升级为 Evolution Orchestrator；它只拥有 Process State，并通过稳定 Contract 使用 PlanningCoordinator、Application Service、Kernel Facade 和 Projection Service。
 - **Why：** 单一入口可以保持 checkpoint、correlation、幂等与权限一致，同时避免复制规划状态机或 CSE。
@@ -2453,7 +2459,7 @@ Dashboard 决定下一步，MDS 决定如何开发。
 
 #### ADR-014：Prediction–Reality–Correction 使用四类语义 Contract
 
-- **Status：** Proposed for v1.1。
+- **Status：** Accepted。
 - **Context：** 如果 Prediction、现实比较、实验和模型修正之间缺少稳定语义，AI、Application 与 Kernel 会对同一差异作出不一致解释。
 - **Decision：** 冻结 Prediction Snapshot、Reality Comparison、Model Correction Candidate、Reality Experiment Candidate 四类架构级 Contract 边界。
 - **Why：** Contract 能固定来源版本、观察窗口、失效条件、证据、反证、权限和 No-update，同时不提前定义 API 或数据库字段。
@@ -2462,7 +2468,7 @@ Dashboard 决定下一步，MDS 决定如何开发。
 
 #### ADR-015：Self 与 World Model Correction 使用不同 Target 路径
 
-- **Status：** Proposed for v1.1。
+- **Status：** Accepted。
 - **Context：** 相同 Prediction Error 可能来自 Self Claim、World Belief、World Observation、Strategy、Execution、Environment 或 Randomness。
 - **Decision：** Application 必须先保留竞争解释，再选择一个合法最小 Target；World Model Projection 永不直接更新，Self / Identity 更新保持证据门槛和 L3 用户确认。
 - **Why：** 把所有差异归因于用户会造成身份伤害，把所有世界变化写入 Projection 会形成第二事实权威。
@@ -2503,18 +2509,18 @@ Dashboard 决定下一步，MDS 决定如何开发。
 28. Prediction–Reality–Correction Flow 覆盖 User Choice、Action / Outcome、Feedback、Alignment、Learning、Governance、CSE 与 Next Context，并允许 Unknown、Inconclusive 与 No-update。
 29. Model Alignment Correction MVP 被限制为一个 Goal、一个 Prediction、一个 Experiment、一次 Reality Feedback 和一个 Correction Candidate / No-update，不自动实现 Capability 或 Identity Evolution。
 
-## 67. v1.1 修订候选边界
+## 67. v1.1 冻结与继任边界
 
 Technical Architecture v1.1 以 `docs/RMP-Life-OS-Technical-Architecture-Specification-v1.0.md` 的完整内容为基线，承接已冻结的 Personal Evolution Runtime Architecture v2.0，对 Personal Evolution OS 的运行时技术映射进行最小、可审查升级。
 
 继任关系：
 
-- v1.0 文件继续保留，不被本候选修改或删除；
-- v1.1 Candidate 继承 v1.0 的五层架构、Kernel 边界、Deployment、AI Gateway、Event Governance、Data Flow、MVP 和 ADR-001 至 ADR-010；
+- v1.0 文件继续保留，不被本规范修改或删除；
+- v1.1 继承 v1.0 的五层架构、Kernel 边界、Deployment、AI Gateway、Event Governance、Data Flow、MVP 和 ADR-001 至 ADR-010；
 - v1.1 新增 Model Alignment Correction Runtime 映射，但不改变 Kernel Specification v2.0 或 Kernel Detailed Design v1.1；
-- v1.1 只有在 Architecture Review、用户确认和 Freeze Record 完成后，才能继任 v1.0 的 Technical Architecture Authority。
+- v1.1 已完成 Architecture Review、用户确认和 Freeze Record，正式继任 v1.0 的 Technical Architecture Authority。
 
-本次 v1.1 候选新增并明确：
+本次 v1.1 新增并冻结：
 
 - Personal Evolution Runtime Architecture v2.0 的正式上游关系；
 - Evolution Orchestrator 作为 Personal Evolution Loop 唯一 Application 编排入口；
@@ -2553,11 +2559,11 @@ Knowledge Library
 → Freeze
 ```
 
-当前候选结论：
+当前冻结结论：
 
-- 本文件状态是 `PROPOSED FOR REVIEW`，不是已冻结 Canonical；
+- 本文件状态是 `FROZEN / CANONICAL TECHNICAL ARCHITECTURE`；
 - Personal Evolution Runtime 不新增 Kernel Entity、Kernel Plane、第六技术 Layer、第二 CSE 或第二事实权威；
 - Model Alignment、Evolution State 与 Attention / Energy 都是可重建 Projection；
 - Database Design、API Design、M7 与 Implementation Gate 保持关闭；
 - 本次修订不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`；
-- 必须再次获得用户书面确认后，才能创建 v1.1 Freeze Record 并继任 Technical Architecture v1.0。
+- 未来修改必须通过 Architecture Exception、更新后的 Architecture Review、用户确认、Freeze Record 与专项回归，不得静默改变冻结边界。
