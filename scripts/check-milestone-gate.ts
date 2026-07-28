@@ -13,7 +13,6 @@ export type GateOptions = {
   writeDashboard?: boolean;
   changedPaths?: string[];
   restrictionSources?: Record<string, { baseline?: string; current?: string }>;
-  frozenIntegrityMode?: boolean;
 };
 
 type MilestoneSpec = {
@@ -480,8 +479,7 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
     ].filter((error): error is string => Boolean(error));
   const changedPathSpec = exceptionSpec
     ?? (spec?.id === "CBP4" || exactFrozenRecord ? registeredException : blockingFreezeException(exceptionSections)?.spec);
-  const auditsFrozenIntegrity = exactFrozenRecord
-    && (!exceptionSpec || options.frozenIntegrityMode === true);
+  const auditsFrozenIntegrity = exactFrozenRecord;
   const changedPathResolution = resolveChangedPaths(
     cwd,
     changedPathSpec,
@@ -1453,7 +1451,6 @@ export function inferCurrentMilestone(cwd: string, options: Omit<GateOptions, "c
     ...options,
     cwd,
     writeDashboard: false,
-    frozenIntegrityMode: true,
   });
   if (exceptionResult.gate !== "GREEN") return exceptionSpec.id;
 

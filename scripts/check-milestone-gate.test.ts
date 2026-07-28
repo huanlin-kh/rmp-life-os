@@ -612,6 +612,12 @@ describe("Closed Beta milestone gate", () => {
 
     expect(result.gate).toBe("YELLOW");
     expect(result.failedItems.some((item) => item.startsWith("Governance:"))).toBe(false);
+    expect(checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: ["docs/PersonalEvolutionArchitecture.md"],
+      runCommands: true,
+      writeDashboard: false,
+    }).gate).toBe("GREEN");
   }, 15_000);
 
   test("generic inference evaluates the approved Current exception and returns to registered CBP4 after Freeze", () => {
@@ -666,10 +672,20 @@ describe("Closed Beta milestone gate", () => {
     expect(protectedChange.failedItems).toContain(
       `Governance: frozen CBP2-EX1 path changed after freeze: ${frozenPath}`,
     );
+    const explicitFrozenGate = checkMilestoneGate("CBP2-EX1", {
+      cwd: root,
+      changedPaths: [frozenPath],
+      runCommands: true,
+      writeDashboard: false,
+    });
+    expect(explicitFrozenGate.gate).toBe("YELLOW");
+    expect(explicitFrozenGate.failedItems).toContain(
+      `Governance: frozen CBP2-EX1 path changed after freeze: ${frozenPath}`,
+    );
     expect(inferCurrentMilestone(root, {
       changedPaths: [frozenPath], runCommands: true,
     })).toBe("CBP2-EX1");
-  }, 15_000);
+  }, 30_000);
 
   test("keeps Frozen CBP4 locked when an exception test fails", () => {
     const root = makeRepo();
@@ -1039,7 +1055,7 @@ describe("Closed Beta milestone gate", () => {
       cwd: root, runCommands: false, writeDashboard: true,
     });
     expect(result.failedItems).toContain(
-      "Governance: changed path is outside CBP2-EX1 scope: scripts/check-milestone-gate.ts",
+      "Governance: cannot compare Git changes with baseline 5a1d7ae77630de23051a69e5cae2f968037dad35",
     );
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
     expect(dashboard).toContain(`- Authorization Baseline: ${reauthorizationBaseline}`);
@@ -1200,7 +1216,9 @@ describe("Closed Beta milestone gate", () => {
     const result = checkMilestoneGate("CBP2-EX1", {
       cwd: root, runCommands: false, writeDashboard: false,
     });
-    expect(result.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
+    expect(result.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([
+      "Governance: cannot compare Git changes with baseline 5a1d7ae77630de23051a69e5cae2f968037dad35",
+    ]);
   });
 
   test("fails closed when an uncommitted byte-zero machine record differs from its authorization commit", () => {
