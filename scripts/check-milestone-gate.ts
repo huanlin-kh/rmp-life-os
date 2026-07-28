@@ -1638,9 +1638,12 @@ function reducerAuditReplacements(): ReadonlyArray<readonly [string, string]> {
     }
 
     private static func hasVisibleText(_ value: String) -> Bool {
-        value.unicodeScalars.contains { scalar in
-            !CharacterSet.whitespacesAndNewlines.contains(scalar) && !isDefaultIgnorable(scalar)
-        }
+        let scalars = value.unicodeScalars
+        return scalars.contains { scalar in
+            !CharacterSet.whitespacesAndNewlines.contains(scalar)
+                && !CharacterSet.controlCharacters.contains(scalar)
+                && !isDefaultIgnorable(scalar)
+        } && scalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) }
     }
 
     private static func isDefaultIgnorable(_ scalar: Unicode.Scalar) -> Bool {
@@ -1694,9 +1697,12 @@ const coordinatorAtomicAuditAfter = String.raw`        return .installRoadmap(
     }
 
     private static func hasVisibleText(_ value: String) -> Bool {
-        value.unicodeScalars.contains { scalar in
-            !CharacterSet.whitespacesAndNewlines.contains(scalar) && !isDefaultIgnorable(scalar)
-        }
+        let scalars = value.unicodeScalars
+        return scalars.contains { scalar in
+            !CharacterSet.whitespacesAndNewlines.contains(scalar)
+                && !CharacterSet.controlCharacters.contains(scalar)
+                && !isDefaultIgnorable(scalar)
+        } && scalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) }
     }
 
     private static func isDefaultIgnorable(_ scalar: Unicode.Scalar) -> Bool {

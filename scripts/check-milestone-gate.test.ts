@@ -977,14 +977,26 @@ describe("Closed Beta milestone gate", () => {
     const path = restriction.split("::", 1)[0];
     const baseline = execFileSync("git", ["show", foundation + ":" + path], { cwd: process.cwd(), encoding: "utf8" });
     const approved = approvedGrowthPathAICutoverSource(restriction, baseline)!;
+    const coordinatorRestriction = growthPathAICutoverExceptionRestrictions[2];
+    const coordinatorPath = coordinatorRestriction.split("::", 1)[0];
+    const coordinatorBaseline = execFileSync("git", ["show", foundation + ":" + coordinatorPath], { cwd: process.cwd(), encoding: "utf8" });
+    const approvedCoordinator = approvedGrowthPathAICutoverSource(coordinatorRestriction, coordinatorBaseline)!;
     const gateSource = readFileSync(join(process.cwd(), "scripts/check-milestone-gate.ts"), "utf8");
 
     expect(approved).toContain("hasVisibleText(request.requestId)");
     expect(approved).toContain("hasVisibleText(request.requestFingerprint)");
     expect(approved).toContain("return value.isFinite && value >= 0");
+    for (const source of [approved, approvedCoordinator]) {
+      expect(source).toContain("CharacterSet.controlCharacters.contains(scalar)");
+      expect(source).toContain("scalars.allSatisfy");
+    }
     for (const [name, before, after] of [
       ["U+200B requestId", "hasVisibleText(request.requestId)", 'request.requestId == "\\u{200B}"'],
       ["U+200B fingerprint", "hasVisibleText(request.requestFingerprint)", 'request.requestFingerprint == "\\u{200B}"'],
+      ["U+0000 requestId", "hasVisibleText(request.requestId)", 'request.requestId == "\\u{0000}"'],
+      ["U+0000 fingerprint", "hasVisibleText(request.requestFingerprint)", 'request.requestFingerprint == "\\u{0000}"'],
+      ["mixed control requestId", "hasVisibleText(request.requestId)", 'request.requestId == "valid\\u{0000}"'],
+      ["mixed control fingerprint", "hasVisibleText(request.requestFingerprint)", 'request.requestFingerprint == "valid\\u{0000}"'],
       ["positive infinity latency", "value.isFinite && value >= 0", "value == .infinity || value >= 0"],
     ] as const) {
       const attacked = approved.replace(before, after);
@@ -993,6 +1005,14 @@ describe("Closed Beta milestone gate", () => {
         /changed bytes outside the approved exact cutover transformation/,
       );
     }
+    const controlAuditAttack = approvedCoordinator.replace(
+      "Self.hasVisibleText($0)",
+      '$0 == "valid\\u{0000}"',
+    );
+    expect(controlAuditAttack).not.toBe(approvedCoordinator);
+    expect(validateFreezeExceptionRestriction(coordinatorRestriction, {
+      baseline: coordinatorBaseline, current: controlAuditAttack,
+    })).toMatch(/changed bytes outside the approved exact cutover transformation/);
     expect(gateSource.match(/function reducerAuditReplacements\(/g)).toHaveLength(1);
     expect(gateSource.match(/const coordinatorAtomicAuditAfter\s*=/g)).toHaveLength(1);
     expect(gateSource).not.toContain("finalReducerAuditReplacements");
