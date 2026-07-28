@@ -34,9 +34,11 @@ does not change v3.0 architecture semantics or authorize CBP4 implementation in 
 - `tests/kernel/planning-swiftdata-cutover-source-audit.test.ts`
 - `package.json`
 
-The gate change is lifecycle-only: a `Current` exception still audits every changed path, while a
-valid `Frozen` exception remains visible and testable without treating later unrelated milestones
-as development inside the closed exception.
+The gate change is lifecycle-only: a `Current` exception still audits every changed path. After
+freeze, commit `5a1d7ae77630de23051a69e5cae2f968037dad35` is the protected integration baseline.
+Later unrelated milestone and global-governance paths may evolve, but any later change that
+intersects the frozen CBP2-EX1 module scope locks progression and reports the exact protected path.
+The generic milestone inference uses this frozen-integrity mode; it cannot disable the audit.
 
 ## Safety Decision
 

@@ -598,21 +598,21 @@ describe("Closed Beta milestone gate", () => {
   });
 
   test("does not re-audit a frozen exception against later unrelated architecture paths", () => {
-    const root = makeDashboardRepo("Frozen");
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    completeFreezeExceptionArtifacts(root);
+    symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"));
 
-    const result = checkMilestoneGate("CBP2-EX1", {
+    const result = checkMilestoneGate("CBP4", {
       cwd: root,
       changedPaths: ["docs/PersonalEvolutionArchitecture.md"],
-      runCommands: false,
+      runCommands: true,
       writeDashboard: false,
-      auditFrozenExceptionPaths: false,
     });
 
-    expect(result.gate).toBe("GREEN");
-    expect(result.failedItems).not.toContain(
-      "changed path is outside CBP2-EX1 scope: docs/PersonalEvolutionArchitecture.md",
-    );
-  });
+    expect(result.gate).toBe("YELLOW");
+    expect(result.failedItems.some((item) => item.startsWith("Governance:"))).toBe(false);
+  }, 15_000);
 
   test("generic inference evaluates the approved Current exception and returns to registered CBP4 after Freeze", () => {
     const root = makeRepo();
@@ -638,25 +638,38 @@ describe("Closed Beta milestone gate", () => {
     }).gate).toBe("LOCKED");
   }, 15_000);
 
-  test("keeps Frozen CBP4 locked when changed paths violate scope or restrictions", () => {
+  test("keeps Frozen CBP4 locked only when later changes touch protected CBP2-EX1 scope", () => {
     const root = makeRepo();
     writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
     completeFreezeExceptionArtifacts(root);
-    const restriction = planningSwiftDataExceptionRestrictions[0];
-    const baseline = "struct StarterGuidePage { let value = 1 }\nstruct LegacyStarterGuidePage {}\n";
-    const current = `${baseline}struct UnauthorizedTopLevelWriter {}\n`;
+    symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"));
+    const frozenPath = "src/core/planning-swiftdata-engine/planning-swiftdata-engine.ts";
 
-    expect(checkMilestoneGate("CBP4", {
-      cwd: root, changedPaths: ["outside.txt"], runCommands: false, writeDashboard: false,
-    }).gate).toBe("LOCKED");
-    expect(checkMilestoneGate("CBP4", {
+    const unrelated = checkMilestoneGate("CBP4", {
+      cwd: root, changedPaths: ["outside.txt"], runCommands: true, writeDashboard: false,
+    });
+    expect(unrelated.gate).toBe("YELLOW");
+    expect(inferCurrentMilestone(root, {
+      changedPaths: ["outside.txt"], runCommands: true,
+    })).toBe("CBP4");
+    expect(unrelated.failedItems).not.toContain(
+      "Governance: frozen CBP2-EX1 path changed after freeze: outside.txt",
+    );
+
+    const protectedChange = checkMilestoneGate("CBP4", {
       cwd: root,
-      changedPaths: ["mylifeos/mylifeos/Views/StarterGuidePage.swift"],
-      restrictionSources: { [restriction]: { baseline, current } },
-      runCommands: false,
+      changedPaths: [frozenPath],
+      runCommands: true,
       writeDashboard: false,
-    }).gate).toBe("LOCKED");
-  });
+    });
+    expect(protectedChange.gate).toBe("LOCKED");
+    expect(protectedChange.failedItems).toContain(
+      `Governance: frozen CBP2-EX1 path changed after freeze: ${frozenPath}`,
+    );
+    expect(inferCurrentMilestone(root, {
+      changedPaths: [frozenPath], runCommands: true,
+    })).toBe("CBP2-EX1");
+  }, 15_000);
 
   test("keeps Frozen CBP4 locked when an exception test fails", () => {
     const root = makeRepo();

@@ -13,7 +13,7 @@ export type GateOptions = {
   writeDashboard?: boolean;
   changedPaths?: string[];
   restrictionSources?: Record<string, { baseline?: string; current?: string }>;
-  auditFrozenExceptionPaths?: boolean;
+  frozenIntegrityMode?: boolean;
 };
 
 type MilestoneSpec = {
@@ -46,6 +46,7 @@ type FreezeExceptionSpec = {
   parent: string;
   trigger: string;
   baseline: string;
+  frozenProtectionBaseline: string;
   scope: readonly string[];
   restrictions: readonly string[];
   checks: {
@@ -95,6 +96,11 @@ const AUTHORIZATION_GOVERNANCE_PATHS = [
   "docs/MilestoneDashboard.md",
   "package.json",
 ] as const;
+
+const FROZEN_EXCEPTION_EVOLVABLE_GOVERNANCE_PATHS = new Set<string>([
+  ...AUTHORIZATION_GOVERNANCE_PATHS,
+  "docs/CHANGELOG.md",
+]);
 
 export const planningSwiftDataExceptionScope = [
   "docs/PlanningSwiftDataExceptionArchitectureReview.md",
@@ -153,6 +159,7 @@ const FREEZE_EXCEPTION_SPECS: FreezeExceptionSpec[] = [
     parent: "CBP2",
     trigger: "Failed Architecture Review",
     baseline: "18587768ebc0a9805ee8af4941de72523ad1b720",
+    frozenProtectionBaseline: "5a1d7ae77630de23051a69e5cae2f968037dad35",
     scope: planningSwiftDataExceptionScope,
     restrictions: planningSwiftDataExceptionRestrictions,
     checks: {
@@ -473,24 +480,29 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
     ].filter((error): error is string => Boolean(error));
   const changedPathSpec = exceptionSpec
     ?? (spec?.id === "CBP4" || exactFrozenRecord ? registeredException : blockingFreezeException(exceptionSections)?.spec);
+  const auditsFrozenIntegrity = exactFrozenRecord
+    && (!exceptionSpec || options.frozenIntegrityMode === true);
   const changedPathResolution = resolveChangedPaths(
     cwd,
     changedPathSpec,
     options.changedPaths,
-    authorizationBaseline,
+    auditsFrozenIntegrity ? registeredException.frozenProtectionBaseline : authorizationBaseline,
   );
   const governanceErrors = [
     ...authorizationErrors,
     ...(changedPathResolution.error ? [changedPathResolution.error] : []),
   ];
-  const auditsExceptionDevelopmentPaths = Boolean(exceptionSpec)
-    && (options.auditFrozenExceptionPaths ?? true);
+  const auditsExceptionDevelopmentPaths = Boolean(exceptionSpec) && !auditsFrozenIntegrity;
   const exceptionPathsForEvaluation = auditsExceptionDevelopmentPaths
     ? changedPathResolution.paths
     : [];
   const exceptionGovernanceForEvaluation = auditsExceptionDevelopmentPaths
     ? governanceErrors
-    : authorizationErrors;
+    : [
+      ...authorizationErrors,
+      ...(changedPathResolution.error ? [changedPathResolution.error] : []),
+      ...frozenExceptionIntegrityErrors(registeredException, changedPathResolution.paths),
+    ];
   const shouldEvaluateException = Boolean(exceptionSpec || spec?.id === "CBP4" || (writeDashboard && exactFrozenRecord));
   const exceptionEvaluation = shouldEvaluateException
     ? evaluateFreezeException(
@@ -509,7 +521,10 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
     : { spec: registeredException, displaySection: makeExceptionDisplaySection(registeredException) };
   const activeException = blockingException?.displaySection;
   const result = spec?.id === "CBP4" && !exceptionUnlocksCBP4
-    ? lockedResult(spec.id)
+    ? {
+      ...lockedResult(spec.id),
+      failedItems: exceptionEvaluation?.failedItems ?? [],
+    }
     : exceptionSpec
     ? exceptionEvaluation!
     : evaluateRegisteredMilestone(cwd, spec!, runCommands);
@@ -1321,6 +1336,22 @@ function scopePatternMatches(pattern: string, path: string): boolean {
   return new RegExp(`${expression}$`).test(path);
 }
 
+function frozenExceptionIntegrityErrors(spec: FreezeExceptionSpec, changedPaths: string[]): string[] {
+  const errors: string[] = [];
+  for (const changedPath of changedPaths) {
+    const normalized = normalizeChangedPath(changedPath);
+    if (!normalized.ok) {
+      errors.push(`unsafe changed path: ${changedPath}`);
+      continue;
+    }
+    if (FROZEN_EXCEPTION_EVOLVABLE_GOVERNANCE_PATHS.has(normalized.path)) continue;
+    if (spec.scope.some((pattern) => scopePatternMatches(pattern, normalized.path))) {
+      errors.push(`frozen ${spec.id} path changed after freeze: ${normalized.path}`);
+    }
+  }
+  return errors;
+}
+
 function lockedResult(milestone: string): MilestoneGateResult {
   return {
     milestone,
@@ -1422,7 +1453,7 @@ export function inferCurrentMilestone(cwd: string, options: Omit<GateOptions, "c
     ...options,
     cwd,
     writeDashboard: false,
-    auditFrozenExceptionPaths: false,
+    frozenIntegrityMode: true,
   });
   if (exceptionResult.gate !== "GREEN") return exceptionSpec.id;
 
