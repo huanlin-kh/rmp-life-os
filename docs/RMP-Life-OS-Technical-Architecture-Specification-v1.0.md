@@ -2,19 +2,17 @@
 
 中文名：RMP Life OS 技术架构规范 v1.0
 
-Status: FROZEN
+Status: REOPENED FOR REVISION
 
-Review Decision: APPROVED BY USER
+Revision Decision: REOPENED BY USER
 
-Freeze Date: 2026-07-17
+Reopened Date: 2026-07-28
 
-Approved Revision Baseline: commit `c5b43fc8`
+Prior Frozen Baseline: commit `cdafb08a`
 
-Prior Frozen Baseline: commit `cc7e8a32`
+Authority: TECHNICAL ARCHITECTURE REVISION CANDIDATE
 
-Authority: CANONICAL TECHNICAL ARCHITECTURE
-
-Date: 2026-07-17
+Date: 2026-07-28
 
 Document Type: System-level technical architecture specification
 
@@ -28,7 +26,7 @@ Scope: Product, Application, Kernel, AI, Infrastructure, data-flow, deployment, 
 
 Implementation Status: Architecture only; this document does not authorize implementation
 
-Downstream: Database Design → API Design；任何下游阶段必须由用户另行明确启动，不因本规范冻结而自动开始
+Downstream: Database Design 与 API Design 暂停；本规范重新批准并冻结前不得进入下游设计
 
 ---
 
@@ -344,6 +342,43 @@ Domain 所有权规则：
 
 跨 Domain 的事实变化必须通过稳定 Contract 和 CSE；Domain 可以读取明确版本或 Projection，但不能直接修改其他 Domain 的聚合。
 
+### 6.2 Personal Evolution Dynamics 的系统位置
+
+Personal Evolution Dynamics 回答 Kernel 已接受事实之后的三个调度问题：
+
+1. 当前处于什么进化状态；
+2. 下一步最值得突破的差距是什么；
+3. 当前有什么注意力、能量和时间资源可以投入。
+
+它不是新的技术 Layer、Kernel Plane 或事实系统，而是由 Application 编排与可重建 Projection 共同组成的上层能力面。
+
+```mermaid
+flowchart TB
+    THEORY["Personal Evolution Theory<br/>产品与领域理论约束"]
+    ALGORITHM["Human Evolution Algorithm<br/>Perception → Meaning Making → Experiment<br/>→ Learning Compression → Self Reconstruction"]
+    DYNAMICS["Application · Evolution Dynamics<br/>Evolution State Projection<br/>Growth Challenge Service<br/>Attention / Energy Resource Projection"]
+    KERNEL["Personal Intelligence Kernel<br/>Canonical Entity · Engine · CSE · Event · Governance"]
+    PRODUCT["RMP Life OS Product Experience<br/>呈现判断、挑战候选与现实实验"]
+
+    THEORY --> ALGORITHM
+    KERNEL -->|"版本化事实、Evidence、Context"| DYNAMICS
+    ALGORITHM -->|"操作顺序与不变量"| DYNAMICS
+    DYNAMICS -->|"Projection / Candidate"| PRODUCT
+    PRODUCT -->|"User Choice / Observation"| DYNAMICS
+    DYNAMICS -->|"合法 Command only"| KERNEL
+```
+
+这里的 Human Evolution Algorithm 是跨 Use Case 的操作协议，不是第七个 Kernel Engine，也不是可自由生成结论的 AI Agent。Personal Evolution Theory 提供“为什么改变”的产品理论约束，不直接参与运行时写入。
+
+| 能力 | 技术归属 | 权威性质 |
+| --- | --- | --- |
+| Evolution State Projection | Projection Service / Evolution Dynamics | 非事实、可重建、用途专属 |
+| Growth Gap / Challenge Candidate | Application / Growth Challenge Service | 建议性 Artifact，不是 Kernel Entity |
+| Attention / Energy Resource Projection | Projection Service / Evolution Dynamics | 调度辅助，不是医学、人格或资源事实权威 |
+| Reality Experiment Candidate | Application / Growth Challenge Service | 用户确认前不是 Action |
+| 最终 Action / Outcome / Feedback | Kernel + Application Use Case | 经 Command / CSE 接受后才是规范事实 |
+| Meaning / Identity / Capability 更新 | Kernel Model Update Governance | 只由合法 Proposal、证据门槛与所需用户确认产生 |
+
 ---
 
 ## 第二部分：系统模块边界
@@ -430,9 +465,11 @@ Kernel 不新增 Action Engine。由已确认 Goal / Decision 形成 Action Cand
 | User Service | 账户、设备、偏好、同意、会话 | 用户账户与产品偏好 | 把账户资料当作 Kernel Identity 权威 |
 | Goal & Planning Service | 目标用例与渐进式规划 | Roadmap、Stage、Quest、Milestone、Step 业务聚合 | 复制 Kernel Goal；首次生成全部未来细节 |
 | Action Service | 今日行动、执行会话、完成证据、M6 兼容 | 执行会话与模块行为 | 直接更新 Experience、Memory 或 Life State |
+| Evolution Dynamics Coordinator | 编排 Evolution Projection → Growth Gap → Challenge Candidate → Resource Fit → Reality Experiment | 可恢复流程状态与 correlation；不拥有进化事实 | 把阶段判断写成 Identity；绕过用户选择创建 Action |
+| Growth Challenge Service | 将当前状态与目标状态的差距转化为可验证的现实实验候选 | Growth Gap、Challenge Candidate 与 Recommendation 生命周期 | 把 Challenge 当 Kernel Entity；把任务完成等同能力或身份改变 |
 | Learning Service | 反馈、复盘和经验沉淀用例 | 业务流程状态 | 绕过 Kernel 提交规范学习事实 |
 | World Service | 外部信息接入、暂存、来源和相关性流程 | Staging 与 Connector 状态 | Connector 直接写 Kernel World Observation |
-| Projection Service | 为产品界面构建读模型 | 可重建 Projection | 成为事实权威或接受领域写入 |
+| Projection Service | 构建产品读模型、Evolution State 与 Attention / Energy Resource Projection | 可重建 Projection、source-version set 与生成策略版本 | 成为事实权威、接受领域写入或把资源估计升级为医学判断 |
 | Notification Service | 本地/远端提醒和投递策略 | 通知计划与投递结果 | 决定 Goal、Action 或 Life State |
 | Sync Service | 跨设备传输、冲突携带和恢复 | 同步元数据 | 自行裁决语义冲突 |
 
@@ -845,7 +882,8 @@ flowchart LR
 | Canonical Entity | Goal、Action、Experience、Memory | 规范事实 | 版本化存储 |
 | Domain Event | ActionCompletedEvent、GoalActivatedEvent | 不可变事实历史 | Append-only Ledger |
 | Business Aggregate | Roadmap、Quest、Milestone | 服务内权威 | 由所属 Service 管理 |
-| Projection | 首页路径、Earth Online 视图 | 非权威、可重建 | 可缓存、可删除重建 |
+| Application Candidate / Process | Growth Gap、Challenge Candidate、Reality Experiment Candidate | 建议或流程事实，不是人生事实 | 由 Evolution Dynamics / Growth Challenge Service 管理；接受后仍须转为 Kernel Command |
+| Projection | 首页路径、Earth Online、Evolution State、Attention / Energy Resource | 非权威、可重建 | 保存来源版本与策略版本；可缓存、失效、删除重建 |
 | AI Generation | 请求、原始结果、校验 | 审计事实 | 结构化记录 + 加密引用 |
 | Sensitive Blob | 长文本、附件、原始模型结果 | 受保护内容 | 独立加密对象存储 |
 | Search Index | Embedding、全文索引 | 非权威 | 从源数据重建 |
@@ -1380,6 +1418,313 @@ sequenceDiagram
 
 ---
 
+## 第九-A部分：Personal Evolution Dynamics
+
+### 56.1 总定义
+
+Personal Intelligence Kernel 解决“如何理解、记录和受治理地更新一个人”。Personal Evolution Dynamics 在其上回答“为什么此刻应发生哪种成长、下一步突破什么、当前可投入什么资源”。
+
+它由三个运行能力构成：
+
+```text
+Evolution State Projection
+→ Growth Gap Identification
+→ Growth Challenge Candidate
+→ Attention / Energy Resource Fit
+→ Reality Experiment Candidate
+```
+
+三项能力共同形成调度判断，但不形成新的事实权威：
+
+- Evolution State 是 Projection，不是 Identity；
+- Growth Gap 与 Challenge 是 Application Candidate，不是 Kernel Entity；
+- Attention / Energy 是 Resource Projection，不是医学结论或稳定人格判断；
+- Reality Experiment 在用户承诺前不是 Action；
+- 任何规范变化仍必须回到 Kernel Command + CSE。
+
+### 56.2 Evolution State Projection
+
+Evolution State Projection 是对“用户在当前目标、现实反馈与能力条件下处于何种变化阶段”的用途专属、可解释、可重建理解。
+
+主要输入：
+
+- 当前 Self Model 与明确版本的 Identity / Capability Claim；
+- Meaning、Goal、相关 Decision History；
+- 当前 Life State、Constraint 与 Resource Availability；
+- Action、Outcome、Feedback、Experience 和有效 Evidence；
+- 当前或最近 Growth Challenge / Reality Experiment 的 Application 状态；
+- 生成目的、时间窗口、权限、策略版本与 source-version set。
+
+主要输出维度：
+
+| 维度 | 回答 | 约束 |
+| --- | --- | --- |
+| Identity Position | 当前用户明确认同的角色/阶段是什么 | 只能引用 Self Model，不能由 Projection 发明身份 |
+| Evolution Stage | 当前更接近探索、建立、稳定积累、突破、扩张、转型或重构中的哪种阶段 | 是条件化分类；允许 Unknown、Mixed、Contested |
+| Dominant Challenge | 当前最限制目标进展的可干预瓶颈是什么 | 必须有 Goal、Evidence 与替代解释 |
+| Capability Gap | 目标所需能力与当前受证据支持能力之间的差距 | 不是能力定罪；区分未测量、证据不足与真实差距 |
+| Feedback Pattern | 近期现实反馈呈现何种重复模式 | 单次 Outcome 不得升级为稳定 Pattern |
+| Transition Direction | 当前可能向哪个下一阶段移动 | 是趋势候选，不是未来事实或系统命令 |
+
+阶段例子只作为版本化分类策略的可读标签，不构成永久枚举真理。Projection 还可以单独表达当前动力状态，例如 stalled、steady accumulation、breakthrough signal 或 transition pressure；动力状态不能被命名为用户身份或稳定人格。Projection 必须返回依据版本、支持与反对 Evidence、置信度、Unknown、Conflict、时效和失效条件。
+
+重建触发条件包括 Goal / Meaning / Life State / Capability 的规范版本变化，关键 Outcome / Feedback / Experience 被接受或撤回，Challenge / Experiment 状态变化，资源 Projection 过期，以及权限或生成策略变化。
+
+禁止：
+
+- 修改 Self Model、Identity、Capability、Meaning、Goal 或 Life State；
+- 把“停滞”“突破”“转型”等阶段标签作为用户身份；
+- 用缺失行为数据推断懒惰、意志力或人格；
+- 将旧 Projection 当作当前事实继续驱动挑战；
+- 跨越未授权人生领域寻找所谓“真正瓶颈”。
+
+### 56.3 Growth Gap 与 Growth Challenge Service
+
+Growth Challenge Service 将目标未来状态与当前 Evolution State 之间最值得验证的差距，转化为一次有限、可逆、有反馈信号的现实成长实验。
+
+```text
+Target Goal / Desired Capability
+− Current Evolution State
+→ Candidate Growth Gaps
+→ Bottleneck and Leverage Review
+→ Resource Fit
+→ Growth Challenge Candidate
+→ User Choice
+→ Action Candidate
+→ Action Command
+```
+
+Growth Gap 必须区分：
+
+- 已有证据支持的 Capability Gap；
+- 当前 Constraint 或资源限制；
+- Belief / Assumption 尚未验证；
+- Goal、Meaning 或优先级冲突；
+- 行动不足、反馈不足与观察窗口未到；
+- 纯粹 Unknown，不允许系统补成负面结论。
+
+Growth Challenge Candidate 至少表达以下语义：
+
+| 组成 | 技术语义 |
+| --- | --- |
+| Evolution Gap | 当前状态与目标状态之间的最小可干预差距 |
+| Target Capability / Assumption | 希望训练的能力或希望验证的假设；两者必须区分 |
+| Reality Experiment | 在现实中获得新 Evidence 的有限行动设计 |
+| Difficulty / Resource Fit | 与当前注意力、能量、时间、风险和可逆性相匹配的强度候选 |
+| Success Criteria | 实验是否完成以及获得何种证据的判断，不等于用户已完成身份升级 |
+| Feedback Signal | Outcome、反例、信息增益和后续复盘需要观察什么 |
+| Identity / Meaning Relevance | 为什么值得做；只能引用用户拥有的 Meaning / Identity，不替用户发明意义 |
+
+Recommendation 生命周期属于 Application，不是 Entity 生命周期：
+
+```text
+Generated
+→ Validated
+→ Presented
+→ Accepted
+→ Experimenting
+→ Feedback Pending
+→ Completed / Adjusted / Abandoned / Expired
+```
+
+规则：
+
+- 默认只突出一个 Primary Challenge Candidate，以支持“唯一清晰下一步”；可保留少量可解释备选，但不得一次生成全部未来挑战；
+- Accepted 只表示用户选择该 Challenge，不等于 Action 已开始、实验成功或能力已增长；
+- Challenge 转为执行必须创建一个或多个合法 Action Candidate，并由用户承诺后经 Action Command 提交；
+- Completed 只表示 Recommendation / Experiment 流程完成，真实 Outcome、Feedback、Experience 与 Model Update 分别治理；
+- Adjusted 创建新候选版本或后继候选，不覆盖原始推荐与用户选择历史；
+- Abandoned 不是失败人格证据，可以成为资源、假设或设计不匹配的 Feedback 输入。
+
+### 56.4 Attention / Energy Resource Projection
+
+Attention / Energy Resource Projection 估算“在当前时间窗口，用户可安全、现实地投入何种认知和行动资源”。它是行动调度辅助，不是注意力资本账户、金币系统、医学诊断或人格评分。
+
+“注意力资本化”在技术上表示把注意力视为稀缺、时变、需要保护和配置的行动资源，而不是把注意力兑换成金币、等级或可交易数值。
+
+允许输入：
+
+- 获得授权的当前 Life State：Energy、Emotion、Health、Resource 与 Current Capability Performance；
+- Action History、Focus / Recovery 行为和用户当前自述；
+- Calendar Constraint、已承诺 Action 与可用时间窗口；
+- 经明确授权的 Sleep / Recovery / Health Data；
+- Environment Signal 与最近 Feedback；
+- 输入时效、来源、置信度、冲突和 Unknown。
+
+核心输出维度：
+
+- Attention Capacity；
+- Energy Availability；
+- Cognitive Load；
+- Recovery State；
+- Available Time Window；
+- Recommended Work Mode，例如 deep creation、social interaction、routine execution、recovery；
+- Uncertainty、Conflict、Expiry 与 source-version set。
+
+资源 Projection 可以影响：
+
+- Challenge 候选的强度、粒度、可逆性和时间窗口；
+- Action Candidate 的工作模式与切分方式；
+- AI 是否延迟高认知负荷建议、减少上下文或优先提出澄清；
+- Product 对休息、恢复或低负荷现实实验的展示建议。
+
+资源 Projection 不可以：
+
+- 自动降低或提高用户的 Goal、Meaning、Identity 或 Capability；
+- 依据一次低能量状态生成稳定 Self Claim；
+- 代替医疗建议、诊断或安全决策；
+- 在来源过期、冲突或缺失时给出伪精确分数；
+- 自动接受、开始或取消 Challenge / Action。
+
+### 56.5 Personal Evolution Dynamics 闭环
+
+```mermaid
+flowchart TB
+    MODEL["Personal Model<br/>Self · Belief · Life State · Meaning · Goal · Memory"]
+    REALITY["Reality<br/>Observation · Action · Outcome · Evidence"]
+    EVSTATE["Evolution State Projection<br/>stage · bottleneck · gap · transition"]
+    GAP["Growth Gap Identification"]
+    RESOURCE["Attention / Energy Resource Projection"]
+    CHALLENGE["Growth Challenge Candidate"]
+    USER["User Choice"]
+    EXPERIMENT["Reality Experiment / Action Candidate"]
+    COMMAND["Action Command"]
+    FEEDBACK["Outcome → Feedback → Experience"]
+    UPDATE["Memory / Model Update Proposal"]
+    CSE["Kernel Governance / CSE"]
+
+    MODEL --> EVSTATE
+    REALITY --> EVSTATE
+    EVSTATE --> GAP
+    RESOURCE --> CHALLENGE
+    GAP --> CHALLENGE
+    CHALLENGE --> USER
+    USER --> EXPERIMENT --> COMMAND --> CSE
+    CSE --> REALITY
+    REALITY --> FEEDBACK --> UPDATE --> CSE
+    CSE --> MODEL
+    CSE -->|"版本变化后重建"| EVSTATE
+```
+
+这条闭环不保证用户必然“升级”。系统只保证每一次判断可解释、实验可验证、反馈可追踪、学习可质疑、模型变化可确认和撤销。
+
+### 56.6 Human Evolution Algorithm
+
+Human Evolution Algorithm 定义“一次不确定的人生经历如何成为可复用学习，并在证据充分时影响未来选择”的操作机制：
+
+```text
+Reality
+→ Perception
+→ Meaning Making
+→ Experiment
+→ Feedback
+→ Learning Compression
+→ Self Reconstruction
+→ Future Context / Choice
+```
+
+它不是宣称存在普适的人类成长公式，而是 RMP 对进化闭环的可治理操作协议。每个步骤都允许 No Change、Unknown、Conflict、Reject、Defer 和用户退出。
+
+### 56.7 五大进化操作机制的技术映射
+
+| 机制 | 核心问题 | 技术归属 | 输入 | 输出 | 权威边界 |
+| --- | --- | --- | --- | --- | --- |
+| Reality Perception | 我看见了什么 | World / Action Application + Reality Plane + Projection | 现实事件、行为结果、授权反馈、环境变化 | Observation Candidate、Signal、Pattern Candidate | 只有受治理的 World Observation / Action / Outcome / Evidence 是事实；Signal / Pattern 默认是 Projection 或 Candidate |
+| Meaning Making | 这件事对我意味着什么 | Reflection Use Case + AI 辅助 + Personal Model / Evolution Plane | Experience、Belief、Identity、Meaning、用户 Reflection | Interpretation Candidate、Belief Question、Meaning Expression Candidate | Reflection 与 Meaning 属于用户；AI 不能替用户确认意义，Outcome 不能自动改 Meaning |
+| Reality Experiment | 我如何在现实中验证理解 | Growth Challenge Service + Action Service | Belief / Assumption、Growth Gap、Goal、Resource Projection | Challenge Candidate、Experiment Candidate、Action Candidate | 用户承诺前不是 Action；Experiment 结果不自动证明因果或能力增长 |
+| Learning Compression | 我提炼出什么可复用知识 | Learning Service + Learning / Causal Engine | Context、Decision、Action、Outcome、Feedback、Reflection、相似 Experience | Pattern / Lesson / Strategy / Memory Candidate、Causal Hypothesis | AI 总结不是 Memory；必须保留条件、反例、来源独立性和 Unknown |
+| Self Reconstruction | 这些学习是否应改变当前模型 | Model Update Service + Model Update Engine + CSE | 目标 Entity 历史、Evidence、Counter Evidence、Memory、用户更正/确认 | Model Update Proposal、No-update Reason、所需证据 | Capability / Belief / Identity / Meaning 不直接改变；稳定 Self / Identity 更新属于 L3 用户确认 |
+
+技术上不为五种机制分别创建微服务或 Kernel Engine。它们优先复用现有 Use Case、六个 Kernel Engine、Projection 与 CSE；只有独立负载、隔离、团队或合规条件满足第 19 节时，才考虑物理拆分。
+
+五种机制的操作链分别为：
+
+```text
+Reality Perception
+Reality Input
+→ Observation Candidate / Signal
+→ Source + Permission + Fact/Inference Validation
+→ Accepted Observation or Rejected / Projection-only Pattern
+
+Meaning Making
+Experience + User Reflection
+→ Interpretation / Conflict / Question Candidate
+→ User Expression and Confirmation when applicable
+→ Experience Reflection, Belief Review, Meaning Command or No Change
+
+Reality Experiment
+Belief / Assumption + Growth Gap + Resource Fit
+→ Challenge Candidate
+→ User Choice
+→ Action Candidate / Command
+→ Outcome + Feedback
+
+Learning Compression
+Experience Set + Feedback + Counter Evidence
+→ Pattern Candidate
+→ Lesson / Strategy Candidate
+→ Memory Candidate or Causal Hypothesis
+→ Review / Reject / Defer / Accept
+
+Self Reconstruction
+Accepted Learning + Target Model History
+→ Minimal Model Update Proposal
+→ Evidence / Counter Evidence + Impact Review
+→ Required User Confirmation
+→ New Target Version or No Change
+```
+
+### 56.8 Meaning Making 与 Self Reconstruction 特别边界
+
+Meaning Making 不等于修改 Kernel Meaning Entity：
+
+- AI 可以提出问题、冲突、替代表达或 Interpretation Candidate；
+- 用户 Reflection 可以进入 Experience 的明确归属位置；
+- Belief 可以通过证据和用户确认进入审查；
+- 只有用户明确表达并确认，Meaning 才能通过 Meaning Command 形成新版本；
+- “把失败解释成成长”不能成为系统强制的正向叙事。
+
+Self Reconstruction 不等于系统给用户升级身份：
+
+- Capability 变化必须区分当前表现、Evidence、条件化 Claim 与稳定能力；
+- Identity 变化必须区分记录更正、角色变化与自我认同修订；
+- 单次 Challenge、Action、Outcome 或奖励不能触发稳定 Self 更新；
+- Model Update Engine 只能产生 Proposal 或 No-update Reason；
+- 高影响变化必须展示支持证据、反证、替代解释、影响范围和撤销路径，并获得所需用户确认。
+
+### 56.9 进化质量观测维度
+
+系统可以为复盘和架构观测构建以下 Projection，但不得把它们转化为人格分数或跨用户排名：
+
+| 观测维度 | 可观察信号 | 禁止解释 |
+| --- | --- | --- |
+| Perception Quality | 来源清晰度、事实/推断分离、Unknown 保留、纠正率 | “用户不善于感知” |
+| Meaning Quality | 用户表达清晰度、价值冲突可见性、解释可修订性 | “系统知道这件事真正意味着什么” |
+| Experiment Quality | 假设可检验性、反馈窗口、可逆性、信息增益 | 完成次数等于成长程度 |
+| Learning Compression Quality | 条件、反例、独立 Evidence、跨时间复用 | AI 摘要数量等于智慧 |
+| Reconstruction Integrity | Proposal 最小范围、确认等级、历史保留、撤销可达性 | 模型更新越多进化越快 |
+
+这些质量 Projection 用于发现流程缺口和改进下一次实验，不用于自动改变用户模型。
+
+### 56.10 失败、冲突与恢复语义
+
+| 情况 | 系统结果 | 明确禁止 |
+| --- | --- | --- |
+| Evolution 输入不足或过期 | 返回 Unknown / Stale，并列缺失信息 | 猜测阶段或瓶颈 |
+| 多种阶段或瓶颈证据冲突 | 返回 Mixed / Contested 与替代解释 | 强行压成单一标签 |
+| 资源状态低或不确定 | 降低候选负荷、建议恢复或请求自述 | 自动取消 Goal 或评价意志力 |
+| 用户拒绝 Challenge | 记录 Recommendation disposition；Target 不变 | 视为失败 Evidence |
+| Experiment 调整或放弃 | 保留原因，允许后继候选 | 覆盖原承诺或自动生成负面 Self Claim |
+| Outcome 未到期/未观察 | 保持 Pending / Unknown | 当作实验失败 |
+| Feedback 证据冲突 | Feedback Proposal 进入审查 | 输出确定因果结论 |
+| Learning 过度泛化 | Reject / Defer Memory Candidate，要求条件或反例 | 自动写长期 Memory |
+| Model Update 被拒绝或延期 | Proposal 治理状态变化，Target 不变 | 静默修改 Identity / Capability / Meaning |
+| 来源被撤回 | Projection 失效并触发依赖重评估 | 自动接受相反结论 |
+
+恢复从最近的规范 Version、Recommendation / Process checkpoint 与有效 Evidence 继续。重复计算 Projection 或 Candidate 不得重复提交 Action、Event 或 Model Update。
+
+---
+
 ## 第十部分：MVP 技术范围
 
 ## 57. 范围分层原则
@@ -1422,6 +1767,24 @@ Goal
 AI Context MVP 只实现目的受限、权限受限、版本锁定的基础用户上下文，以及结构化 AI 输入输出验证；不要求真实 LLM、多 Agent 或自动长期 Memory。
 
 该 MVP 的目标是证明系统能从用户目标与现实行动中形成可解释、可治理、可撤销的学习闭环，而不是证明数字孪生、自主 Agent 或完整 World Model。
+
+### 58.1 Personal Evolution Dynamics 最小切片
+
+当 Dashboard 未来开放对应 Milestone 时，Evolution Dynamics 的第一可验证切片必须极度克制，只证明一句产品承诺：
+
+> 系统基于我当前的目标、现实反馈和可用资源，理解了我此刻最值得突破的一个差距，并帮助我选择了一个正确、可执行、可验证的下一步。
+
+最小切片只包含：
+
+- 一个当前 Goal 与明确目的；
+- 一个可解释的 Evolution State Projection，允许 Unknown / Mixed，不追求完整阶段分类；
+- 一个 Primary Growth Gap 与一个 Primary Challenge Candidate；
+- 一个轻量 Attention / Energy Resource Projection，优先使用用户当前自述、已承诺 Action 和可用时间，不要求健康设备数据；
+- 一个用户确认的 Reality Experiment / Action；
+- 一次 Outcome、Feedback 与 Experience 复盘；
+- 一个 No Change 或受治理 Model Update Proposal，不自动形成 Memory、Capability 或 Identity 更新。
+
+第一版不以 Projection 精度、挑战数量、AI 对话长度或模型更新次数作为成功。核心验证是：用户能否理解“为什么是这个差距、为什么是这个挑战、为什么适合当前资源”，并在现实反馈后愿意继续下一轮。
 
 ## 59. 当前允许的交付子集：Closed Beta Preparation
 
@@ -1474,6 +1837,11 @@ AI Context MVP 只实现目的受限、权限受限、版本锁定的基础用�
 - 远端同步、多租户和微服务拆分；
 - 人群模型、联邦学习与数字人生孪生；
 - 自动重写长期 Memory；
+- 完整 Evolution Stage 分类体系与跨人生领域自动瓶颈诊断；
+- 基于健康设备的自动 Attention / Energy 推断和实时自适应难度；
+- 多 Challenge 并行优化、游戏经济驱动的挑战强度与跨用户比较；
+- AI 自动 Meaning Making、自动 Capability 升级或 Identity Transformation；
+- 将五大进化机制实现为五个独立服务、Agent 或新增 Kernel Engine；
 - 不可逆外部操作。
 
 ## 61. MVP 验收标准
@@ -1499,6 +1867,17 @@ AI Context MVP 只实现目的受限、权限受限、版本锁定的基础用�
 6. 进程恢复后关键状态不丢失、不重复提交。
 7. M1–M6 Frozen 回归全部通过。
 8. 用户敏感数据不会被无目的地发送给 AI。
+
+### 61.3 Evolution Dynamics 最小切片
+
+1. Evolution State、Attention / Energy 和进化质量均为可重建 Projection，不存在第二事实权威。
+2. Growth Gap 与 Challenge Candidate 能回指 Goal、Context、Evidence、Projection 策略与生成原因。
+3. 用户可以理解、拒绝、调整或放弃 Challenge，且这些处置不产生负面 Self / Capability 结论。
+4. 资源不足时系统能降级挑战或返回 Unknown，不以伪精确分数驱动行动。
+5. Challenge 接受不直接创建已开始 Action；Action 仍需用户承诺和合法 Command。
+6. Reality Experiment 能区分完成、Outcome、Feedback、Learning 与 Model Update，不把任务完成等同进化。
+7. Meaning Making 保留用户解释权；Self Reconstruction 只能形成受治理 Proposal，稳定 Identity 变化需要 L3 确认。
+8. 用户能回答“为什么是这个差距、为什么是这个挑战、为什么适合我现在”，并感到系统帮助其做出更清晰的现实下一步。
 
 ---
 
@@ -1565,6 +1944,8 @@ Dashboard 决定下一步，MDS 决定如何开发。
 | API | Command / Query / Async Job / Event |
 | AI | Context + Reasoning + Prediction + Router + Verification + Audit |
 | Memory | 规范长期知识，与检索索引分离 |
+| Evolution Dynamics | Application + Projection；阶段、差距、挑战与资源调度不形成第二事实层 |
+| Human Evolution Algorithm | 五机制操作协议，不是新 Kernel Engine、AI Agent 或微服务集合 |
 | 当前范围 | Closed Beta Preparation，仅 M1–M6 |
 | 长期扩展 | Earth Online、八岛、Agent 均为 Kernel 上层消费者 |
 
@@ -1626,6 +2007,42 @@ Dashboard 决定下一步，MDS 决定如何开发。
 - **Rejected Alternative：** Product、Engine 或页面直接调用 Provider 会造成凭据扩散、不可审计路由和 AI 直接写事实的风险。
 - **Consequence：** 新 Provider 只能新增 Adapter；Gateway 输出仍需 Verification，Provider 替换不得改变 Domain Contract。
 
+#### ADR-007：Evolution State 与 Attention / Energy 采用 Projection
+
+- **Status：** Accepted。
+- **Context：** 系统需要判断当前阶段、瓶颈和可投入资源，但这些判断会随目的、时间、证据与策略变化。
+- **Decision：** Evolution State 与 Attention / Energy Resource 都作为用途专属、带来源版本的可重建 Projection，不创建 Kernel Entity。
+- **Why：** 它们类似条件化预测而不是人生事实；Projection 可以表达 Unknown、Conflict、时效和策略变化而不污染 Self / Life State。
+- **Rejected Alternative：** 把阶段或注意力写成 Entity 会固化暂时判断并形成新的用户画像；只放在 UI 则无法被 Challenge、Action 和 AI 一致复用。
+- **Consequence：** Projection 必须可解释、可失效和重建，任何消费者不得反向写入规范模型。
+
+#### ADR-008：Growth Challenge 是 Application Candidate
+
+- **Status：** Accepted。
+- **Context：** RMP 需要从成长差距生成现实实验，而不是从 Goal 直接生成待办任务。
+- **Decision：** Growth Gap、Challenge Candidate 与 Recommendation 生命周期由 Application / Growth Challenge Service 管理；用户选择后才转换为 Action Candidate，最终经 Action Command 进入 Kernel。
+- **Why：** Challenge 是建议和实验设计，不是已经发生的人生事实；保留 Application 边界可以支持拒绝、调整、过期和资源适配。
+- **Rejected Alternative：** 将 Challenge 建模为 Kernel Entity 会扩大 Kernel 并把建议当事实；直接生成 Action 会绕过用户承诺和差距解释。
+- **Consequence：** Challenge 完成不等于能力增长，Outcome、Feedback、Experience 和 Model Update 必须分别治理。
+
+#### ADR-009：Human Evolution Algorithm 是受治理操作协议
+
+- **Status：** Accepted。
+- **Context：** Perception、Meaning Making、Experiment、Learning Compression、Self Reconstruction 描述一次经历如何进入未来选择，但跨越多个现有 Domain 与 Use Case。
+- **Decision：** 五机制作为跨 Use Case 的操作顺序、输入输出与不变量，不新增一个 Autonomous Evolution Engine，也不为五步分别创建 Kernel Engine、Agent 或服务。
+- **Why：** 复用既有 Reality、Personal Model、Deliberation、Evolution 四平面与六个 Kernel Engine，能保持单一权威并避免抽象重复。
+- **Rejected Alternative：** 单一“进化 Engine”会集中巨大权力并绕过 Meaning / Identity 主权；五套独立服务会造成状态复制和过度工程。
+- **Consequence：** 每一步允许 Unknown、Conflict、No Change、Reject、Defer 与用户退出；Meaning 和稳定 Self 更新始终经过原有 Command / CSE 治理。
+
+#### ADR-010：Evolution Dynamics MVP 只验证一个正确下一步
+
+- **Status：** Accepted。
+- **Context：** 长期架构可支持复杂阶段、资源和学习模型，但第一版的产品风险是架构领先于用户价值。
+- **Decision：** 首个获准切片只围绕一个 Goal、一个可解释 Gap、一个 Primary Challenge、一个轻量 Resource Projection 和一次 Reality Experiment。
+- **Why：** 用户首先需要感受到“系统理解我并帮助我做出正确下一步”，而不是理解 Personal Evolution OS 的全部抽象。
+- **Rejected Alternative：** 首版实现完整阶段体系、健康数据、自动难度、多挑战或自动 Identity 更新会放大验证成本与伤害风险。
+- **Consequence：** 产品指标围绕解释清晰度、用户选择质量、现实反馈和下一轮意愿，不围绕功能数量、模型更新数或 AI 对话长度。
+
 ## 66. 技术架构验收标准
 
 本次书面审查必须确认本文档同时满足以下条件：
@@ -1646,19 +2063,25 @@ Dashboard 决定下一步，MDS 决定如何开发。
 14. AI Gateway 是 Provider 的唯一技术出口，且不拥有 Context 扩张、领域推理、结果验证或 Kernel 写入权。
 15. Event Governance 明确 Kernel Event 分类、产生权、原子性、不可变、顺序、投递、消费、版本、失败、重放、隐私与追踪规则。
 16. 关键技术选择具备可追溯 ADR，记录 Context、Decision、Why、Rejected Alternative 与 Consequence。
+17. Personal Evolution Dynamics 明确位于 Application + Projection，不新增 Kernel Plane、规范 Entity 或第二事实权威。
+18. Evolution State Projection、Growth Challenge Service 与 Attention / Energy Resource Projection 的输入、输出、失效、禁止项和用户选择边界完整。
+19. Human Evolution Algorithm 的 Perception、Meaning Making、Experiment、Learning Compression、Self Reconstruction 五机制均映射到现有 Domain、Use Case、Engine 与 CSE。
+20. Meaning Making 不替用户确认意义，Self Reconstruction 不自动修改 Capability、Belief、Identity 或 Meaning；稳定 Self / Identity 变化保持 L3 用户确认。
+21. Evolution Dynamics MVP 被限制为一个 Goal、一个 Primary Gap、一个 Primary Challenge、轻量 Resource Projection 和一次 Reality Experiment，不提前实现完整动力学平台。
 
-## 67. 文档冻结边界
+## 67. 文档重新开放边界
 
-本规范曾以 commit `cc7e8a32` 冻结。2026-07-17，用户指出该基线仍缺少 Domain Architecture、全局 Data Flow Architecture、Deployment Architecture、AI Gateway 边界、Event Governance 与技术决策记录，因此重新开放修订；完成补充后，用户再次书面确认 commit `c5b43fc8` 所对应的内容，现将其设为新的正式冻结基线。
+本规范曾以 commit `cdafb08a` 冻结。2026-07-28，用户指出该基线已完整承载 Personal Intelligence，但尚未完整映射 Personal Evolution Dynamics 与 Human Evolution Algorithm，因此重新开放 Technical Architecture 修订。
 
-本次冻结新增并确认：
+本次修订候选新增并明确：
 
-- Kernel 四平面 Domain Architecture 与跨 Domain 写入规则；
-- Intent、Context、AI Candidate、Command、Version、Event 与 Projection 的端到端数据流；
-- iPhone Local-first、未来 Sync / Cloud 与外部 AI Service 的部署拓扑；
-- AI Gateway 的唯一技术出口、责任与禁止边界；
-- Kernel Event 分类、产生权、原子性、顺序、投递、重放、隐私和失败恢复规则；
-- 模块化单体、TypeScript Core + Swift Adapter、Local-first、Port / Adapter、Version + Event 与 Provider-neutral Gateway 的 ADR。
+- Evolution State Projection：当前阶段、主要瓶颈、能力差距、反馈模式与转型方向的可重建理解；
+- Growth Challenge Service：从 Growth Gap 生成资源适配、可验证、用户可拒绝的现实实验候选；
+- Attention / Energy Resource Projection：注意力、能量、认知负荷、恢复与时间窗口的非医学调度辅助；
+- Personal Evolution Dynamics 闭环：Projection → Gap → Challenge → Resource Fit → Action Experiment → Feedback → Model Update → New Projection；
+- Human Evolution Algorithm：Perception、Meaning Making、Experiment、Learning Compression、Self Reconstruction 五大受治理操作机制；
+- Meaning / Identity 主权边界、失败/冲突/恢复语义、进化质量 Projection 与极度克制的 MVP 切片；
+- ADR-007 至 ADR-010，记录 Projection、Challenge、五机制协议和 MVP 决策。
 
 本规范仍不定义或授权：
 
@@ -1684,10 +2107,11 @@ Knowledge Library
 → Freeze
 ```
 
-冻结结论：
+重新开放结论：
 
-- 《RMP Life OS Technical Architecture Specification v1.0》恢复为当前正式技术架构权威；
-- commit `cc7e8a32` 保留为可追溯的上一冻结基线，commit `c5b43fc8` 是本次批准的内容基线；
-- Domain、Data Flow、Deployment、AI Gateway、Event Governance 与 ADR 正式进入冻结范围；
-- Database Design 与 API Design 只能在用户另行明确启动后进入；
-- 本次冻结不授权实现、不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`。
+- commit `cdafb08a` 保留为可追溯的上一冻结基线；
+- 当前文件是 Technical Architecture 修订候选，尚未重新冻结；
+- Personal Evolution Dynamics 不新增 Kernel Entity、Kernel Plane、第六技术 Layer 或第二事实权威；
+- Database Design 与 API Design Gate 保持关闭；
+- 本次修订不授权实现、不解冻 M1–M6，也不改变 Dashboard 的 `Allowed Next Step`；
+- 必须再次获得用户书面确认后，才能恢复 FROZEN 与 CANONICAL 状态。
