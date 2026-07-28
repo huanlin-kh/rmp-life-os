@@ -146,6 +146,33 @@ describe("Growth Path AI Engine", () => {
     }
   });
 
+  test("uses the response canonical snapshot after a live Proxy passes validation", () => {
+    const snapshotResponse = structuredClone(response);
+    const replacementResponse = structuredClone(response);
+    replacementResponse.generationId = "replacement-generation";
+    replacementResponse.requestFingerprint = "sha256:replacement";
+    replacementResponse.candidate.originalText = "替换目标";
+    const liveResponse = new Proxy(snapshotResponse, {
+      ownKeys: (target) => Reflect.ownKeys(target),
+      getOwnPropertyDescriptor: (target, property) => Reflect.getOwnPropertyDescriptor(target, property),
+      get: (target, property, receiver) => {
+        if (property === "candidate" || property === "generationId" || property === "requestFingerprint") {
+          return replacementResponse[property];
+        }
+        return Reflect.get(target, property, receiver);
+      },
+    });
+
+    expect(runGrowthPathAIEngine(request, liveResponse)).toEqual({
+      ok: true,
+      patch: {
+        generationId: request.generationId,
+        requestFingerprint: request.requestFingerprint,
+        candidate: snapshotResponse.candidate,
+      },
+    });
+  });
+
   test.each([
     ["request identity", (value: GrowthPathAIResponse) => { value.requestId = "other-request"; }, "response requestId does not match the active request"],
     ["generation identity", (value: GrowthPathAIResponse) => { value.generationId = "other-generation"; }, "response generationId does not match the active request"],

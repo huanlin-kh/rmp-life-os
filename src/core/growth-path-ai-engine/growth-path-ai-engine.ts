@@ -1,9 +1,11 @@
 import {
   asGrowthPathAIPatch,
+  freezeCanonicalSnapshot,
   validateGrowthPathAIPatch,
   validateGrowthPathAIRequest,
   validateGrowthPathAIResponse,
   validateGrowthPathAIResponseAgainstRequest,
+  validateGrowthPathAISchemaSnapshot,
   type GrowthPathAIPatch,
   type GrowthPathAIResponse,
 } from "../growth-path-ai-contract";
@@ -17,16 +19,27 @@ export function runGrowthPathAIEngine(
   responseValue: unknown,
 ): GrowthPathAIEngineResult {
   try {
-    const requestValidation = validateGrowthPathAIRequest(requestValue);
+    const requestSnapshotResult = validateGrowthPathAISchemaSnapshot("request", requestValue);
+    if (!requestSnapshotResult.result.ok || requestSnapshotResult.snapshot === undefined) {
+      return failure(requestSnapshotResult.result.errors);
+    }
+    const responseSnapshotResult = validateGrowthPathAISchemaSnapshot("response", responseValue);
+    if (!responseSnapshotResult.result.ok || responseSnapshotResult.snapshot === undefined) {
+      return failure(responseSnapshotResult.result.errors);
+    }
+    const requestSnapshot = freezeCanonicalSnapshot(structuredClone(requestSnapshotResult.snapshot));
+    const responseSnapshot = freezeCanonicalSnapshot(structuredClone(responseSnapshotResult.snapshot));
+
+    const requestValidation = validateGrowthPathAIRequest(requestSnapshot);
     if (!requestValidation.ok) return failure(requestValidation.errors);
 
-    const responseValidation = validateGrowthPathAIResponse(responseValue);
+    const responseValidation = validateGrowthPathAIResponse(responseSnapshot);
     if (!responseValidation.ok) return failure(responseValidation.errors);
 
-    const correlation = validateGrowthPathAIResponseAgainstRequest(responseValue, requestValue);
+    const correlation = validateGrowthPathAIResponseAgainstRequest(responseSnapshot, requestSnapshot);
     if (!correlation.ok) return failure(correlation.errors);
 
-    const response = responseValue as GrowthPathAIResponse;
+    const response = responseSnapshot as GrowthPathAIResponse;
     const patchValue = {
       candidate: response.candidate,
       generationId: response.generationId,
