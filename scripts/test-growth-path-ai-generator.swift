@@ -32,7 +32,8 @@ enum GrowthPathAIGeneratorTests {
             generateArchitecture: { profile in
                 try require(profile.goalDomain == fixture.domain, "inject canonical domain into profile")
                 return PlanningGrowthPathAIGeneration(
-                    architecture: fixtureArchitecture
+                    architecture: fixtureArchitecture,
+                    generationAudit: mockAudit()
                 )
             }
         )
@@ -46,6 +47,7 @@ enum GrowthPathAIGeneratorTests {
         try require(envelope.requestId == "request-goal", "preserve request identity")
         try require(envelope.requestFingerprint == "fingerprint-goal", "preserve fingerprint")
         try require(envelope.responsibility == .goalAnalysis, "goal responsibility")
+        try require(envelope.generationAudit == mockAudit(), "preserve complete validated audit")
         guard case let .goalAnalysis(candidate) = envelope.candidate else {
             throw TestFailure(message: "return canonical goal candidate")
         }
@@ -105,6 +107,7 @@ enum GrowthPathAIGeneratorTests {
                 generateArchitecture: { _ in
                     PlanningGrowthPathAIGeneration(
                         architecture: makeArchitecture(from: fixture, deadline: "2027-01-09"),
+                        generationAudit: mockAudit()
                     )
                 }
             )
@@ -122,7 +125,8 @@ enum GrowthPathAIGeneratorTests {
                         from: fixture,
                         deadline: profile.deadline,
                         confidence: 1.1
-                    )
+                    ),
+                    generationAudit: mockAudit()
                 )
             }
         )
@@ -142,7 +146,8 @@ enum GrowthPathAIGeneratorTests {
                         deadline: profile.deadline,
                         confidence: 0.5,
                         warnings: []
-                    )
+                    ),
+                    generationAudit: mockAudit()
                 )
             }
         )
@@ -180,7 +185,12 @@ enum GrowthPathAIGeneratorTests {
             let invalidAdapter = try PlanningGrowthPathAIGenerator(
                 downstream: downstream,
                 canonicalDomain: fixture.domain,
-                generateArchitecture: { _ in PlanningGrowthPathAIGeneration(architecture: invalidArchitecture) }
+                generateArchitecture: { _ in
+                    PlanningGrowthPathAIGeneration(
+                        architecture: invalidArchitecture,
+                        generationAudit: mockAudit()
+                    )
+                }
             )
             let callsBefore = await downstream.callCount()
             try await requireMalformed(invalidAdapter, request: goalRequest)
@@ -189,6 +199,22 @@ enum GrowthPathAIGeneratorTests {
         }
 
         print("{\"failures\":[],\"passed\":14}")
+    }
+
+    private static func mockAudit() -> PlanningMockGenerationAudit {
+        PlanningMockGenerationAudit(
+            knowledgeVersion: "test-knowledge.v1",
+            promptVersion: "test-prompt.v1",
+            outputSchemaVersion: "1.0.0",
+            modelIdentifier: "test-model",
+            providerRequestId: "test-provider-request",
+            startedAt: "2026-07-28T00:00:00Z",
+            completedAt: "2026-07-28T00:00:01Z",
+            latencyMilliseconds: 1000,
+            rawResponse: "validated test response",
+            validationSucceeded: true,
+            validationErrors: []
+        )
     }
 
     private static func goalAnalysisRequest(

@@ -24,7 +24,7 @@ nonisolated enum PlanningMockDomainMutation: Equatable, Sendable {
         roadmapVersion: PlanningContractRoadmapVersion,
         roadmap: PlanningContractRoadmap,
         stages: [PlanningContractStage],
-        generationAudit: PlanningJSONValue?
+        generationAudit: PlanningJSONValue
     )
     case requestPositionFollowUp(session: PlanningContractPositioningSession, question: PlanningJSONValue)
     case resolvePositioning(session: PlanningContractPositioningSession)
@@ -105,7 +105,7 @@ nonisolated enum PlanningMockDomainReducer {
                 roadmapVersions: [roadmapVersion],
                 roadmaps: [roadmap],
                 stages: stages,
-                aiGenerations: generationAudit.map { aggregate.aiGenerations + [$0] },
+                aiGenerations: aggregate.aiGenerations + [generationAudit],
                 commandId: commandId
             )
 

@@ -323,6 +323,8 @@ final class PlanningCoordinator: ObservableObject {
         switch envelope.candidate {
         case let .goalAnalysis(candidate):
             guard request.responsibility == .goalAnalysis,
+                  let generationAudit = envelope.generationAudit,
+                  Self.isCompleteSuccessfulGoalAnalysisAudit(generationAudit),
                   (3...8).contains(candidate.stages.count) else {
                 throw PlanningMockRuntimeError.malformedCandidate
             }
@@ -332,7 +334,7 @@ final class PlanningCoordinator: ObservableObject {
                 occurredAt: occurredAt, request: identity,
                 mutation: Self.roadmapMutation(
                     candidate,
-                    generationAudit: envelope.generationAudit,
+                    generationAudit: generationAudit,
                     request: request,
                     aggregate: current,
                     occurredAt: occurredAt
@@ -466,7 +468,7 @@ final class PlanningCoordinator: ObservableObject {
 
     private static func roadmapMutation(
         _ candidate: PlanningMockGoalAnalysisCandidate,
-        generationAudit: PlanningMockGenerationAudit?,
+        generationAudit: PlanningMockGenerationAudit,
         request: PlanningMockRequestMetadata,
         aggregate: PlanningContractAggregate,
         occurredAt: String
@@ -521,20 +523,38 @@ final class PlanningCoordinator: ObservableObject {
             roadmapVersion: version,
             roadmap: roadmap,
             stages: stages,
-            generationAudit: generationAudit.map {
-                generationAuditJSON(
-                    $0,
-                    request: request,
-                    goalId: aggregate.id,
-                    targetId: versionId,
-                    occurredAt: occurredAt
-                )
-            }
+            generationAudit: generationAuditJSON(
+                generationAudit,
+                candidate: candidate,
+                request: request,
+                goalId: aggregate.id,
+                targetId: versionId,
+                occurredAt: occurredAt
+            )
         )
+    }
+
+    private static func isCompleteSuccessfulGoalAnalysisAudit(
+        _ audit: PlanningMockGenerationAudit
+    ) -> Bool {
+        [
+            audit.knowledgeVersion,
+            audit.promptVersion,
+            audit.outputSchemaVersion,
+            audit.modelIdentifier,
+            audit.startedAt,
+            audit.completedAt,
+            audit.rawResponse,
+        ].allSatisfy({ !$0.isEmpty })
+            && (audit.providerRequestId == nil || !(audit.providerRequestId?.isEmpty ?? true))
+            && audit.latencyMilliseconds >= 0
+            && audit.validationSucceeded
+            && audit.validationErrors.isEmpty
     }
 
     private static func generationAuditJSON(
         _ audit: PlanningMockGenerationAudit,
+        candidate: PlanningMockGoalAnalysisCandidate,
         request: PlanningMockRequestMetadata,
         goalId: String,
         targetId: String,
@@ -550,21 +570,61 @@ final class PlanningCoordinator: ObservableObject {
             "targetId": .string(targetId),
             "status": .string("succeeded"),
             "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),
-            "generationId": .string(request.requestId),
             "requestFingerprint": .string(request.requestFingerprint),
-            "knowledgeVersion": .string(audit.knowledgeVersion),
             "promptVersion": .string(audit.promptVersion),
             "outputSchemaVersion": .string(audit.outputSchemaVersion),
-            "modelIdentifier": .string(audit.modelIdentifier),
+            "model": .string(audit.modelIdentifier),
             "providerRequestId": audit.providerRequestId.map(PlanningJSONValue.string) ?? .null,
             "startedAt": .string(audit.startedAt),
             "completedAt": .string(audit.completedAt),
-            "latencyMilliseconds": .number(Double(audit.latencyMilliseconds)),
+            "latencyMs": .number(Double(audit.latencyMilliseconds)),
             "rawResponse": .string(audit.rawResponse),
-            "validation": .object([
+            "parsedCandidate": goalAnalysisCandidateJSON(candidate),
+            "validationResult": .object([
+                "knowledgeVersion": .string(audit.knowledgeVersion),
                 "ok": .boolean(audit.validationSucceeded),
                 "errors": .array(audit.validationErrors.map(PlanningJSONValue.string)),
             ]),
+            "retryCount": .number(0),
+        ])
+    }
+
+    private static func goalAnalysisCandidateJSON(
+        _ candidate: PlanningMockGoalAnalysisCandidate
+    ) -> PlanningJSONValue {
+        .object([
+            "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),
+            "originalText": .string(candidate.originalText),
+            "normalizedText": .string(candidate.normalizedText),
+            "successDefinition": .string(candidate.successDefinition),
+            "domain": .string(candidate.domain),
+            "pathType": .string(candidate.pathType.rawValue),
+            "confidence": .number(candidate.confidence),
+            "warnings": .array(candidate.warnings.map(PlanningJSONValue.string)),
+            "stages": .array(candidate.stages.map { stage in
+                .object([
+                    "id": .string(stage.id),
+                    "title": .string(stage.title),
+                    "summary": .string(stage.summary),
+                    "stateBefore": .string(stage.stateBefore),
+                    "stateAfter": .string(stage.stateAfter),
+                    "goalContribution": .string(stage.goalContribution),
+                    "entryEvidence": .array(stage.entryEvidence.map(PlanningJSONValue.string)),
+                    "completionEvidence": .array(stage.completionEvidence.map(PlanningJSONValue.string)),
+                    "dependencyIds": .array(stage.dependencyIds.map(PlanningJSONValue.string)),
+                    "parallelStageIds": .array(stage.parallelStageIds.map(PlanningJSONValue.string)),
+                    "order": .number(Double(stage.order)),
+                ])
+            }),
+            "summaryPath": .array(candidate.summaryPath.map { summary in
+                .object([
+                    "id": .string(summary.id),
+                    "title": .string(summary.title),
+                    "summary": .string(summary.summary),
+                    "sourceStageIds": .array(summary.sourceStageIds.map(PlanningJSONValue.string)),
+                    "order": .number(Double(summary.order)),
+                ])
+            }),
         ])
     }
 

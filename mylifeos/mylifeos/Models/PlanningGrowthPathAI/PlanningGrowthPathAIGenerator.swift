@@ -2,11 +2,11 @@ import Foundation
 
 nonisolated struct PlanningGrowthPathAIGeneration: Sendable {
     let architecture: GoalPathArchitecture
-    let generationAudit: PlanningMockGenerationAudit?
+    let generationAudit: PlanningMockGenerationAudit
 
     init(
         architecture: GoalPathArchitecture,
-        generationAudit: PlanningMockGenerationAudit? = nil
+        generationAudit: PlanningMockGenerationAudit
     ) {
         self.architecture = architecture
         self.generationAudit = generationAudit
