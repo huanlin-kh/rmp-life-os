@@ -22,5 +22,18 @@ final class DeepFocusSessionStore {
         }
         defaults.set(try JSONEncoder().encode(sessions), forKey: key)
     }
+
+    /// 新开一局前归档仍标记为进行中的旧会话，避免沙滩专注页误读 15 分钟默认时长。
+    func retireIncompleteSessions(except sessionId: UUID, now: Date = Date()) throws {
+        var sessions = loadSessions()
+        var changed = false
+        for index in sessions.indices where !sessions[index].completed && sessions[index].id != sessionId {
+            sessions[index].completed = true
+            sessions[index].endTime = now
+            changed = true
+        }
+        guard changed else { return }
+        defaults.set(try JSONEncoder().encode(sessions), forKey: key)
+    }
 }
 

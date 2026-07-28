@@ -1,0 +1,5 @@
+{
+  "fixtureVersion": 1, "caseId": "invalid-unsupported-format", "scenario": "unsupported_format", "expected": { "valid": false, "code": "UNSUPPORTED_SCHEMA_VERSION" },
+  "documents": { "head": { "storageFormatVersion": 2, "goalId": "goal-a", "aggregateVersion": 1, "commitDirectory": "v00000001", "commitHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" } },
+  "evidence": { "storedVersion": null, "eventVersions": [1], "recoverySelectedVersion": null, "createdEmptyReplacement": false }
+}

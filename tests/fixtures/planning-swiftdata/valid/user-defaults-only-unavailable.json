@@ -1,0 +1,15 @@
+{
+  "fixtureVersion": "1.0.0",
+  "caseId": "user-defaults-only-unavailable",
+  "expected": { "valid": true, "reasonCode": null },
+  "payload": {
+    "contractType": "bootstrapState",
+    "kind": "unavailable",
+    "error": {
+      "category": "migrationFailure",
+      "code": "LEGACY_DECODE_FAILED",
+      "retryable": true,
+      "messageKey": "planning.migration.failed"
+    }
+  }
+}

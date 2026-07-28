@@ -13,6 +13,31 @@ enum GoalBlueprintNavigation: Equatable {
     case keyActions(order: Int = 1)
 }
 
+enum InsightGoalBlueprintOpenDecision {
+    case openCoordinator
+    case openLegacyBlueprint([String: Any])
+}
+
+@MainActor
+final class InsightPlanningGoalEntryRequestState {
+    private(set) var requestID: UUID?
+    private weak var coordinator: AnyObject?
+
+    func open(requestID: UUID, coordinator: AnyObject) {
+        self.requestID = requestID
+        self.coordinator = coordinator
+    }
+
+    func clear() {
+        requestID = nil
+        coordinator = nil
+    }
+
+    func accepts(requestID: UUID, coordinator: AnyObject) -> Bool {
+        self.requestID == requestID && self.coordinator === coordinator
+    }
+}
+
 enum InsightGoalBlueprintBridge {
     static let createdSourcesStorageKey = "blueprint_created_sources_v1"
     static let pendingTerritoryOpenKey = "pending_blueprint_goal_territory_open_v1"
@@ -23,9 +48,12 @@ enum InsightGoalBlueprintBridge {
         .expedition, .cognitionBreakdown, .taskBreakdown, .reframe,
     ]
 
-    /// 确保目标领地在蓝图页存在，并写入阶段/关卡/关键动作快照。
-    @discardableResult
-    static func ensureGoalTerritory(goalText: String, expectedGoal: String = "") -> TaskItemSource {
+    /// 正式远征目标必须交给 Coordinator；其它历史槽位保留原有蓝图写入和导航。
+    static func openDecision(
+        for destination: GoalBlueprintNavigation,
+        goalText: String,
+        expectedGoal: String = ""
+    ) -> InsightGoalBlueprintOpenDecision {
         let store = ExpeditionBlueprintStore.shared
         let trimmedGoal = goalText.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedExpected = expectedGoal.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -35,6 +63,8 @@ enum InsightGoalBlueprintBridge {
         let displayName = territoryDisplayName(from: trimmedGoal.isEmpty ? ultimate : trimmedGoal)
 
         let source = resolveSource(store: store, displayName: displayName)
+        guard source != .expedition else { return .openCoordinator }
+
         markTerritoryCreated(source)
         store.updateDisplayName(displayName, for: source)
         store.updatePlan(
@@ -43,15 +73,6 @@ enum InsightGoalBlueprintBridge {
             for: source
         )
         store.setGeneratedLevels(genericStarterLevels(), for: source)
-        return source
-    }
-
-    static func openNavigationPayload(
-        for destination: GoalBlueprintNavigation,
-        goalText: String,
-        expectedGoal: String = ""
-    ) -> [String: Any] {
-        let source = ensureGoalTerritory(goalText: goalText, expectedGoal: expectedGoal)
         var payload: [String: Any] = ["sourceRaw": source.rawValue]
         switch destination {
         case .fullMap:
@@ -63,7 +84,7 @@ enum InsightGoalBlueprintBridge {
             payload["levelOrder"] = max(1, order)
             payload["routeTab"] = 1
         }
-        return payload
+        return .openLegacyBlueprint(payload)
     }
 
     static func persistPendingOpen(from payload: [String: Any]) {

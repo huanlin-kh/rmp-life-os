@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const source = readFileSync("mylifeos/mylifeos/Views/MyWorldOverviewPage.swift", "utf8");
 const overviewPageSource =
-  source.match(/struct MyWorldOverviewPage[\s\S]*?private struct MyWorldLifeTrackPage/)?.[0] ?? "";
+  source.match(/struct MyWorldOverviewPage[\s\S]*?private struct MyWorldLifePortalPage/)?.[0] ?? "";
 const modulePillSource =
   source.match(/private func modulePill[\s\S]*?private func todayProgressCard/)?.[0] ?? "";
 
@@ -31,8 +31,10 @@ describe("MyWorldOverviewPage safe-area background", () => {
   it("locks island modules in place and pins the local utility bar in the bottom water area", () => {
     expect(source).toContain("let contentTopOffset = max(72 * s, safeTop + 18 * s)");
     expect(source).toContain("let bottomNavVisualBottomInset = 10 * s");
-    expect(source).toContain("worldContent(scale: s, contentTopOffset: contentTopOffset)");
-    expect(source).toContain("private func worldContent(scale s: CGFloat, contentTopOffset: CGFloat) -> some View");
+    expect(source).toMatch(
+      /worldContent\(\s*scale: s,\s*contentTopOffset: contentTopOffset,/,
+    );
+    expect(source).toMatch(/private func worldContent\(\s*scale s: CGFloat,\s*contentTopOffset: CGFloat,/);
     expect(overviewPageSource).not.toContain("ScrollView(.vertical, showsIndicators: false)");
     expect(source).toContain(".offset(y: contentTopOffset)");
     expect(source).toContain(".overlay(alignment: .bottom)");
@@ -61,7 +63,7 @@ describe("MyWorldOverviewPage safe-area background", () => {
   it("keeps the map action in its original overlay position", () => {
     expect(source).toContain("Text(\"查看世界地图 ›\")");
     expect(source).not.toContain("Text(\"查看人生地图 ›\")");
-    expect(source).toContain(".frame(width: 100 * s, height: 54 * s)");
+    expect(source).toContain(".frame(width: 98 * s, height: 50 * s)");
     expect(source).toContain(".position(x: 268 * s, y: 29 * s)");
     expect(source).toContain(".position(x: 291 * s, y: 50 * s)");
   });

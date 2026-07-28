@@ -1,0 +1,4 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "persistence-index.schema.json", "type": "object", "additionalProperties": false,
+  "required": ["storageFormatVersion", "entries"], "properties": { "storageFormatVersion": { "const": 1 }, "entries": { "type": "array", "items": { "$ref": "persistence-common.schema.json#/$defs/indexEntry" } } }
+}

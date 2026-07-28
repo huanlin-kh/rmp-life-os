@@ -117,6 +117,130 @@ Changes to the frozen v3.0 scope require an Architecture Exception with rational
 npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
 ```
 
+`PEI-V3-EX1` permits the state-only compatibility update from the broad Closed Beta Preparation
+label to its generated next sub-milestone, Growth Path AI (CBP4). It does not change the frozen
+architecture or authorize implementation outside the Dashboard and MDS.
+
+## CBP1 Frozen
+
+CBP1 Status: Frozen
+
+Planning Data Foundation is frozen.
+
+The following areas must not be modified freely:
+- Planning Knowledge Library
+- Planning Contract and JSON Schemas
+- Planning fixtures and validators
+- Planning state machine
+- Swift Planning Contract mirrors
+
+CBP1 frozen artifacts may be modified only for a failed Planning regression, a failed Architecture Review, or a confirmed P0 contract defect.
+
+## CBP2 Frozen
+
+CBP2 Status: Frozen
+
+Planning Local Persistence is frozen.
+
+The following areas must not be modified freely:
+- Planning Persistence Knowledge Library
+- Planning Persistence Contract and JSON Schemas
+- Planning Persistence fixtures and validators
+- Swift Planning Persistence Engine, Repository, codecs, and recovery rules
+- Planning Persistence unit, integration, and architecture tests
+
+CBP2 frozen artifacts may be modified only for a failed Planning Persistence regression, a failed Architecture Review, or a confirmed P0 persistence defect. Any change must preserve immutable user-confirmed history, legal version transitions, safe recovery, redacted errors, the Repository-only I/O boundary, and the reviewed CBP1 concurrency exception.
+
+## CBP3 Frozen
+
+CBP3 Status: Frozen
+
+Planning Mock Flow is frozen.
+
+The following areas must not be modified freely:
+- Planning Mock Flow Knowledge Library
+- Planning Mock Flow Contract, JSON Schemas, and fixtures
+- TypeScript and Swift Planning Mock Flow Engines
+- PlanningCoordinator mock runtime, adapter, presenter, and Domain Reducer
+- SwiftUI Planning Mock Flow pages and Starter Guide delegation
+- Planning Mock Flow unit, parity, integration, source-contract, and architecture tests
+
+CBP3 frozen artifacts may be modified only for a failed Planning Mock Flow regression, a failed Architecture Review, or a confirmed P0 planning-flow defect. Any change must preserve PlanningCoordinator as the unique entry, progressive generation, exactly one current Quest, request-fingerprint validation, immutable confirmed history, legal aggregate versions, Repository-only persistence, redacted public DTOs, and the no-network mock boundary.
+
+## CBP2-EX1 SwiftData Freeze Exception
+
+CBP2-EX1 Status: Frozen
+
+Authorization is granted only by the single compact `RMP-Freeze-Exception-V1` JSON record beginning at byte 0 of `docs/RMP-Roadmap.md`. The record must exactly match the registered ID, parent, status, trigger, baseline, and SHA-256 hashes of the canonical scope and restriction arrays. Missing, duplicated, displaced, malformed, extended, or mismatched records fail closed. The Markdown section below is explanatory only and cannot authorize work.
+
+The authorization baseline is the newest Roadmap-history commit whose exact byte-0 first line begins with the machine-record marker and differs from the exact first line in every parent commit. Marker-like prose below byte 0, including its later addition or removal, does not advance the baseline. A merge does not advance it when any parent already has the resulting first line. An uncommitted first-line mismatch fails closed.
+
+The initial authorization commit may change only `scripts/check-milestone-gate.ts`, `scripts/check-milestone-gate.test.ts`, `docs/RMP-Roadmap.md`, `docs/FreezePolicy.md`, `docs/MilestoneDashboard.md`, and `package.json`. The current/latest reapproval commit changes exactly `docs/RMP-Roadmap.md`; gate implementation and policy changes must be committed separately before that Roadmap-only approval. The gate audits the closed commit interval from the previous authorization candidate itself through the current reapproval: every touched path must remain within the new canonical exception scope or the exact Task 0 governance files above. This closed interval lets a Roadmap-only approval safely reapprove an earlier governance-only candidate while preventing that candidate or any intervening commit from hiding a product change. After approval, ordinary changed-path auditing begins after the new authorization commit. Any malformed record, unauthorized authorization-commit path, out-of-scope closed-interval change, history-read failure, or ancestry ambiguity fails closed.
+
+Trigger: Failed Architecture Review
+
+The failed reviews in `docs/PlanningSwiftDataExceptionArchitectureReview.md` and `docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md` authorize only the SwiftData adapter, idempotent two-source migration, verified bootstrap/cutover, and exact single-entry replacement work below.
+
+Exact allowed scope:
+
+- `docs/PlanningSwiftDataExceptionArchitectureReview.md`
+- `docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md`
+- `docs/PlanningSwiftDataKnowledgeLibrary.md`
+- `docs/PlanningSwiftDataAdapterContract.md`
+- `docs/PlanningSwiftDataArchitectureReview.md`
+- `docs/Milestones/CBP2-EX1.md`
+- `docs/CHANGELOG.md`
+- `src/core/planning-swiftdata-knowledge-library/**`
+- `src/core/planning-swiftdata-contract/**`
+- `src/core/planning-swiftdata-engine/**`
+- `tests/fixtures/planning-swiftdata/**`
+- `tests/kernel/planning-swiftdata-*.test.ts`
+- `tests/kernel/planning-legacy-migration.integration.test.ts`
+- `tests/kernel/planning-mock-flow-architecture.acceptance.test.ts`
+- `mylifeos/mylifeos/Models/PlanningSwiftData/**`
+- `scripts/run-planning-swiftdata-*.sh`
+- `scripts/test-planning-swiftdata-*.swift`
+- `scripts/run-planning-legacy-file-source-swiftc.sh`
+- `scripts/run-planning-legacy-file-source-tests.sh`
+- `scripts/run-planning-legacy-migration-swiftc.sh`
+- `scripts/run-planning-legacy-migration-tests.sh`
+- `scripts/run-planning-legacy-userdefaults-swiftc.sh`
+- `scripts/run-planning-legacy-userdefaults-tests.sh`
+- `scripts/test-planning-legacy-file-source.swift`
+- `scripts/test-planning-legacy-migration.swift`
+- `scripts/test-planning-legacy-userdefaults.swift`
+- `scripts/test-planning-persistence-bootstrap.swift`
+- `docs/RMP-Roadmap.md`
+- `docs/FreezePolicy.md`
+- `docs/MilestoneDashboard.md`
+- `mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift`
+- `mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowDependencies.swift`
+- `mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift`
+- `mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift`
+- `mylifeos/mylifeos/Models/TerritoryPlanningBlueprintBridge.swift`
+- `mylifeos/mylifeos/Views/HomeView.swift`
+- `mylifeos/mylifeos/Views/StarterGuidePage.swift`
+- `mylifeos/mylifeos/Views/InsightPageLayout.swift`
+- `mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift`
+- `mylifeos/mylifeos/Views/BlueprintPageLayout.swift`
+- `mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift`
+- `mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift`
+
+Machine-readable restrictions:
+
+- `mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only`
+- `mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only`
+
+This restriction asks `xcrun swiftc -frontend -dump-parse -` for the unique top-level `struct_decl` range of `StarterGuidePage` in both baseline and current source. Only bytes inside that compiler-reported declaration range may change; the prefix and suffix must remain byte-identical to baseline `18587768ebc0a9805ee8af4941de72523ad1b720`. Parser launch failure, diagnostics that prevent a successful parse, missing or duplicate top-level declarations, and invalid ranges fail closed.
+
+The Planning container restriction accepts either the byte-identical foundation baseline or one deterministic transformation only: add the private `resumeLatestOnAppear` flag, preserve `true` for the default initializer and as the injected initializer's default, assign that injected value, and guard the existing `.task` resume with it. Missing or duplicate anchors, file deletion, altered defaults, unrelated container changes, and any byte outside that exact transformation fail closed.
+
+The frozen entry files may change only for the replacements enumerated by the failed cutover review: compose the verified bootstrap Repository, dispatch supported formal edits through Coordinator Commands, publish a non-persistent aggregate projection, remove the duplicate Home positioning entry, make unsupported `.expedition` editors visibly read-only, prevent an already preloaded Coordinator container from starting a second automatic resume, and reject every `.expedition` legacy mutation before changing the in-memory root. Non-expedition behavior and the container's default automatic-resume behavior must remain unchanged.
+
+The exact `tests/kernel/planning-mock-flow-architecture.acceptance.test.ts` path is authorized only to replace its frozen direct-`PlanningFileRepository` assertion with the approved production-composition boundary assertion; similarly named or adjacent Planning mock-flow tests remain outside this exception.
+
+This exception does not authorize CBP1 semantic changes, modifications to the frozen FileRepository/CBP2 engine and recovery implementation, changes to CBP3 reducer/flow Engine/presenter/mock generator semantics, deletion of legacy data, post-cutover dual-write, remote sync, accounts, a second active mainline, or CBP4 behavior. A newly discovered frozen path is outside scope until Roadmap, FreezePolicy, gate scope, and Dashboard are updated and independently approved.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
@@ -166,6 +290,44 @@ npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acce
 ```
 
 The v3.0 architecture review must remain PASS. This rule does not advance the Milestone Dashboard, open M7, or authorize implementation.
+
+Any pull request that modifies CBP1 Planning Library, Contract, schemas, fixtures, state machine, or Swift mirrors must run:
+
+```bash
+npm run test:planning:phase1
+```
+
+The Planning Phase 1 pipeline must pass before merge.
+
+Any pull request that modifies CBP2 Planning Persistence artifacts must run:
+
+```bash
+npm run test:planning:persistence:full
+npx tsc --noEmit -p tsconfig.planning.json
+npm run test:planning:phase1
+```
+
+The complete Planning Persistence runtime, typecheck, and upstream CBP1 regression pipeline must pass before merge.
+
+Any pull request that modifies CBP3 Planning Mock Flow artifacts must run:
+
+```bash
+npm run test:planning:mock:full
+npm run test:m6
+npm run test:golden-dataset
+```
+
+The complete Planning Mock Flow runtime, Swift parity and integration runners, planning typecheck, and upstream CBP1/CBP2 regressions must pass before merge.
+
+Any pull request that modifies CBP2-EX1 artifacts must run the current MDS-stage tests plus:
+
+```bash
+npm run gate:planning:swiftdata
+npm run gate:planning:persistence
+npm run gate:planning:mock
+```
+
+Before the exception is frozen, its dedicated gate and complete SwiftData/Planning regressions must pass. The generic gate must evaluate CBP2-EX1 while it is Current and return to registered CBP4 only after CBP2-EX1 is Frozen.
 
 ## Development Rule
 

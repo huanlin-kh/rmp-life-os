@@ -15,6 +15,70 @@ Notes:
 - Added an independent PASS review, explicit freeze record, and executable architecture acceptance regression.
 - Implementation remains unauthorized; Dashboard Allowed Next Step remains Closed Beta Preparation and M7 remains locked.
 
+## 0.9.1 - CBP2-EX1 SwiftData Freeze Exception
+
+Version: 0.9.1
+
+Milestone: CBP2-EX1
+
+Status: Frozen
+
+Description: SwiftData Adapter and Idempotent Legacy Migration Stable
+
+Notes:
+- SwiftData Repository、规范化记录、不可变历史、幂等双来源迁移及失败关闭恢复已冻结。
+- PlanningCoordinator 保持唯一正式规划写入入口；遗留 `.expedition` 写入在变更前被拒绝。
+- 全量 1986 项测试、TypeScript 类型检查、架构审查与 iOS Debug 构建通过。
+- Personal Evolution 与 M7 未开放；下一允许模块为 Growth Path AI (CBP4)。
+
+## 0.9.0 - Closed Beta Preparation CBP3
+
+Version: 0.9.0
+
+Milestone: CBP3
+
+Status: Frozen
+
+Description: Planning Mock Flow Stable
+
+Notes:
+- Planning Mock Flow Knowledge Library, Contract, schemas, fixtures, pure TypeScript/Swift Engines, PlanningCoordinator runtime, local persistence closure, and SwiftUI delivery flow are frozen.
+- Unit, 30-case Swift parity, 16-case real-filesystem integration, UI source-contract, clean iOS build, and Architecture Review checks are verified PASS.
+- CBP1, CBP2, and M1–M6 frozen source remain unchanged; Mock Today remains a local deterministic link rather than a production Today insertion.
+- Next allowed module: Growth Path AI (CBP4).
+
+## 0.8.0 - Closed Beta Preparation CBP2
+
+Version: 0.8.0
+
+Milestone: CBP2
+
+Status: Frozen
+
+Description: Planning Local Persistence Stable
+
+Notes:
+- Planning Persistence Knowledge Library, Contract, schemas, fixtures, pure Engine, local Repository, immutable history, and recovery behavior are frozen.
+- Unit, real-filesystem integration, cross-language, timeout, strict-concurrency, and Architecture Review checks are verified PASS.
+- The only CBP1 change is the reviewed concurrency-annotation exception; CBP1 semantics and M1-M6 frozen source remain unchanged.
+- Next allowed module: Planning Mock Flow (CBP3).
+
+## 0.7.0 - Closed Beta Preparation CBP1
+
+Version: 0.7.0
+
+Milestone: CBP1
+
+Status: Frozen
+
+Description: Planning Data Foundation Stable
+
+Notes:
+- Planning Knowledge Library, Contract, JSON Schemas, pure state machine, fixtures, and Swift mirrors are frozen.
+- Planning unit, integration, cross-language, and Architecture Review checks are verified PASS.
+- Frozen M1-M6 source remains unchanged.
+- Next allowed module: Planning Local Persistence (CBP2).
+
 ## 0.6.0 - RMP Milestone M6
 
 Version: 0.6.0

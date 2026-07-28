@@ -19,6 +19,7 @@ struct CharacterAppearanceModalReplica: View {
         normalizedSelection.hair = CharacterHairSelectionStore.normalizedHairAsset(
             initialSelection.hair
         )
+        normalizedSelection.back = ""
         _draftSelection = State(initialValue: normalizedSelection)
     }
 
@@ -134,13 +135,11 @@ struct CharacterAppearanceModalReplica: View {
             .frame(width: 522, height: 220)
             .position(x: 261, y: 846)
 
-            CharacterAppearancePreview(selection: draftSelection, headScale: 1.12)
+            CharacterAppearancePreview(selection: draftSelection)
                 .frame(width: 540, height: 850)
                 .shadow(color: .black.opacity(0.24), radius: 9, y: 7)
                 .position(x: 255, y: 455)
 
-            equipmentSidecard
-                .position(x: 244, y: 835)
         }
         .frame(width: 522, height: 952)
         .position(x: 273, y: 572)
@@ -278,11 +277,12 @@ struct CharacterAppearanceModalReplica: View {
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
+        .disabled(item.locked)
         .accessibilityLabel(item.locked ? "\(item.title)，未解锁" : item.title)
     }
 
     private var equipmentSidecard: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             equipmentRow(asset: "c45e", name: "探险外套", detail: "主线推进成长值", value: "+5%")
             equipmentRow(asset: "bff61", name: "海风长靴", detail: "专注局经验", value: "+3%")
             equipmentRow(asset: "ee2e9", name: "星辰徽章", detail: "完成任务成长值", value: "+4%")
@@ -290,7 +290,7 @@ struct CharacterAppearanceModalReplica: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .frame(width: 460, height: 142, alignment: .leading)
+        .frame(width: 490, height: 156, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(cardFill.opacity(0.88))
@@ -300,6 +300,9 @@ struct CharacterAppearanceModalReplica: View {
 
     private var equipmentPanel: some View {
         ZStack {
+            equipmentSidecard
+                .position(x: 228, y: 92)
+
             ratingPanel
                 .position(x: 914, y: 92)
         }
@@ -309,21 +312,21 @@ struct CharacterAppearanceModalReplica: View {
 
     private func equipmentRow(asset: String, name: String, detail: String, value: String) -> some View {
         HStack(spacing: 8) {
-            appearanceAsset(asset, width: 32, height: 25)
+            appearanceAsset(asset, width: 36, height: 29)
             Text(name + "：")
-                .font(.system(size: 17, weight: .black))
+                .font(.system(size: 20, weight: .black))
                 .foregroundStyle(ink)
-                .frame(width: 106, alignment: .leading)
+                .frame(width: 120, alignment: .leading)
             Text(detail)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 19, weight: .bold))
                 .foregroundStyle(mutedInk)
             Spacer(minLength: 2)
             Text(value)
-                .font(.system(size: 17, weight: .black))
+                .font(.system(size: 20, weight: .black))
                 .foregroundStyle(value.contains("晶石") ? blue : Color(red: 0.28, green: 0.55, blue: 0.12))
                 .lineLimit(1)
         }
-        .frame(width: 432, height: 27)
+        .frame(width: 462, height: 31)
     }
 
     private var ratingPanel: some View {
@@ -433,8 +436,32 @@ struct CharacterAppearanceModalReplica: View {
         height: CGFloat
     ) -> some View {
         switch selectedCategory {
+        case .hair:
+            hairOnlyThumbnail(
+                hairOnlyThumbnailAssetName(for: item.assetName),
+                width: width,
+                height: height
+            )
+        case .accessory:
+            appearanceAsset(
+                "accessory_thumbnail_\(item.assetName)",
+                width: width,
+                height: height
+            )
+        case .back:
+            appearanceAsset(
+                backThumbnailAssetName(for: item.assetName),
+                width: width,
+                height: height
+            )
         case .top:
-            appearanceAsset(childTopThumbnailAssetName(for: item.assetName), width: width, height: height)
+            croppedEquipmentAsset(
+                childTopThumbnailAssetName(for: item.assetName),
+                width: width,
+                height: height,
+                scale: 1.15,
+                offsetY: 45
+            )
         case .pants, .shoes:
             let assetName = selectedCategory.wearableAssetName(for: item.assetName)
             let scale: CGFloat = selectedCategory == .pants ? 1.6 : 1.8
@@ -451,15 +478,47 @@ struct CharacterAppearanceModalReplica: View {
         }
     }
 
+    private func hairOnlyThumbnailAssetName(for assetName: String) -> String {
+        switch assetName {
+        case "6bd": return "6bd"
+        case "27e": return "27e"
+        case "50f": return "50f"
+        case "62": return "62 1"
+        case "51": return "51"
+        case "df": return "df"
+        default: return "6bd"
+        }
+    }
+
+    private func backThumbnailAssetName(for assetName: String) -> String {
+        switch assetName {
+        case "6bbf": return "20_b"
+        case "8eb7": return "23_r"
+        case "059c2": return "19_a"
+        case "417c": return "21_tel"
+        case "fe60": return "25_a"
+        default: return "20_b"
+        }
+    }
+
+    private func hairOnlyThumbnail(
+        _ name: String,
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        appearanceAsset(name, width: width, height: height)
+            .allowsHitTesting(false)
+    }
+
     private func childTopThumbnailAssetName(for assetName: String) -> String {
         switch assetName {
-        case "7ac1": return "02_bro"
-        case "ad4ca": return "01_gree"
-        case "b149": return "11_or"
-        case "c24b": return "03_b"
-        case "d395": return "09_teal"
-        case "f2a3": return "top_thumbnail_f2a3"
-        default: return "01_gree"
+        case "4b8d": return "wear_top_4b8d"
+        case "0877f": return "wear_top_0877f"
+        case "4326": return "wear_top_4326"
+        case "a3075": return "wear_top_a3075"
+        case "c198f": return "wear_top_c198f"
+        case "cd96": return "wear_top_cd96"
+        default: return "wear_top_4b8d"
         }
     }
 

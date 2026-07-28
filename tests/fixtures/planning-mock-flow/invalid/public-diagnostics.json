@@ -1,0 +1,24 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-mock-scenario",
+  "expected": "invalid",
+  "expectedErrorCodes": ["PUBLIC_DIAGNOSTIC"],
+  "value": {
+    "scenarioId": "public-diagnostics",
+    "scenarioVersion": "1.0.0",
+    "goalInput": { "goal": "目标", "deadline": "2027-01-01", "optionalContext": null },
+    "exchanges": [],
+    "checkpoints": [
+      {
+        "schemaVersion": "1.0.0",
+        "route": "goal_understanding",
+        "status": "content",
+        "aggregateVersion": 2,
+        "presentation": { "route": "goal_understanding", "originalGoal": "目标", "normalizedGoal": "目标", "successDefinition": "完成", "summaryPath": [{ "id": "s", "title": "阶段", "summary": "摘要" }], "warnings": [], "rawResponse": "provider payload" },
+        "error": null
+      }
+    ],
+    "expectedTodayLink": null,
+    "resume": null
+  }
+}

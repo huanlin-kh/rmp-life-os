@@ -15,7 +15,7 @@ describe("Action focus step settlement timing", () => {
 
     expect(stepPage).toContain("let onEnterSettlement: (Int) -> Void");
     expect(stepPage).toContain("onEnterSettlement(elapsedSeconds)");
-    expect(actionPage).toContain("enterFocusStepSettlementManually(taskId: taskId, sessionElapsedSeconds: sessionElapsedSeconds)");
+    expect(actionPage).toContain("enterFocusStepSettlementManually(taskId: taskId, sessionElapsedSeconds: sessionElapsedSeconds, fallbackTask: task)");
     expect(actionPage).toContain("segmentElapsedSeconds: max(1, sessionElapsedSeconds)");
   });
 });

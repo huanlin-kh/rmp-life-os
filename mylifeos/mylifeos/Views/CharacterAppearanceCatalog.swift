@@ -1,5 +1,8 @@
 import Foundation
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 enum CharacterAppearanceCategory: String, CaseIterable, Hashable {
     case hair = "发型"
@@ -22,7 +25,53 @@ enum CharacterAppearanceCategory: String, CaseIterable, Hashable {
 
     func wearableAssetName(for assetName: String) -> String {
         switch self {
-        case .top: assetName
+        case .top:
+            switch assetName {
+            case "4b8d": "wear_top_4b8d"
+            case "0877f": "wear_top_0877f"
+            case "4326": "wear_top_4326"
+            case "a3075": "wear_top_a3075"
+            case "c198f": "wear_top_c198f"
+            case "cd96": "wear_top_cd96"
+            default: "wear_top_4b8d"
+            }
+        case .hair:
+            switch assetName {
+            case "6bd": "6bd"
+            case "27e": "27e"
+            case "50f": "50f"
+            case "62": "62 1"
+            case "51": "51"
+            case "df": "df"
+            default: "6bd"
+            }
+        case .shoes:
+            switch assetName {
+            case "1cb6": "wear_shoes_1cb6"
+            case "3079": "wear_shoes_3079"
+            case "a3a": "wear_shoes_a3a"
+            case "cc04": "wear_shoes_cc04"
+            case "d6fb": "wear_shoes_d6fb"
+            default: "wear_shoes_\(assetName)"
+            }
+        case .accessory:
+            switch assetName {
+            case "3b": "wear_accessory_3b"
+            case "9a": "wear_accessory_9a"
+            case "a0": "wear_accessory_a0"
+            case "a4": "wear_accessory_a4"
+            case "f3": "wear_accessory_f3"
+            default: "wear_accessory_a0"
+            }
+        case .back:
+            switch assetName {
+            case "6bbf": "wear_back_6bbf"
+            case "8eb7": "wear_back_8eb7"
+            case "059c2": "wear_back_059c2"
+            case "417c": "wear_back_417c"
+            case "fe60": "wear_back_fe60"
+            default: "wear_back_6bbf"
+            }
         default: "wear_\(assetPrefix)_\(assetName)"
         }
     }
@@ -38,12 +87,12 @@ struct CharacterAppearanceItem: Identifiable, Equatable {
 }
 
 struct CharacterAppearanceSelection: Equatable {
-    var hair = "4dd8"
-    var top = "ad4ca"
+    var hair = "6bd"
+    var top = "4b8d"
     var pants = "1fc4"
-    var shoes = "1aa9"
-    var accessory = "24_c"
-    var back = "25_a"
+    var shoes = "1cb6"
+    var accessory = "a0"
+    var back = ""
 
     subscript(category: CharacterAppearanceCategory) -> String {
         get {
@@ -72,20 +121,20 @@ struct CharacterAppearanceSelection: Equatable {
 struct CharacterAppearanceCatalog {
     private static let catalog: [CharacterAppearanceCategory: [CharacterAppearanceItem]] = [
         .hair: [
-            item("4dd8", "冒险短发"),
-            item("b246", "海风中分"),
-            item("b2d9", "勇者精神"),
-            item("9e55", "阳光少年"),
-            item("ec93", "风语凌乱"),
-            item("47d9", "潮流背头"),
+            item("6bd", "风语凌乱"),
+            item("27e", "海风中分"),
+            item("50f", "潮流背头"),
+            item("62", "勇者精神"),
+            item("51", "阳光少年"),
+            item("df", "冒险短发"),
         ],
         .top: [
-            item("7ac1", "棕色冒险马甲"),
-            item("ad4ca", "绿色探险夹克"),
-            item("b149", "橙色探险外套"),
-            item("c24b", "蓝色海岛衫"),
-            item("d395", "青色制服夹克"),
-            item("f2a3", "紫晶暗影外套"),
+            item("4b8d", "绿色探险夹克"),
+            item("0877f", "橙色探险外套"),
+            item("4326", "紫晶暗影外套"),
+            item("a3075", "蓝色海岛衫"),
+            item("c198f", "青色制服夹克"),
+            item("cd96", "棕色冒险马甲"),
         ],
         .pants: [
             item("1fc4", "棕色束带工装裤"),
@@ -96,25 +145,25 @@ struct CharacterAppearanceCatalog {
             item("f93ff", "米色束带工装裤"),
         ],
         .shoes: [
-            item("2f3c", "紫晶长靴"),
-            item("7dc9", "蓝色甲板鞋"),
-            item("1aa9", "棕色长靴"),
-            item("ea23", "搭扣皮鞋"),
-            item("f900", "金属头靴"),
+            item("1cb6", "棕色系带鞋"),
+            item("3079", "棕色搭扣鞋"),
+            item("a3a", "蓝色甲板鞋"),
+            item("cc04", "深棕长靴"),
+            item("d6fb", "金属头靴"),
         ],
         .accessory: [
-            item("24_c", "罗盘项链"),
-            item("22_go", "飞行护目镜"),
-            item("16_y", "黄色围巾"),
-            item("14_ro", "圆框眼镜"),
-            item("07_shell", "贝壳项链"),
+            item("3b", "飞行护目镜"),
+            item("9a", "贝壳项链"),
+            item("a0", "罗盘项链"),
+            item("a4", "圆框眼镜"),
+            item("f3", "黄色围巾"),
         ],
         .back: [
-            item("25_a", "探险背包"),
-            item("19_a", "锚纹背包"),
-            item("20_b", "蓝色旅行包"),
-            item("21_tel", "望远镜背包"),
-            item("23_r", "卷盖背包"),
+            item("6bbf", "蓝色探险背包", locked: true),
+            item("8eb7", "卷毯旅行背包", locked: true),
+            item("059c2", "锚纹皮革背包", locked: true),
+            item("417c", "望远镜探险背包", locked: true),
+            item("fe60", "罗盘旅行背包", locked: true),
         ],
     ]
 
@@ -157,7 +206,11 @@ enum CharacterAppearanceSelectionStore {
         var selection = CharacterAppearanceSelection()
         selection.hair = CharacterHairSelectionStore.selectedHairAsset(in: defaults)
 
-        for category in CharacterAppearanceCategory.allCases where category != .hair {
+        defaults.removeObject(
+            forKey: storagePrefix + CharacterAppearanceCategory.back.rawValue
+        )
+
+        for category in CharacterAppearanceCategory.allCases where category != .hair && category != .back {
             guard let stored = defaults.string(forKey: storagePrefix + category.rawValue),
                   CharacterAppearanceCatalog.contains(stored, in: category) else {
                 continue
@@ -172,7 +225,7 @@ enum CharacterAppearanceSelectionStore {
         _ selection: CharacterAppearanceSelection,
         in defaults: UserDefaults = .standard
     ) -> Bool {
-        for category in CharacterAppearanceCategory.allCases {
+        for category in CharacterAppearanceCategory.allCases where category != .back {
             guard let item = CharacterAppearanceCatalog.item(
                 named: selection[category],
                 in: category
@@ -183,7 +236,11 @@ enum CharacterAppearanceSelectionStore {
 
         guard CharacterHairSelectionStore.save(selection.hair, in: defaults) else { return false }
 
-        for category in CharacterAppearanceCategory.allCases where category != .hair {
+        defaults.removeObject(
+            forKey: storagePrefix + CharacterAppearanceCategory.back.rawValue
+        )
+
+        for category in CharacterAppearanceCategory.allCases where category != .hair && category != .back {
             defaults.set(selection[category], forKey: storagePrefix + category.rawValue)
         }
         return true
@@ -206,10 +263,12 @@ struct CharacterAppearancePreview: View {
     private var fixedLayerStack: some View {
         ZStack {
             ForEach(CharacterWardrobeRig.layerOrder, id: \.self) { layer in
-                if headScale != 1.0, shouldScaleHead(for: layer) {
-                    headAdjustedLayer(image(for: layer), layer: layer)
-                } else {
-                    fixedLayer(image(for: layer), layer: layer)
+                if layer != .back || !selection.back.isEmpty {
+                    if headScale != 1.0, shouldScaleHead(for: layer) {
+                        headAdjustedLayer(image(for: layer), layer: layer)
+                    } else {
+                        fixedLayer(image(for: layer), layer: layer)
+                    }
                 }
             }
         }
@@ -224,7 +283,7 @@ struct CharacterAppearancePreview: View {
         case .base, .hair:
             true
         case .accessory:
-            ["22_go", "14_ro"].contains(selection.accessory)
+            ["3b", "a4"].contains(selection.accessory)
         case .back, .top, .pants, .shoes:
             false
         }
@@ -316,7 +375,13 @@ struct CharacterAppearancePreview: View {
     }
 
     private func wearableImage(for category: CharacterAppearanceCategory) -> Image {
-        Image(category.wearableAssetName(for: selection[category]))
+        let assetName = category.wearableAssetName(for: selection[category])
+#if canImport(UIKit)
+        if category == .shoes, UIImage(named: assetName) == nil {
+            print("[CharacterAppearance] Missing shoe overlay: \(assetName)")
+        }
+#endif
+        return Image(assetName)
     }
 
     @ViewBuilder
@@ -338,21 +403,24 @@ struct CharacterAppearancePreview: View {
 
         switch layer {
         case .base:
-            base.mask(baseWithoutFeetMask)
+            base.mask(baseVisibilityMask(removingHead: headScale == 1.0))
         case .shoes:
             base
-                .scaleEffect(
-                    x: CharacterWardrobeRig.legacyShoesScaleX,
-                    y: CharacterWardrobeRig.legacyShoesScaleY,
-                    anchor: .bottom
+                .offset(
+                    x: CharacterWardrobeRig.shoeOffsetX(for: selection.shoes),
+                    y: CharacterWardrobeRig.shoeOffsetY(for: selection.shoes)
                 )
-                .offset(y: CharacterWardrobeRig.legacyShoesOffsetY)
         case .top:
-            base.mask(topCoverageMask)
-        case .hair:
             base
-                .scaleEffect(CharacterWardrobeRig.legacyHairScale, anchor: .top)
-                .offset(y: CharacterWardrobeRig.legacyHairOffsetY)
+                .scaleEffect(
+                    x: CharacterWardrobeRig.topScaleX(for: selection.top),
+                    y: CharacterWardrobeRig.topScaleY(for: selection.top),
+                    anchor: .top
+                )
+                .offset(y: CharacterWardrobeRig.topOffsetY(for: selection.top))
+                .mask(topCoverageMask)
+        case .hair:
+            directHeadLayer(image)
         case .pants:
             base
                 .scaleEffect(
@@ -360,35 +428,92 @@ struct CharacterAppearancePreview: View {
                     y: CharacterWardrobeRig.legacyPantsScaleY,
                     anchor: .top
                 )
-                .offset(y: CharacterWardrobeRig.legacyPantsOffsetY)
+                .offset(
+                    x: CharacterWardrobeRig.pantsOffsetX(for: selection.pants),
+                    y: CharacterWardrobeRig.legacyPantsOffsetY
+                )
+        case .back:
+            base
+                .scaleEffect(CharacterWardrobeRig.backScale, anchor: .center)
+                .offset(y: CharacterWardrobeRig.backOffsetY)
         default:
             base
+        }
+    }
+
+    private func directHeadLayer(_ image: Image) -> some View {
+        image
+            .renderingMode(.original)
+            .resizable()
+            .interpolation(.high)
+            .antialiased(true)
+            .scaledToFit()
+            .frame(
+                width: CharacterWardrobeRig.directHeadFrame.width,
+                height: CharacterWardrobeRig.directHeadFrame.height
+            )
+            .mask(directHeadVisibilityMask)
+            .scaleEffect(CharacterWardrobeRig.directHeadScale(for: selection.hair))
+            .position(CharacterWardrobeRig.directHeadCenter)
+            .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private var directHeadVisibilityMask: some View {
+        if ["51", "62"].contains(selection.hair) {
+            ZStack {
+                Rectangle()
+                    .frame(
+                        width: CharacterWardrobeRig.directHeadFrame.width,
+                        height: 165
+                    )
+                    .position(x: 100, y: 82.5)
+
+                RoundedRectangle(cornerRadius: 12)
+                    .frame(width: 34, height: 36)
+                    .position(
+                        x: selection.hair == "51" ? 105 : 100,
+                        y: 180
+                    )
+            }
+            .frame(
+                width: CharacterWardrobeRig.directHeadFrame.width,
+                height: CharacterWardrobeRig.directHeadFrame.height
+            )
+        } else {
+            Rectangle()
         }
     }
 
     private var topCoverageMask: some View {
         let mask = CharacterWardrobeRig.topCoverageMask
 
-        return ZStack {
-            Color.clear
-
-            Rectangle()
-                .fill(Color.white)
-                .frame(width: mask.width, height: mask.height)
-                .position(x: mask.midX, y: mask.midY)
+        return Path { path in
+            path.addRect(mask)
         }
+        .fill(Color.white, style: FillStyle(eoFill: true))
         .frame(
             width: CharacterWardrobeRig.previewViewport.width,
             height: CharacterWardrobeRig.previewViewport.height
         )
     }
 
-    private var baseWithoutFeetMask: some View {
+    private func baseVisibilityMask(removingHead: Bool) -> some View {
         Path { path in
             path.addRect(
                 CGRect(origin: .zero, size: CharacterWardrobeRig.previewViewport)
             )
-            path.addRect(CharacterWardrobeRig.baseFootCutout)
+            path.addRect(
+                CharacterWardrobeRig.baseFootCutout(for: selection.shoes)
+            )
+            if removingHead {
+                path.addRect(
+                    CharacterWardrobeRig.baseHeadCutout(
+                        for: selection.hair,
+                        topAsset: selection.top
+                    )
+                )
+            }
         }
         .fill(Color.white, style: FillStyle(eoFill: true))
         .frame(

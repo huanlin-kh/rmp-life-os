@@ -39,6 +39,8 @@ struct CharacterInfoModalReplica: View {
     let onClose: () -> Void
 
     @State private var selectedTab: ModalTab = .character
+    @State private var isAppearancePresented = false
+    @State private var savedAppearance = CharacterAppearanceSelectionStore.selectedSelection()
 
     private let ink = Color(red: 0.19, green: 0.14, blue: 0.10)
     private let mutedInk = Color(red: 0.45, green: 0.39, blue: 0.31)
@@ -104,15 +106,27 @@ struct CharacterInfoModalReplica: View {
 
     private var selectedCanvas: some View {
         ZStack(alignment: .topLeading) {
-            switch selectedTab {
-            case .character:
-                canvas
-            case .performance:
-                PerformanceRecordModalReplica(model: performanceModel, onClose: onClose)
-            case .adventure:
-                CharacterFeaturePlaceholderModalReplica(title: "冒险", onClose: onClose)
-            case .tower:
-                CharacterFeaturePlaceholderModalReplica(title: "无尽之塔", onClose: onClose)
+            if isAppearancePresented {
+                CharacterAppearanceModalReplica(
+                    initialSelection: savedAppearance,
+                    onClose: onClose,
+                    onSave: { selection in
+                        guard CharacterAppearanceSelectionStore.save(selection) else { return }
+                        savedAppearance = selection
+                        isAppearancePresented = false
+                    }
+                )
+            } else {
+                switch selectedTab {
+                case .character:
+                    canvas
+                case .performance:
+                    PerformanceRecordModalReplica(model: performanceModel, onClose: onClose)
+                case .adventure:
+                    AdventureModalReplica(model: model, onClose: onClose, onContinue: onClose)
+                case .tower:
+                    CharacterFeaturePlaceholderModalReplica(title: "无尽之塔", onClose: onClose)
+                }
             }
 
             bottomNavigation
@@ -210,11 +224,15 @@ struct CharacterInfoModalReplica: View {
             .frame(width: 587, height: 260)
             .position(x: 307, y: 806)
 
-            asset("8d3c", width: 520, height: 720)
+            CharacterAppearancePreview(selection: savedAppearance)
+                .scaleEffect(x: 0.88, y: 0.88, anchor: .bottom)
+                .frame(width: 468, height: 648)
                 .shadow(color: .black.opacity(0.28), radius: 10, y: 8)
-                .position(x: 307, y: 505)
+                .position(x: 262, y: 400)
 
-            Button(action: {}) {
+            Button {
+                isAppearancePresented = true
+            } label: {
                 Label("更换形象", systemImage: "person.crop.circle.fill")
                     .font(.system(size: 34, weight: .black))
                     .foregroundStyle(Color(red: 0.35, green: 0.24, blue: 0.13))
@@ -227,7 +245,7 @@ struct CharacterInfoModalReplica: View {
                     )
             }
             .buttonStyle(.plain)
-            .disabled(true)
+            .accessibilityIdentifier("action.characterInfoModal.changeAppearance")
             .position(x: 113, y: 805)
 
             leftProgressPanel
@@ -527,6 +545,7 @@ struct CharacterInfoModalReplica: View {
         imageSize: CGSize
     ) -> some View {
         Button {
+            isAppearancePresented = false
             selectedTab = tab
         } label: {
             bottomTab(
