@@ -349,19 +349,21 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(declaredMutators).toEqual(mutators);
   });
 
-  test("all reachable legacy writer files are inside the frozen Dashboard allowlist", () => {
-    const dashboard = readFileSync(resolve(root, "docs/MilestoneDashboard.md"), "utf8");
+  test("all reachable legacy writer files remain inside the frozen Roadmap allowlist", () => {
+    const roadmap = readFileSync(resolve(root, "docs/RMP-Roadmap.md"), "utf8");
     const review = readFileSync(
       resolve(root, "docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md"),
       "utf8",
     );
-    const scopeBlock = dashboard.match(/### Scope\n([\s\S]*?)\n### Restrictions/)?.[1] ?? "";
-    const dashboardScope = [...scopeBlock.matchAll(/^- (.+)$/gm)].map((match) => match[1]);
-    expect(exactProductScope.every((path) => dashboardScope.includes(path))).toBe(true);
-    expect(dashboard).toContain(
+    const scopeBlock = roadmap.match(
+      /## Freeze Exception: CBP2-EX1[\s\S]*?^Scope:\n([\s\S]*?)^Restrictions:/m,
+    )?.[1] ?? "";
+    const roadmapScope = [...scopeBlock.matchAll(/^- (.+)$/gm)].map((match) => match[1]);
+    expect(exactProductScope.every((path) => roadmapScope.includes(path))).toBe(true);
+    expect(roadmap).toContain(
       "- mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only",
     );
-    expect(dashboard).toContain(
+    expect(roadmap).toContain(
       "- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only",
     );
     const reviewScopeBlock = review.match(
@@ -429,7 +431,7 @@ describe("Planning SwiftData cutover source audit", () => {
       insightDecision.indexOf("store.updateDisplayName"),
     );
     delete discovered[insightPath];
-    expect(Object.keys(discovered).every((path) => dashboardScope.includes(path))).toBe(true);
+    expect(Object.keys(discovered).every((path) => roadmapScope.includes(path))).toBe(true);
     expect(Object.values(discovered).reduce((total, count) => total + count, 0)).toBe(50);
     expect(discovered).toEqual(
       Object.fromEntries(
@@ -673,12 +675,13 @@ describe("Planning SwiftData cutover source audit", () => {
     ]).toHaveLength(7);
   });
 
-  test("review and Dashboard bind the exact pre-change authorization evidence", () => {
+  test("review and frozen Roadmap bind authorization while Dashboard advances to CBP4", () => {
     const review = readFileSync(
       resolve(root, "docs/PlanningCoordinatorCutoverExceptionArchitectureReview.md"),
       "utf8",
     );
     const dashboard = readFileSync(resolve(root, "docs/MilestoneDashboard.md"), "utf8");
+    const roadmap = readFileSync(resolve(root, "docs/RMP-Roadmap.md"), "utf8");
 
     expect(review).toContain(
       "**Reviewed baseline:** `e5ec55df81fe0c32f0e6858f3e19d3e130420997`",
@@ -703,13 +706,11 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(review).toContain("Any other Container byte change fails governance");
 
     const allowedNextStep = dashboard.match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1].trim();
-    expect(allowedNextStep).toBe(
-      "- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)",
-    );
-    expect(dashboard).toContain(
+    expect(allowedNextStep).toBe("- Growth Path AI (CBP4)");
+    expect(roadmap).toContain(
       "- mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only",
     );
-    expect(dashboard).toContain(
+    expect(roadmap).toContain(
       "- mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift::preloaded-resume-seam-only",
     );
   });
