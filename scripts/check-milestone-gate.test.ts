@@ -908,6 +908,21 @@ describe("Closed Beta milestone gate", () => {
     })).toMatch(/cannot derive the approved exact cutover transformation/);
   });
 
+  test("produces a syntactically valid Coordinator with one helper boundary from b71", () => {
+    const foundation = "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f";
+    const restriction = growthPathAICutoverExceptionRestrictions[2];
+    const path = restriction.split("::", 1)[0];
+    const baseline = execFileSync("git", ["show", foundation + ":" + path], { cwd: process.cwd(), encoding: "utf8" });
+    const approved = approvedGrowthPathAICutoverSource(restriction, baseline)!;
+    const expectedBoundary = "        ])\n    }\n\n    private static func positioningSession";
+
+    expect(approved).toContain(expectedBoundary);
+    expect(approved).not.toContain("        ])\n    }\n    }\n\n    private static func positioningSession");
+    expect(() => execFileSync("xcrun", ["swiftc", "-frontend", "-parse", "-"], {
+      input: approved, encoding: "utf8",
+    })).not.toThrow();
+  });
+
   test("rejects the d265-shaped noncanonical audit and incomplete parsed candidate", () => {
     const foundation = "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f";
     const restriction = growthPathAICutoverExceptionRestrictions[2];

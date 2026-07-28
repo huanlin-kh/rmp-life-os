@@ -1512,7 +1512,7 @@ function coordinatorAuditReplacements(): ReadonlyArray<readonly [string, string]
     `        _ candidate: PlanningMockGoalAnalysisCandidate,\n        aggregate: PlanningContractAggregate,`,
     `        _ candidate: PlanningMockGoalAnalysisCandidate,\n        generationAudit: PlanningMockGenerationAudit,\n        request: PlanningMockRequestMetadata,\n        aggregate: PlanningContractAggregate,`,
   ], [
-    `        return .installRoadmap(goal: goal, roadmapVersion: version, roadmap: roadmap, stages: stages)`,
+    `        return .installRoadmap(goal: goal, roadmapVersion: version, roadmap: roadmap, stages: stages)\n    }`,
     coordinatorAtomicAuditAfter,
   ]];
 }
