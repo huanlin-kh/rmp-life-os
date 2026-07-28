@@ -112,7 +112,9 @@ describe("Technical Architecture v1.1 freeze", () => {
       .split("## Allowed Next Step")[1]
       ?.split("## Forbidden")[0];
 
-    expect(allowedNextStep).toContain("- Growth Path AI (CBP4)");
+    expect(allowedNextStep).toMatch(
+      /- (?:Growth Path AI \(CBP4\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \+ Atomic Generation Audit \(Freeze Exception\))/,
+    );
     expect(allowedNextStep).not.toContain("Database Design");
     expect(allowedNextStep).not.toContain("API Design");
     expect(allowedNextStep).not.toContain("M7");

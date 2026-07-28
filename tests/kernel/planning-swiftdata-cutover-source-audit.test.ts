@@ -706,7 +706,9 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(review).toContain("Any other Container byte change fails governance");
 
     const allowedNextStep = dashboard.match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1].trim();
-    expect(allowedNextStep).toBe("- Growth Path AI (CBP4)");
+    expect(allowedNextStep).toMatch(
+      /^- (?:Growth Path AI \(CBP4\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \+ Atomic Generation Audit \(Freeze Exception\))$/,
+    );
     expect(roadmap).toContain(
       "- mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only",
     );

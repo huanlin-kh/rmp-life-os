@@ -16,6 +16,7 @@ import {
   planningSwiftDataExceptionScope,
   planningSwiftDataExceptionRestrictions,
   renderDashboard,
+  validateFreezeExceptionRestriction,
   type FreezeExceptionSection,
   type MilestoneGateResult,
 } from "./check-milestone-gate";
@@ -104,6 +105,35 @@ function writeCBP2Contract(root: string, validatorSource: string): void {
     join(root, "tests/kernel/planning-persistence-contract.acceptance.test.ts"),
     "test('planning persistence contract', () => {});\n",
   );
+}
+
+function makeCompleteCutoverRepo(status: "Current" | "Frozen"): string {
+  const root = makeRepo();
+  symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"), "dir");
+  for (const dir of [
+    "src/core/growth-path-ai-cutover-knowledge-library",
+    "src/core/growth-path-ai-cutover-contract",
+    "src/core/growth-path-ai-cutover-engine",
+  ]) {
+    mkdirSync(join(root, dir), { recursive: true });
+  }
+  const passingTest = 'import { test } from "vitest"; test("fixture", () => {});\n';
+  for (const path of [
+    "src/core/growth-path-ai-cutover-knowledge-library/growth-path-ai-cutover-knowledge-library.test.ts",
+    "src/core/growth-path-ai-cutover-contract/growth-path-ai-cutover-contract.test.ts",
+    "src/core/growth-path-ai-cutover-engine/growth-path-ai-cutover-engine.test.ts",
+    "tests/kernel/growth-path-ai-cutover-contract.acceptance.test.ts",
+    "tests/kernel/growth-path-ai-cutover.integration.test.ts",
+    "tests/kernel/growth-path-ai-cutover-architecture.acceptance.test.ts",
+  ]) {
+    writeFileSync(join(root, path), passingTest);
+  }
+  writeFileSync(join(root, "docs/GrowthPathAICutoverKnowledgeLibrary.md"), "# Library\n");
+  writeFileSync(join(root, "docs/GrowthPathAICutoverContract.md"), "# Contract\n");
+  writeFileSync(join(root, "docs/GrowthPathAICutoverArchitectureReview.md"), "# Review\n");
+  writeFileSync(join(root, "docs/Milestones/CBP4-CUTOVER-EX1.md"), "Status: Frozen\n");
+  writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap(status));
+  return root;
 }
 
 describe("Milestone Gate Checker", () => {
@@ -304,6 +334,93 @@ function freezeExceptionMachineRecord(status = "Current"): string {
   })}`;
 }
 
+const growthPathAICutoverExceptionScope = [
+  "docs/GrowthPathAICutoverExceptionArchitectureReview.md",
+  "docs/GrowthPathAICutoverKnowledgeLibrary.md",
+  "docs/GrowthPathAICutoverContract.md",
+  "docs/GrowthPathAICutoverArchitectureReview.md",
+  "docs/Milestones/CBP4-CUTOVER-EX1.md",
+  "docs/CHANGELOG.md",
+  "docs/RMP-Roadmap.md",
+  "docs/FreezePolicy.md",
+  "docs/MilestoneDashboard.md",
+  "src/core/growth-path-ai-cutover-knowledge-library/**",
+  "src/core/growth-path-ai-cutover-contract/**",
+  "src/core/growth-path-ai-cutover-engine/**",
+  "tests/fixtures/growth-path-ai-cutover/**",
+  "tests/kernel/growth-path-ai-cutover*.test.ts",
+  "tests/kernel/planning-swiftdata-cutover-source-audit.test.ts",
+  "tests/kernel/technical-architecture-v1.1.acceptance.test.ts",
+  "tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts",
+  "mylifeos/mylifeos/Models/PlanningGrowthPathAI/**",
+  "mylifeos/mylifeos/Resources/PlanningGrowthPathAI/**",
+  "scripts/run-growth-path-ai-*.sh",
+  "scripts/test-growth-path-ai-*.swift",
+  "scripts/check-milestone-gate.ts",
+  "scripts/check-milestone-gate.test.ts",
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowContract.swift",
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockAdapter.swift",
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift",
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockDomainReducer.swift",
+  "mylifeos/mylifeos/Models/GoalPathArchitectAIService.swift",
+] as const;
+
+const growthPathAICutoverExceptionRestrictions = [
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowContract.swift::generation-audit-envelope-only",
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockAdapter.swift::goal-analysis-delegation-only",
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift::goal-analysis-composition-and-audit-only",
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockDomainReducer.swift::atomic-generation-audit-only",
+  "mylifeos/mylifeos/Models/GoalPathArchitectAIService.swift::generation-diagnostics-only",
+  "tests/kernel/planning-swiftdata-cutover-source-audit.test.ts::cbp4-cutover-next-step-only",
+  "tests/kernel/technical-architecture-v1.1.acceptance.test.ts::cbp4-cutover-next-step-only",
+  "tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts::cbp4-cutover-next-step-only",
+] as const;
+
+function growthPathAICutoverException(status = "Current"): FreezeExceptionSection {
+  return {
+    id: "CBP4-CUTOVER-EX1",
+    parent: "CBP4",
+    status,
+    trigger: "Failed Architecture Review",
+    scope: [...growthPathAICutoverExceptionScope],
+    restrictions: [...growthPathAICutoverExceptionRestrictions],
+    duplicateFields: [],
+  };
+}
+
+function growthPathAICutoverMachineRecord(status = "Current"): string {
+  const hash = (values: readonly string[]) =>
+    createHash("sha256").update(JSON.stringify(values)).digest("hex");
+  return `RMP-Freeze-Exception-V1-CBP4-CUTOVER: ${JSON.stringify({
+    id: "CBP4-CUTOVER-EX1",
+    parent: "CBP4",
+    status,
+    trigger: "Failed Architecture Review",
+    baseline: "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f",
+    scopeHash: hash(growthPathAICutoverExceptionScope),
+    restrictionsHash: hash(growthPathAICutoverExceptionRestrictions),
+  })}`;
+}
+
+function growthPathAICutoverRoadmap(status = "Current"): string {
+  const exception = growthPathAICutoverException(status);
+  return [
+    freezeExceptionMachineRecord("Frozen"),
+    growthPathAICutoverMachineRecord(status),
+    "# RMP Roadmap",
+    `## Freeze Exception: ${exception.id}`,
+    `Parent: ${exception.parent}`,
+    `Status: ${exception.status}`,
+    `Trigger: ${exception.trigger}`,
+    "Scope:",
+    ...exception.scope.map((path) => `- ${path}`),
+    "Restrictions:",
+    ...exception.restrictions.map((restriction) => `- ${restriction}`),
+    "## CBP4: Growth Path AI",
+    "Status: Current",
+  ].join("\n");
+}
+
 const legacyPlanningHarnessPaths = [
   "scripts/run-planning-legacy-file-source-swiftc.sh",
   "scripts/run-planning-legacy-file-source-tests.sh",
@@ -389,10 +506,12 @@ function makeDashboardRepo(status = "Current"): string {
   for (const entry of ["src", "tests", "mylifeos"]) {
     symlinkSync(join(sourceRoot, entry), join(root, entry));
   }
-  const roadmapBody = readFileSync(join(sourceRoot, "docs/RMP-Roadmap.md"), "utf8").replace(
+  const roadmapBody = readFileSync(join(sourceRoot, "docs/RMP-Roadmap.md"), "utf8")
+    .replace(/^RMP-Freeze-Exception-V1-CBP4-CUTOVER:.*\n/m, "")
+    .replace(
     /(## Freeze Exception: CBP2-EX1[\s\S]*?^Status:\s*)Current(?=[\s\S]*?^## CBP4:)/m,
     `$1${status}`,
-  );
+    );
   const roadmap = `${freezeExceptionMachineRecord(status)}\n${roadmapBody.slice(roadmapBody.indexOf("\n") + 1)}`;
   writeFileSync(join(root, "docs/RMP-Roadmap.md"), roadmap);
   return root;
@@ -508,6 +627,332 @@ describe("Closed Beta milestone gate", () => {
 
     expect(parseFreezeExceptionSections(roadmap)).toEqual([exception]);
     expect(parseRoadmapSections(roadmap).map((section) => section.id)).not.toContain(exception.id);
+  });
+
+  test("parses the CBP4 cutover authorization only from its exact second-line record", () => {
+    const roadmap = growthPathAICutoverRoadmap();
+
+    expect(parseFreezeExceptionSections(roadmap)).toEqual([
+      swiftDataException("Frozen"),
+      growthPathAICutoverException(),
+    ]);
+  });
+
+  test.each([
+    ["missing", freezeExceptionRoadmap("Frozen")],
+    ["displaced", `${growthPathAICutoverMachineRecord()}\n${freezeExceptionRoadmap("Frozen")}`],
+    ["duplicate", `${growthPathAICutoverRoadmap()}\n${growthPathAICutoverMachineRecord()}`],
+    ["malformed", growthPathAICutoverRoadmap().replace('"parent":"CBP4"', '"parent":"CBP3"')],
+    ["wrong hash", growthPathAICutoverRoadmap().replace(/("id":"CBP4-CUTOVER-EX1"[^\n]*"scopeHash":")[a-f0-9]+/, "$1deadbeef")],
+  ])("fails closed for a %s CBP4 cutover machine record", (_name, roadmap) => {
+    const parsed = parseFreezeExceptionSections(roadmap);
+    expect(parsed.map((section) => section.id)).not.toContain("CBP4-CUTOVER-EX1");
+  });
+
+  test("locks CBP4 behind the approved Current cutover exception and audits exact scope", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap());
+
+    const exception = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      changedPaths: ["mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift"],
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const cbp4 = checkMilestoneGate("CBP4", {
+      cwd: root,
+      changedPaths: [],
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const rejected = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      changedPaths: ["mylifeos/mylifeos/Views/HomeView.swift"],
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(exception.gate).toBe("YELLOW");
+    expect(exception.failedItems).not.toContain(
+      "Governance: changed path is outside CBP4-CUTOVER-EX1 scope: mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift",
+    );
+    expect(cbp4.gate).toBe("LOCKED");
+    expect(rejected.failedItems).toContain(
+      "Governance: changed path is outside CBP4-CUTOVER-EX1 scope: mylifeos/mylifeos/Views/HomeView.swift",
+    );
+  });
+
+  test("unlocks CBP4 only after the complete cutover exception is Frozen", () => {
+    const current = checkMilestoneGate("CBP4", {
+      cwd: makeCompleteCutoverRepo("Current"),
+      changedPaths: [],
+      runCommands: true,
+      writeDashboard: false,
+    });
+    const frozen = checkMilestoneGate("CBP4", {
+      cwd: makeCompleteCutoverRepo("Frozen"),
+      changedPaths: [],
+      runCommands: true,
+      writeDashboard: false,
+    });
+
+    expect(current.gate).toBe("LOCKED");
+    expect(frozen.gate).not.toBe("LOCKED");
+  }, 20_000);
+
+  test("anchors the active CBP4 exception to its own authorization commit", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Frozen"));
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize CBP2"], { cwd: root });
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap());
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize CBP4 cutover"], { cwd: root });
+    const cutoverAuthorization = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root, encoding: "utf8",
+    }).trim();
+
+    checkMilestoneGate("CBP4-CUTOVER-EX1", { cwd: root, runCommands: false, writeDashboard: true });
+    expect(readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8"))
+      .toContain(`- Authorization Baseline: ${cutoverAuthorization}`);
+  });
+
+  test("rejects a valid CBP4 status record that differs from its authorization commit", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap());
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize CBP4 cutover"], { cwd: root });
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap("Frozen"));
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(parseFreezeExceptionSections(growthPathAICutoverRoadmap("Frozen")))
+      .toEqual([swiftDataException("Frozen"), growthPathAICutoverException("Frozen")]);
+    expect(result.failedItems).toContain(
+      "Governance: current machine record does not match the authorization baseline",
+    );
+  });
+
+  test("fails closed when the authorized CBP4 record has a valid JSON hash mutation", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap());
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize CBP4 cutover"], { cwd: root });
+
+    writeFileSync(
+      join(root, "docs/RMP-Roadmap.md"),
+      growthPathAICutoverRoadmap().replace(/("id":"CBP4-CUTOVER-EX1"[^\n]*"scopeHash":")[a-f0-9]+/, "$1deadbeef"),
+    );
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.failedItems.some((item) => item.startsWith("Governance:"))).toBe(true);
+  });
+
+  test("makes the approved cutover exception the unique Dashboard entry", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap());
+
+    expect(inferCurrentMilestone(root, { changedPaths: [], runCommands: false })).toBe("CBP4-CUTOVER-EX1");
+    checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      changedPaths: [],
+      runCommands: false,
+      writeDashboard: true,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(dashboard).toContain("| CBP4-CUTOVER-EX1 |");
+    expect(dashboard).toContain("- ID: CBP4-CUTOVER-EX1");
+    expect(dashboard).toContain("| CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+    expect(dashboard).not.toContain(
+      "- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)",
+    );
+  });
+
+  test("renders the cutover exception as the allowed next step when prior milestones are green", () => {
+    const dashboard = renderDashboard([
+      milestoneResult("M6", "GREEN"),
+      milestoneResult("CBP1", "GREEN"),
+      milestoneResult("CBP2", "GREEN"),
+      milestoneResult("CBP3", "GREEN"),
+      milestoneResult("CBP4-CUTOVER-EX1", "YELLOW"),
+      milestoneResult("CBP4", "LOCKED"),
+    ], growthPathAICutoverException());
+
+    expect(dashboard).toContain(
+      "- CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover + Atomic Generation Audit (Freeze Exception)",
+    );
+    expect(dashboard).not.toContain(
+      "- CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration (Freeze Exception)",
+    );
+  });
+
+  test("derives each frozen CBP4 cutover approval from the b71 baseline only", () => {
+    const foundation = "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f";
+    const restrictions = growthPathAICutoverExceptionRestrictions.slice(0, 5);
+    const applyExact = (baseline: string, replacements: ReadonlyArray<readonly [string, string]>): string => {
+      let approved = baseline;
+      for (const [before, after] of replacements) {
+        expect(approved.indexOf(before)).toBe(approved.lastIndexOf(before));
+        approved = approved.replace(before, after);
+      }
+      return approved;
+    };
+    const contractReplacements = (): ReadonlyArray<readonly [string, string]> => [[
+      `nonisolated struct PlanningMockCandidateEnvelope: Codable, Equatable, Sendable {\n    let requestId: String\n    let requestFingerprint: String\n    let responsibility: PlanningMockResponsibility\n    let candidate: PlanningMockCandidate\n\n    private enum CodingKeys: String, CodingKey {\n        case requestId, requestFingerprint, responsibility, candidate\n    }`,
+      `nonisolated struct PlanningMockGenerationAudit: Codable, Equatable, Sendable {\n    let knowledgeVersion: String\n    let promptVersion: String\n    let outputSchemaVersion: String\n    let modelIdentifier: String\n    let providerRequestId: String?\n    let startedAt: String\n    let completedAt: String\n    let latencyMilliseconds: Int\n    let rawResponse: String\n    let validationSucceeded: Bool\n    let validationErrors: [String]\n}\n\nnonisolated struct PlanningMockCandidateEnvelope: Codable, Equatable, Sendable {\n    let requestId: String\n    let requestFingerprint: String\n    let responsibility: PlanningMockResponsibility\n    let candidate: PlanningMockCandidate\n    let generationAudit: PlanningMockGenerationAudit?\n\n    private enum CodingKeys: String, CodingKey {\n        case requestId, requestFingerprint, responsibility, candidate, generationAudit\n    }`,
+    ], [
+      `        responsibility: PlanningMockResponsibility,\n        candidate: PlanningMockCandidate\n    ) {\n        self.requestId = requestId\n        self.requestFingerprint = requestFingerprint\n        self.responsibility = responsibility\n        self.candidate = candidate`,
+      `        responsibility: PlanningMockResponsibility,\n        candidate: PlanningMockCandidate,\n        generationAudit: PlanningMockGenerationAudit? = nil\n    ) {\n        self.requestId = requestId\n        self.requestFingerprint = requestFingerprint\n        self.responsibility = responsibility\n        self.candidate = candidate\n        self.generationAudit = generationAudit`,
+    ], [
+      `        responsibility = try container.decode(PlanningMockResponsibility.self, forKey: .responsibility)\n        switch responsibility {`,
+      `        responsibility = try container.decode(PlanningMockResponsibility.self, forKey: .responsibility)\n        generationAudit = try container.decodeIfPresent(\n            PlanningMockGenerationAudit.self, forKey: .generationAudit\n        )\n        switch responsibility {`,
+    ], [
+      `        try container.encode(responsibility, forKey: .responsibility)\n        switch candidate {`,
+      `        try container.encode(responsibility, forKey: .responsibility)\n        try container.encodeIfPresent(generationAudit, forKey: .generationAudit)\n        switch candidate {`,
+    ]];
+    const reducerReplacements = (): ReadonlyArray<readonly [string, string]> => [[
+      `        roadmap: PlanningContractRoadmap,\n        stages: [PlanningContractStage]\n    )`,
+      `        roadmap: PlanningContractRoadmap,\n        stages: [PlanningContractStage],\n        generationAudit: PlanningJSONValue?\n    )`,
+    ], [
+      `        case let .installRoadmap(goal, roadmapVersion, roadmap, stages):`,
+      `        case let .installRoadmap(goal, roadmapVersion, roadmap, stages, generationAudit):`,
+    ], [
+      `                roadmaps: [roadmap],\n                stages: stages,\n                commandId: commandId`,
+      `                roadmaps: [roadmap],\n                stages: stages,\n                aiGenerations: generationAudit.map { aggregate.aiGenerations + [$0] },\n                commandId: commandId`,
+    ]];
+    const coordinatorReplacements = (): ReadonlyArray<readonly [string, string]> => [[
+      `        return PlanningCoordinator(\n            repository: PlanningPersistenceProductionComposition.makeRepository(),\n            generator: PlanningMockAdapter(scenario: scenario),\n            clock: PlanningSystemClock(),\n            todayLinker: PlanningMockTodayActionLinker(),\n            projectionPublisher: PlanningCoordinatorAggregateProjectionAdapter(),\n            goalInput: scenario.goalInput\n        )`,
+      `        let mockGenerator = PlanningMockAdapter(scenario: scenario)\n        #if os(iOS)\n        let generator: any PlanningMockGenerating = try! PlanningGrowthPathAIGenerator(\n            downstream: mockGenerator,\n            canonicalDomain: "personal_goal",\n            generateArchitecture: { profile in\n                let generation = try await GoalPathArchitectAIService().generateWithAudit(profile: profile)\n                return PlanningGrowthPathAIGeneration(\n                    architecture: generation.architecture,\n                    generationAudit: PlanningMockGenerationAudit(\n                        knowledgeVersion: generation.audit.knowledgeVersion,\n                        promptVersion: generation.audit.promptVersion,\n                        outputSchemaVersion: generation.audit.outputSchemaVersion,\n                        modelIdentifier: generation.audit.modelIdentifier,\n                        providerRequestId: generation.audit.providerRequestId,\n                        startedAt: generation.audit.startedAt,\n                        completedAt: generation.audit.completedAt,\n                        latencyMilliseconds: generation.audit.latencyMilliseconds,\n                        rawResponse: generation.audit.rawResponse,\n                        validationSucceeded: generation.audit.validationSucceeded,\n                        validationErrors: generation.audit.validationErrors\n                    )\n                )\n            }\n        )\n        #else\n        let generator: any PlanningMockGenerating = mockGenerator\n        #endif\n        return PlanningCoordinator(\n            repository: PlanningPersistenceProductionComposition.makeRepository(),\n            generator: generator,\n            clock: PlanningSystemClock(),\n            todayLinker: PlanningMockTodayActionLinker(),\n            projectionPublisher: PlanningCoordinatorAggregateProjectionAdapter(),\n            goalInput: scenario.goalInput\n        )`,
+    ], [
+      `                mutation: Self.roadmapMutation(candidate, aggregate: current, occurredAt: occurredAt)`,
+      `                mutation: Self.roadmapMutation(\n                    candidate,\n                    generationAudit: envelope.generationAudit,\n                    request: request,\n                    aggregate: current,\n                    occurredAt: occurredAt\n                )`,
+    ], [
+      `        _ candidate: PlanningMockGoalAnalysisCandidate,\n        aggregate: PlanningContractAggregate,`,
+      `        _ candidate: PlanningMockGoalAnalysisCandidate,\n        generationAudit: PlanningMockGenerationAudit?,\n        request: PlanningMockRequestMetadata,\n        aggregate: PlanningContractAggregate,`,
+    ], [
+      `        return .installRoadmap(goal: goal, roadmapVersion: version, roadmap: roadmap, stages: stages)`,
+      `        return .installRoadmap(\n            goal: goal,\n            roadmapVersion: version,\n            roadmap: roadmap,\n            stages: stages,\n            generationAudit: generationAudit.map {\n                generationAuditJSON(\n                    $0,\n                    request: request,\n                    goalId: aggregate.id,\n                    targetId: versionId,\n                    occurredAt: occurredAt\n                )\n            }\n        )\n    }\n\n    private static func generationAuditJSON(\n        _ audit: PlanningMockGenerationAudit,\n        request: PlanningMockRequestMetadata,\n        goalId: String,\n        targetId: String,\n        occurredAt: String\n    ) -> PlanningJSONValue {\n        .object([\n            "id": .string("ai-generation:\\(request.requestId)"),\n            "schemaVersion": .string("1.0.0"),\n            "entityVersion": .number(1),\n            "createdAt": .string(occurredAt),\n            "updatedAt": .string(occurredAt),\n            "goalId": .string(goalId),\n            "targetId": .string(targetId),\n            "status": .string("succeeded"),\n            "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),\n            "generationId": .string(request.requestId),\n            "requestFingerprint": .string(request.requestFingerprint),\n            "knowledgeVersion": .string(audit.knowledgeVersion),\n            "promptVersion": .string(audit.promptVersion),\n            "outputSchemaVersion": .string(audit.outputSchemaVersion),\n            "modelIdentifier": .string(audit.modelIdentifier),\n            "providerRequestId": audit.providerRequestId.map(PlanningJSONValue.string) ?? .null,\n            "startedAt": .string(audit.startedAt),\n            "completedAt": .string(audit.completedAt),\n            "latencyMilliseconds": .number(Double(audit.latencyMilliseconds)),\n            "rawResponse": .string(audit.rawResponse),\n            "validation": .object([\n                "ok": .boolean(audit.validationSucceeded),\n                "errors": .array(audit.validationErrors.map(PlanningJSONValue.string)),\n            ]),\n        ])\n    }`,
+    ]];
+    const architectReplacements = (): ReadonlyArray<readonly [string, string]> => [[
+      `struct GoalPathArchitectAIService {`,
+      `struct GoalPathArchitectGenerationAudit: Equatable, Sendable {\n    let knowledgeVersion: String\n    let promptVersion: String\n    let outputSchemaVersion: String\n    let modelIdentifier: String\n    let providerRequestId: String?\n    let startedAt: String\n    let completedAt: String\n    let latencyMilliseconds: Int\n    let rawResponse: String\n    let validationSucceeded: Bool\n    let validationErrors: [String]\n}\n\nstruct GoalPathArchitectGenerationResult: Sendable {\n    let architecture: GoalPathArchitecture\n    let audit: GoalPathArchitectGenerationAudit\n}\n\nstruct GoalPathArchitectAIService {`,
+    ], [
+      `    private struct ChatMessage: Codable {`,
+      `    private static let knowledgeVersion = "1.0.0"\n    private static let promptVersion = "growth-path-ai.prompt.v1"\n    private static let outputSchemaVersion = "1.0.0"\n\n    private struct ChatMessage: Codable {`,
+    ], [
+      `    func generate(\n        profile: GoalReadinessProfile,\n        repairInstructions: [String] = []\n    ) async throws -> GoalPathArchitecture {`,
+      `    private struct ProviderResult {\n        let rawResponse: String\n        let modelIdentifier: String\n        let providerRequestId: String?\n        let startedAt: String\n        let completedAt: String\n        let latencyMilliseconds: Int\n    }\n\n    func generate(\n        profile: GoalReadinessProfile,\n        repairInstructions: [String] = []\n    ) async throws -> GoalPathArchitecture {\n        try await generateWithAudit(\n            profile: profile,\n            repairInstructions: repairInstructions\n        ).architecture\n    }\n\n    func generateWithAudit(\n        profile: GoalReadinessProfile,\n        repairInstructions: [String] = []\n    ) async throws -> GoalPathArchitectGenerationResult {`,
+    ], [
+      `            let raw = try await request(`,
+      `            let provider = try await request(`,
+    ], [
+      `                let architecture = try GoalPathArchitectureParser.parse(raw)`,
+      `                let architecture = try GoalPathArchitectureParser.parse(provider.rawResponse)`,
+    ], [
+      `                return architecture`,
+      `                return GoalPathArchitectGenerationResult(\n                    architecture: architecture,\n                    audit: GoalPathArchitectGenerationAudit(\n                        knowledgeVersion: Self.knowledgeVersion,\n                        promptVersion: Self.promptVersion,\n                        outputSchemaVersion: Self.outputSchemaVersion,\n                        modelIdentifier: provider.modelIdentifier,\n                        providerRequestId: provider.providerRequestId,\n                        startedAt: provider.startedAt,\n                        completedAt: provider.completedAt,\n                        latencyMilliseconds: provider.latencyMilliseconds,\n                        rawResponse: provider.rawResponse,\n                        validationSucceeded: true,\n                        validationErrors: []\n                    )\n                )`,
+    ], [
+      `    ) async throws -> String {`,
+      `    ) async throws -> ProviderResult {`,
+    ], [
+      `        var urlRequest = URLRequest(url: url)`,
+      `        let modelIdentifier = APIConfig.chatModel(for: .growthPath)\n        var urlRequest = URLRequest(url: url)`,
+    ], [
+      `            model: APIConfig.chatModel(for: .growthPath),`,
+      `            model: modelIdentifier,`,
+    ], [
+      `        let data: Data`,
+      `        let started = Date()\n        let startedAt = Self.iso8601(started)\n        let data: Data`,
+    ], [
+      `        return content\n    }\n}`,
+      `        let completed = Date()\n        return ProviderResult(\n            rawResponse: content,\n            modelIdentifier: modelIdentifier,\n            providerRequestId: http.value(forHTTPHeaderField: "x-request-id"),\n            startedAt: startedAt,\n            completedAt: Self.iso8601(completed),\n            latencyMilliseconds: max(0, Int(completed.timeIntervalSince(started) * 1000))\n        )\n    }\n\n    private static func iso8601(_ date: Date) -> String {\n        ISO8601DateFormatter().string(from: date)\n    }\n}`,
+    ]];
+    for (const restriction of restrictions) {
+      const path = restriction.split("::", 1)[0];
+      const baseline = execFileSync("git", ["show", `${foundation}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
+      const replacements = restriction.endsWith("generation-audit-envelope-only")
+        ? contractReplacements()
+        : restriction.endsWith("goal-analysis-composition-and-audit-only")
+          ? coordinatorReplacements()
+          : restriction.endsWith("atomic-generation-audit-only")
+            ? reducerReplacements()
+            : restriction.endsWith("generation-diagnostics-only")
+              ? architectReplacements()
+              : [];
+      const approved = applyExact(baseline, replacements);
+      expect(validateFreezeExceptionRestriction(restriction, { baseline, current: approved })).toBeUndefined();
+      expect(validateFreezeExceptionRestriction(restriction, {
+        baseline,
+        current: `${approved}\nfunc unauthorizedFrozenWriter() {}`,
+      })).toMatch(/(?:outside the approved exact cutover transformation|must remain byte-identical to baseline)/);
+      if (restriction.endsWith("goal-analysis-composition-and-audit-only")
+        || restriction.endsWith("generation-diagnostics-only")) {
+        const [before, after] = replacements[0];
+        expect(validateFreezeExceptionRestriction(restriction, {
+          baseline,
+          current: approved.replace("import Foundation", "import UnauthorizedFoundation"),
+        })).toMatch(/approved exact cutover transformation/);
+        expect(validateFreezeExceptionRestriction(restriction, {
+          baseline,
+          current: approved.replace(after, before),
+        })).toMatch(/approved exact cutover transformation/);
+        expect(validateFreezeExceptionRestriction(restriction, {
+          baseline: baseline.replace(before, "anchor drift"),
+          current: approved,
+        })).toMatch(/cannot derive the approved exact cutover transformation/);
+      }
+    }
+  });
+
+  test("permits only the exact named CBP4 cutover next step in frozen regressions", () => {
+    const foundation = "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f";
+    const replacements: ReadonlyArray<readonly [string, string, string]> = [
+      [
+        "tests/kernel/planning-swiftdata-cutover-source-audit.test.ts",
+        'expect(allowedNextStep).toBe("- Growth Path AI (CBP4)");',
+        'expect(allowedNextStep).toMatch(\n      /^- (?:Growth Path AI \\(CBP4\\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \\+ Atomic Generation Audit \\(Freeze Exception\\))$/,\n    );',
+      ],
+      [
+        "tests/kernel/technical-architecture-v1.1.acceptance.test.ts",
+        'expect(allowedNextStep).toContain("- Growth Path AI (CBP4)");',
+        'expect(allowedNextStep).toMatch(\n      /- (?:Growth Path AI \\(CBP4\\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \\+ Atomic Generation Audit \\(Freeze Exception\\))/,\n    );',
+      ],
+      [
+        "tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts",
+        'expect(dashboard).toContain("- Growth Path AI (CBP4)");',
+        'expect(dashboard).toMatch(\n      /- (?:Growth Path AI \\(CBP4\\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \\+ Atomic Generation Audit \\(Freeze Exception\\))/,\n    );',
+      ],
+    ];
+
+    for (const [path, before, after] of replacements) {
+      const restriction = `${path}::cbp4-cutover-next-step-only`;
+      const baseline = execFileSync("git", ["show", `${foundation}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
+      const approved = baseline.replace(before, after);
+      expect(validateFreezeExceptionRestriction(restriction, { baseline, current: approved })).toBeUndefined();
+      expect(validateFreezeExceptionRestriction(restriction, {
+        baseline,
+        current: approved.replace("Atomic Generation Audit", "another exception"),
+      })).toMatch(/forbidden cutover expansion/);
+    }
   });
 
   test.each([

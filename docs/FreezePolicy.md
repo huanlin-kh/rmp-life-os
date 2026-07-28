@@ -280,6 +280,39 @@ The exact `tests/kernel/planning-mock-flow-architecture.acceptance.test.ts` path
 
 This exception does not authorize CBP1 semantic changes, modifications to the frozen FileRepository/CBP2 engine and recovery implementation, changes to CBP3 reducer/flow Engine/presenter/mock generator semantics, deletion of legacy data, post-cutover dual-write, remote sync, accounts, a second active mainline, or CBP4 behavior. A newly discovered frozen path is outside scope until Roadmap, FreezePolicy, gate scope, and Dashboard are updated and independently approved.
 
+## CBP4-CUTOVER-EX1 Growth Path AI Cutover Freeze Exception
+
+CBP4-CUTOVER-EX1 Status: Current
+
+Authorization is granted only by the compact
+`RMP-Freeze-Exception-V1-CBP4-CUTOVER` JSON record on the exact second line of
+`docs/RMP-Roadmap.md`, immediately after the preserved byte-0 CBP2-EX1 record.
+The record must match the registered ID, parent, status, trigger, baseline, and
+SHA-256 hashes of the canonical scope and restriction arrays. Missing,
+duplicated, displaced, malformed, extended, or mismatched records fail closed.
+The Markdown section is explanatory only.
+
+Trigger: Failed Architecture Review
+
+Evidence:
+
+- `docs/GrowthPathAICutoverExceptionArchitectureReview.md`
+
+Exact allowed scope is the canonical gate scope: the five frozen Swift files
+named by the failed review; cutover-only documentation, source, fixtures, tests,
+adapter resources, and test harnesses; gate governance; Dashboard; CHANGELOG;
+milestone evidence; and the exact Allowed Next Step assertion replacements in
+the Technical Architecture v1.1, Personal Evolution v3, and SwiftData source
+audit freezes. No View, route, Repository, remote-sync, or second-entry path is
+authorized.
+
+The five frozen Swift files are replacement-only and must pass their registered
+machine-readable restrictions. Only `goal_analysis` may be replaced; public
+ViewState/DTO redaction, the `PlanningCoordinator` unique entry, and atomic
+candidate plus generation-audit persistence remain mandatory. The exception
+follows all seven MDS columns independently and remains the sole allowed next
+step until Frozen.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
