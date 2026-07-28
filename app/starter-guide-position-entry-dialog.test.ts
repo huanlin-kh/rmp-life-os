@@ -19,36 +19,21 @@ function swiftFunctionBody(source: string, signature: string) {
 }
 
 describe("starter guide position entry dialog", () => {
-  it("arms positioning only after the persisted route is confirmed by the user", () => {
+  it("hands confirmed completion to the Coordinator-backed planning flow", () => {
     expect(starterSource).toContain("let onRouteGenerated: () -> Void");
     expect(starterSource).toContain("onRouteGenerated: @escaping () -> Void");
+    const activeStarter = starterSource.slice(0, starterSource.indexOf("struct LegacyStarterGuidePage"));
+    expect(activeStarter).toContain("PlanningMockFlowContainer(onTodayActionConfirmed: onRouteGenerated)");
     expect(homeSource).toContain("onRouteGenerated: completeStarterGuideRouteGeneration");
-
-    const publishBody = swiftFunctionBody(
-      starterSource,
-      "private func publishStarterGuideRoute(",
-    );
-    expect(publishBody).toContain("guard routePublishRequestID == requestID, !levels.isEmpty else { return }");
-    expect(publishBody.indexOf("ExpeditionBlueprintStore.shared.setGeneratedLevels(levels, for: .expedition)"))
-      .toBeLessThan(publishBody.indexOf("presentGrowthPathConfirmation("));
-    expect(publishBody).not.toContain("onRouteGenerated()");
-
-    const positioningBody = swiftFunctionBody(
-      starterSource,
-      "private func startPositioningFromGrowthPath()",
-    );
-    expect(positioningBody).toContain("guard currentStep == 5");
-    expect(positioningBody).toContain("isStartingPositioning = true");
-    expect(positioningBody).toContain("onRouteGenerated()");
 
     const completionBody = swiftFunctionBody(
       homeSource,
       "private func completeStarterGuideRouteGeneration()",
     );
-    expect(completionBody).toContain("pendingStarterGuidePositionEntryDialog = false");
     expect(completionBody).toContain("hasSeenStarterGuide = true");
     expect(completionBody).toContain("showingStarterGuide = false");
-    expect(completionBody).toContain("startStarterGuideStartingPointAI()");
+    expect(completionBody).toContain('openSecondaryPage(.blueprint, source: "starter_guide_completed")');
+    expect(completionBody).not.toContain("startStarterGuideStartingPointAI()");
 
     const deferredBody = swiftFunctionBody(
       homeSource,
@@ -57,46 +42,28 @@ describe("starter guide position entry dialog", () => {
     expect(deferredBody).not.toContain("pendingStarterGuidePositionEntryDialog");
   });
 
-  it("removes the intermediate position-entry popup and consumes any leftover pending state", () => {
-    expect(homeSource).toContain(
-      'private static let pendingStarterGuidePositionEntryDialogKey = "pendingStarterGuidePositionEntryDialogV1"',
-    );
-    expect(homeSource).toContain(
-      "@AppStorage(Self.pendingStarterGuidePositionEntryDialogKey) private var pendingStarterGuidePositionEntryDialog = false",
-    );
-    expect(homeSource).toContain("consumePendingStarterGuidePositionEntryIfNeeded()");
+  it("removes the intermediate position-entry popup and its pending state", () => {
+    expect(homeSource).not.toContain("pendingStarterGuidePositionEntryDialogKey");
+    expect(homeSource).not.toContain("pendingStarterGuidePositionEntryDialog");
+    expect(homeSource).not.toContain("consumePendingStarterGuidePositionEntryIfNeeded");
     expect(homeSource).not.toContain("starterGuidePositionEntryDialog(width:");
     expect(homeSource).not.toContain('Text("航向已经清晰")');
     expect(homeSource).not.toContain('Text("开始定位当前位置")');
     expect(homeSource).not.toContain("终点已确定");
     expect(homeSource).not.toContain("确认我的起点");
 
-    const consumeBody = swiftFunctionBody(
-      homeSource,
-      "private func consumePendingStarterGuidePositionEntryIfNeeded()",
-    );
-    expect(consumeBody).toContain("guard pendingStarterGuidePositionEntryDialog else { return }");
-    expect(consumeBody).toContain("pendingStarterGuidePositionEntryDialog = false");
-    expect(consumeBody).toContain("startStarterGuideStartingPointAI()");
   });
 
-  it("starts the Starting Point AI before opening Blueprint", () => {
+  it("does not start a second Home-owned positioning flow", () => {
     expect(homeSource).not.toContain("private func beginStarterGuidePositioning()");
-
-    const startBody = swiftFunctionBody(homeSource, "private func startStarterGuideStartingPointAI()");
-    expect(startBody).toContain("ExpeditionBlueprintStore.shared.snapshot(for: .expedition)");
-    expect(startBody).toContain("snapshot.goalDecomposition");
-    expect(startBody).toContain("StartingPointAIService().start(");
-    expect(startBody).toContain('openSecondaryPage(.blueprint, source: "starter_guide_position_entry")');
-
-    const finishBody = swiftFunctionBody(homeSource, "private func finishStartingPointPositioning(_ position: StartingPointCurrentPosition)");
-    expect(finishBody).toContain("starterGuidePositionEntryID = UUID()");
-    expect(finishBody).toContain('openSecondaryPage(.blueprint, source: "starter_guide_position_entry_ai_located")');
-    expect(homeSource).toContain("starterGuidePositionEntryID: starterGuidePositionEntryID");
-    expect(homeSource).toContain("onStarterGuidePositionEntryConsumed: { starterGuidePositionEntryID = nil }");
+    expect(homeSource).not.toContain("startStarterGuideStartingPointAI");
+    expect(homeSource).not.toContain("finishStartingPointPositioning");
+    expect(homeSource).not.toContain("StartingPointAIService");
+    expect(homeSource).not.toContain("starterGuidePositionEntryID:");
+    expect(homeSource).not.toContain("onStarterGuidePositionEntryConsumed:");
   });
 
-  it("restores the persisted expedition goal and enters the existing locate-position page", () => {
+  it("keeps the legacy locate-position seam inert unless explicitly addressed", () => {
     expect(blueprintSource).toContain("var starterGuidePositionEntryID: UUID?");
     expect(blueprintSource).toContain("var onStarterGuidePositionEntryConsumed: () -> Void = {}");
     expect(blueprintSource).toContain(".task(id: starterGuidePositionEntryID)");
@@ -119,5 +86,6 @@ describe("starter guide position entry dialog", () => {
     expect(entryBody).toContain("planningFlowStep = .locatePosition");
     expect(entryBody).toContain("isPlanningFlowCoverShown = true");
     expect(entryBody).toContain("onStarterGuidePositionEntryConsumed()");
+    expect(homeSource).not.toContain("starterGuidePositionEntryID = UUID()");
   });
 });

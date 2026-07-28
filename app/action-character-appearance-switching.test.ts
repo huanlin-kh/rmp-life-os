@@ -29,20 +29,20 @@ function swiftStructSource(source: string, structName: string) {
 }
 
 const categoryAssets = {
-  "发型": ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
-  "背饰": ["25_a", "19_a", "20_b", "21_tel", "23_r"],
-  "饰品": ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
-  "鞋子": ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
+  "发型": ["6bd", "27e", "50f", "62", "51", "df"],
+  "背饰": ["6bbf", "8eb7", "059c2", "417c", "fe60"],
+  "饰品": ["3b", "9a", "a0", "a4", "f3"],
+  "鞋子": ["1cb6", "3079", "a3a", "cc04", "d6fb"],
   "裤子": ["1fc4", "5e33", "96a6", "262b", "833", "f93ff"],
-  "上衣": ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"],
+  "上衣": ["4b8d", "0877f", "4326", "a3075", "c198f", "cd96"],
 };
 
 const shoes = [
-  ["2f3c", "紫晶长靴"],
-  ["7dc9", "蓝色甲板鞋"],
-  ["1aa9", "棕色长靴"],
-  ["ea23", "搭扣皮鞋"],
-  ["f900", "金属头靴"],
+  ["1cb6", "棕色系带鞋"],
+  ["3079", "棕色搭扣鞋"],
+  ["a3a", "蓝色甲板鞋"],
+  ["cc04", "深棕长靴"],
+  ["d6fb", "金属头靴"],
 ] as const;
 
 const categoryCases = {
@@ -79,15 +79,20 @@ describe("character appearance category switching", () => {
   });
 
   it("uses fixed 49b with independent shoes and the exact six child top states", () => {
-    expect(rigSource).toContain('static let baseAssetName = "49b"');
-    expect(catalogSource).toContain('var hair = "0205"');
-    expect(catalogSource).toContain('var shoes = "1aa9"');
-    expect(catalogSource).toContain('var top = "ad4ca"');
+    expect(rigSource).toContain(
+      'static let sourceBodyAssetName = "4391"',
+    );
+    expect(rigSource).toContain(
+      'static let baseAssetName = "character_wardrobe_base_4391"',
+    );
+    expect(catalogSource).toContain('var hair = "6bd"');
+    expect(catalogSource).toContain('var shoes = "1cb6"');
+    expect(catalogSource).toContain('var top = "4b8d"');
 
     for (const asset of categoryAssets["上衣"]) {
       expect(catalogSource).toContain(`item("${asset}"`);
     }
-    for (const removed of ["5c2a", "9b67", "29d", "063e", "e9ff", "f60"]) {
+    for (const removed of ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"]) {
       expect(catalogSource).not.toContain(`item("${removed}"`);
     }
   });
@@ -101,7 +106,12 @@ describe("character appearance category switching", () => {
     expect(modalSource).not.toContain("draftSelection.pants =");
     expect(modalSource).not.toContain("draftSelection.top =");
     expect(modalSource).not.toContain("draftSelection.shoes =");
-    expect(catalogSource).toContain("case .top: assetName");
+    for (const asset of categoryAssets["上衣"]) {
+      expect(catalogSource).toContain(
+        'case "' + asset + '": "wear_top_' + asset + '"',
+      );
+    }
+    expect(catalogSource).not.toContain("case .top: assetName");
     expect(catalogSource).toContain('default: "wear_\\(assetPrefix)_\\(assetName)"');
     expect(catalogSource).not.toContain("shoeOverlayAssetName");
   });
@@ -134,8 +144,9 @@ describe("character appearance category switching", () => {
     }
 
     expect(modalSource).toContain(
-      "CharacterAppearancePreview(selection: draftSelection, headScale: 1.12)"
+      "CharacterAppearancePreview(selection: draftSelection)"
     );
+    expect(modalSource).not.toContain("headScale: 1.12");
     for (const category of ["hair", "top", "pants", "shoes", "accessory", "back"]) {
       expect(previewSource).toContain(`case .${category}:`);
       expect(previewSource).toContain(`wearableImage(for: .${category})`);

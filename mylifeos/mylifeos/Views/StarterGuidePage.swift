@@ -54,6 +54,26 @@ private enum StarterGuideGoalReadinessFlowState: Equatable {
 
 struct StarterGuidePage: View {
     let onRouteGenerated: () -> Void
+
+    init(
+        initialStep: Int = 0,
+        onRouteGenerated: @escaping () -> Void,
+        onBeginnerExpedition: @escaping () -> Void = {},
+        onBeginnerExpeditionDeferredRoute: @escaping () -> Void = {}
+    ) {
+        _ = initialStep
+        _ = onBeginnerExpedition
+        _ = onBeginnerExpeditionDeferredRoute
+        self.onRouteGenerated = onRouteGenerated
+    }
+
+    var body: some View {
+        PlanningMockFlowContainer(onTodayActionConfirmed: onRouteGenerated)
+    }
+}
+
+struct LegacyStarterGuidePage: View {
+    let onRouteGenerated: () -> Void
     let onBeginnerExpedition: () -> Void
     let onBeginnerExpeditionDeferredRoute: () -> Void
 

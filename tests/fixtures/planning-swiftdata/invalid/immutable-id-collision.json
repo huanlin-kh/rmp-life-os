@@ -1,0 +1,18 @@
+{
+  "fixtureVersion": "1.0.0",
+  "caseId": "immutable-id-collision-overwrite-policy",
+  "expected": { "valid": false, "reasonCode": "IMMUTABLE_COLLISION_POLICY" },
+  "payload": {
+    "contractType": "importPlan",
+    "migrationId": "migration-collision",
+    "selectedGoalId": "goal-a",
+    "sourceFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "destinationFingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "candidateSetFingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "preserveAggregateVersion": true,
+    "preserveEventHistory": true,
+    "immutableCollisionPolicy": "overwrite",
+    "collisionOutcome": "atomic_rollback",
+    "operations": ["validate", "insert_owned_rows", "write_started_ledger"]
+  }
+}

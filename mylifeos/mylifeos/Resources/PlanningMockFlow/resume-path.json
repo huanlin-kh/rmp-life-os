@@ -1,0 +1,94 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-mock-scenario",
+  "expected": "valid",
+  "expectedErrorCodes": [],
+  "value": {
+    "scenarioId": "resume-path",
+    "scenarioVersion": "1.0.0",
+    "goalInput": { "goal": "上架 RMP Life OS", "deadline": "2027-01-11", "optionalContext": "从已确认步骤恢复" },
+    "exchanges": [
+      {
+        "request": { "requestId": "resume-goal", "requestFingerprint": "resume-goal-fingerprint", "responsibility": "goal_analysis", "goalId": "goal-resume", "targetId": null, "issuedAt": "2026-07-15T02:00:00Z" },
+        "response": {
+          "requestId": "resume-goal",
+          "requestFingerprint": "resume-goal-fingerprint",
+          "responsibility": "goal_analysis",
+          "candidate": {
+            "originalText": "上架 RMP Life OS",
+            "normalizedText": "在 180 天内完成并上架 RMP Life OS",
+            "successDefinition": "产品通过审核并可下载",
+            "domain": "product_delivery",
+            "pathType": "iterative",
+            "confidence": 0.93,
+            "warnings": [],
+            "stages": [
+              { "id": "resume-stage-1", "title": "范围锁定", "summary": "锁定范围", "stateBefore": "方向存在", "stateAfter": "范围确认", "goalContribution": "减少漂移", "entryEvidence": ["已有目标"], "completionEvidence": ["规格确认"], "dependencyIds": [], "parallelStageIds": [], "order": 1 },
+              { "id": "resume-stage-2", "title": "核心开发", "summary": "跑通主链", "stateBefore": "协议存在", "stateAfter": "主链可用", "goalContribution": "形成闭环", "entryEvidence": ["协议通过"], "completionEvidence": ["主链通过"], "dependencyIds": ["resume-stage-1"], "parallelStageIds": [], "order": 2 },
+              { "id": "resume-stage-3", "title": "上架验证", "summary": "完成审核", "stateBefore": "主链可用", "stateAfter": "商店可下载", "goalContribution": "完成目标", "entryEvidence": ["质量门通过"], "completionEvidence": ["审核通过"], "dependencyIds": ["resume-stage-2"], "parallelStageIds": [], "order": 3 }
+            ],
+            "summaryPath": [
+              { "id": "resume-summary-1", "title": "锁定", "summary": "确认范围", "sourceStageIds": ["resume-stage-1"], "order": 1 },
+              { "id": "resume-summary-2", "title": "开发", "summary": "跑通主链", "sourceStageIds": ["resume-stage-2"], "order": 2 },
+              { "id": "resume-summary-3", "title": "上架", "summary": "通过审核", "sourceStageIds": ["resume-stage-3"], "order": 3 }
+            ]
+          }
+        }
+      },
+      {
+        "request": { "requestId": "resume-position", "requestFingerprint": "resume-position-fingerprint", "responsibility": "positioning", "goalId": "goal-resume", "targetId": "resume-stage-2", "issuedAt": "2026-07-15T02:01:00Z" },
+        "response": { "requestId": "resume-position", "requestFingerprint": "resume-position-fingerprint", "responsibility": "positioning", "candidate": { "completedStageIds": ["resume-stage-1"], "currentStageId": "resume-stage-2", "upcomingStageIds": ["resume-stage-3"], "confidence": 0.9, "followUpReason": null, "questions": [] } }
+      },
+      {
+        "request": { "requestId": "resume-quest", "requestFingerprint": "resume-quest-fingerprint", "responsibility": "current_quest", "goalId": "goal-resume", "targetId": "resume-stage-2", "issuedAt": "2026-07-15T02:02:00Z" },
+        "response": { "requestId": "resume-quest", "requestFingerprint": "resume-quest-fingerprint", "responsibility": "current_quest", "candidate": { "quest": { "id": "resume-quest-1", "stageId": "resume-stage-2", "title": "验证恢复路径", "objective": "让重启恢复到已确认步骤", "whyNow": "本地优先依赖可靠恢复", "estimatedEffort": "3 天", "completionCriteria": ["重启后路由正确", "确认数据未丢失"] } } }
+      },
+      {
+        "request": { "requestId": "resume-milestones", "requestFingerprint": "resume-milestones-fingerprint", "responsibility": "milestones", "goalId": "goal-resume", "targetId": "resume-quest-1", "issuedAt": "2026-07-15T02:03:00Z" },
+        "response": {
+          "requestId": "resume-milestones",
+          "requestFingerprint": "resume-milestones-fingerprint",
+          "responsibility": "milestones",
+          "candidate": {
+            "milestones": [
+              { "id": "resume-milestone-1", "questId": "resume-quest-1", "title": "持久化检查", "objective": "保存确认数据", "completionEvidence": ["提交可读取"], "dependencyIds": [], "order": 1 },
+              { "id": "resume-milestone-2", "questId": "resume-quest-1", "title": "路由检查", "objective": "恢复合法页面", "completionEvidence": ["路由断言通过"], "dependencyIds": ["resume-milestone-1"], "order": 2 },
+              { "id": "resume-milestone-3", "questId": "resume-quest-1", "title": "历史检查", "objective": "保留确认历史", "completionEvidence": ["版本未回退"], "dependencyIds": ["resume-milestone-2"], "order": 3 }
+            ]
+          }
+        }
+      },
+      {
+        "request": { "requestId": "resume-steps", "requestFingerprint": "resume-steps-fingerprint", "responsibility": "steps", "goalId": "goal-resume", "targetId": "resume-milestone-1", "issuedAt": "2026-07-15T02:04:00Z" },
+        "response": {
+          "requestId": "resume-steps",
+          "requestFingerprint": "resume-steps-fingerprint",
+          "responsibility": "steps",
+          "candidate": {
+            "steps": [
+              { "id": "resume-step-1", "milestoneId": "resume-milestone-1", "title": "收集20条跨领域失败案例", "instruction": "建立恢复案例清单", "completionCriterion": "清单达到20条", "estimatedMinutes": 45, "order": 1, "isRecommended": true }
+            ]
+          }
+        }
+      }
+    ],
+    "checkpoints": [
+      {
+        "schemaVersion": "1.0.0",
+        "route": "steps",
+        "status": "content",
+        "aggregateVersion": 7,
+        "presentation": {
+          "route": "steps",
+          "milestoneId": "resume-milestone-1",
+          "steps": [
+            { "id": "resume-step-1", "title": "收集20条跨领域失败案例", "instruction": "建立恢复案例清单", "completionCriterion": "清单达到20条", "estimatedMinutes": 45, "order": 1, "isRecommended": true }
+          ]
+        },
+        "error": null
+      }
+    ],
+    "expectedTodayLink": null,
+    "resume": { "goalId": "goal-resume", "aggregateVersion": 7, "expectedRoute": "steps" }
+  }
+}

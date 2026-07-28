@@ -45,8 +45,12 @@ describe("character appearance modal replica", () => {
   it("uses the fixed character-modal canvas and all approved assets", () => {
     expect(appearanceSource).toContain("CharacterInfoModalReplica.referenceSize");
     for (const asset of [
-      "82a1", "afb0", "a85", "64d8", "ea78", "6be1", "0205", "6b8a",
-      "8fca", "6176", "cc6c", "c2c1", "c45e", "bff61", "ee2e9", "b371",
+      "6bd", "27e", "50f", "62", "51", "df",
+      "4b8d", "0877f", "4326", "a3075", "c198f", "cd96",
+      "1fc4", "5e33", "96a6", "262b", "833", "f93ff",
+      "1cb6", "3079", "a3a", "cc04", "d6fb",
+      "3b", "9a", "a0", "a4", "f3",
+      "6bbf", "8eb7", "059c2", "417c", "fe60",
     ]) {
       expect(appearanceFeatureSource).toContain(`"${asset}"`);
     }
@@ -81,6 +85,8 @@ describe("character appearance modal replica", () => {
     expect(previewSource).toContain("CharacterWardrobeRig.baseAssetName");
     expect(previewSource).toContain("ForEach(CharacterWardrobeRig.layerOrder");
     expect(previewSource).toContain("wearableImage(for: .top)");
+    expect(previewSource).toContain("wearableImage(for: .pants)");
+    expect(previewSource).toContain("wearableImage(for: .shoes)");
     expect(previewSource).toContain("CharacterWardrobeRig.previewViewport.width");
     expect(previewSource).not.toContain("character_wardrobe_base_v3");
     expect(previewSource).toContain("ZStack");

@@ -1,0 +1,5 @@
+{
+  "fixtureVersion": 1, "caseId": "invalid-malformed-hash", "scenario": "malformed_hash", "expected": { "valid": false, "code": "INTEGRITY_MISMATCH" },
+  "documents": { "head": { "storageFormatVersion": 1, "goalId": "goal-a", "aggregateVersion": 1, "commitDirectory": "v00000001", "commitHash": "ABC123" } },
+  "evidence": { "storedVersion": null, "eventVersions": [1], "recoverySelectedVersion": null, "createdEmptyReplacement": false }
+}

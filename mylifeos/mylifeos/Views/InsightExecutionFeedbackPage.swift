@@ -229,9 +229,9 @@ private enum NextStepChoice: String, CaseIterable, Identifiable {
 struct InsightExecutionFeedbackPage: View {
     let scale: CGFloat
     let stepTitle: String
-    let onBack: () -> Void
-    let onSave: () -> Void
-    let onNextStep: () -> Void
+    let onBack: (ExecutionFeedbackResult) -> Void
+    let onSave: (ExecutionFeedbackResult) -> Void
+    let onNextStep: (ExecutionFeedbackResult) -> Void
     let onReviewAdjust: () -> Void
 
     @State private var resultChoice: ActionResultChoice = .completed
@@ -241,6 +241,14 @@ struct InsightExecutionFeedbackPage: View {
     @State private var blockageNote = ""
     @State private var nextStepChoice: NextStepChoice = .lowerDifficulty
     @State private var photoItem: PhotosPickerItem?
+
+    private var executionFeedbackResult: ExecutionFeedbackResult {
+        switch resultChoice {
+        case .completed: return .completed
+        case .partial: return .partial
+        case .notCompleted: return .notCompleted
+        }
+    }
 
     private let noteLimit = 200
 
@@ -351,7 +359,7 @@ struct InsightExecutionFeedbackPage: View {
             HStack {
                 Button {
                     EF.haptic()
-                    onBack()
+                    onBack(executionFeedbackResult)
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(EF.font(16, scale: s, weight: .bold))
@@ -806,7 +814,7 @@ struct InsightExecutionFeedbackPage: View {
     private func saveButton(scale s: CGFloat) -> some View {
         Button {
             EF.haptic()
-            onSave()
+            onSave(executionFeedbackResult)
         } label: {
             HStack(spacing: EF.pt(6, scale: s)) {
                 Text("✨")
@@ -838,7 +846,7 @@ struct InsightExecutionFeedbackPage: View {
             if nextStepChoice == .review {
                 onReviewAdjust()
             } else {
-                onNextStep()
+                onNextStep(executionFeedbackResult)
             }
         } label: {
             HStack(spacing: EF.pt(6, scale: s)) {
@@ -869,9 +877,9 @@ struct InsightExecutionFeedbackPage: View {
     InsightExecutionFeedbackPage(
         scale: 1,
         stepTitle: "写下今天最小一步 (5min)",
-        onBack: {},
-        onSave: {},
-        onNextStep: {},
+        onBack: { _ in },
+        onSave: { _ in },
+        onNextStep: { _ in },
         onReviewAdjust: {}
     )
 }

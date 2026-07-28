@@ -19,4 +19,5 @@ export interface ResultDepthGateResult {
 
 export type ResultDepthFollowUpCandidateSet = CandidateSet & {
   targetType: "result_depth_followup";
+  prompt: string;
 };

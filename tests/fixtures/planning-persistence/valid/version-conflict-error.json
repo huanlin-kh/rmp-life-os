@@ -1,0 +1,5 @@
+{
+  "fixtureVersion": 1, "caseId": "valid-version-conflict-error", "scenario": "version_conflict_error", "expected": { "valid": true },
+  "documents": { "error": { "code": "VERSION_CONFLICT", "context": { "goalId": "goal-a", "expectedVersion": 1, "actualVersion": 2 } } },
+  "evidence": { "storedVersion": 2, "eventVersions": [], "recoverySelectedVersion": null, "createdEmptyReplacement": false }
+}

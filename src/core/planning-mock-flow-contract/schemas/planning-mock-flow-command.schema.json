@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life/schemas/planning-mock-flow-command.schema.json",
+  "title": "Planning Mock Flow Command",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "commandId",
+    "goalId",
+    "expectedAggregateVersion",
+    "occurredAt",
+    "type",
+    "payload"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "commandId": { "$ref": "#/$defs/nonEmpty" },
+    "goalId": { "oneOf": [{ "$ref": "#/$defs/nonEmpty" }, { "type": "null" }] },
+    "expectedAggregateVersion": {
+      "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }]
+    },
+    "occurredAt": { "$ref": "#/$defs/nonEmpty" },
+    "type": {
+      "enum": [
+        "submit_goal",
+        "confirm_goal_understanding",
+        "reinterpret_goal",
+        "select_stage",
+        "answer_position_follow_up",
+        "retry_active_request",
+        "enter_current_quest",
+        "open_milestone",
+        "add_step_to_today",
+        "navigate_back",
+        "resume"
+      ]
+    },
+    "payload": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "submit_goal" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["goal", "deadline", "optionalContext"],
+            "properties": {
+              "goal": { "$ref": "#/$defs/nonEmpty" },
+              "deadline": { "$ref": "#/$defs/nonEmpty" },
+              "optionalContext": {
+                "oneOf": [{ "type": "string" }, { "type": "null" }]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "confirm_goal_understanding",
+              "reinterpret_goal",
+              "retry_active_request",
+              "navigate_back"
+            ]
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": { "payload": { "type": "object", "maxProperties": 0 } }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "select_stage" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["stageId"],
+            "properties": {
+              "stageId": { "oneOf": [{ "$ref": "#/$defs/nonEmpty" }, { "type": "null" }] }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "const": "answer_position_follow_up" } },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["questionId", "optionId"],
+            "properties": {
+              "questionId": { "$ref": "#/$defs/nonEmpty" },
+              "optionId": { "$ref": "#/$defs/nonEmpty" }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "enter_current_quest" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["questId"],
+            "properties": { "questId": { "$ref": "#/$defs/nonEmpty" } },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "open_milestone" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["milestoneId"],
+            "properties": { "milestoneId": { "$ref": "#/$defs/nonEmpty" } },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "add_step_to_today" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["stepId"],
+            "properties": { "stepId": { "$ref": "#/$defs/nonEmpty" } },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "resume" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["goalId"],
+            "properties": {
+              "goalId": { "oneOf": [{ "$ref": "#/$defs/nonEmpty" }, { "type": "null" }] }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "nonEmpty": { "type": "string", "minLength": 1 }
+  }
+}

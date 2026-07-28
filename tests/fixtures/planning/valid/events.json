@@ -1,0 +1,26 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-event-list",
+  "expected": "valid",
+  "expectedErrorCodes": [],
+  "value": [
+    {
+      "id": "event-1",
+      "schemaVersion": "1.0.0",
+      "entityVersion": 1,
+      "createdAt": "2026-07-13T12:00:00.000Z",
+      "updatedAt": "2026-07-13T12:00:00.000Z",
+      "aggregateId": "goal-1",
+      "aggregateVersion": 9,
+      "commandId": "command-1",
+      "actor": "user",
+      "eventType": "goal_paused",
+      "entityType": "goal",
+      "entityId": "goal-1",
+      "fromStatus": "active",
+      "toStatus": "paused",
+      "payload": {},
+      "occurredAt": "2026-07-13T12:00:00.000Z"
+    }
+  ]
+}

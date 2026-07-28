@@ -24,7 +24,7 @@ describe("sediment archive single-screen layout", () => {
     expect(sedimentPageSource).toContain("sedimentRecentItems(height: recentModuleHeight, scale: s)");
     expect(sedimentPageSource).toContain("let contentScale = min(max(height / (310 * s), 1), 1.45)");
     expect(sedimentPageSource).toContain("let contentScale = min(max(height / (300 * s), 1), 1.45)");
-    expect(sedimentPageSource).toContain(".frame(width: 704 * s, height: 104 * s)");
+    expect(sedimentPageSource).toContain(".frame(width: 704 * s, height: 124 * s)");
   });
 
   it("retains every requested module and all content rows", () => {

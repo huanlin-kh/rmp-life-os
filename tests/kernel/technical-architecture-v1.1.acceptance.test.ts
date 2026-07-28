@@ -91,7 +91,7 @@ describe("Technical Architecture v1.1 freeze", () => {
     expect(freezeRecord).toContain("Implementation Authority: NONE");
   });
 
-  test("registers the freeze without advancing the milestone gate", () => {
+  test("registers the freeze without authorizing forbidden downstream work", () => {
     const freezePolicy = read("docs/FreezePolicy.md");
     const roadmap = read("docs/RMP-Roadmap.md");
     const changelog = read("docs/CHANGELOG.md");
@@ -108,6 +108,13 @@ describe("Technical Architecture v1.1 freeze", () => {
     expect(changelog).toContain(
       "## Technical Architecture v1.1 - Canonical Freeze",
     );
-    expect(dashboard).toContain("- Closed Beta Preparation");
+    const allowedNextStep = dashboard
+      .split("## Allowed Next Step")[1]
+      ?.split("## Forbidden")[0];
+
+    expect(allowedNextStep).toContain("- Growth Path AI (CBP4)");
+    expect(allowedNextStep).not.toContain("Database Design");
+    expect(allowedNextStep).not.toContain("API Design");
+    expect(allowedNextStep).not.toContain("M7");
   });
 });

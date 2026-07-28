@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life-os/schemas/planning/quest-candidate.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["responsibility", "quest"],
+  "properties": {
+    "responsibility": { "const": "current_quest" },
+    "quest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "objective", "whyNow", "estimatedEffort", "completionCriteria"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "objective": { "type": "string", "minLength": 1 },
+        "whyNow": { "type": "string", "minLength": 1 },
+        "estimatedEffort": { "type": "string", "minLength": 1 },
+        "completionCriteria": { "$ref": "common.schema.json#/$defs/stringArray" }
+      }
+    }
+  }
+}

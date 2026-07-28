@@ -96,7 +96,8 @@ describe("action character info modal", () => {
   });
 
   it("uses large readable typography and library-backed level and rank badges", () => {
-    expect(modalSource).toContain('asset("8d3c", width: 520, height: 720)');
+    expect(modalSource).toContain("CharacterAppearancePreview(selection: savedAppearance)");
+    expect(modalSource).toContain('.position(x: 262, y: 400)');
     expect(modalSource).toContain('asset("0a5a", width: 120, height: 120)');
     expect(modalSource).toContain(
       "asset(rankBadgeAsset(forRankIndex: model.rankIndex), width: 122, height: 122)"

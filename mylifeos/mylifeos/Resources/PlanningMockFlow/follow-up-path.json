@@ -1,0 +1,125 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-mock-scenario",
+  "expected": "valid",
+  "expectedErrorCodes": [],
+  "value": {
+    "scenarioId": "follow-up-path",
+    "scenarioVersion": "1.0.0",
+    "goalInput": { "goal": "上架 RMP Life OS", "deadline": "2027-01-11", "optionalContext": "需要进一步确认起点" },
+    "exchanges": [
+      {
+        "request": { "requestId": "follow-goal", "requestFingerprint": "follow-goal-fingerprint", "responsibility": "goal_analysis", "goalId": "goal-follow-up", "targetId": null, "issuedAt": "2026-07-15T01:00:00Z" },
+        "response": {
+          "requestId": "follow-goal",
+          "requestFingerprint": "follow-goal-fingerprint",
+          "responsibility": "goal_analysis",
+          "candidate": {
+            "originalText": "上架 RMP Life OS",
+            "normalizedText": "在 180 天内完成并上架 RMP Life OS",
+            "successDefinition": "App Store 可下载且规划主链可用",
+            "domain": "product_delivery",
+            "pathType": "iterative",
+            "confidence": 0.86,
+            "warnings": ["当前开发进度需要证据确认"],
+            "stages": [
+              { "id": "stage-1", "title": "范围锁定", "summary": "锁定范围", "stateBefore": "方向已知", "stateAfter": "范围明确", "goalContribution": "减少漂移", "entryEvidence": ["已有方向"], "completionEvidence": ["规格确认"], "dependencyIds": [], "parallelStageIds": [], "order": 1 },
+              { "id": "stage-2", "title": "核心开发", "summary": "跑通主链", "stateBefore": "协议存在", "stateAfter": "核心流程跑通", "goalContribution": "形成产品闭环", "entryEvidence": ["协议通过"], "completionEvidence": ["主链通过"], "dependencyIds": ["stage-1"], "parallelStageIds": [], "order": 2 },
+              { "id": "stage-3", "title": "上架验证", "summary": "完成上架", "stateBefore": "主链可用", "stateAfter": "商店可下载", "goalContribution": "达成目标", "entryEvidence": ["质量门通过"], "completionEvidence": ["审核通过"], "dependencyIds": ["stage-2"], "parallelStageIds": [], "order": 3 }
+            ],
+            "summaryPath": [
+              { "id": "summary-1", "title": "锁定", "summary": "确认范围", "sourceStageIds": ["stage-1"], "order": 1 },
+              { "id": "summary-2", "title": "开发", "summary": "跑通主链", "sourceStageIds": ["stage-2"], "order": 2 },
+              { "id": "summary-3", "title": "上架", "summary": "通过审核", "sourceStageIds": ["stage-3"], "order": 3 }
+            ]
+          }
+        }
+      },
+      {
+        "request": { "requestId": "follow-position-question", "requestFingerprint": "follow-position-question-fingerprint", "responsibility": "positioning", "goalId": "goal-follow-up", "targetId": "stage-2", "issuedAt": "2026-07-15T01:01:00Z" },
+        "response": {
+          "requestId": "follow-position-question",
+          "requestFingerprint": "follow-position-question-fingerprint",
+          "responsibility": "positioning",
+          "candidate": {
+            "completedStageIds": ["stage-1"],
+            "currentStageId": "stage-2",
+            "upcomingStageIds": ["stage-3"],
+            "confidence": 0.55,
+            "followUpReason": "需要确认核心流程证据",
+            "questions": [
+              {
+                "id": "question-core-flow",
+                "prompt": "核心流程目前到哪一步？",
+                "options": [
+                  { "id": "option-not-started", "label": "还没有开始", "evidence": "尚无可运行流程" },
+                  { "id": "option-partial", "label": "部分流程可运行", "evidence": "存在未闭环分支" },
+                  { "id": "option-complete", "label": "核心流程已经跑通", "evidence": "主链可重复运行" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": { "requestId": "follow-position-resolved", "requestFingerprint": "follow-position-resolved-fingerprint", "responsibility": "positioning", "goalId": "goal-follow-up", "targetId": "stage-2", "issuedAt": "2026-07-15T01:02:00Z" },
+        "response": { "requestId": "follow-position-resolved", "requestFingerprint": "follow-position-resolved-fingerprint", "responsibility": "positioning", "candidate": { "completedStageIds": ["stage-1"], "currentStageId": "stage-2", "upcomingStageIds": ["stage-3"], "confidence": 0.91, "followUpReason": null, "questions": [] } }
+      },
+      {
+        "request": { "requestId": "follow-quest", "requestFingerprint": "follow-quest-fingerprint", "responsibility": "current_quest", "goalId": "goal-follow-up", "targetId": "stage-2", "issuedAt": "2026-07-15T01:03:00Z" },
+        "response": { "requestId": "follow-quest", "requestFingerprint": "follow-quest-fingerprint", "responsibility": "current_quest", "candidate": { "quest": { "id": "quest-follow", "stageId": "stage-2", "title": "补齐失败闭环", "objective": "验证失败和恢复路径", "whyNow": "核心流程证据已确认", "estimatedEffort": "7 天", "completionCriteria": ["失败分支通过", "恢复分支通过"] } } }
+      },
+      {
+        "request": { "requestId": "follow-milestones", "requestFingerprint": "follow-milestones-fingerprint", "responsibility": "milestones", "goalId": "goal-follow-up", "targetId": "quest-follow", "issuedAt": "2026-07-15T01:04:00Z" },
+        "response": {
+          "requestId": "follow-milestones",
+          "requestFingerprint": "follow-milestones-fingerprint",
+          "responsibility": "milestones",
+          "candidate": {
+            "milestones": [
+              { "id": "follow-milestone-1", "questId": "quest-follow", "title": "失败覆盖", "objective": "覆盖失败场景", "completionEvidence": ["20 条案例通过"], "dependencyIds": [], "order": 1 },
+              { "id": "follow-milestone-2", "questId": "quest-follow", "title": "重试闭环", "objective": "验证重试", "completionEvidence": ["重试测试通过"], "dependencyIds": ["follow-milestone-1"], "order": 2 },
+              { "id": "follow-milestone-3", "questId": "quest-follow", "title": "恢复闭环", "objective": "验证重启恢复", "completionEvidence": ["恢复测试通过"], "dependencyIds": ["follow-milestone-2"], "order": 3 }
+            ]
+          }
+        }
+      },
+      {
+        "request": { "requestId": "follow-steps", "requestFingerprint": "follow-steps-fingerprint", "responsibility": "steps", "goalId": "goal-follow-up", "targetId": "follow-milestone-1", "issuedAt": "2026-07-15T01:05:00Z" },
+        "response": {
+          "requestId": "follow-steps",
+          "requestFingerprint": "follow-steps-fingerprint",
+          "responsibility": "steps",
+          "candidate": {
+            "steps": [
+              { "id": "follow-step-1", "milestoneId": "follow-milestone-1", "title": "收集20条跨领域失败案例", "instruction": "逐条记录失败输入", "completionCriterion": "达到20条", "estimatedMinutes": 45, "order": 1, "isRecommended": true }
+            ]
+          }
+        }
+      }
+    ],
+    "checkpoints": [
+      {
+        "schemaVersion": "1.0.0",
+        "route": "position_follow_up",
+        "status": "content",
+        "aggregateVersion": 4,
+        "presentation": {
+          "route": "position_follow_up",
+          "questionId": "question-core-flow",
+          "prompt": "核心流程目前到哪一步？",
+          "options": [
+            { "id": "option-not-started", "label": "还没有开始" },
+            { "id": "option-partial", "label": "部分流程可运行" },
+            { "id": "option-complete", "label": "核心流程已经跑通" }
+          ],
+          "questionNumber": 1,
+          "maximumQuestions": 3
+        },
+        "error": null
+      }
+    ],
+    "expectedTodayLink": { "stepId": "follow-step-1", "taskItemId": "mock-task-follow-step-1" },
+    "resume": null
+  }
+}

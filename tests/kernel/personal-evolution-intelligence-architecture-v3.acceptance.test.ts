@@ -98,6 +98,9 @@ describe("Personal Evolution Intelligence Architecture v3.0 freeze", () => {
     expect(changelog).toContain(
       "## 3.0.0 - Personal Evolution Intelligence Architecture v3.0",
     );
-    expect(dashboard).toContain("- Closed Beta Preparation");
+    expect(dashboard).toContain("- Growth Path AI (CBP4)");
+    expect(dashboard).not.toMatch(/## Allowed Next Step[\s\S]*?- M7:/);
+    expect(read("docs/Exceptions/PEI-V3-EX1-Closed-Beta-Progression.md"))
+      .toContain("Architecture Exception: PASS");
   });
 });

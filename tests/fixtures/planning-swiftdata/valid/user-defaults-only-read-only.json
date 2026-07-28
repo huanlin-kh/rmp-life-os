@@ -1,0 +1,10 @@
+{
+  "fixtureVersion": "1.0.0",
+  "caseId": "user-defaults-only-read-only-fallback",
+  "expected": { "valid": true, "reasonCode": null },
+  "payload": {
+    "contractType": "bootstrapState",
+    "kind": "user_defaults_read_only",
+    "deterministicGoalId": "goal-user-defaults-deterministic"
+  }
+}

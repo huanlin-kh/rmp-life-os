@@ -3,12 +3,61 @@ import SwiftUI
 struct DeepFocusFlowView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var viewModel: DeepFocusFlowViewModel
+    let onCrystalDelta: (Int) -> Void
+    let onSessionSettled: (Bool) -> Void
+    /// 深渊屏蔽启动成功后，交给行动「沙滩专注页」承接计时 UI。
+    let onFocusStarted: () -> Void
     let onClose: () -> Void
+    @State private var didApplyCrystalDelta = false
+    @State private var didEmitSessionSettled = false
+    @State private var didEmitFocusStarted = false
 
     @MainActor
-    init(taskTitle: String, duration: DeepFocusDuration, onClose: @escaping () -> Void) {
-        _viewModel = StateObject(wrappedValue: DeepFocusFlowViewModel(taskTitle: taskTitle, duration: duration))
+    init(
+        taskTitle: String,
+        durationMinutes: Int,
+        crystalMode: FocusCrystalMode = .abyss,
+        crystalStake: Int? = nil,
+        onCrystalDelta: @escaping (Int) -> Void = { _ in },
+        onSessionSettled: @escaping (Bool) -> Void = { _ in },
+        onFocusStarted: @escaping () -> Void = {},
+        onClose: @escaping () -> Void
+    ) {
+        _viewModel = StateObject(
+            wrappedValue: DeepFocusFlowViewModel(
+                taskTitle: taskTitle,
+                durationMinutes: durationMinutes,
+                crystalMode: crystalMode,
+                crystalStakeOverride: crystalStake
+            )
+        )
+        self.onCrystalDelta = onCrystalDelta
+        self.onSessionSettled = onSessionSettled
+        self.onFocusStarted = onFocusStarted
         self.onClose = onClose
+    }
+
+    @MainActor
+    init(
+        taskTitle: String,
+        duration: DeepFocusDuration,
+        crystalMode: FocusCrystalMode = .abyss,
+        crystalStake: Int? = nil,
+        onCrystalDelta: @escaping (Int) -> Void = { _ in },
+        onSessionSettled: @escaping (Bool) -> Void = { _ in },
+        onFocusStarted: @escaping () -> Void = {},
+        onClose: @escaping () -> Void
+    ) {
+        self.init(
+            taskTitle: taskTitle,
+            durationMinutes: duration.rawValue,
+            crystalMode: crystalMode,
+            crystalStake: crystalStake,
+            onCrystalDelta: onCrystalDelta,
+            onSessionSettled: onSessionSettled,
+            onFocusStarted: onFocusStarted,
+            onClose: onClose
+        )
     }
 
     var body: some View {
@@ -25,7 +74,6 @@ struct DeepFocusFlowView: View {
                 case .launchCountdown: launchPage
                 case .authorization: authorizationPage
                 case .appSelection: selectionPage
-                case .confirmation: confirmationPage
                 case .focusing: focusingPage
                 case .settlement: settlementPage
                 }
@@ -39,17 +87,53 @@ struct DeepFocusFlowView: View {
             if phase == .background { viewModel.recordInterruption() }
             if phase == .active { viewModel.reconcile() }
         }
+        .onChange(of: viewModel.phase) { _, phase in
+            if phase == .focusing, !didEmitFocusStarted {
+                didEmitFocusStarted = true
+                onFocusStarted()
+            }
+            guard phase == .settlement else { return }
+            if !didApplyCrystalDelta, let delta = viewModel.crystalSettlement?.crystalDelta {
+                onCrystalDelta(delta)
+                didApplyCrystalDelta = true
+            }
+            if !didEmitSessionSettled {
+                let completed = viewModel.crystalSettlement?.completed
+                    ?? (viewModel.session?.completed == true)
+                onSessionSettled(completed)
+                didEmitSessionSettled = true
+            }
+        }
     }
 
     private var launchPage: some View {
-        VStack(spacing: 26) {
-            Text("\(viewModel.launchCountdown)")
-                .font(.system(size: 96, weight: .black, design: .rounded))
-                .foregroundStyle(.yellow)
-                .contentTransition(.numericText())
-            Text("深渊模式即将开启")
-                .font(.largeTitle.bold())
-            taskCard
+        GeometryReader { proxy in
+            // 相对原先略上移一点点，不贴顶。
+            let topGap = proxy.size.height * 0.16
+            let boxHeight = proxy.size.height * 0.64
+            let countdownSize = min(96, max(64, boxHeight * 0.28))
+
+            VStack(spacing: 0) {
+                Color.clear.frame(height: topGap)
+                VStack(spacing: min(28, boxHeight * 0.08)) {
+                    Text("深渊模式即将开启")
+                        .font(.title.bold())
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.75)
+                        .lineLimit(2)
+                    Text("\(viewModel.launchCountdown)")
+                        .font(.system(size: countdownSize, weight: .black, design: .rounded))
+                        .foregroundStyle(.yellow)
+                        .contentTransition(.numericText())
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                    taskCard
+                }
+                .frame(maxWidth: .infinity, maxHeight: boxHeight, alignment: .center)
+                .clipped()
+                Spacer(minLength: 0)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
         }
         .foregroundStyle(.white)
     }
@@ -76,18 +160,10 @@ struct DeepFocusFlowView: View {
     }
 
     private var selectionPage: some View {
-        DeepFocusAppSelectionView(onSaved: viewModel.selectionSaved)
-            .clipShape(RoundedRectangle(cornerRadius: 24))
-    }
-
-    private var confirmationPage: some View {
-        VStack(spacing: 24) {
-            Text("深渊模式即将开启")
-                .font(.largeTitle.bold())
-            taskCard
+        VStack(spacing: 16) {
             errorText
-            Button("确认进入深渊") { viewModel.confirmAndStart() }
-                .deepFocusPrimaryButton()
+            DeepFocusAppSelectionView(onSaved: viewModel.selectionSaved)
+                .clipShape(RoundedRectangle(cornerRadius: 24))
             Button("返回", action: onClose)
                 .foregroundStyle(.white.opacity(0.7))
         }
@@ -96,50 +172,55 @@ struct DeepFocusFlowView: View {
 
     private var focusingPage: some View {
         VStack(spacing: 30) {
-            Text("🔥 深渊模式进行中")
+            ProgressView()
+                .tint(.yellow)
+                .scaleEffect(1.4)
+            Text("正在进入专注…")
                 .font(.title.bold())
-            Text(viewModel.formattedRemaining)
-                .font(.system(size: 72, weight: .black, design: .monospaced))
-                .foregroundStyle(.yellow)
-            VStack(spacing: 8) {
-                Text("当前任务")
-                    .foregroundStyle(.white.opacity(0.62))
-                Text(viewModel.taskTitle)
-                    .font(.title2.bold())
-                    .multilineTextAlignment(.center)
-            }
-            Text("系统仅限制你选择的 App；RMP 无法也不会锁死整部手机。")
-                .font(.footnote)
-                .foregroundStyle(.white.opacity(0.55))
+            Text(viewModel.taskTitle)
+                .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
+                .foregroundStyle(.white.opacity(0.82))
         }
         .foregroundStyle(.white)
     }
 
     private var settlementPage: some View {
-        VStack(spacing: 22) {
-            Image(systemName: "flag.checkered.circle.fill")
+        let settlement = viewModel.crystalSettlement
+            ?? FocusCrystalRewardRules.settle(
+                mode: viewModel.crystalMode,
+                minutes: viewModel.durationMinutes,
+                completed: viewModel.session?.completed == true,
+                abyssStakeOverride: viewModel.crystalMode == .abyss ? viewModel.crystalStakeOverride : nil
+            )
+        let completed = settlement.completed
+        return VStack(spacing: 22) {
+            Image(systemName: completed ? "flag.checkered.circle.fill" : "xmark.octagon.fill")
                 .font(.system(size: 72))
                 .foregroundStyle(.yellow)
-            Text("恭喜完成深渊挑战！")
+            Text(completed ? "恭喜完成深渊挑战！" : "深渊挑战未完成")
                 .font(.largeTitle.bold())
                 .multilineTextAlignment(.center)
             VStack(spacing: 12) {
-                Text("行动晶石 +30")
-                Text("世界推进 +1")
-                Text("经验值 +50")
+                Text(crystalDeltaLabel(settlement.crystalDelta))
+                if completed {
+                    Text("世界推进 +1")
+                    Text("经验值 +50")
+                } else if settlement.mode == .abyss {
+                    Text("已按契约扣除押注晶石")
+                }
             }
             .font(.title2.bold())
             Text("行动战报")
                 .font(.headline)
                 .padding(.top, 8)
-            Text(viewModel.actionReport)
+            Text(viewModel.actionReport.isEmpty ? settlementSummary(settlement) : viewModel.actionReport)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.white.opacity(0.76))
             if let message = viewModel.errorMessage {
                 Text(message).font(.footnote).foregroundStyle(.orange)
             }
-            Button("收下奖励", action: onClose)
+            Button(completed ? "收下奖励" : "离开深渊", action: onClose)
                 .deepFocusPrimaryButton()
         }
         .foregroundStyle(.white)
@@ -155,13 +236,23 @@ struct DeepFocusFlowView: View {
             Divider()
             Text("预计时间")
                 .foregroundStyle(.secondary)
-            Text("\(viewModel.duration.rawValue)分钟")
+            Text("\(viewModel.durationMinutes)分钟")
                 .font(.title3.bold())
         }
         .foregroundStyle(Color(red: 0.08, green: 0.18, blue: 0.22))
         .padding(24)
         .frame(maxWidth: .infinity)
         .background(.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func crystalDeltaLabel(_ delta: Int) -> String {
+        if delta > 0 { return "行动晶石 +\(delta)" }
+        if delta < 0 { return "行动晶石 \(delta)" }
+        return "行动晶石 +0"
+    }
+
+    private func settlementSummary(_ settlement: FocusCrystalSettlement) -> String {
+        "\(settlement.minutes) 分钟 · \(settlement.mode == .abyss ? "深渊契约" : "普通模式") · \(crystalDeltaLabel(settlement.crystalDelta))"
     }
 
     @ViewBuilder

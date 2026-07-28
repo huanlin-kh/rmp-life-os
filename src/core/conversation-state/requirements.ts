@@ -9,6 +9,8 @@ export function checkStepRequirement(state: ConversationState, nextStep: RMPStep
       return true;
     case "intent":
       return activeGoal !== null && activeGoal.status === "active";
+    case "goal_switch_pending":
+      return Boolean(state.switchPending);
     case "unknown_disambiguation":
       return Boolean(state.activeClarificationTarget);
     case "result_selecting":
@@ -17,6 +19,8 @@ export function checkStepRequirement(state: ConversationState, nextStep: RMPStep
       return state.currentStep === "result_selecting";
     case "direct_free_text_pending":
       return state.currentStep === "result_selecting";
+    case "result_depth_followup":
+      return state.activeCandidateSet?.targetType === "result_depth_followup";
     case "result_confirming":
       return Boolean(activeGoal?.result);
     case "verification":
