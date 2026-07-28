@@ -2,13 +2,23 @@
 
 中文名：RMP Life OS 个人进化运行时架构 v2.0
 
-Status: PROPOSED FOR REVIEW
+Status: FROZEN
 
-Intended Authority: CANONICAL PRODUCT RUNTIME ARCHITECTURE
+Authority: CANONICAL PRODUCT RUNTIME ARCHITECTURE
 
 Type: Product Runtime Architecture
 
 Date: 2026-07-28
+
+Freeze Date: 2026-07-28
+
+Approved Candidate Baseline: commit `f5c469829`
+
+Architecture Review: `docs/PersonalEvolutionRuntimeArchitectureV2Review.md`
+
+Freeze Record: `docs/PersonalEvolutionRuntimeArchitectureV2FreezeRecord.md`
+
+User Confirmation: CONFIRMED
 
 Purpose: 定义 RMP Life OS 如何将 Human Evolution Algorithm 转化为持续、可信、受用户主权约束的个人进化循环。
 
@@ -67,13 +77,15 @@ flowchart TB
 
 ## 0.3 版本继任与兼容关系
 
-在本文件获得用户确认并完成正式冻结前：
+本文件经用户确认、Architecture Review 与 Freeze Record 正式冻结后：
 
-- `Personal Evolution Architecture v1.0` 继续保持既有产品运行架构权威；
-- 本文件只是 v2.0 修订候选，不因文件存在自动成为 Canonical；
+- v2.0 正式继任 `Personal Evolution Architecture v1.0` 的 Product Runtime Authority；v1.0 保留为可追溯的历史基线；
 - 已冻结的 `Personal Evolution Architecture v1.1` 继续作为下游协议与运行时详细设计保留，不被本文件覆盖或静默修改；
-- v2.0 冻结前必须完成与 v1.0、冻结 v1.1、Kernel v2.0 / v1.1 及 Technical Architecture 的兼容审查；
-- v2.0 若被冻结，将继任 v1.0 的 Product Runtime Authority；冻结 v1.1 的后续地位必须通过单独兼容决议确定，而不能由版本号隐式改变。
+- v1.1 中与 v2.0 不冲突的 Experience Submission、Life Event、Event Bus、Human Governance、AI Companion、Projection、Security、Testing 与恢复语义继续有效；
+- v1.1 中“v1.0 remains the canonical product operating architecture”的旧版本关系，由本次更新的冻结决议正式取代；
+- v1.1 的 Evolution State Coordinator 映射为 v2.0 Evolution Orchestrator 的受限子职责，不构成第二编排入口；
+- v2.0 已完成与 v1.0、冻结 v1.1、Kernel v2.0 / v1.1 及当前 Technical Architecture v1.0 的兼容审查；详细结论见 Architecture Review；
+- 任何未来修改仍须通过新的 Review、用户确认与 Freeze Record，不得因版本号自动覆盖冻结边界。
 
 ## 0.4 当前执行治理
 
@@ -957,42 +969,42 @@ Phase 6  Personal Evolution Ecosystem
 
 ## 39. ADR-001：Human Evolution Algorithm 是产品运行协议
 
-- **Status：** Proposed。
+- **Status：** Accepted。
 - **Decision：** Human Evolution Algorithm 定义跨 Use Case 的运行顺序与不变量，不创建 Human Evolution Kernel、Autonomous Engine 或微服务集合。
 - **Why：** 既有 Kernel 已拥有 Reality、Personal Model、Deliberation、Evolution 四平面和六个无状态 Engine；新增平行内核会破坏唯一权威。
 - **Consequence：** Runtime 只能通过 Application、Projection、既有 Engine、治理和 CSE 实现。
 
 ## 40. ADR-002：Model Alignment 是 Projection
 
-- **Status：** Proposed。
+- **Status：** Accepted。
 - **Decision：** 跨 Prediction、Outcome、Feedback 和 Model Claim 的当前误差状态建模为可重建 Model Alignment Projection。
 - **Why：** 误差归因会随目的、证据、时间和竞争解释变化，不具备独立事实权威。
 - **Consequence：** Projection 必须携带来源版本、时效、Unknown 与 Conflict，且不能成为 Model Update Target。
 
 ## 41. ADR-003：Reality Experiment 是 Application Candidate
 
-- **Status：** Proposed。
+- **Status：** Accepted。
 - **Decision：** Experiment / Challenge Design 属于 Application；用户承诺后的实际 Action、Outcome 和 Feedback 复用 Kernel 既有权威。
 - **Why：** 实验设计是建议，不是已发生事实。
 - **Consequence：** Challenge 接受不等于 Action 开始，Experiment 完成不等于模型或身份改变。
 
 ## 42. ADR-004：不创建 Attention Budget Entity
 
-- **Status：** Proposed。
+- **Status：** Accepted。
 - **Decision：** 注意力、能量、认知负荷、恢复和时间窗口作为 Resource Projection。
 - **Why：** 它们高度时变、来源不完整且具有健康敏感性，不应固化为资本账户或人格评分。
 - **Consequence：** 资源 Projection 只能调整候选，不直接改变 Goal、Self 或 Action 状态。
 
 ## 43. ADR-005：Identity Evolution 保持用户主权
 
-- **Status：** Proposed。
+- **Status：** Accepted。
 - **Decision：** Runtime 可以形成 Identity Reflection / Expression / Update Proposal，但 Self-identification Evolution 必须由用户显式确认并经 CSE 提交。
 - **Why：** 身份不是由行为统计或 AI 推断可以替用户拥有的结论。
 - **Consequence：** 系统必须支持 No Change、Reject、Defer、Correction 和 Withdrawal。
 
 ## 44. ADR-006：v2.0 不覆盖冻结 v1.1
 
-- **Status：** Proposed。
+- **Status：** Accepted。
 - **Decision：** v2.0 在冻结后继任 v1.0 的 Product Runtime Authority；现有冻结 v1.1 保持可追溯，需通过单独兼容决议确定其后续地位。
 - **Why：** v1.1 已拥有独立冻结范围和未提交工作区变化，不能被静默覆盖。
 - **Consequence：** v2.0 冻结前必须完成兼容矩阵，任何冲突均显式记录。
@@ -1003,7 +1015,7 @@ Phase 6  Personal Evolution Ecosystem
 
 ## 45. 架构验收
 
-本文件只有在以下条件全部确认后，才有资格从 `PROPOSED FOR REVIEW` 进入冻结流程：
+本文件已按以下条件完成书面 Architecture Review，并经用户确认进入冻结状态：
 
 1. 文档定位为 Product Runtime Architecture，不成为第六技术层或第二 Kernel。
 2. Human Evolution Algorithm 被定义为运行协议，不被宣称为确定性人类科学定律。
@@ -1079,17 +1091,18 @@ Technical Architecture v1.1 不得：
 - 历史不被覆盖；
 - 下一轮选择能够使用被合法接受的新理解。
 
-## 49. 当前提案边界
+## 49. 当前冻结边界
 
 当前结论：
 
-- 本文件是 `PROPOSED FOR REVIEW`，不是已冻结 Canonical；
-- 它不覆盖 v1.0 或冻结 v1.1；
+- 本文件是 `FROZEN / CANONICAL PRODUCT RUNTIME ARCHITECTURE`；
+- 它正式继任 v1.0 的 Product Runtime Authority，但不删除或改写历史文件；
+- 它不覆盖冻结 v1.1 中不冲突的下游协议与详细设计；冲突的旧版本关系以本次 Freeze Record 为准；
 - 它不修改 Kernel Specification v2.0 或 Kernel Detailed Design v1.1；
 - 它不修改当前 Technical Architecture v1.0；
 - 它不授权任何实现；
 - Database Design、API Design 和 M7 Gate 保持关闭；
-- 用户批准、兼容审查和冻结记录完成后，才可成为 Canonical Product Runtime Architecture v2.0。
+- 未来 Technical Architecture v1.1 必须由用户另行启动，并继续受 Dashboard 与 MDS 约束。
 
 ```text
 Personal Intelligence OS
