@@ -15,7 +15,7 @@
     "test:planning:swiftdata:full": "vitest run src/core/planning-swiftdata-knowledge-library src/core/planning-swiftdata-contract src/core/planning-swiftdata-engine tests/kernel/planning-swiftdata-contract.acceptance.test.ts tests/kernel/planning-legacy-migration.integration.test.ts tests/kernel/planning-swiftdata-architecture.acceptance.test.ts && ./scripts/run-planning-swiftdata-record-tests.sh && ./scripts/run-planning-swiftdata-contract-tests.sh && ./scripts/run-planning-swiftdata-repository-tests.sh && npx tsc --noEmit -p tsconfig.planning.json",
     "test:planning:swift": "./scripts/run-planning-contract-swift-tests.sh",
     "test:planning:persistence:contract:swift": "./scripts/run-planning-persistence-contract-tests.sh",
-    "test": "vitest run",
+    "test": "vitest run --no-file-parallelism",
     "test:planning:phase1": "vitest run src/core/planning-knowledge-library src/core/planning-contract src/core/planning-state-machine tests/kernel/planning-contract.acceptance.test.ts tests/kernel/planning-state-machine.integration.test.ts tests/kernel/planning-architecture.acceptance.test.ts",
     "test:planning:persistence": "vitest run src/core/planning-persistence-knowledge-library src/core/planning-persistence-contract tests/kernel/planning-persistence-contract.acceptance.test.ts tests/kernel/planning-persistence-engine.acceptance.test.ts tests/kernel/planning-persistence-repository.integration.test.ts tests/kernel/planning-persistence-architecture.acceptance.test.ts",
     "test:planning:persistence:full": "npm run test:planning:persistence && npm run test:planning:swift && ./scripts/run-planning-persistence-contract-tests.sh && ./scripts/run-planning-persistence-engine-tests.sh && ./scripts/run-planning-persistence-repository-tests.sh",

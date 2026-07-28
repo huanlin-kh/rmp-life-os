@@ -32,6 +32,7 @@ does not change v3.0 architecture semantics or authorize CBP4 implementation in 
 - `scripts/check-milestone-gate.ts`
 - `scripts/check-milestone-gate.test.ts`
 - `tests/kernel/planning-swiftdata-cutover-source-audit.test.ts`
+- `package.json`
 
 The gate change is lifecycle-only: a `Current` exception still audits every changed path, while a
 valid `Frozen` exception remains visible and testable without treating later unrelated milestones
