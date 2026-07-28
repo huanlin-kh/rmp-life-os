@@ -1,4 +1,44 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+
+const validationCalls = vi.hoisted(() => ({
+  asPatch: 0,
+  patch: 0,
+  request: 0,
+  response: 0,
+  correlation: 0,
+  schema: 0,
+}));
+
+vi.mock("../growth-path-ai-contract", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../growth-path-ai-contract")>();
+  return {
+    ...actual,
+    asGrowthPathAIPatch: (...args: Parameters<typeof actual.asGrowthPathAIPatch>) => {
+      validationCalls.asPatch += 1;
+      return actual.asGrowthPathAIPatch(...args);
+    },
+    validateGrowthPathAIPatch: (...args: Parameters<typeof actual.validateGrowthPathAIPatch>) => {
+      validationCalls.patch += 1;
+      return actual.validateGrowthPathAIPatch(...args);
+    },
+    validateGrowthPathAIRequest: (...args: Parameters<typeof actual.validateGrowthPathAIRequest>) => {
+      validationCalls.request += 1;
+      return actual.validateGrowthPathAIRequest(...args);
+    },
+    validateGrowthPathAIResponse: (...args: Parameters<typeof actual.validateGrowthPathAIResponse>) => {
+      validationCalls.response += 1;
+      return actual.validateGrowthPathAIResponse(...args);
+    },
+    validateGrowthPathAIResponseAgainstRequest: (...args: Parameters<typeof actual.validateGrowthPathAIResponseAgainstRequest>) => {
+      validationCalls.correlation += 1;
+      return actual.validateGrowthPathAIResponseAgainstRequest(...args);
+    },
+    validateGrowthPathAISchemaSnapshot: (...args: Parameters<typeof actual.validateGrowthPathAISchemaSnapshot>) => {
+      validationCalls.schema += 1;
+      return actual.validateGrowthPathAISchemaSnapshot(...args);
+    },
+  };
+});
 
 import type {
   GrowthPathAIRequest,
@@ -73,6 +113,45 @@ const response: GrowthPathAIResponse = {
   },
 };
 
+function resetValidationCalls(): void {
+  for (const key of Object.keys(validationCalls) as Array<keyof typeof validationCalls>) {
+    validationCalls[key] = 0;
+  }
+}
+
+function oneShotCanonicalProxy<T extends object>(value: T, replacement: T): {
+  readonly value: T;
+  readonly ownKeysCalls: () => number;
+  readonly descriptorCalls: () => readonly number[];
+} {
+  let ownKeysCalls = 0;
+  const descriptorCalls = new Map<PropertyKey, number>();
+  return {
+    value: new Proxy(value, {
+      ownKeys: (target) => {
+        ownKeysCalls += 1;
+        if (ownKeysCalls > 1) throw new Error("raw value reflected twice");
+        return Reflect.ownKeys(target);
+      },
+      getOwnPropertyDescriptor: (target, property) => {
+        const count = (descriptorCalls.get(property) ?? 0) + 1;
+        descriptorCalls.set(property, count);
+        if (count > 1) throw new Error("raw descriptor reflected twice");
+        return Reflect.getOwnPropertyDescriptor(target, property);
+      },
+      get: (_target, property) => Reflect.get(replacement, property),
+    }),
+    ownKeysCalls: () => ownKeysCalls,
+    descriptorCalls: () => [...descriptorCalls.values()],
+  };
+}
+
+function expectDeepFrozen(value: unknown): void {
+  if (value === null || typeof value !== "object") return;
+  expect(Object.isFrozen(value)).toBe(true);
+  for (const nestedValue of Object.values(value)) expectDeepFrozen(nestedValue);
+}
+
 describe("Growth Path AI Engine", () => {
   test("returns the exact legal goal-analysis patch", () => {
     expect(runGrowthPathAIEngine(request, response)).toEqual({
@@ -133,6 +212,20 @@ describe("Growth Path AI Engine", () => {
     });
   });
 
+  test("uses the combined Contract validation path on a successful response", () => {
+    resetValidationCalls();
+
+    expect(runGrowthPathAIEngine(request, response)).toEqual(expect.objectContaining({ ok: true }));
+    expect(validationCalls).toEqual({
+      asPatch: 1,
+      patch: 0,
+      request: 0,
+      response: 0,
+      correlation: 1,
+      schema: 2,
+    });
+  });
+
   test("fails closed without throwing for hostile response values", () => {
     const throwingGetter = Object.defineProperty({}, "requestId", {
       get: () => { throw new Error("hostile getter"); },
@@ -146,24 +239,19 @@ describe("Growth Path AI Engine", () => {
     }
   });
 
-  test("uses the response canonical snapshot after a live Proxy passes validation", () => {
+  test("canonicalizes each hostile raw input once before using only its snapshot", () => {
+    const snapshotRequest = structuredClone(request);
+    const replacementRequest = structuredClone(request);
+    replacementRequest.input.goalText = "替换目标";
     const snapshotResponse = structuredClone(response);
     const replacementResponse = structuredClone(response);
     replacementResponse.generationId = "replacement-generation";
     replacementResponse.requestFingerprint = "sha256:replacement";
     replacementResponse.candidate.originalText = "替换目标";
-    const liveResponse = new Proxy(snapshotResponse, {
-      ownKeys: (target) => Reflect.ownKeys(target),
-      getOwnPropertyDescriptor: (target, property) => Reflect.getOwnPropertyDescriptor(target, property),
-      get: (target, property, receiver) => {
-        if (property === "candidate" || property === "generationId" || property === "requestFingerprint") {
-          return replacementResponse[property];
-        }
-        return Reflect.get(target, property, receiver);
-      },
-    });
+    const liveRequest = oneShotCanonicalProxy(snapshotRequest, replacementRequest);
+    const liveResponse = oneShotCanonicalProxy(snapshotResponse, replacementResponse);
 
-    expect(runGrowthPathAIEngine(request, liveResponse)).toEqual({
+    expect(runGrowthPathAIEngine(liveRequest.value, liveResponse.value)).toEqual({
       ok: true,
       patch: {
         generationId: request.generationId,
@@ -171,6 +259,12 @@ describe("Growth Path AI Engine", () => {
         candidate: snapshotResponse.candidate,
       },
     });
+    expect(liveRequest.ownKeysCalls()).toBe(1);
+    expect(liveResponse.ownKeysCalls()).toBe(1);
+    expect(liveRequest.descriptorCalls()).toEqual(expect.arrayContaining([1]));
+    expect(liveResponse.descriptorCalls()).toEqual(expect.arrayContaining([1]));
+    expect(liveRequest.descriptorCalls().every((count) => count === 1)).toBe(true);
+    expect(liveResponse.descriptorCalls().every((count) => count === 1)).toBe(true);
   });
 
   test.each([
@@ -189,16 +283,15 @@ describe("Growth Path AI Engine", () => {
   });
 
   test("returns an immutable Contract snapshot instead of input references", () => {
-    const result = runGrowthPathAIEngine(request, response);
+    const input = structuredClone(response);
+    const result = runGrowthPathAIEngine(request, input);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    expect(result.patch.candidate).not.toBe(response.candidate);
-    expect(Object.isFrozen(result.patch)).toBe(true);
-    expect(Object.isFrozen(result.patch.candidate)).toBe(true);
-    expect(Object.isFrozen(result.patch.candidate.stages)).toBe(true);
+    expect(result.patch.candidate).not.toBe(input.candidate);
+    expectDeepFrozen(result.patch);
 
-    response.candidate.normalizedText = "被篡改的输入";
+    input.candidate.normalizedText = "被篡改的输入";
     expect(result.patch.candidate.normalizedText).toBe("在 2027-01-09 前上架 RMP Life OS");
   });
 

@@ -2,8 +2,6 @@ import {
   asGrowthPathAIPatch,
   freezeCanonicalSnapshot,
   validateGrowthPathAIPatch,
-  validateGrowthPathAIRequest,
-  validateGrowthPathAIResponse,
   validateGrowthPathAIResponseAgainstRequest,
   validateGrowthPathAISchemaSnapshot,
   type GrowthPathAIPatch,
@@ -30,12 +28,6 @@ export function runGrowthPathAIEngine(
     const requestSnapshot = freezeCanonicalSnapshot(structuredClone(requestSnapshotResult.snapshot));
     const responseSnapshot = freezeCanonicalSnapshot(structuredClone(responseSnapshotResult.snapshot));
 
-    const requestValidation = validateGrowthPathAIRequest(requestSnapshot);
-    if (!requestValidation.ok) return failure(requestValidation.errors);
-
-    const responseValidation = validateGrowthPathAIResponse(responseSnapshot);
-    if (!responseValidation.ok) return failure(responseValidation.errors);
-
     const correlation = validateGrowthPathAIResponseAgainstRequest(responseSnapshot, requestSnapshot);
     if (!correlation.ok) return failure(correlation.errors);
 
@@ -45,11 +37,10 @@ export function runGrowthPathAIEngine(
       generationId: response.generationId,
       requestFingerprint: response.requestFingerprint,
     } satisfies GrowthPathAIPatch;
-    const patchValidation = validateGrowthPathAIPatch(patchValue);
-    if (!patchValidation.ok) return failure(patchValidation.errors);
-
     const patch = asGrowthPathAIPatch(patchValue);
-    return patch === undefined ? failure(["patch validation failed closed"]) : { ok: true, patch };
+    if (patch !== undefined) return { ok: true, patch };
+
+    return failure(validateGrowthPathAIPatch(patchValue).errors);
   } catch {
     return failure(["engine validation failed closed"]);
   }
