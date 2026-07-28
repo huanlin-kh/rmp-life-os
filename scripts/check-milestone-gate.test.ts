@@ -878,7 +878,7 @@ describe("Closed Beta milestone gate", () => {
 
     expect(directSwiftObjectKeys(generationAuditBody).sort()).toEqual(canonicalGenerationKeys);
     expect(directSwiftObjectKeys(generationAuditBody, 16).sort()).toEqual([
-      "errors", "knowledgeVersion", "ok",
+      "errors", "generationId", "knowledgeVersion", "ok",
     ]);
     expect(directSwiftObjectKeys(candidateBody).sort()).toEqual(Object.keys(candidate).sort());
     expect(validatePlanningAICandidate(candidate)).toEqual({ ok: true, issues: [] });
@@ -887,6 +887,7 @@ describe("Closed Beta milestone gate", () => {
     );
     expect(validatePlanningAICandidate(missingResponsibility).ok).toBe(false);
     expect(generationAuditBody).toContain('"knowledgeVersion": .string(audit.knowledgeVersion)');
+    expect(generationAuditBody).toContain('"generationId": .string(request.requestId)');
     expect(candidateBody).toContain('"responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue)');
     expect(approved).toContain("let generationAudit = envelope.generationAudit");
     expect(approved).toContain("Self.isCompleteSuccessfulGoalAnalysisAudit(generationAudit)");
@@ -896,6 +897,7 @@ describe("Closed Beta milestone gate", () => {
       "audit.knowledgeVersion", "audit.promptVersion", "audit.outputSchemaVersion",
       "audit.modelIdentifier", "audit.startedAt", "audit.completedAt", "audit.rawResponse",
       "audit.latencyMilliseconds >= 0", "audit.validationSucceeded", "audit.validationErrors.isEmpty",
+      "Self.hasVisibleText", "isDefaultIgnorable",
     ]) expect(approved).toContain(token);
     for (const key of ['"model"', '"validationResult"', '"latencyMs"', '"retryCount"']) expect(approved).toContain(key);
     for (const forbidden of ['"modelIdentifier":', '"validation":', '"latencyMilliseconds":', "generationAudit.map"]) expect(approved).not.toContain(forbidden);
@@ -918,6 +920,52 @@ describe("Closed Beta milestone gate", () => {
 
     expect(approved).toContain(expectedBoundary);
     expect(approved).not.toContain("        ])\n    }\n    }\n\n    private static func positioningSession");
+    expect(() => execFileSync("xcrun", ["swiftc", "-frontend", "-parse", "-"], {
+      input: approved, encoding: "utf8",
+    })).not.toThrow();
+  });
+
+  test("requires the reducer to validate canonical audit identity and roadmap-bound parsed candidate", () => {
+    const foundation = "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f";
+    const restriction = growthPathAICutoverExceptionRestrictions[3];
+    const path = restriction.split("::", 1)[0];
+    const baseline = execFileSync("git", ["show", foundation + ":" + path], { cwd: process.cwd(), encoding: "utf8" });
+    const approved = approvedGrowthPathAICutoverSource(restriction, baseline)!;
+
+    for (const token of [
+      "guard let request, validateInstallRoadmapGenerationAudit(",
+      "exactKeys(object, expected: generationAuditKeys)",
+      "validationResultKeys", "generationId", "request.requestId",
+      "expectedGoalAnalysisCandidate", "roadmapVersion.snapshot", "PlanningMockResponsibility.goalAnalysis.rawValue",
+      "isNonNegativeInteger", "hasVisibleText", "isDefaultIgnorable",
+    ]) expect(approved).toContain(token);
+    const attacks: Array<[string, string, string]> = [
+      ["extra top-level key", '"startedAt", "completedAt", "latencyMs", "status",', '"startedAt", "completedAt", "latencyMs", "status", "extra",'],
+      ["extra nested key", '"ok", "errors", "knowledgeVersion", "generationId"', '"ok", "errors", "knowledgeVersion", "generationId", "extra"'],
+      ["missing generationId", '"ok", "errors", "knowledgeVersion", "generationId"', '"ok", "errors", "knowledgeVersion"'],
+      ["stale generationId", 'string(validationResult, "generationId") == request.requestId', 'string(validationResult, "generationId") == "stale"'],
+      ["stale fingerprint", 'string(object, "requestFingerprint") == request.requestFingerprint', 'string(object, "requestFingerprint") == "stale"'],
+      ["stale goal", 'string(object, "goalId") == goal.id', 'string(object, "goalId") == "stale"'],
+      ["stale target", 'string(object, "targetId") == roadmapVersion.id', 'string(object, "targetId") == "stale"'],
+      ["candidate field drift", '"successDefinition": .string(goal.successDefinition),', '"successDefinition": .string("drift"),'],
+      ["candidate stage drift", '"order": .number(Double(stage.order)),', '"order": .number(Double(stage.order + 1)),'],
+      ["negative latency", 'return value >= 0 && value.rounded(.towardZero) == value', 'return value >= -1 && value.rounded(.towardZero) == value'],
+      ["fractional latency", 'return value >= 0 && value.rounded(.towardZero) == value', 'return value >= 0'],
+      ["validation failure", 'boolean(validationResult, "ok") == true', 'boolean(validationResult, "ok") == false'],
+    ];
+    for (const [, before, after] of attacks) {
+      const source = approved.replace(before, after);
+      expect(source).not.toBe(approved);
+      expect(validateFreezeExceptionRestriction(restriction, { baseline, current: source })).toMatch(
+        /changed bytes outside the approved exact cutover transformation/,
+      );
+    }
+    for (const field of [
+      "outputSchemaVersion", "model", "promptVersion", "rawResponse", "startedAt", "completedAt",
+    ]) expect(approved).toContain(`visibleString(object, "${field}")`);
+    expect(approved).toContain('visibleString(validationResult, "knowledgeVersion")');
+    expect(approved).toContain("providerRequestIDIsNilOrVisible(object)");
+    expect(approved).toContain("case let .installRoadmap(goal, roadmapVersion, roadmap, stages, generationAudit):");
     expect(() => execFileSync("xcrun", ["swiftc", "-frontend", "-parse", "-"], {
       input: approved, encoding: "utf8",
     })).not.toThrow();
@@ -980,6 +1028,19 @@ describe("Closed Beta milestone gate", () => {
       const current = execFileSync("git", ["show", `${historical}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
       expect(validateFreezeExceptionRestriction(restriction, { baseline, current })).toMatch(
         /changed bytes outside the approved exact cutover transformation|must remain byte-identical to baseline/,
+      );
+    }
+  });
+
+  test("marks the prior 86b Coordinator and Reducer audit sources Governance RED", () => {
+    const foundation = "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f";
+    const historical = "86b21a1d1";
+    for (const restriction of growthPathAICutoverExceptionRestrictions.slice(2, 4)) {
+      const path = restriction.split("::", 1)[0];
+      const baseline = execFileSync("git", ["show", `${foundation}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
+      const current = execFileSync("git", ["show", `${historical}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
+      expect(validateFreezeExceptionRestriction(restriction, { baseline, current })).toMatch(
+        /changed bytes outside the approved exact cutover transformation/,
       );
     }
   });

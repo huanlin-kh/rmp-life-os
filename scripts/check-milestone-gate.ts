@@ -1375,7 +1375,7 @@ function validateRestriction(
     return validateExactCutoverSource(sources, coordinatorAuditReplacements());
   }
   if (restriction.endsWith("::atomic-generation-audit-only")) {
-    return validateExactCutoverSource(sources, reducerAuditReplacements());
+    return validateExactCutoverSource(sources, finalReducerAuditReplacements());
   }
   if (restriction.endsWith("::generation-diagnostics-only")) {
     return validateExactCutoverSource(sources, architectAuditReplacements());
@@ -1440,8 +1440,8 @@ export function approvedGrowthPathAICutoverSource(restriction: string, baseline:
       : restriction.endsWith("::goal-analysis-composition-and-audit-only")
         ? coordinatorAuditReplacements()
         : restriction.endsWith("::atomic-generation-audit-only")
-          ? reducerAuditReplacements()
-          : restriction.endsWith("::generation-diagnostics-only")
+          ? finalReducerAuditReplacements()
+        : restriction.endsWith("::generation-diagnostics-only")
             ? architectAuditReplacements()
             : undefined;
   return replacements ? applyExactReplacements(baseline, replacements) : undefined;
@@ -1496,7 +1496,313 @@ function reducerAuditReplacements(): ReadonlyArray<readonly [string, string]> {
   ]];
 }
 
+function finalReducerAuditReplacements(): ReadonlyArray<readonly [string, string]> {
+  return [[
+    `        roadmap: PlanningContractRoadmap,\n        stages: [PlanningContractStage]\n    )`,
+    `        roadmap: PlanningContractRoadmap,\n        stages: [PlanningContractStage],\n        generationAudit: PlanningJSONValue\n    )`,
+  ], [
+    `        case let .installRoadmap(goal, roadmapVersion, roadmap, stages):`,
+    `        case let .installRoadmap(goal, roadmapVersion, roadmap, stages, generationAudit):`,
+  ], [
+    `            guard aggregate.roadmaps.isEmpty, aggregate.stages.isEmpty else {\n                return reject("ILLEGAL_EDGE")\n            }`,
+    `            guard aggregate.roadmaps.isEmpty, aggregate.stages.isEmpty else {\n                return reject("ILLEGAL_EDGE")\n            }\n            guard let request, validateInstallRoadmapGenerationAudit(\n                generationAudit,\n                request: request,\n                goal: goal,\n                roadmapVersion: roadmapVersion,\n                roadmap: roadmap,\n                stages: stages,\n                occurredAt: occurredAt\n            ) else {\n                return reject("INVALID_GENERATION_AUDIT")\n            }`,
+  ], [
+    `                roadmaps: [roadmap],\n                stages: stages,\n                commandId: commandId`,
+    `                roadmaps: [roadmap],\n                stages: stages,\n                aiGenerations: aggregate.aiGenerations + [generationAudit],\n                commandId: commandId`,
+  ], [
+    `    private static func reject(_ code: String) -> PlanningMockDomainReductionResult {`,
+    String.raw`    private static let generationAuditKeys: Set<String> = [
+        "id", "schemaVersion", "entityVersion", "createdAt", "updatedAt", "goalId", "targetId",
+        "responsibility", "requestFingerprint", "outputSchemaVersion", "model", "promptVersion",
+        "providerRequestId", "rawResponse", "parsedCandidate", "validationResult", "retryCount",
+        "startedAt", "completedAt", "latencyMs", "status",
+    ]
+    private static let validationResultKeys: Set<String> = ["ok", "errors", "knowledgeVersion", "generationId"]
+
+    private static func validateInstallRoadmapGenerationAudit(
+        _ audit: PlanningJSONValue,
+        request: PlanningMockDomainRequestIdentity,
+        goal: PlanningContractGoal,
+        roadmapVersion: PlanningContractRoadmapVersion,
+        roadmap: PlanningContractRoadmap,
+        stages: [PlanningContractStage],
+        occurredAt: String
+    ) -> Bool {
+        guard case let .object(object) = audit,
+              exactKeys(object, expected: generationAuditKeys),
+              string(object, "id") == "ai-generation:\(request.requestId)",
+              string(object, "schemaVersion") == "1.0.0",
+              number(object, "entityVersion") == 1,
+              string(object, "createdAt") == occurredAt,
+              string(object, "updatedAt") == occurredAt,
+              string(object, "goalId") == goal.id,
+              string(object, "targetId") == roadmapVersion.id,
+              string(object, "status") == "succeeded",
+              string(object, "responsibility") == PlanningMockResponsibility.goalAnalysis.rawValue,
+              string(object, "requestFingerprint") == request.requestFingerprint,
+              visibleString(object, "outputSchemaVersion"),
+              visibleString(object, "model"),
+              visibleString(object, "promptVersion"),
+              visibleString(object, "rawResponse"),
+              visibleString(object, "startedAt"),
+              visibleString(object, "completedAt"),
+              providerRequestIDIsNilOrVisible(object),
+              isNonNegativeInteger(number(object, "latencyMs")),
+              number(object, "retryCount") == 0,
+              case let .object(validationResult)? = object["validationResult"],
+              exactKeys(validationResult, expected: validationResultKeys),
+              boolean(validationResult, "ok") == true,
+              emptyArray(validationResult, "errors"),
+              visibleString(validationResult, "knowledgeVersion"),
+              string(validationResult, "generationId") == request.requestId,
+              let expectedCandidate = expectedGoalAnalysisCandidate(
+                  goal: goal,
+                  roadmapVersion: roadmapVersion,
+                  roadmap: roadmap,
+                  stages: stages
+              ),
+              object["parsedCandidate"] == expectedCandidate else {
+            return false
+        }
+        return true
+    }
+
+    private static func expectedGoalAnalysisCandidate(
+        goal: PlanningContractGoal,
+        roadmapVersion: PlanningContractRoadmapVersion,
+        roadmap: PlanningContractRoadmap,
+        stages: [PlanningContractStage]
+    ) -> PlanningJSONValue? {
+        guard case let .string(domain)? = roadmapVersion.snapshot["domain"],
+              case let .array(summaryPath)? = roadmapVersion.snapshot["summaryPath"] else {
+            return nil
+        }
+        return .object([
+            "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),
+            "originalText": .string(goal.originalText),
+            "normalizedText": .string(goal.normalizedText),
+            "successDefinition": .string(goal.successDefinition),
+            "domain": .string(domain),
+            "pathType": .string(roadmap.pathType.rawValue),
+            "confidence": .number(roadmap.confidence),
+            "warnings": .array(roadmap.warnings.map(PlanningJSONValue.string)),
+            "stages": .array(stages.map { stage in
+                .object([
+                    "id": .string(stage.id),
+                    "title": .string(stage.title),
+                    "summary": .string(stage.summary),
+                    "stateBefore": .string(stage.stateBefore),
+                    "stateAfter": .string(stage.stateAfter),
+                    "goalContribution": .string(stage.goalContribution),
+                    "entryEvidence": .array(stage.entryEvidence.map(PlanningJSONValue.string)),
+                    "completionEvidence": .array(stage.completionEvidence.map(PlanningJSONValue.string)),
+                    "dependencyIds": .array(stage.dependencyIds.map(PlanningJSONValue.string)),
+                    "parallelStageIds": .array(stage.parallelStageIds.map(PlanningJSONValue.string)),
+                    "order": .number(Double(stage.order)),
+                ])
+            }),
+            "summaryPath": .array(summaryPath),
+        ])
+    }
+
+    private static func exactKeys(_ object: [String: PlanningJSONValue], expected: Set<String>) -> Bool {
+        Set(object.keys) == expected
+    }
+
+    private static func string(_ object: [String: PlanningJSONValue], _ key: String) -> String? {
+        guard case let .string(value)? = object[key] else { return nil }
+        return value
+    }
+
+    private static func number(_ object: [String: PlanningJSONValue], _ key: String) -> Double? {
+        guard case let .number(value)? = object[key] else { return nil }
+        return value
+    }
+
+    private static func boolean(_ object: [String: PlanningJSONValue], _ key: String) -> Bool? {
+        guard case let .boolean(value)? = object[key] else { return nil }
+        return value
+    }
+
+    private static func emptyArray(_ object: [String: PlanningJSONValue], _ key: String) -> Bool {
+        guard case let .array(value)? = object[key] else { return false }
+        return value.isEmpty
+    }
+
+    private static func visibleString(_ object: [String: PlanningJSONValue], _ key: String) -> Bool {
+        guard let value = string(object, key) else { return false }
+        return hasVisibleText(value)
+    }
+
+    private static func providerRequestIDIsNilOrVisible(_ object: [String: PlanningJSONValue]) -> Bool {
+        guard let value = object["providerRequestId"] else { return false }
+        switch value {
+        case .null: return true
+        case let .string(providerRequestId): return hasVisibleText(providerRequestId)
+        default: return false
+        }
+    }
+
+    private static func isNonNegativeInteger(_ value: Double?) -> Bool {
+        guard let value else { return false }
+        return value >= 0 && value.rounded(.towardZero) == value
+    }
+
+    private static func hasVisibleText(_ value: String) -> Bool {
+        value.unicodeScalars.contains { scalar in
+            !CharacterSet.whitespacesAndNewlines.contains(scalar) && !isDefaultIgnorable(scalar)
+        }
+    }
+
+    private static func isDefaultIgnorable(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x00AD, 0x034F, 0x061C, 0x115F...0x1160, 0x17B4...0x17B5,
+             0x180B...0x180F, 0x200B...0x200F, 0x202A...0x202E, 0x2060...0x206F,
+             0x3164, 0xFE00...0xFE0F, 0xFEFF, 0xFFA0, 0xFFF0...0xFFF8,
+             0x1BCA0...0x1BCA3, 0x1D173...0x1D17A, 0xE0000...0xE0FFF:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private static func reject(_ code: String) -> PlanningMockDomainReductionResult {`,
+  ]];
+}
+
 const coordinatorAtomicAuditAfter = "        return .installRoadmap(\n            goal: goal,\n            roadmapVersion: version,\n            roadmap: roadmap,\n            stages: stages,\n            generationAudit: generationAuditJSON(\n                generationAudit,\n                candidate: candidate,\n                request: request,\n                goalId: aggregate.id,\n                targetId: versionId,\n                occurredAt: occurredAt\n            )\n        )\n    }\n\n    private static func isCompleteSuccessfulGoalAnalysisAudit(\n        _ audit: PlanningMockGenerationAudit\n    ) -> Bool {\n        [\n            audit.knowledgeVersion,\n            audit.promptVersion,\n            audit.outputSchemaVersion,\n            audit.modelIdentifier,\n            audit.startedAt,\n            audit.completedAt,\n            audit.rawResponse,\n        ].allSatisfy({ !$0.isEmpty })\n            && (audit.providerRequestId == nil || !(audit.providerRequestId?.isEmpty ?? true))\n            && audit.latencyMilliseconds >= 0\n            && audit.validationSucceeded\n            && audit.validationErrors.isEmpty\n    }\n\n    private static func generationAuditJSON(\n        _ audit: PlanningMockGenerationAudit,\n        candidate: PlanningMockGoalAnalysisCandidate,\n        request: PlanningMockRequestMetadata,\n        goalId: String,\n        targetId: String,\n        occurredAt: String\n    ) -> PlanningJSONValue {\n        .object([\n            \"id\": .string(\"ai-generation:\\(request.requestId)\"),\n            \"schemaVersion\": .string(\"1.0.0\"),\n            \"entityVersion\": .number(1),\n            \"createdAt\": .string(occurredAt),\n            \"updatedAt\": .string(occurredAt),\n            \"goalId\": .string(goalId),\n            \"targetId\": .string(targetId),\n            \"status\": .string(\"succeeded\"),\n            \"responsibility\": .string(PlanningMockResponsibility.goalAnalysis.rawValue),\n            \"requestFingerprint\": .string(request.requestFingerprint),\n            \"promptVersion\": .string(audit.promptVersion),\n            \"outputSchemaVersion\": .string(audit.outputSchemaVersion),\n            \"model\": .string(audit.modelIdentifier),\n            \"providerRequestId\": audit.providerRequestId.map(PlanningJSONValue.string) ?? .null,\n            \"startedAt\": .string(audit.startedAt),\n            \"completedAt\": .string(audit.completedAt),\n            \"latencyMs\": .number(Double(audit.latencyMilliseconds)),\n            \"rawResponse\": .string(audit.rawResponse),\n            \"parsedCandidate\": goalAnalysisCandidateJSON(candidate),\n            \"validationResult\": .object([\n                \"knowledgeVersion\": .string(audit.knowledgeVersion),\n                \"ok\": .boolean(audit.validationSucceeded),\n                \"errors\": .array(audit.validationErrors.map(PlanningJSONValue.string)),\n            ]),\n            \"retryCount\": .number(0),\n        ])\n    }\n\n    private static func goalAnalysisCandidateJSON(\n        _ candidate: PlanningMockGoalAnalysisCandidate\n    ) -> PlanningJSONValue {\n        .object([\n            \"responsibility\": .string(PlanningMockResponsibility.goalAnalysis.rawValue),\n            \"originalText\": .string(candidate.originalText),\n            \"normalizedText\": .string(candidate.normalizedText),\n            \"successDefinition\": .string(candidate.successDefinition),\n            \"domain\": .string(candidate.domain),\n            \"pathType\": .string(candidate.pathType.rawValue),\n            \"confidence\": .number(candidate.confidence),\n            \"warnings\": .array(candidate.warnings.map(PlanningJSONValue.string)),\n            \"stages\": .array(candidate.stages.map { stage in\n                .object([\n                    \"id\": .string(stage.id),\n                    \"title\": .string(stage.title),\n                    \"summary\": .string(stage.summary),\n                    \"stateBefore\": .string(stage.stateBefore),\n                    \"stateAfter\": .string(stage.stateAfter),\n                    \"goalContribution\": .string(stage.goalContribution),\n                    \"entryEvidence\": .array(stage.entryEvidence.map(PlanningJSONValue.string)),\n                    \"completionEvidence\": .array(stage.completionEvidence.map(PlanningJSONValue.string)),\n                    \"dependencyIds\": .array(stage.dependencyIds.map(PlanningJSONValue.string)),\n                    \"parallelStageIds\": .array(stage.parallelStageIds.map(PlanningJSONValue.string)),\n                    \"order\": .number(Double(stage.order)),\n                ])\n            }),\n            \"summaryPath\": .array(candidate.summaryPath.map { summary in\n                .object([\n                    \"id\": .string(summary.id),\n                    \"title\": .string(summary.title),\n                    \"summary\": .string(summary.summary),\n                    \"sourceStageIds\": .array(summary.sourceStageIds.map(PlanningJSONValue.string)),\n                    \"order\": .number(Double(summary.order)),\n                ])\n            }),\n        ])\n    }";
+
+void reducerAuditReplacements;
+void coordinatorAtomicAuditAfter;
+
+const finalCoordinatorAtomicAuditAfter = String.raw`        return .installRoadmap(
+            goal: goal,
+            roadmapVersion: version,
+            roadmap: roadmap,
+            stages: stages,
+            generationAudit: generationAuditJSON(
+                generationAudit,
+                candidate: candidate,
+                request: request,
+                goalId: aggregate.id,
+                targetId: versionId,
+                occurredAt: occurredAt
+            )
+        )
+    }
+
+    private static func isCompleteSuccessfulGoalAnalysisAudit(
+        _ audit: PlanningMockGenerationAudit
+    ) -> Bool {
+        [
+            audit.knowledgeVersion,
+            audit.promptVersion,
+            audit.outputSchemaVersion,
+            audit.modelIdentifier,
+            audit.startedAt,
+            audit.completedAt,
+            audit.rawResponse,
+        ].allSatisfy({ Self.hasVisibleText($0) })
+            && (audit.providerRequestId == nil || Self.hasVisibleText(audit.providerRequestId!))
+            && audit.latencyMilliseconds >= 0
+            && audit.validationSucceeded
+            && audit.validationErrors.isEmpty
+    }
+
+    private static func hasVisibleText(_ value: String) -> Bool {
+        value.unicodeScalars.contains { scalar in
+            !CharacterSet.whitespacesAndNewlines.contains(scalar) && !isDefaultIgnorable(scalar)
+        }
+    }
+
+    private static func isDefaultIgnorable(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x00AD, 0x034F, 0x061C, 0x115F...0x1160, 0x17B4...0x17B5,
+             0x180B...0x180F, 0x200B...0x200F, 0x202A...0x202E, 0x2060...0x206F,
+             0x3164, 0xFE00...0xFE0F, 0xFEFF, 0xFFA0, 0xFFF0...0xFFF8,
+             0x1BCA0...0x1BCA3, 0x1D173...0x1D17A, 0xE0000...0xE0FFF:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private static func generationAuditJSON(
+        _ audit: PlanningMockGenerationAudit,
+        candidate: PlanningMockGoalAnalysisCandidate,
+        request: PlanningMockRequestMetadata,
+        goalId: String,
+        targetId: String,
+        occurredAt: String
+    ) -> PlanningJSONValue {
+        .object([
+            "id": .string("ai-generation:\(request.requestId)"),
+            "schemaVersion": .string("1.0.0"),
+            "entityVersion": .number(1),
+            "createdAt": .string(occurredAt),
+            "updatedAt": .string(occurredAt),
+            "goalId": .string(goalId),
+            "targetId": .string(targetId),
+            "status": .string("succeeded"),
+            "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),
+            "requestFingerprint": .string(request.requestFingerprint),
+            "promptVersion": .string(audit.promptVersion),
+            "outputSchemaVersion": .string(audit.outputSchemaVersion),
+            "model": .string(audit.modelIdentifier),
+            "providerRequestId": audit.providerRequestId.map(PlanningJSONValue.string) ?? .null,
+            "startedAt": .string(audit.startedAt),
+            "completedAt": .string(audit.completedAt),
+            "latencyMs": .number(Double(audit.latencyMilliseconds)),
+            "rawResponse": .string(audit.rawResponse),
+            "parsedCandidate": goalAnalysisCandidateJSON(candidate),
+            "validationResult": .object([
+                "knowledgeVersion": .string(audit.knowledgeVersion),
+                "generationId": .string(request.requestId),
+                "ok": .boolean(audit.validationSucceeded),
+                "errors": .array(audit.validationErrors.map(PlanningJSONValue.string)),
+            ]),
+            "retryCount": .number(0),
+        ])
+    }
+
+    private static func goalAnalysisCandidateJSON(
+        _ candidate: PlanningMockGoalAnalysisCandidate
+    ) -> PlanningJSONValue {
+        .object([
+            "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),
+            "originalText": .string(candidate.originalText),
+            "normalizedText": .string(candidate.normalizedText),
+            "successDefinition": .string(candidate.successDefinition),
+            "domain": .string(candidate.domain),
+            "pathType": .string(candidate.pathType.rawValue),
+            "confidence": .number(candidate.confidence),
+            "warnings": .array(candidate.warnings.map(PlanningJSONValue.string)),
+            "stages": .array(candidate.stages.map { stage in
+                .object([
+                    "id": .string(stage.id),
+                    "title": .string(stage.title),
+                    "summary": .string(stage.summary),
+                    "stateBefore": .string(stage.stateBefore),
+                    "stateAfter": .string(stage.stateAfter),
+                    "goalContribution": .string(stage.goalContribution),
+                    "entryEvidence": .array(stage.entryEvidence.map(PlanningJSONValue.string)),
+                    "completionEvidence": .array(stage.completionEvidence.map(PlanningJSONValue.string)),
+                    "dependencyIds": .array(stage.dependencyIds.map(PlanningJSONValue.string)),
+                    "parallelStageIds": .array(stage.parallelStageIds.map(PlanningJSONValue.string)),
+                    "order": .number(Double(stage.order)),
+                ])
+            }),
+            "summaryPath": .array(candidate.summaryPath.map { summary in
+                .object([
+                    "id": .string(summary.id),
+                    "title": .string(summary.title),
+                    "summary": .string(summary.summary),
+                    "sourceStageIds": .array(summary.sourceStageIds.map(PlanningJSONValue.string)),
+                    "order": .number(Double(summary.order)),
+                ])
+            }),
+        ])
+    }`;
 
 function coordinatorAuditReplacements(): ReadonlyArray<readonly [string, string]> {
   return [[
@@ -1513,7 +1819,7 @@ function coordinatorAuditReplacements(): ReadonlyArray<readonly [string, string]
     `        _ candidate: PlanningMockGoalAnalysisCandidate,\n        generationAudit: PlanningMockGenerationAudit,\n        request: PlanningMockRequestMetadata,\n        aggregate: PlanningContractAggregate,`,
   ], [
     `        return .installRoadmap(goal: goal, roadmapVersion: version, roadmap: roadmap, stages: stages)\n    }`,
-    coordinatorAtomicAuditAfter,
+    finalCoordinatorAtomicAuditAfter,
   ]];
 }
 
