@@ -2,9 +2,9 @@
 
 中文名：RMP 个人进化核心总纲 v1.0
 
-Status: REVIEW
+Status: FROZEN
 
-Authority: CROSS-ARCHITECTURE CONCEPTUAL CHARTER; NON-CANONICAL FOR RUNTIME STATE
+Authority: FROZEN CROSS-ARCHITECTURE CONCEPTUAL CHARTER; NON-CANONICAL FOR RUNTIME STATE
 
 Upstream Mission Authority: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
 
@@ -19,6 +19,10 @@ Kernel Detailed Authority: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Ker
 Operating Authority: `docs/RMP-Life-OS-Personal-Evolution-Architecture-v1.0.md`
 
 Runtime Reference: `docs/RMP-Life-OS-Personal-Evolution-Architecture-v1.1.md`
+
+Architecture Review: `docs/PersonalEvolutionCoreCharterReview.md`
+
+Freeze Record: `docs/PersonalEvolutionCoreCharterFreezeRecord.md`
 
 Implementation Authority: NONE
 
@@ -631,4 +635,3 @@ Closed Beta Preparation
 ## 33. 最终一句话
 
 > RMP 不以完成更多任务定义成长，而以用户在自主方向上通过现实行动获得反馈、形成受证据约束的学习，并使下一版本的理解、选择和行动真正不同，定义个人进化。
-
