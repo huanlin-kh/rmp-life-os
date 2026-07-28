@@ -1515,8 +1515,8 @@ function reducerAuditReplacements(): ReadonlyArray<readonly [string, string]> {
         stages: [PlanningContractStage],
         occurredAt: String
     ) -> Bool {
-        guard hasVisibleText(request.requestId),
-              hasVisibleText(request.requestFingerprint),
+        guard isVisibleIdentifier(request.requestId),
+              isVisibleIdentifier(request.requestFingerprint),
               case let .object(object) = audit,
               exactKeys(object, expected: generationAuditKeys),
               string(object, "id") == "ai-generation:\(request.requestId)",
@@ -1627,7 +1627,7 @@ function reducerAuditReplacements(): ReadonlyArray<readonly [string, string]> {
         guard let value = object["providerRequestId"] else { return false }
         switch value {
         case .null: return true
-        case let .string(providerRequestId): return hasVisibleText(providerRequestId)
+        case let .string(providerRequestId): return isVisibleIdentifier(providerRequestId)
         default: return false
         }
     }
@@ -1635,6 +1635,15 @@ function reducerAuditReplacements(): ReadonlyArray<readonly [string, string]> {
     private static func isNonNegativeInteger(_ value: Double?) -> Bool {
         guard let value else { return false }
         return value.isFinite && value >= 0 && value.rounded(.towardZero) == value
+    }
+
+    private static func isVisibleIdentifier(_ value: String) -> Bool {
+        let scalars = value.unicodeScalars
+        return !scalars.isEmpty && scalars.allSatisfy { scalar in
+            !CharacterSet.whitespacesAndNewlines.contains(scalar)
+                && !CharacterSet.controlCharacters.contains(scalar)
+                && !isDefaultIgnorable(scalar)
+        }
     }
 
     private static func hasVisibleText(_ value: String) -> Bool {

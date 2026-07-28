@@ -983,20 +983,44 @@ describe("Closed Beta milestone gate", () => {
     const approvedCoordinator = approvedGrowthPathAICutoverSource(coordinatorRestriction, coordinatorBaseline)!;
     const gateSource = readFileSync(join(process.cwd(), "scripts/check-milestone-gate.ts"), "utf8");
 
-    expect(approved).toContain("hasVisibleText(request.requestId)");
-    expect(approved).toContain("hasVisibleText(request.requestFingerprint)");
+    expect(approved).toContain("isVisibleIdentifier(request.requestId)");
+    expect(approved).toContain("isVisibleIdentifier(request.requestFingerprint)");
+    expect(approved).toContain("isVisibleIdentifier(providerRequestId)");
+    expect(approved).toContain("scalars.allSatisfy");
+    expect(approved).toContain("!CharacterSet.whitespacesAndNewlines.contains(scalar)");
+    expect(approved).toContain("!CharacterSet.controlCharacters.contains(scalar)");
+    expect(approved).toContain("!isDefaultIgnorable(scalar)");
     expect(approved).toContain("return value.isFinite && value >= 0");
     for (const source of [approved, approvedCoordinator]) {
       expect(source).toContain("CharacterSet.controlCharacters.contains(scalar)");
       expect(source).toContain("scalars.allSatisfy");
     }
     for (const [name, before, after] of [
-      ["U+200B requestId", "hasVisibleText(request.requestId)", 'request.requestId == "\\u{200B}"'],
-      ["U+200B fingerprint", "hasVisibleText(request.requestFingerprint)", 'request.requestFingerprint == "\\u{200B}"'],
-      ["U+0000 requestId", "hasVisibleText(request.requestId)", 'request.requestId == "\\u{0000}"'],
-      ["U+0000 fingerprint", "hasVisibleText(request.requestFingerprint)", 'request.requestFingerprint == "\\u{0000}"'],
-      ["mixed control requestId", "hasVisibleText(request.requestId)", 'request.requestId == "valid\\u{0000}"'],
-      ["mixed control fingerprint", "hasVisibleText(request.requestFingerprint)", 'request.requestFingerprint == "valid\\u{0000}"'],
+      ["U+200B requestId", "isVisibleIdentifier(request.requestId)", 'request.requestId == "\\u{200B}"'],
+      ["U+200B fingerprint", "isVisibleIdentifier(request.requestFingerprint)", 'request.requestFingerprint == "\\u{200B}"'],
+      ["U+0000 requestId", "isVisibleIdentifier(request.requestId)", 'request.requestId == "\\u{0000}"'],
+      ["U+0000 fingerprint", "isVisibleIdentifier(request.requestFingerprint)", 'request.requestFingerprint == "\\u{0000}"'],
+      ["mixed control requestId", "isVisibleIdentifier(request.requestId)", 'request.requestId == "valid\\u{0000}"'],
+      ["mixed control fingerprint", "isVisibleIdentifier(request.requestFingerprint)", 'request.requestFingerprint == "valid\\u{0000}"'],
+      ["mixed control provider request ID", "isVisibleIdentifier(providerRequestId)", 'providerRequestId == "valid\\u{0000}"'],
+      ["mixed U+034F requestId", "isVisibleIdentifier(request.requestId)", 'request.requestId == "valid\\u{034F}"'],
+      ["mixed U+034F fingerprint", "isVisibleIdentifier(request.requestFingerprint)", 'request.requestFingerprint == "valid\\u{034F}"'],
+      ["mixed U+034F provider request ID", "isVisibleIdentifier(providerRequestId)", 'providerRequestId == "valid\\u{034F}"'],
+      ["mixed U+180B requestId", "isVisibleIdentifier(request.requestId)", 'request.requestId == "valid\\u{180B}"'],
+      ["mixed U+180B fingerprint", "isVisibleIdentifier(request.requestFingerprint)", 'request.requestFingerprint == "valid\\u{180B}"'],
+      ["mixed U+180B provider request ID", "isVisibleIdentifier(providerRequestId)", 'providerRequestId == "valid\\u{180B}"'],
+      ["mixed U+3164 requestId", "isVisibleIdentifier(request.requestId)", 'request.requestId == "valid\\u{3164}"'],
+      ["mixed U+3164 fingerprint", "isVisibleIdentifier(request.requestFingerprint)", 'request.requestFingerprint == "valid\\u{3164}"'],
+      ["mixed U+3164 provider request ID", "isVisibleIdentifier(providerRequestId)", 'providerRequestId == "valid\\u{3164}"'],
+      ["mixed U+FE00 requestId", "isVisibleIdentifier(request.requestId)", 'request.requestId == "valid\\u{FE00}"'],
+      ["mixed U+FE00 fingerprint", "isVisibleIdentifier(request.requestFingerprint)", 'request.requestFingerprint == "valid\\u{FE00}"'],
+      ["mixed U+FE00 provider request ID", "isVisibleIdentifier(providerRequestId)", 'providerRequestId == "valid\\u{FE00}"'],
+      ["mixed U+FFF0 requestId", "isVisibleIdentifier(request.requestId)", 'request.requestId == "valid\\u{FFF0}"'],
+      ["mixed U+FFF0 fingerprint", "isVisibleIdentifier(request.requestFingerprint)", 'request.requestFingerprint == "valid\\u{FFF0}"'],
+      ["mixed U+FFF0 provider request ID", "isVisibleIdentifier(providerRequestId)", 'providerRequestId == "valid\\u{FFF0}"'],
+      ["mixed whitespace requestId", "isVisibleIdentifier(request.requestId)", 'request.requestId == "valid id"'],
+      ["mixed whitespace fingerprint", "isVisibleIdentifier(request.requestFingerprint)", 'request.requestFingerprint == "valid fingerprint"'],
+      ["mixed whitespace provider request ID", "isVisibleIdentifier(providerRequestId)", 'providerRequestId == "valid provider request"'],
       ["positive infinity latency", "value.isFinite && value >= 0", "value == .infinity || value >= 0"],
     ] as const) {
       const attacked = approved.replace(before, after);
