@@ -6,7 +6,7 @@ export interface GrowthPathAISuccessValidationResult {
 }
 export interface GrowthPathAIFailureValidationResult {
   readonly ok: false;
-  readonly errors: readonly string[];
+  readonly errors: readonly [string, ...string[]];
 }
 export type GrowthPathAIValidationResult = GrowthPathAISuccessValidationResult | GrowthPathAIFailureValidationResult;
 

@@ -7,7 +7,7 @@ export function validateGrowthPathAIPatch(patch: unknown): GrowthPathAIValidatio
     const validated = validateGrowthPathAISchemaSnapshot("patch", patch);
     if (!validated.result.ok || !validated.snapshot) {
       const permissionErrors = validated.snapshot ? validatePlanningPatch("goal_analysis", validated.snapshot).errors : [];
-      return { ok: false, errors: unique([...permissionErrors, ...validated.result.errors]) };
+      return failure(unique([...permissionErrors, ...validated.result.errors]));
     }
     const errors = [
       ...validatePlanningPatch("goal_analysis", validated.snapshot).errors,
@@ -27,4 +27,5 @@ export function asGrowthPathAIPatch(value: unknown): GrowthPathAIPatch | undefin
     : undefined;
 }
 function unique(values: readonly string[]): string[] { return [...new Set(values)]; }
-function validationResult(errors: readonly string[]): GrowthPathAIValidationResult { return errors.length === 0 ? { ok: true, errors: [] } : { ok: false, errors }; }
+function validationResult(errors: readonly string[]): GrowthPathAIValidationResult { return errors.length === 0 ? { ok: true, errors: [] } : failure(errors); }
+function failure(errors: readonly string[]): GrowthPathAIValidationResult { return { ok: false, errors: errors.length > 0 ? [errors[0], ...errors.slice(1)] : ["validation failed closed"] }; }

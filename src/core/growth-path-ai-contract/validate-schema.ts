@@ -58,20 +58,23 @@ function canonicalSnapshot(value: unknown): unknown | undefined {
     return copy;
   }
   if (Object.getPrototypeOf(value) !== Object.prototype) return undefined;
-  const copy: Record<string, unknown> = {};
+  const copy = Object.create(null) as Record<string, unknown>;
   for (const key of Reflect.ownKeys(value)) {
     if (typeof key !== "string") return undefined;
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) return undefined;
     const child = canonicalSnapshot(descriptor.value);
     if (child === undefined) return undefined;
-    copy[key] = child;
+    Object.defineProperty(copy, key, { value: child, enumerable: true, writable: true, configurable: true });
   }
   return copy;
 }
 
 function collectBlankText(value: unknown, path = ""): string[] {
-  if (typeof value === "string") return /[^\s\p{Cf}]/u.test(value) ? [] : [`${path || "/"} must contain non-blank text`];
+  if (typeof value === "string") {
+    if (path === "/input/optionalContext" || path === "/audit/rawResponse") return [];
+    return /[^\s\p{Default_Ignorable_Code_Point}\u3164\uFFA0]/u.test(value) ? [] : [`${path || "/"} must contain non-blank text`];
+  }
   if (Array.isArray(value)) return value.flatMap((item, index) => collectBlankText(item, `${path}/${index}`));
   if (value && typeof value === "object") return Object.entries(value).flatMap(([key, item]) => collectBlankText(item, `${path}/${key}`));
   return [];
@@ -84,5 +87,7 @@ function exactEnvelopeErrors(name: GrowthPathAISchemaName, snapshot: unknown): s
 }
 
 function validationResult(errors: readonly string[]): GrowthPathAIValidationResult {
-  return errors.length === 0 ? { ok: true, errors: [] } : { ok: false, errors };
+  return errors.length === 0 ? { ok: true, errors: [] } : failure(errors);
 }
+
+function failure(errors: readonly string[]): GrowthPathAIValidationResult { return { ok: false, errors: errors.length > 0 ? [errors[0], ...errors.slice(1)] : ["validation failed closed"] }; }

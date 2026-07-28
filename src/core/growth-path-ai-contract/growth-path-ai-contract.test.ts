@@ -262,7 +262,39 @@ describe("Growth Path AI Contract", () => {
     const failedAudit = structuredClone(response);
     failedAudit.audit.validationResult = { ok: false, errors: ["candidate rejected"] };
 
-    expect(validateGrowthPathAIResponse(failedAudit)).toEqual({ ok: true, errors: [] });
+    expect(validateGrowthPathAIResponse(failedAudit)).toEqual(expect.objectContaining({ ok: false }));
+    expect(validateGrowthPathAIResponseAgainstRequest(failedAudit, request)).toEqual(expect.objectContaining({ ok: false }));
+  });
+
+  test("preserves JSON __proto__ as an own forbidden key without prototype pollution", () => {
+    const inject = <T extends object>(value: T): T => JSON.parse(`${JSON.stringify(value).slice(0, -1)},"__proto__":{"polluted":true}}`) as T;
+    const injectedRequest = inject(request);
+    const injectedResponse = inject(response);
+    const injectedPatch = inject(patch);
+
+    expect(validateGrowthPathAIRequest(injectedRequest)).toEqual(expect.objectContaining({ ok: false }));
+    expect(validateGrowthPathAIResponse(injectedResponse)).toEqual(expect.objectContaining({ ok: false }));
+    expect(validateGrowthPathAIPatch(injectedPatch)).toEqual(expect.objectContaining({ ok: false }));
+    expect(asGrowthPathAIRequest(injectedRequest)).toBeUndefined();
+    expect(asGrowthPathAIPatch(injectedPatch)).toBeUndefined();
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+  });
+
+  test("rejects all reviewed invisible-only identifiers, goals, and evidence", () => {
+    for (const invisible of ["\u034F", "\u3164", "\uFFA0"]) {
+      expect(validateGrowthPathAIRequest({ ...request, requestId: invisible })).toEqual(expect.objectContaining({ ok: false }));
+      expect(validateGrowthPathAIRequest({ ...request, input: { ...request.input, goalText: invisible } })).toEqual(expect.objectContaining({ ok: false }));
+      const invalidPatch = structuredClone(patch);
+      invalidPatch.candidate.stages[0].entryEvidence = [invisible];
+      expect(validateGrowthPathAIPatch(invalidPatch)).toEqual(expect.objectContaining({ ok: false }));
+    }
+  });
+
+  test("compares permission constants directly against schema properties", () => {
+    const schemaProperties = (name: string) => Object.keys((GROWTH_PATH_AI_SCHEMAS.find((schema) => String(schema.$id).includes(name)) as { properties: object }).properties).sort();
+    expect(schemaProperties("growth-path-ai/request")).toEqual([...GROWTH_PATH_AI_REQUEST_ALLOWED_FIELDS].sort());
+    expect(schemaProperties("growth-path-ai/response")).toEqual([...GROWTH_PATH_AI_RESPONSE_ALLOWED_FIELDS].sort());
+    expect(schemaProperties("growth-path-ai/patch")).toEqual([...GROWTH_PATH_AI_PATCH_ALLOWED_FIELDS].sort());
   });
 
   test("documents input, output, patch, permissions, validation, and redaction", () => {

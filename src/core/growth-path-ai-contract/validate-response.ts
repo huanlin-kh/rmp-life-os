@@ -6,7 +6,9 @@ export function validateGrowthPathAIResponse(response: unknown): GrowthPathAIVal
   try {
     const validated = validateGrowthPathAISchemaSnapshot("response", response);
     if (!validated.result.ok || !validated.snapshot) return validated.result;
-    const errors = validatePlanningAICandidate((validated.snapshot as GrowthPathAIResponse).candidate).issues.map(({ message }) => message);
+    const safeResponse = validated.snapshot as GrowthPathAIResponse;
+    if (!safeResponse.audit.validationResult.ok) return { ok: false, errors: ["response audit validationResult must be successful"] };
+    const errors = validatePlanningAICandidate(safeResponse.candidate).issues.map(({ message }) => message);
     return validationResult(unique(errors));
   } catch {
     return failedClosed();
@@ -18,11 +20,12 @@ export function validateGrowthPathAIResponseAgainstRequest(response: unknown, re
     const responseValidated = validateGrowthPathAISchemaSnapshot("response", response);
     const requestValidated = validateGrowthPathAISchemaSnapshot("request", request);
     const errors = [...responseValidated.result.errors, ...requestValidated.result.errors];
-    if (!responseValidated.result.ok || !requestValidated.result.ok || !responseValidated.snapshot || !requestValidated.snapshot) return { ok: false, errors: unique(errors) };
+    if (!responseValidated.result.ok || !requestValidated.result.ok || !responseValidated.snapshot || !requestValidated.snapshot) return failure(unique(errors));
     const safeResponse = responseValidated.snapshot as GrowthPathAIResponse;
     const safeRequest = requestValidated.snapshot as GrowthPathAIRequest;
+    if (!safeResponse.audit.validationResult.ok) return { ok: false, errors: ["response audit validationResult must be successful"] };
     errors.push(...validatePlanningAICandidate(safeResponse.candidate).issues.map(({ message }) => message));
-    if (errors.length > 0) return { ok: false, errors: unique(errors) };
+    if (errors.length > 0) return failure(unique(errors));
     if (safeResponse.requestId !== safeRequest.requestId) errors.push("response requestId does not match the active request");
     if (safeResponse.generationId !== safeRequest.generationId) errors.push("response generationId does not match the active request");
     if (safeResponse.requestFingerprint !== safeRequest.requestFingerprint) errors.push("response requestFingerprint does not match the active request");
@@ -37,5 +40,6 @@ export function validateGrowthPathAIResponseAgainstRequest(response: unknown, re
 }
 
 function unique(values: readonly string[]): string[] { return [...new Set(values)]; }
-function failedClosed(): GrowthPathAIValidationResult { return { ok: false, errors: ["validation failed closed"] }; }
-function validationResult(errors: readonly string[]): GrowthPathAIValidationResult { return errors.length === 0 ? { ok: true, errors: [] } : { ok: false, errors }; }
+function failedClosed(): GrowthPathAIValidationResult { return failure(["validation failed closed"]); }
+function validationResult(errors: readonly string[]): GrowthPathAIValidationResult { return errors.length === 0 ? { ok: true, errors: [] } : failure(errors); }
+function failure(errors: readonly string[]): GrowthPathAIValidationResult { return { ok: false, errors: errors.length > 0 ? [errors[0], ...errors.slice(1)] : ["validation failed closed"] }; }
