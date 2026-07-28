@@ -10,6 +10,27 @@ export type GrowthPathAIAllowedOutput =
   | "roadmap_summary"
   | "stage_skeletons";
 
+export type GrowthPathAIStageEvidenceBoundary =
+  | "entry_evidence"
+  | "completion_evidence";
+
+export type GrowthPathAIProhibition =
+  | "positioning_generation"
+  | "quest_generation"
+  | "milestone_generation"
+  | "step_generation"
+  | "today_action_generation"
+  | "dynamic_replanning"
+  | "m7"
+  | "personal_evolution_runtime"
+  | "direct_aggregate_write"
+  | "direct_event_publish"
+  | "direct_route_advance"
+  | "ui_provider_access"
+  | "engine"
+  | "provider_invocation"
+  | "persistence";
+
 export type GrowthPathAIEvidenceSourceKind =
   | "user_goal"
   | "deadline"
@@ -44,6 +65,10 @@ export interface GrowthPathAIKnowledgeLibrary {
     readonly stageCount: { readonly min: number; readonly max: number };
     readonly summaryNodeCount: { readonly min: number; readonly max: number };
   };
+  readonly stageSkeletonRequirements: {
+    readonly requiredEvidenceBoundaries: readonly GrowthPathAIStageEvidenceBoundary[];
+    readonly dependenciesRequired: boolean;
+  };
   readonly evidence: {
     readonly sourceKinds: readonly GrowthPathAIEvidenceSourceKind[];
     readonly claimsMustBeTraceable: boolean;
@@ -72,7 +97,7 @@ export interface GrowthPathAIKnowledgeLibrary {
     readonly preserveLastConfirmedAggregate: boolean;
     readonly retryRequiresNewRequestIdentity: boolean;
   };
-  readonly prohibitions: readonly string[];
+  readonly prohibitions: readonly GrowthPathAIProhibition[];
 }
 
 export interface GrowthPathAIKnowledgeLibraryValidation {

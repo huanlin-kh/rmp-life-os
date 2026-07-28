@@ -32,6 +32,13 @@ describe("Growth Path AI Knowledge Library", () => {
     expect(GROWTH_PATH_AI_KNOWLEDGE.limits.summaryNodeCount).toEqual({ min: 3, max: 6 });
   });
 
+  test("requires evidence boundaries and dependencies for every Stage skeleton", () => {
+    expect(GROWTH_PATH_AI_KNOWLEDGE.stageSkeletonRequirements).toEqual({
+      requiredEvidenceBoundaries: ["entry_evidence", "completion_evidence"],
+      dependenciesRequired: true,
+    });
+  });
+
   test("requires evidence-aware uncertainty instead of invented certainty", () => {
     expect(GROWTH_PATH_AI_KNOWLEDGE.evidence).toEqual({
       sourceKinds: ["user_goal", "deadline", "user_context"],
@@ -81,22 +88,23 @@ describe("Growth Path AI Knowledge Library", () => {
   });
 
   test("forbids downstream generation and authority bypasses", () => {
-    expect(GROWTH_PATH_AI_KNOWLEDGE.prohibitions).toEqual(
-      expect.arrayContaining([
-        "positioning_generation",
-        "quest_generation",
-        "milestone_generation",
-        "step_generation",
-        "dynamic_replanning",
-        "direct_aggregate_write",
-        "direct_event_publish",
-        "direct_route_advance",
-        "ui_provider_access",
-        "engine",
-        "provider_invocation",
-        "persistence",
-      ]),
-    );
+    expect(GROWTH_PATH_AI_KNOWLEDGE.prohibitions).toEqual([
+      "positioning_generation",
+      "quest_generation",
+      "milestone_generation",
+      "step_generation",
+      "today_action_generation",
+      "dynamic_replanning",
+      "m7",
+      "personal_evolution_runtime",
+      "direct_aggregate_write",
+      "direct_event_publish",
+      "direct_route_advance",
+      "ui_provider_access",
+      "engine",
+      "provider_invocation",
+      "persistence",
+    ]);
   });
 
   test("validates the canonical library", () => {
@@ -117,6 +125,35 @@ describe("Growth Path AI Knowledge Library", () => {
         library.allowedOutputs.push("quest" as never);
       },
       error: "allowedOutputs must contain only goal_understanding, roadmap_summary, stage_skeletons",
+    },
+    {
+      name: "missing Today Action prohibition",
+      mutate: (library: Mutable<GrowthPathAIKnowledgeLibrary>) => {
+        library.prohibitions = library.prohibitions.filter(
+          (prohibition) => prohibition !== "today_action_generation",
+        );
+      },
+      error: "prohibitions must contain the canonical prohibitions",
+    },
+    {
+      name: "missing Stage completion evidence boundary",
+      mutate: (library: Mutable<GrowthPathAIKnowledgeLibrary>) => {
+        library.stageSkeletonRequirements = {
+          requiredEvidenceBoundaries: ["entry_evidence"],
+          dependenciesRequired: true,
+        };
+      },
+      error: "stageSkeletonRequirements.requiredEvidenceBoundaries must contain the canonical evidence boundaries",
+    },
+    {
+      name: "optional Stage dependencies",
+      mutate: (library: Mutable<GrowthPathAIKnowledgeLibrary>) => {
+        library.stageSkeletonRequirements = {
+          requiredEvidenceBoundaries: ["entry_evidence", "completion_evidence"],
+          dependenciesRequired: false,
+        };
+      },
+      error: "stageSkeletonRequirements.dependenciesRequired must be true",
     },
     {
       name: "canonical write on failure",

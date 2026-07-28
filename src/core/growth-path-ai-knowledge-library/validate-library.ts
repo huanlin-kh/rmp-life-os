@@ -5,6 +5,7 @@ import {
   GROWTH_PATH_AI_FAILURE_STATUSES,
   GROWTH_PATH_AI_KNOWLEDGE,
   GROWTH_PATH_AI_PROHIBITIONS,
+  GROWTH_PATH_AI_STAGE_EVIDENCE_BOUNDARIES,
 } from "./library";
 import type {
   GrowthPathAIKnowledgeLibrary,
@@ -27,6 +28,19 @@ export function validateGrowthPathAIKnowledgeLibrary(
   );
   expectRange(library.limits.stageCount, 3, 8, "limits.stageCount", errors);
   expectRange(library.limits.summaryNodeCount, 3, 6, "limits.summaryNodeCount", errors);
+  expectValues(
+    library.stageSkeletonRequirements.requiredEvidenceBoundaries,
+    GROWTH_PATH_AI_STAGE_EVIDENCE_BOUNDARIES,
+    "stageSkeletonRequirements.requiredEvidenceBoundaries",
+    errors,
+    "the canonical evidence boundaries",
+  );
+  expectValue(
+    library.stageSkeletonRequirements.dependenciesRequired,
+    true,
+    "stageSkeletonRequirements.dependenciesRequired",
+    errors,
+  );
 
   expectValues(library.evidence.sourceKinds, GROWTH_PATH_AI_ALLOWED_INPUTS, "evidence.sourceKinds", errors);
   expectValue(library.evidence.claimsMustBeTraceable, true, "evidence.claimsMustBeTraceable", errors);
@@ -57,7 +71,13 @@ export function validateGrowthPathAIKnowledgeLibrary(
   expectValue(library.failures.preserveLastConfirmedAggregate, true, "failures.preserveLastConfirmedAggregate", errors);
   expectValue(library.failures.retryRequiresNewRequestIdentity, true, "failures.retryRequiresNewRequestIdentity", errors);
 
-  expectValues(library.prohibitions, GROWTH_PATH_AI_PROHIBITIONS, "prohibitions", errors);
+  expectValues(
+    library.prohibitions,
+    GROWTH_PATH_AI_PROHIBITIONS,
+    "prohibitions",
+    errors,
+    "the canonical prohibitions",
+  );
 
   return { ok: errors.length === 0, errors };
 }

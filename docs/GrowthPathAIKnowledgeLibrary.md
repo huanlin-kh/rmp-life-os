@@ -26,11 +26,11 @@ Allowed candidate output:
 - `roadmap_summary`;
 - `stage_skeletons`.
 
-The candidate must remain compatible with the frozen CBP1 `GoalAnalysisCandidate`: one normalized goal understanding, one observable success definition, domain, path type, confidence, warnings, 3–8 Stage skeletons, and 3–6 Roadmap summary nodes.
+The candidate must remain compatible with the frozen CBP1 `GoalAnalysisCandidate`: one normalized goal understanding, one observable success definition, domain, path type, confidence, warnings, 3–8 Stage skeletons, and 3–6 Roadmap summary nodes. Every Stage skeleton must declare both `entry_evidence` and `completion_evidence` boundaries, plus its dependencies. Missing, reordered, or substituted evidence boundaries and optional dependencies are invalid.
 
 ## 3. Progressive generation boundary
 
-Initial generation must not create or infer canonical positioning, Quest, Milestone, Step, Today Action, or dynamic replanning output. These belong to later generation moments and are explicitly outside CBP4.
+Initial generation must not create or infer canonical positioning, Quest, Milestone, Step, Today Action, M7, Personal Evolution Runtime, or dynamic replanning output. These belong to later generation moments and are explicitly outside CBP4.
 
 ## 4. Evidence and uncertainty
 
@@ -85,7 +85,7 @@ Views cannot call a provider. The Library cannot invoke a provider. A provider r
 
 ## 8. Explicit prohibitions
 
-- positioning, Quest, Milestone, Step, or dynamic-replanning generation;
+- positioning, Quest, Milestone, Step, Today Action, M7, Personal Evolution Runtime, or dynamic-replanning generation;
 - direct aggregate writes;
 - direct canonical Event publication;
 - direct route advancement;

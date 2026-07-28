@@ -4,6 +4,8 @@ import type {
   GrowthPathAIEvidenceSourceKind,
   GrowthPathAIFailureStatus,
   GrowthPathAIKnowledgeLibrary,
+  GrowthPathAIProhibition,
+  GrowthPathAIStageEvidenceBoundary,
 } from "./types";
 
 function deepFreeze<T>(value: T): T {
@@ -27,6 +29,11 @@ export const GROWTH_PATH_AI_ALLOWED_OUTPUTS = deepFreeze([
   "roadmap_summary",
   "stage_skeletons",
 ] as const satisfies readonly GrowthPathAIAllowedOutput[]);
+
+export const GROWTH_PATH_AI_STAGE_EVIDENCE_BOUNDARIES = deepFreeze([
+  "entry_evidence",
+  "completion_evidence",
+] as const satisfies readonly GrowthPathAIStageEvidenceBoundary[]);
 
 export const GROWTH_PATH_AI_FAILURE_STATUSES = deepFreeze([
   "timeout",
@@ -56,7 +63,10 @@ export const GROWTH_PATH_AI_PROHIBITIONS = deepFreeze([
   "quest_generation",
   "milestone_generation",
   "step_generation",
+  "today_action_generation",
   "dynamic_replanning",
+  "m7",
+  "personal_evolution_runtime",
   "direct_aggregate_write",
   "direct_event_publish",
   "direct_route_advance",
@@ -64,7 +74,7 @@ export const GROWTH_PATH_AI_PROHIBITIONS = deepFreeze([
   "engine",
   "provider_invocation",
   "persistence",
-] as const);
+] as const satisfies readonly GrowthPathAIProhibition[]);
 
 export const GROWTH_PATH_AI_KNOWLEDGE = deepFreeze({
   responsibility: "goal_analysis",
@@ -73,6 +83,10 @@ export const GROWTH_PATH_AI_KNOWLEDGE = deepFreeze({
   limits: {
     stageCount: { min: 3, max: 8 },
     summaryNodeCount: { min: 3, max: 6 },
+  },
+  stageSkeletonRequirements: {
+    requiredEvidenceBoundaries: GROWTH_PATH_AI_STAGE_EVIDENCE_BOUNDARIES,
+    dependenciesRequired: true,
   },
   evidence: {
     sourceKinds: GROWTH_PATH_AI_ALLOWED_INPUTS,
