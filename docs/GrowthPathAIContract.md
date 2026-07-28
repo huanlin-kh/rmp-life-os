@@ -51,7 +51,7 @@ Patch 不包含 Command ID、Aggregate Version、Event、History、Route、Statu
 
 - `goal_analysis` 是唯一允许的 responsibility；
 - 只允许 Goal Understanding、Roadmap Summary 与 3–8 个 Stage Skeleton；
-- Summary Path 必须有 3–6 个节点，且每个 Stage 都包含 entry/completion evidence 与 dependencies；
+- Summary Path 必须有 3–6 个节点，且每个 Stage 都包含至少一条非空白 entry/completion evidence 与 dependencies；
 - 禁止 Positioning、Quest、Milestone、Step、Today Action 与动态重规划输出；
 - 禁止 Provider、Engine 或 View 直接写状态；
 - 禁止把 API Key、Provider Secret、内部错误或原始响应放入公开 DTO。

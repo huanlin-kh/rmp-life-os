@@ -147,6 +147,51 @@ describe("Growth Path AI Contract", () => {
     expect(validateGrowthPathAIResponseAgainstRequest(null, { input: null })).toEqual(expect.objectContaining({ ok: false }));
   });
 
+  test("fails closed before frozen business validation for partial candidates", () => {
+    const partialResponse = { ...response, candidate: { responsibility: "goal_analysis" } };
+    const partialPatch = { ...patch, candidate: { responsibility: "goal_analysis" } };
+    const missingDependencies = structuredClone(patch);
+    delete (missingDependencies.candidate.stages[0] as Partial<typeof missingDependencies.candidate.stages[number]>).dependencyIds;
+
+    expect(() => validateGrowthPathAIResponse(partialResponse)).not.toThrow();
+    expect(validateGrowthPathAIResponse(partialResponse)).toEqual(expect.objectContaining({ ok: false }));
+    expect(() => validateGrowthPathAIPatch(partialPatch)).not.toThrow();
+    expect(validateGrowthPathAIPatch(partialPatch)).toEqual(expect.objectContaining({ ok: false }));
+    expect(() => validateGrowthPathAIPatch(missingDependencies)).not.toThrow();
+    expect(validateGrowthPathAIPatch(missingDependencies)).toEqual(expect.objectContaining({ ok: false }));
+  });
+
+  test("fails closed for throwing getters and revoked proxies at every public boundary", () => {
+    const throwingGetter = Object.defineProperty({}, "requestId", { get: () => { throw new Error("hostile getter"); } });
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+
+    for (const validate of [
+      () => validateGrowthPathAIRequest(throwingGetter),
+      () => validateGrowthPathAIResponse(throwingGetter),
+      () => validateGrowthPathAIPatch(throwingGetter),
+      () => validateGrowthPathAIResponseAgainstRequest(throwingGetter, request),
+      () => validateGrowthPathAIRequest(proxy),
+      () => validateGrowthPathAIResponse(proxy),
+      () => validateGrowthPathAIPatch(proxy),
+      () => validateGrowthPathAIResponseAgainstRequest(response, proxy),
+    ]) {
+      expect(validate).not.toThrow();
+      expect(validate()).toEqual(expect.objectContaining({ ok: false }));
+    }
+  });
+
+  test("requires non-blank evidence at both Stage boundaries", () => {
+    const emptyEntry = structuredClone(patch);
+    emptyEntry.candidate.stages[0].entryEvidence = [];
+    const blankCompletion = structuredClone(patch);
+    blankCompletion.candidate.stages[0].completionEvidence = ["  "];
+
+    expect(validateGrowthPathAIPatch(emptyEntry)).toEqual({ ok: false, errors: expect.arrayContaining([expect.stringContaining("entryEvidence")]) });
+    expect(validateGrowthPathAIPatch(blankCompletion)).toEqual({ ok: false, errors: expect.arrayContaining([expect.stringContaining("completionEvidence")]) });
+    expect(validateGrowthPathAIPatch(patch)).toEqual({ ok: true, errors: [] });
+  });
+
   test("documents input, output, patch, permissions, validation, and redaction", () => {
     const source = readFileSync("docs/GrowthPathAIContract.md", "utf8");
     for (const heading of ["## 3. Input Contract", "## 4. Output Contract", "## 5. Patch Contract", "## 6. Permission Boundary", "## 7. Validation Order", "## 8. Audit and Redaction"]) expect(source).toContain(heading);
