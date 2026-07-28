@@ -5,6 +5,11 @@ import { describe, expect, test } from "vitest";
 import { validatePlanningPatch } from "../planning-contract";
 import {
   GROWTH_PATH_AI_PATCH_ALLOWED_FIELDS,
+  GROWTH_PATH_AI_REQUEST_ALLOWED_FIELDS,
+  GROWTH_PATH_AI_RESPONSE_ALLOWED_FIELDS,
+  GROWTH_PATH_AI_SCHEMAS,
+  asGrowthPathAIPatch,
+  asGrowthPathAIRequest,
   validateGrowthPathAIPatch,
   validateGrowthPathAIRequest,
   validateGrowthPathAIResponse,
@@ -190,6 +195,74 @@ describe("Growth Path AI Contract", () => {
     expect(validateGrowthPathAIPatch(emptyEntry)).toEqual({ ok: false, errors: expect.arrayContaining([expect.stringContaining("entryEvidence")]) });
     expect(validateGrowthPathAIPatch(blankCompletion)).toEqual({ ok: false, errors: expect.arrayContaining([expect.stringContaining("completionEvidence")]) });
     expect(validateGrowthPathAIPatch(patch)).toEqual({ ok: true, errors: [] });
+  });
+
+  test("rejects non-canonical JSON object and array boundaries without executing input behavior", () => {
+    const inherited = Object.assign(Object.create({ inherited: "no" }), request);
+    const hidden = structuredClone(request);
+    Object.defineProperty(hidden, "hidden", { value: "no", enumerable: false });
+    const symbolBearing = Object.assign(structuredClone(request), { [Symbol("hidden")]: "no" });
+    const accessor = structuredClone(request) as Record<string, unknown>;
+    Object.defineProperty(accessor, "requestId", { get: () => request.requestId, enumerable: true });
+    const exoticArray = structuredClone(patch);
+    Object.assign(exoticArray.candidate.stages, { map: () => [] });
+
+    for (const invalid of [inherited, hidden, symbolBearing, accessor]) {
+      expect(() => validateGrowthPathAIRequest(invalid)).not.toThrow();
+      expect(validateGrowthPathAIRequest(invalid)).toEqual(expect.objectContaining({ ok: false }));
+    }
+    expect(() => validateGrowthPathAIPatch(exoticArray)).not.toThrow();
+    expect(validateGrowthPathAIPatch(exoticArray)).toEqual(expect.objectContaining({ ok: false }));
+  });
+
+  test("uses a safe candidate snapshot before frozen validation", () => {
+    const dangling = structuredClone(patch);
+    dangling.candidate.stages[1].dependencyIds = ["missing-stage"];
+
+    expect(validateGrowthPathAIPatch(dangling)).toEqual({ ok: false, errors: expect.arrayContaining([expect.stringContaining("stage reference does not exist")]) });
+  });
+
+  test("rejects blank and invisible text consistently", () => {
+    const blankRequest = { ...request, requestId: "\u200B", input: { ...request.input, goalText: " \t" } };
+    const blankPatch = structuredClone(patch);
+    blankPatch.generationId = " ";
+    blankPatch.candidate.stages[0].entryEvidence = ["\u200B"];
+
+    expect(validateGrowthPathAIRequest(blankRequest)).toEqual(expect.objectContaining({ ok: false }));
+    expect(validateGrowthPathAIPatch(blankPatch)).toEqual(expect.objectContaining({ ok: false }));
+  });
+
+  test("keeps schemas protected from external mutation", () => {
+    const requestSchema = GROWTH_PATH_AI_SCHEMAS.find((schema) => String(schema.$id).includes("growth-path-ai/request"));
+    try { (requestSchema as { type?: string }).type = "string"; } catch { /* frozen by contract */ }
+    expect(validateGrowthPathAIRequest(request)).toEqual({ ok: true, errors: [] });
+  });
+
+  test("returns deep-frozen snapshots from as helpers", () => {
+    const requestInput = structuredClone(request);
+    const patchInput = structuredClone(patch);
+    const acceptedRequest = asGrowthPathAIRequest(requestInput);
+    const acceptedPatch = asGrowthPathAIPatch(patchInput);
+    requestInput.input.goalText = "mutated";
+    patchInput.candidate.stages[0].title = "mutated";
+
+    expect(acceptedRequest?.input.goalText).toBe(request.input.goalText);
+    expect(acceptedPatch?.candidate.stages[0].title).toBe(patch.candidate.stages[0].title);
+    expect(Object.isFrozen(acceptedRequest?.input)).toBe(true);
+    expect(Object.isFrozen(acceptedPatch?.candidate.stages)).toBe(true);
+  });
+
+  test("keeps permission constants in parity with exact contract envelopes", () => {
+    expect(Object.keys(request).sort()).toEqual([...GROWTH_PATH_AI_REQUEST_ALLOWED_FIELDS].sort());
+    expect(Object.keys(response).sort()).toEqual([...GROWTH_PATH_AI_RESPONSE_ALLOWED_FIELDS].sort());
+    expect(Object.keys(patch).sort()).toEqual([...GROWTH_PATH_AI_PATCH_ALLOWED_FIELDS].sort());
+  });
+
+  test("accepts schema-aligned audit success and failure result unions", () => {
+    const failedAudit = structuredClone(response);
+    failedAudit.audit.validationResult = { ok: false, errors: ["candidate rejected"] };
+
+    expect(validateGrowthPathAIResponse(failedAudit)).toEqual({ ok: true, errors: [] });
   });
 
   test("documents input, output, patch, permissions, validation, and redaction", () => {

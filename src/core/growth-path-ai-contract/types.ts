@@ -1,9 +1,14 @@
 import type { GoalAnalysisCandidate } from "../planning-contract";
 
-export interface GrowthPathAIValidationResult {
-  readonly ok: boolean;
+export interface GrowthPathAISuccessValidationResult {
+  readonly ok: true;
+  readonly errors: readonly [];
+}
+export interface GrowthPathAIFailureValidationResult {
+  readonly ok: false;
   readonly errors: readonly string[];
 }
+export type GrowthPathAIValidationResult = GrowthPathAISuccessValidationResult | GrowthPathAIFailureValidationResult;
 
 export interface GrowthPathAIRequest {
   readonly schemaVersion: "1.0.0";
@@ -18,7 +23,7 @@ export interface GrowthPathAIRequest {
   readonly input: { readonly goalText: string; readonly deadline: string; readonly optionalContext: string | null };
 }
 
-export interface GrowthPathAIGenerationAudit {
+export interface GrowthPathAIGenerationAuditBase {
   readonly knowledgeVersion: "1.0.0";
   readonly promptVersion: string;
   readonly outputSchemaVersion: "1.0.0";
@@ -28,8 +33,11 @@ export interface GrowthPathAIGenerationAudit {
   readonly completedAt: string;
   readonly latencyMilliseconds: number;
   readonly rawResponse: string;
-  readonly validationResult: GrowthPathAIValidationResult;
 }
+
+export type GrowthPathAIGenerationAudit =
+  | (GrowthPathAIGenerationAuditBase & { readonly validationResult: GrowthPathAISuccessValidationResult })
+  | (GrowthPathAIGenerationAuditBase & { readonly validationResult: GrowthPathAIFailureValidationResult });
 
 export interface GrowthPathAIResponse {
   readonly schemaVersion: "1.0.0";
