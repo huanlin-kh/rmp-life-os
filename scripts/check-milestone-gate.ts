@@ -13,6 +13,7 @@ export type GateOptions = {
   writeDashboard?: boolean;
   changedPaths?: string[];
   restrictionSources?: Record<string, { baseline?: string; current?: string }>;
+  auditFrozenExceptionPaths?: boolean;
 };
 
 type MilestoneSpec = {
@@ -482,7 +483,8 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
     ...authorizationErrors,
     ...(changedPathResolution.error ? [changedPathResolution.error] : []),
   ];
-  const auditsExceptionDevelopmentPaths = Boolean(exceptionSpec);
+  const auditsExceptionDevelopmentPaths = Boolean(exceptionSpec)
+    && (options.auditFrozenExceptionPaths ?? true);
   const exceptionPathsForEvaluation = auditsExceptionDevelopmentPaths
     ? changedPathResolution.paths
     : [];
@@ -1416,7 +1418,12 @@ export function inferCurrentMilestone(cwd: string, options: Omit<GateOptions, "c
     && isApprovedFreezeException(exceptionSections[0]);
   if (!exactFrozenRecord) return exceptionSpec.id;
   if (options.runCommands === false) return exceptionSpec.id;
-  const exceptionResult = checkMilestoneGate(exceptionSpec.id, { ...options, cwd, writeDashboard: false });
+  const exceptionResult = checkMilestoneGate(exceptionSpec.id, {
+    ...options,
+    cwd,
+    writeDashboard: false,
+    auditFrozenExceptionPaths: false,
+  });
   if (exceptionResult.gate !== "GREEN") return exceptionSpec.id;
 
   const sections = parseRoadmapSections(source);
