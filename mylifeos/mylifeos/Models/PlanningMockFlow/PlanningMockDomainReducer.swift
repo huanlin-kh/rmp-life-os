@@ -23,7 +23,8 @@ nonisolated enum PlanningMockDomainMutation: Equatable, Sendable {
         goal: PlanningContractGoal,
         roadmapVersion: PlanningContractRoadmapVersion,
         roadmap: PlanningContractRoadmap,
-        stages: [PlanningContractStage]
+        stages: [PlanningContractStage],
+        generationAudit: PlanningJSONValue?
     )
     case requestPositionFollowUp(session: PlanningContractPositioningSession, question: PlanningJSONValue)
     case resolvePositioning(session: PlanningContractPositioningSession)
@@ -76,7 +77,7 @@ nonisolated enum PlanningMockDomainReducer {
                 commandId: commandId
             )
 
-        case let .installRoadmap(goal, roadmapVersion, roadmap, stages):
+        case let .installRoadmap(goal, roadmapVersion, roadmap, stages, generationAudit):
             guard goal.id == aggregate.goal.id,
                   roadmap.goalId == aggregate.goal.id,
                   roadmap.versionId == roadmapVersion.id,
@@ -104,6 +105,7 @@ nonisolated enum PlanningMockDomainReducer {
                 roadmapVersions: [roadmapVersion],
                 roadmaps: [roadmap],
                 stages: stages,
+                aiGenerations: generationAudit.map { aggregate.aiGenerations + [$0] },
                 commandId: commandId
             )
 

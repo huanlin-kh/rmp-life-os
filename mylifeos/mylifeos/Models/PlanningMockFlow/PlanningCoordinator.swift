@@ -54,9 +54,37 @@ final class PlanningCoordinator: ObservableObject {
         guard let scenario = try? catalog.scenario(id: "happy-path") else {
             preconditionFailure("Planning Mock Flow fixture is missing or invalid")
         }
+        let mockGenerator = PlanningMockAdapter(scenario: scenario)
+        #if os(iOS)
+        let generator: any PlanningMockGenerating = try! PlanningGrowthPathAIGenerator(
+            downstream: mockGenerator,
+            canonicalDomain: "personal_goal",
+            generateArchitecture: { profile in
+                let generation = try await GoalPathArchitectAIService().generateWithAudit(profile: profile)
+                return PlanningGrowthPathAIGeneration(
+                    architecture: generation.architecture,
+                    generationAudit: PlanningMockGenerationAudit(
+                        knowledgeVersion: generation.audit.knowledgeVersion,
+                        promptVersion: generation.audit.promptVersion,
+                        outputSchemaVersion: generation.audit.outputSchemaVersion,
+                        modelIdentifier: generation.audit.modelIdentifier,
+                        providerRequestId: generation.audit.providerRequestId,
+                        startedAt: generation.audit.startedAt,
+                        completedAt: generation.audit.completedAt,
+                        latencyMilliseconds: generation.audit.latencyMilliseconds,
+                        rawResponse: generation.audit.rawResponse,
+                        validationSucceeded: generation.audit.validationSucceeded,
+                        validationErrors: generation.audit.validationErrors
+                    )
+                )
+            }
+        )
+        #else
+        let generator: any PlanningMockGenerating = mockGenerator
+        #endif
         return PlanningCoordinator(
             repository: PlanningPersistenceProductionComposition.makeRepository(),
-            generator: PlanningMockAdapter(scenario: scenario),
+            generator: generator,
             clock: PlanningSystemClock(),
             todayLinker: PlanningMockTodayActionLinker(),
             projectionPublisher: PlanningCoordinatorAggregateProjectionAdapter(),
@@ -302,7 +330,13 @@ final class PlanningCoordinator: ObservableObject {
                 aggregate: current, commandId: request.requestId,
                 expectedAggregateVersion: current.aggregateVersion,
                 occurredAt: occurredAt, request: identity,
-                mutation: Self.roadmapMutation(candidate, aggregate: current, occurredAt: occurredAt)
+                mutation: Self.roadmapMutation(
+                    candidate,
+                    generationAudit: envelope.generationAudit,
+                    request: request,
+                    aggregate: current,
+                    occurredAt: occurredAt
+                )
             )
             event = .goalAnalysisReady(
                 requestId: request.requestId, requestFingerprint: request.requestFingerprint
@@ -432,6 +466,8 @@ final class PlanningCoordinator: ObservableObject {
 
     private static func roadmapMutation(
         _ candidate: PlanningMockGoalAnalysisCandidate,
+        generationAudit: PlanningMockGenerationAudit?,
+        request: PlanningMockRequestMetadata,
         aggregate: PlanningContractAggregate,
         occurredAt: String
     ) -> PlanningMockDomainMutation {
@@ -480,7 +516,56 @@ final class PlanningCoordinator: ObservableObject {
                 status: .upcoming, order: $0.order
             )
         }
-        return .installRoadmap(goal: goal, roadmapVersion: version, roadmap: roadmap, stages: stages)
+        return .installRoadmap(
+            goal: goal,
+            roadmapVersion: version,
+            roadmap: roadmap,
+            stages: stages,
+            generationAudit: generationAudit.map {
+                generationAuditJSON(
+                    $0,
+                    request: request,
+                    goalId: aggregate.id,
+                    targetId: versionId,
+                    occurredAt: occurredAt
+                )
+            }
+        )
+    }
+
+    private static func generationAuditJSON(
+        _ audit: PlanningMockGenerationAudit,
+        request: PlanningMockRequestMetadata,
+        goalId: String,
+        targetId: String,
+        occurredAt: String
+    ) -> PlanningJSONValue {
+        .object([
+            "id": .string("ai-generation:\(request.requestId)"),
+            "schemaVersion": .string("1.0.0"),
+            "entityVersion": .number(1),
+            "createdAt": .string(occurredAt),
+            "updatedAt": .string(occurredAt),
+            "goalId": .string(goalId),
+            "targetId": .string(targetId),
+            "status": .string("succeeded"),
+            "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),
+            "generationId": .string(request.requestId),
+            "requestFingerprint": .string(request.requestFingerprint),
+            "knowledgeVersion": .string(audit.knowledgeVersion),
+            "promptVersion": .string(audit.promptVersion),
+            "outputSchemaVersion": .string(audit.outputSchemaVersion),
+            "modelIdentifier": .string(audit.modelIdentifier),
+            "providerRequestId": audit.providerRequestId.map(PlanningJSONValue.string) ?? .null,
+            "startedAt": .string(audit.startedAt),
+            "completedAt": .string(audit.completedAt),
+            "latencyMilliseconds": .number(Double(audit.latencyMilliseconds)),
+            "rawResponse": .string(audit.rawResponse),
+            "validation": .object([
+                "ok": .boolean(audit.validationSucceeded),
+                "errors": .array(audit.validationErrors.map(PlanningJSONValue.string)),
+            ]),
+        ])
     }
 
     private static func positioningSession(

@@ -2,6 +2,15 @@ import Foundation
 
 nonisolated struct PlanningGrowthPathAIGeneration: Sendable {
     let architecture: GoalPathArchitecture
+    let generationAudit: PlanningMockGenerationAudit?
+
+    init(
+        architecture: GoalPathArchitecture,
+        generationAudit: PlanningMockGenerationAudit? = nil
+    ) {
+        self.architecture = architecture
+        self.generationAudit = generationAudit
+    }
 }
 
 actor PlanningGrowthPathAIGenerator: PlanningMockGenerating {
@@ -29,7 +38,8 @@ actor PlanningGrowthPathAIGenerator: PlanningMockGenerating {
         }
         let input = try Self.goalInput(from: request.payload)
         let profile = Self.profile(from: input, canonicalDomain: canonicalDomain)
-        let architecture = try await generateArchitecture(profile).architecture
+        let generation = try await generateArchitecture(profile)
+        let architecture = generation.architecture
         try GoalPathArchitectureParser.validate(architecture, against: profile)
         let candidate = try Self.candidate(
             from: architecture,
@@ -42,7 +52,8 @@ actor PlanningGrowthPathAIGenerator: PlanningMockGenerating {
             requestId: request.metadata.requestId,
             requestFingerprint: request.metadata.requestFingerprint,
             responsibility: .goalAnalysis,
-            candidate: .goalAnalysis(candidate)
+            candidate: .goalAnalysis(candidate),
+            generationAudit: generation.generationAudit
         )
     }
 

@@ -506,26 +506,43 @@ nonisolated enum PlanningMockCandidate: Equatable, Sendable {
     case steps(PlanningMockStepCandidate)
 }
 
+nonisolated struct PlanningMockGenerationAudit: Codable, Equatable, Sendable {
+    let knowledgeVersion: String
+    let promptVersion: String
+    let outputSchemaVersion: String
+    let modelIdentifier: String
+    let providerRequestId: String?
+    let startedAt: String
+    let completedAt: String
+    let latencyMilliseconds: Int
+    let rawResponse: String
+    let validationSucceeded: Bool
+    let validationErrors: [String]
+}
+
 nonisolated struct PlanningMockCandidateEnvelope: Codable, Equatable, Sendable {
     let requestId: String
     let requestFingerprint: String
     let responsibility: PlanningMockResponsibility
     let candidate: PlanningMockCandidate
+    let generationAudit: PlanningMockGenerationAudit?
 
     private enum CodingKeys: String, CodingKey {
-        case requestId, requestFingerprint, responsibility, candidate
+        case requestId, requestFingerprint, responsibility, candidate, generationAudit
     }
 
     init(
         requestId: String,
         requestFingerprint: String,
         responsibility: PlanningMockResponsibility,
-        candidate: PlanningMockCandidate
+        candidate: PlanningMockCandidate,
+        generationAudit: PlanningMockGenerationAudit? = nil
     ) {
         self.requestId = requestId
         self.requestFingerprint = requestFingerprint
         self.responsibility = responsibility
         self.candidate = candidate
+        self.generationAudit = generationAudit
     }
 
     init(from decoder: Decoder) throws {
@@ -533,6 +550,9 @@ nonisolated struct PlanningMockCandidateEnvelope: Codable, Equatable, Sendable {
         requestId = try container.decode(String.self, forKey: .requestId)
         requestFingerprint = try container.decode(String.self, forKey: .requestFingerprint)
         responsibility = try container.decode(PlanningMockResponsibility.self, forKey: .responsibility)
+        generationAudit = try container.decodeIfPresent(
+            PlanningMockGenerationAudit.self, forKey: .generationAudit
+        )
         switch responsibility {
         case .goalAnalysis: candidate = .goalAnalysis(try container.decode(PlanningMockGoalAnalysisCandidate.self, forKey: .candidate))
         case .positioning: candidate = .positioning(try container.decode(PlanningMockPositioningCandidate.self, forKey: .candidate))
@@ -547,6 +567,7 @@ nonisolated struct PlanningMockCandidateEnvelope: Codable, Equatable, Sendable {
         try container.encode(requestId, forKey: .requestId)
         try container.encode(requestFingerprint, forKey: .requestFingerprint)
         try container.encode(responsibility, forKey: .responsibility)
+        try container.encodeIfPresent(generationAudit, forKey: .generationAudit)
         switch candidate {
         case let .goalAnalysis(value): try container.encode(value, forKey: .candidate)
         case let .positioning(value): try container.encode(value, forKey: .candidate)
