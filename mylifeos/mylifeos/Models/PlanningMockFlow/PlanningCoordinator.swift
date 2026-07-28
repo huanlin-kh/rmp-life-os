@@ -545,11 +545,32 @@ final class PlanningCoordinator: ObservableObject {
             audit.startedAt,
             audit.completedAt,
             audit.rawResponse,
-        ].allSatisfy({ !$0.isEmpty })
-            && (audit.providerRequestId == nil || !(audit.providerRequestId?.isEmpty ?? true))
+        ].allSatisfy({ Self.hasVisibleText($0) })
+            && (audit.providerRequestId == nil || Self.hasVisibleText(audit.providerRequestId!))
             && audit.latencyMilliseconds >= 0
             && audit.validationSucceeded
             && audit.validationErrors.isEmpty
+    }
+
+    private static func hasVisibleText(_ value: String) -> Bool {
+        let scalars = value.unicodeScalars
+        return scalars.contains { scalar in
+            !CharacterSet.whitespacesAndNewlines.contains(scalar)
+                && !CharacterSet.controlCharacters.contains(scalar)
+                && !isDefaultIgnorable(scalar)
+        } && scalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) }
+    }
+
+    private static func isDefaultIgnorable(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x00AD, 0x034F, 0x061C, 0x115F...0x1160, 0x17B4...0x17B5,
+             0x180B...0x180F, 0x200B...0x200F, 0x202A...0x202E, 0x2060...0x206F,
+             0x3164, 0xFE00...0xFE0F, 0xFEFF, 0xFFA0, 0xFFF0...0xFFF8,
+             0x1BCA0...0x1BCA3, 0x1D173...0x1D17A, 0xE0000...0xE0FFF:
+            return true
+        default:
+            return false
+        }
     }
 
     private static func generationAuditJSON(
@@ -582,6 +603,7 @@ final class PlanningCoordinator: ObservableObject {
             "parsedCandidate": goalAnalysisCandidateJSON(candidate),
             "validationResult": .object([
                 "knowledgeVersion": .string(audit.knowledgeVersion),
+                "generationId": .string(request.requestId),
                 "ok": .boolean(audit.validationSucceeded),
                 "errors": .array(audit.validationErrors.map(PlanningJSONValue.string)),
             ]),

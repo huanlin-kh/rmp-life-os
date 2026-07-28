@@ -38,4 +38,33 @@ describe("Growth Path AI cutover contract", () => {
     expect(result.issues).toContainEqual(expect.objectContaining({ code: "UNKNOWN_COMMIT_FIELD" }));
     expect(result.issues).toContainEqual(expect.objectContaining({ code: "INVALID_CANDIDATE" }));
   });
+  test("rejects non-canonical audit keysets and hostile audit values", () => {
+    const attacks: Array<[string, GrowthPathAICutoverCommitEnvelope]> = [
+      ["extra audit field", { ...envelope, audit: { ...envelope.audit, apiKey: "secret" } } as GrowthPathAICutoverCommitEnvelope],
+      ["extra validation field", { ...envelope, audit: { ...envelope.audit, validationResult: { ...envelope.audit.validationResult, generationId: envelope.generationId } } } as GrowthPathAICutoverCommitEnvelope],
+      ["control in model", { ...envelope, audit: { ...envelope.audit, modelIdentifier: "model\u0000v1" } }],
+      ["invisible raw response", { ...envelope, audit: { ...envelope.audit, rawResponse: "\u200B" } }],
+      ["infinite latency", { ...envelope, audit: { ...envelope.audit, latencyMilliseconds: Number.POSITIVE_INFINITY } }],
+    ];
+    for (const [name, attacked] of attacks) {
+      expect(validateGrowthPathAICutoverCommit(attacked, expected), name).toEqual(expect.objectContaining({ ok: false }));
+    }
+  });
+  test("rejects non-canonical cutover identifiers even when expected context repeats them", () => {
+    const hostile = ["\u200B", "id\u0000", "id\u034F", "id\u180B", "id\u3164", "id\uFE00", "id\uFFF0", "id with space"];
+    for (const identifier of hostile) {
+      const generation = { ...envelope, generationId: identifier };
+      expect(validateGrowthPathAICutoverCommit(generation, { ...expected, generationId: identifier }).ok, `generationId ${JSON.stringify(identifier)}`).toBe(false);
+      const fingerprint = { ...envelope, requestFingerprint: identifier };
+      expect(validateGrowthPathAICutoverCommit(fingerprint, { ...expected, requestFingerprint: identifier }).ok, `fingerprint ${JSON.stringify(identifier)}`).toBe(false);
+      const provider = { ...envelope, audit: { ...envelope.audit, providerRequestId: identifier } };
+      expect(validateGrowthPathAICutoverCommit(provider, expected), `providerRequestId ${JSON.stringify(identifier)}`).toEqual(expect.objectContaining({ ok: false }));
+    }
+  });
+  test("rejects a non-finite or fractional aggregate version even when the expected context repeats it", () => {
+    for (const aggregateVersion of [Number.POSITIVE_INFINITY, 1.5]) {
+      const attacked = { ...envelope, expectedAggregateVersion: aggregateVersion };
+      expect(validateGrowthPathAICutoverCommit(attacked, { ...expected, aggregateVersion })).toEqual(expect.objectContaining({ ok: false }));
+    }
+  });
 });
