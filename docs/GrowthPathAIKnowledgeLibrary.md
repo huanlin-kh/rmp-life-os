@@ -8,6 +8,8 @@ Knowledge Version: 1.0.0
 
 This Library is the sole declarative knowledge source for CBP4 initial growth-path generation. It defines what evidence may enter generation, what a candidate may contain, how uncertainty and auditability are represented, and what authority the module does not have.
 
+The TypeScript Library is the machine-authoritative representation of these rules. Validation accepts unknown input, rejects unknown properties at every declared object level, and fails closed with structured errors rather than throwing.
+
 It does not contain an Engine, provider call, Prompt implementation, persistence, UI behavior, or fallback business content.
 
 ## 2. Single responsibility
@@ -27,6 +29,8 @@ Allowed candidate output:
 - `stage_skeletons`.
 
 The candidate must remain compatible with the frozen CBP1 `GoalAnalysisCandidate`: one normalized goal understanding, one observable success definition, domain, path type, confidence, warnings, 3–8 Stage skeletons, and 3–6 Roadmap summary nodes. Every Stage skeleton must declare both `entry_evidence` and `completion_evidence` boundaries, plus its dependencies. Missing, reordered, or substituted evidence boundaries and optional dependencies are invalid.
+
+Evidence boundaries are an ordered canonical sequence. Other policy lists are semantic exact sets: their order is not meaningful, but missing, duplicate, unknown, non-string, or sparse entries are invalid.
 
 ## 3. Progressive generation boundary
 

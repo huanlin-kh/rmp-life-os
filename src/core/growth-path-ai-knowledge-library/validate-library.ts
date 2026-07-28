@@ -7,114 +7,118 @@ import {
   GROWTH_PATH_AI_PROHIBITIONS,
   GROWTH_PATH_AI_STAGE_EVIDENCE_BOUNDARIES,
 } from "./library";
-import type {
-  GrowthPathAIKnowledgeLibrary,
-  GrowthPathAIKnowledgeLibraryValidation,
-} from "./types";
+import type { GrowthPathAIKnowledgeLibraryValidation } from "./types";
+
+type UnknownRecord = Record<string, unknown>;
 
 export function validateGrowthPathAIKnowledgeLibrary(
-  library: GrowthPathAIKnowledgeLibrary = GROWTH_PATH_AI_KNOWLEDGE,
+  library: unknown = GROWTH_PATH_AI_KNOWLEDGE,
 ): GrowthPathAIKnowledgeLibraryValidation {
   const errors: string[] = [];
+  const root = expectRecord(library, "root", [
+    "responsibility", "allowedInputs", "allowedOutputs", "limits", "stageSkeletonRequirements",
+    "evidence", "uncertainty", "versioning", "audit", "failures", "prohibitions",
+  ], errors);
 
-  expectValue(library.responsibility, "goal_analysis", "responsibility", errors);
-  expectValues(library.allowedInputs, GROWTH_PATH_AI_ALLOWED_INPUTS, "allowedInputs", errors);
-  expectValues(
-    library.allowedOutputs,
-    GROWTH_PATH_AI_ALLOWED_OUTPUTS,
-    "allowedOutputs",
-    errors,
-    "only goal_understanding, roadmap_summary, stage_skeletons",
-  );
-  expectRange(library.limits.stageCount, 3, 8, "limits.stageCount", errors);
-  expectRange(library.limits.summaryNodeCount, 3, 6, "limits.summaryNodeCount", errors);
-  expectValues(
-    library.stageSkeletonRequirements.requiredEvidenceBoundaries,
-    GROWTH_PATH_AI_STAGE_EVIDENCE_BOUNDARIES,
-    "stageSkeletonRequirements.requiredEvidenceBoundaries",
-    errors,
-    "the canonical evidence boundaries",
-  );
-  expectValue(
-    library.stageSkeletonRequirements.dependenciesRequired,
-    true,
-    "stageSkeletonRequirements.dependenciesRequired",
-    errors,
-  );
+  if (root === undefined) return { ok: false, errors };
 
-  expectValues(library.evidence.sourceKinds, GROWTH_PATH_AI_ALLOWED_INPUTS, "evidence.sourceKinds", errors);
-  expectValue(library.evidence.claimsMustBeTraceable, true, "evidence.claimsMustBeTraceable", errors);
-  expectValue(library.evidence.unsupportedClaimsForbidden, true, "evidence.unsupportedClaimsForbidden", errors);
-  expectValue(library.evidence.missingContextMustBecomeWarning, true, "evidence.missingContextMustBecomeWarning", errors);
+  expectValue(root.responsibility, "goal_analysis", "responsibility", errors);
+  expectValues(root.allowedInputs, GROWTH_PATH_AI_ALLOWED_INPUTS, "allowedInputs", errors, "the canonical input set");
+  expectValues(root.allowedOutputs, GROWTH_PATH_AI_ALLOWED_OUTPUTS, "allowedOutputs", errors, "only goal_understanding, roadmap_summary, stage_skeletons");
 
-  expectRange(library.uncertainty.confidenceRange, 0, 1, "uncertainty.confidenceRange", errors);
-  expectValue(library.uncertainty.lowConfidenceThreshold, 0.6, "uncertainty.lowConfidenceThreshold", errors);
-  expectValue(library.uncertainty.lowConfidenceRequiresWarning, true, "uncertainty.lowConfidenceRequiresWarning", errors);
-  expectValue(library.uncertainty.candidateMayNotAssertCanonicalTruth, true, "uncertainty.candidateMayNotAssertCanonicalTruth", errors);
+  const limits = expectRecord(root.limits, "limits", ["stageCount", "summaryNodeCount"], errors);
+  if (limits !== undefined) {
+    expectRange(limits.stageCount, 3, 8, "limits.stageCount", errors);
+    expectRange(limits.summaryNodeCount, 3, 6, "limits.summaryNodeCount", errors);
+  }
 
-  expectValue(library.versioning.knowledgeVersion, "1.0.0", "versioning.knowledgeVersion", errors);
-  expectValue(library.versioning.promptVersionRequired, true, "versioning.promptVersionRequired", errors);
-  expectValue(library.versioning.schemaVersionRequired, true, "versioning.schemaVersionRequired", errors);
-  expectValue(library.versioning.modelIdentifierRequired, true, "versioning.modelIdentifierRequired", errors);
+  const stageRequirements = expectRecord(root.stageSkeletonRequirements, "stageSkeletonRequirements", ["requiredEvidenceBoundaries", "dependenciesRequired"], errors);
+  if (stageRequirements !== undefined) {
+    expectValues(stageRequirements.requiredEvidenceBoundaries, GROWTH_PATH_AI_STAGE_EVIDENCE_BOUNDARIES, "stageSkeletonRequirements.requiredEvidenceBoundaries", errors, "the canonical evidence boundaries", true);
+    expectValue(stageRequirements.dependenciesRequired, true, "stageSkeletonRequirements.dependenciesRequired", errors);
+  }
 
-  expectValues(
-    library.audit.requiredFields,
-    GROWTH_PATH_AI_AUDIT_FIELDS,
-    "audit.requiredFields",
-    errors,
-    "the canonical audit fields",
-  );
-  expectValues(library.audit.publicPresentationFields, [], "audit.publicPresentationFields", errors);
+  const evidence = expectRecord(root.evidence, "evidence", ["sourceKinds", "claimsMustBeTraceable", "unsupportedClaimsForbidden", "missingContextMustBecomeWarning"], errors);
+  if (evidence !== undefined) {
+    expectValues(evidence.sourceKinds, GROWTH_PATH_AI_ALLOWED_INPUTS, "evidence.sourceKinds", errors, "the canonical input set");
+    expectValue(evidence.claimsMustBeTraceable, true, "evidence.claimsMustBeTraceable", errors);
+    expectValue(evidence.unsupportedClaimsForbidden, true, "evidence.unsupportedClaimsForbidden", errors);
+    expectValue(evidence.missingContextMustBecomeWarning, true, "evidence.missingContextMustBecomeWarning", errors);
+  }
 
-  expectValues(library.failures.terminalStatuses, GROWTH_PATH_AI_FAILURE_STATUSES, "failures.terminalStatuses", errors);
-  expectValue(library.failures.canonicalWriteAllowed, false, "failures.canonicalWriteAllowed", errors);
-  expectValue(library.failures.preserveLastConfirmedAggregate, true, "failures.preserveLastConfirmedAggregate", errors);
-  expectValue(library.failures.retryRequiresNewRequestIdentity, true, "failures.retryRequiresNewRequestIdentity", errors);
+  const uncertainty = expectRecord(root.uncertainty, "uncertainty", ["confidenceRange", "lowConfidenceThreshold", "lowConfidenceRequiresWarning", "candidateMayNotAssertCanonicalTruth"], errors);
+  if (uncertainty !== undefined) {
+    expectRange(uncertainty.confidenceRange, 0, 1, "uncertainty.confidenceRange", errors);
+    expectValue(uncertainty.lowConfidenceThreshold, 0.6, "uncertainty.lowConfidenceThreshold", errors);
+    expectValue(uncertainty.lowConfidenceRequiresWarning, true, "uncertainty.lowConfidenceRequiresWarning", errors);
+    expectValue(uncertainty.candidateMayNotAssertCanonicalTruth, true, "uncertainty.candidateMayNotAssertCanonicalTruth", errors);
+  }
 
-  expectValues(
-    library.prohibitions,
-    GROWTH_PATH_AI_PROHIBITIONS,
-    "prohibitions",
-    errors,
-    "the canonical prohibitions",
-  );
+  const versioning = expectRecord(root.versioning, "versioning", ["knowledgeVersion", "promptVersionRequired", "schemaVersionRequired", "modelIdentifierRequired"], errors);
+  if (versioning !== undefined) {
+    expectValue(versioning.knowledgeVersion, "1.0.0", "versioning.knowledgeVersion", errors);
+    expectValue(versioning.promptVersionRequired, true, "versioning.promptVersionRequired", errors);
+    expectValue(versioning.schemaVersionRequired, true, "versioning.schemaVersionRequired", errors);
+    expectValue(versioning.modelIdentifierRequired, true, "versioning.modelIdentifierRequired", errors);
+  }
 
+  const audit = expectRecord(root.audit, "audit", ["requiredFields", "publicPresentationFields"], errors);
+  if (audit !== undefined) {
+    expectValues(audit.requiredFields, GROWTH_PATH_AI_AUDIT_FIELDS, "audit.requiredFields", errors, "the canonical audit fields");
+    expectValues(audit.publicPresentationFields, [], "audit.publicPresentationFields", errors, "the canonical public presentation field set");
+  }
+
+  const failures = expectRecord(root.failures, "failures", ["terminalStatuses", "canonicalWriteAllowed", "preserveLastConfirmedAggregate", "retryRequiresNewRequestIdentity"], errors);
+  if (failures !== undefined) {
+    expectValues(failures.terminalStatuses, GROWTH_PATH_AI_FAILURE_STATUSES, "failures.terminalStatuses", errors, "the canonical failure status set");
+    expectValue(failures.canonicalWriteAllowed, false, "failures.canonicalWriteAllowed", errors);
+    expectValue(failures.preserveLastConfirmedAggregate, true, "failures.preserveLastConfirmedAggregate", errors);
+    expectValue(failures.retryRequiresNewRequestIdentity, true, "failures.retryRequiresNewRequestIdentity", errors);
+  }
+
+  expectValues(root.prohibitions, GROWTH_PATH_AI_PROHIBITIONS, "prohibitions", errors, "the canonical prohibitions");
   return { ok: errors.length === 0, errors };
 }
 
-function expectRange(
-  actual: { readonly min: number; readonly max: number },
-  min: number,
-  max: number,
-  path: string,
-  errors: string[],
-): void {
-  expectValue(actual.min, min, `${path}.min`, errors);
-  expectValue(actual.max, max, `${path}.max`, errors);
-}
-
-function expectValue(
-  actual: string | number | boolean,
-  expected: string | number | boolean,
-  path: string,
-  errors: string[],
-): void {
-  if (actual !== expected) {
-    errors.push(`${path} must be ${String(expected)}`);
+function expectRecord(value: unknown, path: string, allowedKeys: readonly string[], errors: string[]): UnknownRecord | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    errors.push(`${path} must be an object`);
+    return undefined;
   }
+  const record = value as UnknownRecord;
+  for (const key of Object.keys(record)) {
+    if (!allowedKeys.includes(key)) errors.push(`unknown key ${path}.${key}`);
+  }
+  for (const key of allowedKeys) {
+    if (!Object.hasOwn(record, key)) errors.push(`${path}.${key} is required`);
+  }
+  return record;
 }
 
-function expectValues(
-  actual: readonly string[],
-  expected: readonly string[],
-  path: string,
-  errors: string[],
-  description = JSON.stringify(expected),
-): void {
-  if (
-    actual.length !== expected.length ||
-    actual.some((value, index) => value !== expected[index])
-  ) {
+function expectRange(value: unknown, min: number, max: number, path: string, errors: string[]): void {
+  const range = expectRecord(value, path, ["min", "max"], errors);
+  if (range === undefined) return;
+  expectValue(range.min, min, `${path}.min`, errors);
+  expectValue(range.max, max, `${path}.max`, errors);
+}
+
+function expectValue(actual: unknown, expected: string | number | boolean, path: string, errors: string[]): void {
+  if (actual !== expected) errors.push(`${path} must be ${String(expected)}`);
+}
+
+function expectValues(actual: unknown, expected: readonly string[], path: string, errors: string[], description: string, ordered = false): void {
+  if (!Array.isArray(actual) || actual.length !== expected.length) {
     errors.push(`${path} must contain ${description}`);
+    return;
   }
+  for (let index = 0; index < actual.length; index += 1) {
+    if (!Object.hasOwn(actual, index) || typeof actual[index] !== "string") {
+      errors.push(`${path} must contain ${description}`);
+      return;
+    }
+  }
+  const matches = ordered
+    ? actual.every((value, index) => value === expected[index])
+    : new Set(actual).size === expected.length && expected.every((value) => actual.includes(value));
+  if (!matches) errors.push(`${path} must contain ${description}`);
 }

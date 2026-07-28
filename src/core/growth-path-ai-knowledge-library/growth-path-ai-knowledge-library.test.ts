@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   GROWTH_PATH_AI_KNOWLEDGE,
+  validateLibrary,
   validateGrowthPathAIKnowledgeLibrary,
   type GrowthPathAIKnowledgeLibrary,
 } from ".";
@@ -109,6 +110,67 @@ describe("Growth Path AI Knowledge Library", () => {
 
   test("validates the canonical library", () => {
     expect(validateGrowthPathAIKnowledgeLibrary()).toEqual({ ok: true, errors: [] });
+    expect(validateLibrary()).toEqual({ ok: true, errors: [] });
+  });
+
+  test("keeps the machine-authoritative version and enum policies frozen", () => {
+    expect(GROWTH_PATH_AI_KNOWLEDGE.versioning.knowledgeVersion).toBe("1.0.0");
+    expect(GROWTH_PATH_AI_KNOWLEDGE.failures.terminalStatuses).toEqual([
+      "timeout",
+      "malformed",
+      "invalid",
+      "stale",
+      "provider_failed",
+    ]);
+    expect(Object.isFrozen(GROWTH_PATH_AI_KNOWLEDGE)).toBe(true);
+    expect(Object.isFrozen(GROWTH_PATH_AI_KNOWLEDGE.limits)).toBe(true);
+    expect(Object.isFrozen(GROWTH_PATH_AI_KNOWLEDGE.allowedInputs)).toBe(true);
+    expect(Object.isFrozen(GROWTH_PATH_AI_KNOWLEDGE.uncertainty.confidenceRange)).toBe(true);
+    expect(Object.isFrozen(GROWTH_PATH_AI_KNOWLEDGE.audit.requiredFields)).toBe(true);
+  });
+
+  test.each([null, {}, { limits: null }, { allowedInputs: "user_goal" }])(
+    "fails closed for malformed input %j without throwing",
+    (input) => {
+      expect(() => validateGrowthPathAIKnowledgeLibrary(input)).not.toThrow();
+      expect(validateGrowthPathAIKnowledgeLibrary(input)).toEqual({
+        ok: false,
+        errors: expect.any(Array),
+      });
+    },
+  );
+
+  test("rejects unknown root and nested capability fields", () => {
+    const rootUnknown = cloneLibrary() as Record<string, unknown>;
+    rootUnknown.unapprovedCapability = true;
+    const nestedUnknown = cloneLibrary();
+    (nestedUnknown.evidence as Record<string, unknown>).unapprovedCapability = true;
+
+    expect(validateGrowthPathAIKnowledgeLibrary(rootUnknown)).toEqual({
+      ok: false,
+      errors: expect.arrayContaining(["unknown key root.unapprovedCapability"]),
+    });
+    expect(validateGrowthPathAIKnowledgeLibrary(nestedUnknown)).toEqual({
+      ok: false,
+      errors: expect.arrayContaining(["unknown key evidence.unapprovedCapability"]),
+    });
+  });
+
+  test.each([
+    ["allowedInputs", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => delete library.allowedInputs[0]],
+    ["allowedOutputs", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => delete library.allowedOutputs[0]],
+    ["prohibitions", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => delete library.prohibitions[0]],
+    ["evidence boundaries", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => delete library.stageSkeletonRequirements.requiredEvidenceBoundaries[0]],
+    ["failure statuses", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => delete library.failures.terminalStatuses[0]],
+    ["audit fields", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => delete library.audit.requiredFields[0]],
+  ] as const)("rejects a sparse %s policy array", (_name, mutate) => {
+    const library = cloneLibrary();
+    mutate(library);
+
+    expect(validateGrowthPathAIKnowledgeLibrary(library)).toEqual({
+      ok: false,
+      errors: expect.any(Array),
+    });
   });
 
   test.each([
