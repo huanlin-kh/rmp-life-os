@@ -14,6 +14,14 @@ type UnknownRecord = Record<string, unknown>;
 export function validateGrowthPathAIKnowledgeLibrary(
   library: unknown = GROWTH_PATH_AI_KNOWLEDGE,
 ): GrowthPathAIKnowledgeLibraryValidation {
+  try {
+    return validate(library);
+  } catch {
+    return { ok: false, errors: ["validation failed: unsafe input"] };
+  }
+}
+
+function validate(library: unknown): GrowthPathAIKnowledgeLibraryValidation {
   const errors: string[] = [];
   const root = expectRecord(library, "root", [
     "responsibility", "allowedInputs", "allowedOutputs", "limits", "stageSkeletonRequirements",
@@ -86,11 +94,19 @@ function expectRecord(value: unknown, path: string, allowedKeys: readonly string
     return undefined;
   }
   const record = value as UnknownRecord;
-  for (const key of Object.keys(record)) {
-    if (!allowedKeys.includes(key)) errors.push(`unknown key ${path}.${key}`);
+  const ownKeys = Reflect.ownKeys(record);
+  for (const key of ownKeys) {
+    if (typeof key !== "string" || !allowedKeys.includes(key)) {
+      errors.push(`unknown key ${path}.${String(key)}`);
+      continue;
+    }
+    const descriptor = Reflect.getOwnPropertyDescriptor(record, key);
+    if (descriptor === undefined || !("value" in descriptor)) {
+      errors.push(`${path}.${key} must be a data property`);
+    }
   }
   for (const key of allowedKeys) {
-    if (!Object.hasOwn(record, key)) errors.push(`${path}.${key} is required`);
+    if (Reflect.getOwnPropertyDescriptor(record, key) === undefined) errors.push(`${path}.${key} is required`);
   }
   return record;
 }
@@ -107,18 +123,46 @@ function expectValue(actual: unknown, expected: string | number | boolean, path:
 }
 
 function expectValues(actual: unknown, expected: readonly string[], path: string, errors: string[], description: string, ordered = false): void {
-  if (!Array.isArray(actual) || actual.length !== expected.length) {
+  if (!Array.isArray(actual)) {
     errors.push(`${path} must contain ${description}`);
     return;
   }
-  for (let index = 0; index < actual.length; index += 1) {
-    if (!Object.hasOwn(actual, index) || typeof actual[index] !== "string") {
+  const lengthDescriptor = Reflect.getOwnPropertyDescriptor(actual, "length");
+  const length = lengthDescriptor !== undefined && "value" in lengthDescriptor
+    ? lengthDescriptor.value
+    : undefined;
+  if (typeof length !== "number" || length !== expected.length) {
+    errors.push(`${path} must contain ${description}`);
+    return;
+  }
+  const expectedKeys = new Set<string>(["length"]);
+  for (let index = 0; index < length; index += 1) expectedKeys.add(String(index));
+  const ownKeys = Reflect.ownKeys(actual);
+  if (ownKeys.length !== expectedKeys.size || ownKeys.some((key) => typeof key !== "string" || !expectedKeys.has(key))) {
+    errors.push(`${path} must contain ${description}`);
+    return;
+  }
+  const values: string[] = [];
+  for (let index = 0; index < length; index += 1) {
+    const descriptor = Reflect.getOwnPropertyDescriptor(actual, String(index));
+    if (descriptor === undefined || !("value" in descriptor) || typeof descriptor.value !== "string") {
       errors.push(`${path} must contain ${description}`);
       return;
     }
+    values.push(descriptor.value);
   }
-  const matches = ordered
-    ? actual.every((value, index) => value === expected[index])
-    : new Set(actual).size === expected.length && expected.every((value) => actual.includes(value));
+  let matches = true;
+  if (ordered) {
+    for (let index = 0; index < length; index += 1) {
+      if (values[index] !== expected[index]) matches = false;
+    }
+  } else {
+    const seen = new Set<string>();
+    for (const value of values) seen.add(value);
+    if (seen.size !== expected.length) matches = false;
+    for (const expectedValue of expected) {
+      if (!seen.has(expectedValue)) matches = false;
+    }
+  }
   if (!matches) errors.push(`${path} must contain ${description}`);
 }

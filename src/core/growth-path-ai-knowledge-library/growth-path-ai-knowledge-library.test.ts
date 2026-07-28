@@ -157,6 +157,53 @@ describe("Growth Path AI Knowledge Library", () => {
   });
 
   test.each([
+    ["throwing getter", () => {
+      const library = cloneLibrary() as Record<string, unknown>;
+      Object.defineProperty(library, "responsibility", {
+        enumerable: true,
+        get: () => { throw new Error("read denied"); },
+      });
+      return library;
+    }],
+    ["revoked Proxy", () => {
+      const { proxy, revoke } = Proxy.revocable({}, {});
+      revoke();
+      return proxy;
+    }],
+  ])("never throws for %s", (_name, createInput) => {
+    const input = createInput();
+    expect(() => validateGrowthPathAIKnowledgeLibrary(input)).not.toThrow();
+    expect(validateGrowthPathAIKnowledgeLibrary(input)).toEqual({
+      ok: false,
+      errors: expect.arrayContaining(["validation failed: unsafe input"]),
+    });
+  });
+
+  test.each([
+    ["non-enumerable key", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => Object.defineProperty(library, "hidden", { value: true })],
+    ["symbol key", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => Object.defineProperty(library, Symbol("hidden"), { value: true })],
+    ["array method override", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => Object.defineProperty(library.allowedInputs, "includes", { value: () => true })],
+    ["array accessor index", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => Object.defineProperty(library.allowedInputs, "0", { get: () => "user_goal" })],
+  ] as const)("rejects %s that bypasses ordinary enumeration", (_name, mutate) => {
+    const library = cloneLibrary();
+    mutate(library);
+    expect(validateGrowthPathAIKnowledgeLibrary(library)).toEqual({ ok: false, errors: expect.any(Array) });
+  });
+
+  test("accepts reordered policy sets but rejects reordered boundaries and duplicate replacements", () => {
+    const reorderedSet = cloneLibrary();
+    reorderedSet.allowedInputs.reverse();
+    const reorderedBoundaries = cloneLibrary();
+    reorderedBoundaries.stageSkeletonRequirements.requiredEvidenceBoundaries.reverse();
+    const duplicateReplacement = cloneLibrary();
+    duplicateReplacement.allowedInputs[1] = duplicateReplacement.allowedInputs[0];
+
+    expect(validateGrowthPathAIKnowledgeLibrary(reorderedSet)).toEqual({ ok: true, errors: [] });
+    expect(validateGrowthPathAIKnowledgeLibrary(reorderedBoundaries)).toEqual({ ok: false, errors: expect.any(Array) });
+    expect(validateGrowthPathAIKnowledgeLibrary(duplicateReplacement)).toEqual({ ok: false, errors: expect.any(Array) });
+  });
+
+  test.each([
     ["allowedInputs", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => delete library.allowedInputs[0]],
     ["allowedOutputs", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => delete library.allowedOutputs[0]],
     ["prohibitions", (library: Mutable<GrowthPathAIKnowledgeLibrary>) => delete library.prohibitions[0]],

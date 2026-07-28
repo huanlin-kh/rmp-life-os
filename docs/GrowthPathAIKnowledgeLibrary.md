@@ -8,7 +8,7 @@ Knowledge Version: 1.0.0
 
 This Library is the sole declarative knowledge source for CBP4 initial growth-path generation. It defines what evidence may enter generation, what a candidate may contain, how uncertainty and auditability are represented, and what authority the module does not have.
 
-The TypeScript Library is the machine-authoritative representation of these rules. Validation accepts unknown input, rejects unknown properties at every declared object level, and fails closed with structured errors rather than throwing.
+The TypeScript Library is the machine-authoritative representation of these rules. Validation accepts unknown input, rejects unknown properties at every declared object level, and fails closed with structured errors rather than throwing. Object keys are checked with the complete own-key set and data-property descriptors; policy arrays permit only `length` plus contiguous data indexes.
 
 It does not contain an Engine, provider call, Prompt implementation, persistence, UI behavior, or fallback business content.
 
