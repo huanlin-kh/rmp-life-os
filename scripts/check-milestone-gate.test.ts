@@ -597,6 +597,24 @@ describe("Closed Beta milestone gate", () => {
     expect(dashboard).not.toContain("CBP2-EX1: SwiftData Adapter + Idempotent Legacy Migration");
   });
 
+  test("does not re-audit a frozen exception against later unrelated architecture paths", () => {
+    const root = makeDashboardRepo("Frozen");
+
+    const result = checkMilestoneGate("CBP3", {
+      cwd: root,
+      changedPaths: ["docs/PersonalEvolutionArchitecture.md"],
+      runCommands: false,
+      writeDashboard: true,
+    });
+
+    expect(result.gate).toBe("GREEN");
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    expect(dashboard).toContain("| CBP2-EX1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |");
+    expect(dashboard).not.toContain(
+      "changed path is outside CBP2-EX1 scope: docs/PersonalEvolutionArchitecture.md",
+    );
+  });
+
   test("generic inference evaluates the approved Current exception and returns to registered CBP4 after Freeze", () => {
     const root = makeRepo();
     writeFileSync(join(root, "docs/RMP-Roadmap.md"), freezeExceptionRoadmap("Current"));

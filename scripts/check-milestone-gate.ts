@@ -482,6 +482,13 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
     ...authorizationErrors,
     ...(changedPathResolution.error ? [changedPathResolution.error] : []),
   ];
+  const auditsExceptionDevelopmentPaths = Boolean(exceptionSpec);
+  const exceptionPathsForEvaluation = auditsExceptionDevelopmentPaths
+    ? changedPathResolution.paths
+    : [];
+  const exceptionGovernanceForEvaluation = auditsExceptionDevelopmentPaths
+    ? governanceErrors
+    : authorizationErrors;
   const shouldEvaluateException = Boolean(exceptionSpec || spec?.id === "CBP4" || (writeDashboard && exactFrozenRecord));
   const exceptionEvaluation = shouldEvaluateException
     ? evaluateFreezeException(
@@ -489,8 +496,8 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
       exceptionSpec ?? registeredException,
       exceptionSections,
       runCommands,
-      changedPathResolution.paths,
-      governanceErrors,
+      exceptionPathsForEvaluation,
+      exceptionGovernanceForEvaluation,
       options.restrictionSources,
     )
     : undefined;
@@ -526,8 +533,8 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
           dashboardExceptionSpec,
           exceptionSections,
           false,
-          changedPathResolution.paths,
-          governanceErrors,
+          exceptionPathsForEvaluation,
+          exceptionGovernanceForEvaluation,
           options.restrictionSources,
         );
       const cbp4Index = rows.findIndex((row) => row.milestone === "CBP4");
