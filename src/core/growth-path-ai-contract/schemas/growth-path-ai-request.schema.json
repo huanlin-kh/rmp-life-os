@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life-os/schemas/growth-path-ai/request.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["schemaVersion", "requestId", "generationId", "aggregateId", "expectedAggregateVersion", "requestFingerprint", "knowledgeVersion", "promptVersion", "outputSchemaVersion", "input"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" }, "requestId": { "type": "string", "minLength": 1 }, "generationId": { "type": "string", "minLength": 1 }, "aggregateId": { "type": "string", "minLength": 1 }, "expectedAggregateVersion": { "type": "integer", "minimum": 0 }, "requestFingerprint": { "type": "string", "minLength": 1 }, "knowledgeVersion": { "const": "1.0.0" }, "promptVersion": { "type": "string", "minLength": 1 }, "outputSchemaVersion": { "const": "1.0.0" },
+    "input": { "type": "object", "additionalProperties": false, "required": ["goalText", "deadline", "optionalContext"], "properties": { "goalText": { "type": "string", "minLength": 1 }, "deadline": { "type": "string", "minLength": 1 }, "optionalContext": { "type": ["string", "null"] } } }
+  }
+}

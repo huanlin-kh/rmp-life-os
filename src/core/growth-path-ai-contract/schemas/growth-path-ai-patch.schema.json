@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://rmp.life-os/schemas/growth-path-ai/patch.schema.json", "type": "object", "additionalProperties": false,
+  "required": ["candidate", "generationId", "requestFingerprint"],
+  "properties": { "candidate": { "$ref": "https://rmp.life-os/schemas/planning/goal-analysis-candidate.schema.json" }, "generationId": { "type": "string", "minLength": 1 }, "requestFingerprint": { "type": "string", "minLength": 1 } }
+}
