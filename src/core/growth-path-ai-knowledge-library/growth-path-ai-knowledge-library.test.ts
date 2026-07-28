@@ -1,0 +1,146 @@
+import { describe, expect, test } from "vitest";
+
+import {
+  GROWTH_PATH_AI_KNOWLEDGE,
+  validateGrowthPathAIKnowledgeLibrary,
+  type GrowthPathAIKnowledgeLibrary,
+} from ".";
+
+type Mutable<T> = {
+  -readonly [Key in keyof T]: T[Key] extends readonly (infer Item)[]
+    ? Mutable<Item>[]
+    : T[Key] extends object
+      ? Mutable<T[Key]>
+      : T[Key];
+};
+
+function cloneLibrary(): Mutable<GrowthPathAIKnowledgeLibrary> {
+  return structuredClone(
+    GROWTH_PATH_AI_KNOWLEDGE,
+  ) as unknown as Mutable<GrowthPathAIKnowledgeLibrary>;
+}
+
+describe("Growth Path AI Knowledge Library", () => {
+  test("limits CBP4 to the initial goal-analysis responsibility", () => {
+    expect(GROWTH_PATH_AI_KNOWLEDGE.responsibility).toBe("goal_analysis");
+    expect(GROWTH_PATH_AI_KNOWLEDGE.allowedOutputs).toEqual([
+      "goal_understanding",
+      "roadmap_summary",
+      "stage_skeletons",
+    ]);
+    expect(GROWTH_PATH_AI_KNOWLEDGE.limits.stageCount).toEqual({ min: 3, max: 8 });
+    expect(GROWTH_PATH_AI_KNOWLEDGE.limits.summaryNodeCount).toEqual({ min: 3, max: 6 });
+  });
+
+  test("requires evidence-aware uncertainty instead of invented certainty", () => {
+    expect(GROWTH_PATH_AI_KNOWLEDGE.evidence).toEqual({
+      sourceKinds: ["user_goal", "deadline", "user_context"],
+      claimsMustBeTraceable: true,
+      unsupportedClaimsForbidden: true,
+      missingContextMustBecomeWarning: true,
+    });
+    expect(GROWTH_PATH_AI_KNOWLEDGE.uncertainty).toEqual({
+      confidenceRange: { min: 0, max: 1 },
+      lowConfidenceThreshold: 0.6,
+      lowConfidenceRequiresWarning: true,
+      candidateMayNotAssertCanonicalTruth: true,
+    });
+  });
+
+  test("records version and validation evidence without exposing it to the UI", () => {
+    expect(GROWTH_PATH_AI_KNOWLEDGE.versioning).toEqual({
+      knowledgeVersion: "1.0.0",
+      promptVersionRequired: true,
+      schemaVersionRequired: true,
+      modelIdentifierRequired: true,
+    });
+    expect(GROWTH_PATH_AI_KNOWLEDGE.audit.requiredFields).toEqual([
+      "generation_id",
+      "request_id",
+      "request_fingerprint",
+      "knowledge_version",
+      "prompt_version",
+      "schema_version",
+      "model_identifier",
+      "started_at",
+      "completed_at",
+      "latency_milliseconds",
+      "raw_response",
+      "validation_result",
+    ]);
+    expect(GROWTH_PATH_AI_KNOWLEDGE.audit.publicPresentationFields).toEqual([]);
+  });
+
+  test("fails closed and preserves the last confirmed aggregate", () => {
+    expect(GROWTH_PATH_AI_KNOWLEDGE.failures).toEqual({
+      terminalStatuses: ["timeout", "malformed", "invalid", "stale", "provider_failed"],
+      canonicalWriteAllowed: false,
+      preserveLastConfirmedAggregate: true,
+      retryRequiresNewRequestIdentity: true,
+    });
+  });
+
+  test("forbids downstream generation and authority bypasses", () => {
+    expect(GROWTH_PATH_AI_KNOWLEDGE.prohibitions).toEqual(
+      expect.arrayContaining([
+        "positioning_generation",
+        "quest_generation",
+        "milestone_generation",
+        "step_generation",
+        "dynamic_replanning",
+        "direct_aggregate_write",
+        "direct_event_publish",
+        "direct_route_advance",
+        "ui_provider_access",
+        "engine",
+        "provider_invocation",
+        "persistence",
+      ]),
+    );
+  });
+
+  test("validates the canonical library", () => {
+    expect(validateGrowthPathAIKnowledgeLibrary()).toEqual({ ok: true, errors: [] });
+  });
+
+  test.each([
+    {
+      name: "responsibility expansion",
+      mutate: (library: Mutable<GrowthPathAIKnowledgeLibrary>) => {
+        library.responsibility = "quest_generation";
+      },
+      error: "responsibility must be goal_analysis",
+    },
+    {
+      name: "eager Quest output",
+      mutate: (library: Mutable<GrowthPathAIKnowledgeLibrary>) => {
+        library.allowedOutputs.push("quest" as never);
+      },
+      error: "allowedOutputs must contain only goal_understanding, roadmap_summary, stage_skeletons",
+    },
+    {
+      name: "canonical write on failure",
+      mutate: (library: Mutable<GrowthPathAIKnowledgeLibrary>) => {
+        library.failures.canonicalWriteAllowed = true;
+      },
+      error: "failures.canonicalWriteAllowed must be false",
+    },
+    {
+      name: "missing fingerprint audit",
+      mutate: (library: Mutable<GrowthPathAIKnowledgeLibrary>) => {
+        library.audit.requiredFields = library.audit.requiredFields.filter(
+          (field) => field !== "request_fingerprint",
+        );
+      },
+      error: "audit.requiredFields must contain the canonical audit fields",
+    },
+  ])("rejects $name", ({ mutate, error }) => {
+    const library = cloneLibrary();
+    mutate(library);
+
+    expect(validateGrowthPathAIKnowledgeLibrary(library)).toEqual({
+      ok: false,
+      errors: expect.arrayContaining([error]),
+    });
+  });
+});
