@@ -177,7 +177,8 @@ The dedicated lifecycle test must recognize exactly two mutually exclusive gover
 
 - While `Status: APPROVED`, assert that the canonical architecture and original `docs/ConceptualSystemArchitectureV1FreezeRecord.md` are byte-for-byte equal to, and resolve to the same Git blobs as, frozen baseline `282f02fccef0cb9541b10d14e83895c59a8f9302`; assert that `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md` does not exist; assert that confirmation remains pending and no closed-state metadata or correction-freeze authority is present.
 - After `Status: APPROVED AND CLOSED`, assert that the original `docs/ConceptualSystemArchitectureV1FreezeRecord.md` remains byte-for-byte equal to, and resolves to the same Git blob as, `282f02fccef0cb9541b10d14e83895c59a8f9302`; require the exact full proposal baseline commit SHA captured in Task 2 and the exact full independent correction-review commit/baseline captured in Task 3 to be mutually bound by the review and new correction Freeze Record; require the corrected canonical document's computed SHA-256 to exactly match the new correction Freeze Record; require the exact Task 4 confirmation question and exact affirmative user response, explicitly excluding the earlier `可以`; require exact `Status: APPROVED AND CLOSED`, `Implementation Authority: NONE`, and `Architecture Exception: PASS` metadata with no open-state contradiction.
-- In the closed state, inspect Git history and require the current `HEAD` to be the atomic closure commit, its first parent to contain exact `Status: APPROVED`, and `HEAD` to contain exact `Status: APPROVED AND CLOSED`. Require the Dashboard blob and exact Allowed Next Step, plus the Roadmap byte-zero line/blob, to remain unchanged.
+- In the closed state, resolve the immutable closure commit from Git history with `git log --diff-filter=A --format=%H -- docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md`; require exactly one first-add commit and record its full SHA; require the resolved closure commit to be an ancestor of the current `HEAD` with `git merge-base --is-ancestor`. Inspect the closure commit's first parent and require exact `Status: APPROVED`; inspect the closure commit and require exact `Status: APPROVED AND CLOSED`. Future legitimate commits after the closure commit must not break this regression.
+- At the resolved closure commit, inspect and validate the new correction Freeze Record, correction review, corrected canonical architecture, both acceptance tests, exception closure, named FreezePolicy/Roadmap sections, and CHANGELOG correction entry. Require the original Freeze Record to remain byte-for-byte and blob-identical to frozen baseline `282f02fccef0cb9541b10d14e83895c59a8f9302`. Require the Dashboard blob and exact Allowed Next Step, plus the Roadmap byte-zero line/blob, to remain unchanged.
 - The closed-state architecture assertions must continue to protect the exact ordered texts of all twenty acceptance criteria, all six exact `Accepted and frozen.` ADR statuses, and absence of every stale candidate phrase listed in Step 1.
 
 The exact atomic Task 5 path set is:
@@ -194,9 +195,9 @@ docs/RMP-Roadmap.md
 docs/CHANGELOG.md
 ```
 
-The closed-state test must compare `git diff-tree` for the exact parent transition against this path set, sort both lists and require exact set equality, and reject every extra governance, source, dependency, or implementation path.
+The closed-state test must compare `git diff-tree` for the resolved closure commit's exact parent transition against this path set, sort both lists and require exact set equality, and reject every extra governance, source, dependency, or implementation path.
 
-Because atomic-history evidence exists only after commit, validation has two mandatory phases. Before the atomic commit, run all content regressions: their content assertions must pass, while the dedicated closed-state atomic-history assertion must fail because working-tree closure is not yet `HEAD`. Do not add a skip, environment flag, fallback state, or conditional that makes this pre-commit contradiction pass. Immediately after the single atomic commit, rerun the dedicated test and all correction regressions; the same history assertion must then pass against the real parent transition.
+Because atomic-history evidence exists only after commit, validation has two mandatory phases. Before the atomic commit, all content assertions and the other four architecture tests must pass, but the dedicated atomic-history assertion is the single expected RED because no first-add closure commit exists yet. Do not claim all tests are GREEN before commit, and do not add a skip, environment flag, fallback state, or conditional that makes this expected pre-commit RED pass. Perform one atomic commit. Immediately after the single atomic commit, the full dedicated test plus the four architecture tests must all be GREEN against the resolved immutable closure commit and its real parent transition.
 
 - [ ] **Step 1: Add exact canonical assertions and verify RED**
 
@@ -233,9 +234,7 @@ npx vitest run \
   tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
 ```
 
-Expected: all tests PASS; Dashboard remains CBP4; `git diff --check` passes.
-
-Before the commit, record the expected dedicated-test RED caused only by the missing atomic `HEAD` transition after all content assertions pass. After the commit, rerun this exact command and require all tests, including atomic-history assertions, to pass.
+Expected before commit: all content assertions and the other four architecture tests PASS; the dedicated test has exactly one expected RED, its atomic-history assertion, because no first-add closure commit exists yet. Dashboard remains CBP4 and `git diff --check` passes. Do not report the full suite as GREEN at this stage.
 
 - [ ] **Step 5: Commit one atomic correction freeze**
 
@@ -244,6 +243,10 @@ git commit -m "docs: correct and refreeze conceptual architecture lifecycle"
 ```
 
 No intermediate content or exception-closure commit is allowed.
+
+- [ ] **Step 6: Verify the durable closure history after commit**
+
+Immediately rerun the exact correction-regression command from Step 4. Expected after commit: the full dedicated test plus all four architecture tests are GREEN. Resolve the unique first-add correction-freeze commit, record its full SHA, prove it is an ancestor of the now-current `HEAD`, and validate its parent transition and exact Task 5 path set without requiring `HEAD` itself to remain the closure commit.
 
 ### Task 6: Final verification and final independent review
 

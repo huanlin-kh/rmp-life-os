@@ -78,6 +78,37 @@ npm run gate:planning:swiftdata
 npm run gate
 \`\`\``;
 
+const CORRECTION_FREEZE_RECORD_PATH =
+  "docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md";
+
+type HistoryCommit = {
+  sha: string;
+  parent?: string;
+  addedPaths: readonly string[];
+};
+
+function resolveUniqueClosureCommit(
+  history: readonly HistoryCommit[],
+  head: string,
+) {
+  const closureCommits = history.filter((commit) =>
+    commit.addedPaths.includes(CORRECTION_FREEZE_RECORD_PATH),
+  );
+  if (closureCommits.length !== 1) {
+    throw new Error("expected exactly one closure commit");
+  }
+
+  const closure = closureCommits[0]!;
+  const commitsBySha = new Map(history.map((commit) => [commit.sha, commit]));
+  let cursor: string | undefined = head;
+  while (cursor) {
+    if (cursor === closure.sha) return closure.sha;
+    cursor = commitsBySha.get(cursor)?.parent;
+  }
+
+  throw new Error("closure commit is not an ancestor of HEAD");
+}
+
 function read(path: string) {
   try {
     return readFileSync(path, "utf8");
@@ -315,13 +346,34 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     );
     expect(task5).toContain("absence of every stale candidate phrase");
     expect(task5).toContain(
-      "the dedicated closed-state atomic-history assertion must fail because working-tree closure is not yet `HEAD`",
+      "the dedicated atomic-history assertion is the single expected RED because no first-add closure commit exists yet",
     );
     expect(task5).toContain(
-      "Immediately after the single atomic commit, rerun the dedicated test and all correction regressions",
+      "Immediately after the single atomic commit, the full dedicated test plus the four architecture tests must all be GREEN",
+    );
+    expect(task5).not.toContain(
+      "require the current `HEAD` to be the atomic closure commit",
     );
     expect(task5).toContain(
-      "its first parent to contain exact `Status: APPROVED`, and `HEAD` to contain exact `Status: APPROVED AND CLOSED`",
+      "git log --diff-filter=A --format=%H -- docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md",
+    );
+    expect(task5).toContain(
+      "require exactly one first-add commit and record its full SHA",
+    );
+    expect(task5).toContain(
+      "require the resolved closure commit to be an ancestor of the current `HEAD`",
+    );
+    expect(task5).toContain(
+      "Future legitimate commits after the closure commit must not break this regression",
+    );
+    expect(task5).toContain(
+      "Inspect the closure commit's first parent and require exact `Status: APPROVED`; inspect the closure commit and require exact `Status: APPROVED AND CLOSED`.",
+    );
+    expect(task5).toContain(
+      "At the resolved closure commit, inspect and validate the new correction Freeze Record, correction review, corrected canonical architecture, both acceptance tests, exception closure, named FreezePolicy/Roadmap sections, and CHANGELOG correction entry.",
+    );
+    expect(task5).toContain(
+      "Require the original Freeze Record to remain byte-for-byte and blob-identical",
     );
     expect(task5).toContain(
       "Require the Dashboard blob and exact Allowed Next Step, plus the Roadmap byte-zero line/blob, to remain unchanged.",
@@ -332,6 +384,47 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     expect(task5).toContain(
       "sort both lists and require exact set equality",
     );
+    expect(task5).toContain(
+      "reject every extra governance, source, dependency, or implementation path",
+    );
+    expect(task5).not.toContain("Expected: all tests PASS");
+  });
+
+  test("resolves the immutable closure commit after HEAD advances", () => {
+    const history: readonly HistoryCommit[] = [
+      { sha: "approved", addedPaths: [] },
+      {
+        sha: "closure",
+        parent: "approved",
+        addedPaths: [CORRECTION_FREEZE_RECORD_PATH],
+      },
+      { sha: "later", parent: "closure", addedPaths: [] },
+    ];
+
+    expect(resolveUniqueClosureCommit(history, "later")).toBe("closure");
+    expect(() =>
+      resolveUniqueClosureCommit(
+        [
+          ...history,
+          {
+            sha: "duplicate",
+            parent: "later",
+            addedPaths: [CORRECTION_FREEZE_RECORD_PATH],
+          },
+        ],
+        "duplicate",
+      ),
+    ).toThrow("expected exactly one closure commit");
+    expect(() =>
+      resolveUniqueClosureCommit(
+        [
+          history[0]!,
+          history[1]!,
+          { sha: "unrelated", parent: "approved", addedPaths: [] },
+        ],
+        "unrelated",
+      ),
+    ).toThrow("closure commit is not an ancestor of HEAD");
   });
 
   test("names every exact Task 6 static and gate command", () => {
