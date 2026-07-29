@@ -130,7 +130,7 @@ Require `Status: PASS`, `Critical Findings: 0`, `Important Findings: 0`, `Implem
 
 - [ ] **Step 3: Create the review record and verify GREEN**
 
-The review record must cover every review dimension above and list residual risks. Run the dedicated test plus the three architecture regression files.
+The review record must cover every review dimension above and list residual risks. Run the dedicated lifecycle test plus three architecture regressions (four files total).
 
 - [ ] **Step 4: Commit the independent review**
 
@@ -197,7 +197,7 @@ docs/CHANGELOG.md
 
 The closed-state test must compare `git diff-tree` for the resolved closure commit's exact parent transition against this path set, sort both lists and require exact set equality, and reject every extra governance, source, dependency, or implementation path.
 
-Because atomic-history evidence exists only after commit, validation has two mandatory phases. Before the atomic commit, all content assertions and the other four architecture tests must pass, but the dedicated atomic-history assertion is the single expected RED because no first-add closure commit exists yet. Do not claim all tests are GREEN before commit, and do not add a skip, environment flag, fallback state, or conditional that makes this expected pre-commit RED pass. Perform one atomic commit. Immediately after the single atomic commit, the full dedicated test plus the four architecture tests must all be GREEN against the resolved immutable closure commit and its real parent transition.
+Because atomic-history evidence exists only after commit, validation has two mandatory phases. Before the atomic commit, all content assertions in the dedicated lifecycle test plus three architecture regressions (four files total) must pass except for one condition: the dedicated atomic-history assertion is the single expected RED because no first-add closure commit exists yet. Do not claim all tests are GREEN before commit, and do not add a skip, environment flag, fallback state, or conditional that makes this expected pre-commit RED pass. Perform one atomic commit. Immediately after the single atomic commit, the dedicated lifecycle test plus three architecture regressions (four files total) must be GREEN against the resolved immutable closure commit and its real parent transition.
 
 - [ ] **Step 1: Add exact canonical assertions and verify RED**
 
@@ -234,7 +234,7 @@ npx vitest run \
   tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
 ```
 
-Expected before commit: all content assertions and the other four architecture tests PASS; the dedicated test has exactly one expected RED, its atomic-history assertion, because no first-add closure commit exists yet. Dashboard remains CBP4 and `git diff --check` passes. Do not report the full suite as GREEN at this stage.
+Expected before commit: all content assertions in the dedicated lifecycle test plus three architecture regressions (four files total) PASS except that the dedicated lifecycle test has exactly one expected RED, its atomic-history assertion, because no first-add closure commit exists yet. Dashboard remains CBP4 and `git diff --check` passes. Do not report the four-file suite as fully GREEN at this stage.
 
 - [ ] **Step 5: Commit one atomic correction freeze**
 
@@ -246,7 +246,7 @@ No intermediate content or exception-closure commit is allowed.
 
 - [ ] **Step 6: Verify the durable closure history after commit**
 
-Immediately rerun the exact correction-regression command from Step 4. Expected after commit: the full dedicated test plus all four architecture tests are GREEN. Resolve the unique first-add correction-freeze commit, record its full SHA, prove it is an ancestor of the now-current `HEAD`, and validate its parent transition and exact Task 5 path set without requiring `HEAD` itself to remain the closure commit.
+Immediately rerun the exact correction-regression command from Step 4. Expected after commit: the dedicated lifecycle test plus three architecture regressions (four files total) are GREEN. Resolve the unique first-add correction-freeze commit, record its full SHA, prove it is an ancestor of the now-current `HEAD`, and validate its parent transition and exact Task 5 path set without requiring `HEAD` itself to remain the closure commit.
 
 ### Task 6: Final verification and final independent review
 
@@ -254,7 +254,7 @@ Immediately rerun the exact correction-regression command from Step 4. Expected 
 
 - [ ] **Step 1: Run fresh architecture, static and build verification**
 
-Run the four architecture tests, lint, both exact TypeScript checks, both exact milestone gates, full repository suite and mandatory iOS Debug Build. The static and gate commands are:
+Run the dedicated lifecycle test plus three architecture regressions (four files total), lint, both exact TypeScript checks, both exact milestone gates, full repository suite and mandatory iOS Debug Build. The static and gate commands are:
 
 ```bash
 npx tsc --noEmit

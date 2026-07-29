@@ -8,6 +8,12 @@ Review Date: 2026-07-29
 
 Reviewed Proposal: docs/ConceptualSystemArchitectureV1LifecycleCorrectionProposal.md
 
+Reviewer Role: Independent Task 3 correction reviewer
+
+Review Separation: Proposal authored under csa_ex2_task2_impl; review executed under csa_ex2_task3_review
+
+Provenance Limitation: Git proves parent/baseline/content, not runtime agent identity; renewed user confirmation and final independent branch review remain required.
+
 Architecture Review Result: PASS
 
 Critical Findings: 0
@@ -63,13 +69,14 @@ The independent review covered all of the following dimensions:
 - The frozen canonical architecture, original `docs/ConceptualSystemArchitectureV1FreezeRecord.md`, and `docs/MilestoneDashboard.md` are byte-for-byte and Git-blob identical to `282f02fccef0cb9541b10d14e83895c59a8f9302`.
 - The original Freeze Record remains immutable; the future correction Freeze Record must bind the corrected canonical SHA-256, proposal baseline, independent review baseline, exact renewed-confirmation evidence, and unique atomic closure commit.
 - EX2 authorizes the review path and exact correction path set, requires `Status: APPROVED` before confirmation and `Status: APPROVED AND CLOSED` only in the atomic refreeze, and grants no implementation authority.
-- The dedicated lifecycle acceptance suite provides exact proposal structure, occurrence, stale-text, criteria-order, authority-widening, immutable-baseline, exclusive-state, exact-path, and durable closure-history protection.
+- The current dedicated lifecycle suite protects exact proposal structure, occurrence, stale-text, criteria-order, authority-widening, immutable open-state baselines, and exclusive-state planning. It defines and mutation-tests the planned first-add resolver semantics; actual Git ancestry, a unique first-add closure commit, its parent transition, the exact atomic path set, and corrected-canonical SHA-256 binding remain unprovable until the post-confirmation closure commit.
 
 ## 5. Residual Risks
 
 1. The reviewed proposal has not been applied. Renewed explicit user correction freeze confirmation remains pending, so the frozen canonical architecture intentionally retains stale candidate lifecycle wording at this stage.
 2. Natural-language regression protection cannot prove every future semantic interpretation. The atomic refreeze and any later exception still require independent human architecture review.
-3. Closure-commit ancestry, exact parent transition, unique first-add history, and corrected-document SHA-256 evidence can be proven only after the explicitly confirmed atomic refreeze commit; the dedicated test must keep that closed-state evidence mandatory.
+3. Closure-commit ancestry, exact parent transition, unique first-add history, exact atomic path set, and corrected-document SHA-256 evidence can be proven only after the explicitly confirmed atomic refreeze commit; the dedicated test must keep that closed-state evidence mandatory.
+4. Git proves commit parentage, baseline identity, and file content, but does not prove runtime agent identity. The recorded task-role separation is transparent process provenance, not cryptographic identity evidence; renewed user confirmation and final independent branch review remain required.
 
 ## 6. Review Decision
 
