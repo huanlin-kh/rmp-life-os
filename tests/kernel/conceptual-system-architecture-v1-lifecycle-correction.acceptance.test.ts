@@ -154,7 +154,7 @@ Dashboard-authorized Exception Rule
 const SECTION_26_FROM =
   "`CSA-V1-EX1` 只允许本候选架构和独立 Architecture Review；用户最终冻结确认前，不允许任何 Freeze Registration 变更。";
 const SECTION_26_TO =
-  "`CSA-V1-EX1` 已 `APPROVED AND CLOSED`，原始候选架构已经完成独立 Architecture Review、用户最终确认和 Atomic Freeze Registration。`CSA-V1-EX2` 在再次明确确认前只允许本非权威提案和独立纠正评审，不允许修改冻结规范架构或注册纠正冻结。Dashboard 的唯一 Allowed Next Step 仍是 `Growth Path AI (CBP4)`；本纠正不开放任何实现。";
+  "`CSA-V1-EX1` 与 `CSA-V1-EX2` 均已 `APPROVED AND CLOSED`，`CSA-V1-EX2` 的 Frozen Lifecycle Consistency Correction 已在同一原子提交中完成注册。`CSA-V1-EX2` 只纠正生命周期措辞与测试保护；Implementation Authority 仍为 `NONE`。Dashboard 的唯一 Allowed Next Step 仍是 `Growth Path AI (CBP4)`。";
 const SECTION_28_FROM =
   "本文仅提出该概念系统模型的候选权威。在独立评审、用户最终确认和原子冻结注册完成前，它不是 Frozen Canonical Authority，也不产生任何实现授权。";
 const SECTION_28_TO =
@@ -169,11 +169,18 @@ type Replacement = {
 };
 
 const EXPECTED_REPLACEMENTS: readonly Replacement[] = [
-  ...Array.from({ length: 6 }, (_, index) => ({
+  ...[
+    "Conceptual System Architecture 独立成文",
+    "一个 Kernel，而不是多个 Kernel",
+    "Personal Evolution Model 是 Projection",
+    "Game 是 Evolution Environment",
+    "Memory 是受治理能力",
+    "逻辑边界稳定，物理部署延后",
+  ].map((title, index) => ({
     id: `ADR-${String(index + 1).padStart(3, "0")}-STATUS`,
     location: `Section 21 / ADR-${String(index + 1).padStart(3, "0")} / Status`,
-    from: "Proposed for candidate review.",
-    to: "Accepted and frozen.",
+    from: `### ADR-${String(index + 1).padStart(3, "0")}：${title}\n\n- **Status:** Proposed for candidate review.`,
+    to: `### ADR-${String(index + 1).padStart(3, "0")}：${title}\n\n- **Status:** Accepted and frozen.`,
     occurrenceCount: 1,
   })),
   {
@@ -228,12 +235,15 @@ const EXPECTED_REPLACEMENTS: readonly Replacement[] = [
 ];
 
 const STALE_CURRENT_STATE_PHRASES = [
-  "候选概念系统架构必须同时满足以下 20 项",
-  "本文当前只是 `PROPOSED / CANDIDATE` 架构",
-  "`CSA-V1-EX1` 只允许本候选架构和独立 Architecture Review",
-  "本候选架构的任何未来修改必须",
-  "本文仅提出该概念系统模型的候选权威",
-  "在独立评审、用户最终确认和原子冻结注册完成前，它不是 Frozen Canonical Authority",
+  "Proposed for candidate review.",
+  "候选概念系统架构必须同时满足以下 20 项：",
+  "本候选文档不包含：",
+  "本文当前只是 `PROPOSED / CANDIDATE` 架构。",
+  SECTION_26_FROM,
+  "本候选架构的任何未来修改必须：",
+  "## 28. 候选结论",
+  "本文仅提出该概念系统模型的候选权威。",
+  "在独立评审、用户最终确认和原子冻结注册完成前，它不是 Frozen Canonical Authority，也不产生任何实现授权。",
 ] as const;
 
 const POST_APPLICATION_LIFECYCLE_TEXTS = [
@@ -480,9 +490,6 @@ function applyReplacementRegistry(
 ) {
   return replacements.reduce((result, replacement) => {
     const matches = result.split(replacement.from).length - 1;
-    if (replacement.id.startsWith("ADR-") && matches > 0) {
-      return result.replace(replacement.from, replacement.to);
-    }
     if (matches !== replacement.occurrenceCount) {
       throw new Error(
         `${replacement.id}: expected ${replacement.occurrenceCount} occurrence, received ${matches}`,
@@ -490,6 +497,20 @@ function applyReplacementRegistry(
     }
     return result.replace(replacement.from, replacement.to);
   }, source);
+}
+
+function applicationResultMatches(source: string) {
+  return (
+    STALE_CURRENT_STATE_PHRASES.every((phrase) => !source.includes(phrase)) &&
+    POST_APPLICATION_LIFECYCLE_TEXTS.every((text) => source.includes(text)) &&
+    (source.match(/\*\*Status:\*\* Accepted and frozen\./g)?.length ?? 0) ===
+      6 &&
+    JSON.stringify(
+      [
+        ...section(source, "## 23. 架构验收标准").matchAll(/^\d+\. (.+)$/gm),
+      ].map((match) => match[1]),
+    ) === JSON.stringify(ACCEPTANCE_CRITERIA)
+  );
 }
 
 describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
@@ -793,12 +814,13 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
   });
 
   test("records exact stale phrases and exact post-application lifecycle text", () => {
-    expect(
-      jsonRegistry<string[]>(
-        proposal,
-        "## Exact Stale Current-State Phrase Registry",
-      ),
-    ).toEqual(STALE_CURRENT_STATE_PHRASES);
+    const staleRegistry = jsonRegistry<string[]>(
+      proposal,
+      "## Exact Stale Current-State Phrase Registry",
+    );
+    expect(staleRegistry).toEqual(STALE_CURRENT_STATE_PHRASES);
+    expect(staleRegistry).toHaveLength(9);
+    expect(new Set(staleRegistry).size).toBe(9);
     expect(
       jsonRegistry<string[]>(
         proposal,
@@ -807,6 +829,11 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
     ).toEqual(POST_APPLICATION_LIFECYCLE_TEXTS);
 
     const applied = applyReplacementRegistry(canonical, EXPECTED_REPLACEMENTS);
+    expect(applicationResultMatches(applied)).toBe(true);
+    for (const replacement of EXPECTED_REPLACEMENTS) {
+      expect(applied).not.toContain(replacement.from);
+      expect(applied).toContain(replacement.to);
+    }
     for (const phrase of STALE_CURRENT_STATE_PHRASES) {
       expect(applied).not.toContain(phrase);
     }
@@ -882,6 +909,40 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
         ),
       ),
     ).toBe(false);
+  });
+
+  test("rejects generic or duplicate ADR sources and reintroduced stale text", () => {
+    const data = proposalData(proposal);
+    const genericAdrRegistry = [
+      {
+        ...data.replacements[0]!,
+        from: "Proposed for candidate review.",
+        to: "Accepted and frozen.",
+      },
+      ...data.replacements.slice(1),
+    ];
+
+    expect(
+      proposalDataMatches({ ...data, replacements: genericAdrRegistry }),
+    ).toBe(false);
+    expect(() =>
+      applyReplacementRegistry(canonical, genericAdrRegistry),
+    ).toThrow("expected 1 occurrence, received 6");
+    expect(() =>
+      applyReplacementRegistry(
+        `${canonical}\n\n${EXPECTED_REPLACEMENTS[0]!.from}`,
+        EXPECTED_REPLACEMENTS,
+      ),
+    ).toThrow("expected 1 occurrence, received 2");
+
+    const applied = applyReplacementRegistry(canonical, EXPECTED_REPLACEMENTS);
+    for (const staleText of [
+      "Proposed for candidate review.",
+      "本候选文档不包含：",
+      "## 28. 候选结论",
+    ]) {
+      expect(applicationResultMatches(`${applied}\n${staleText}`)).toBe(false);
+    }
   });
 
   test("keeps canonical, original FreezeRecord, Dashboard, and Roadmap byte-zero frozen", () => {
