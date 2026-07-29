@@ -180,15 +180,57 @@ describe("Conceptual System Architecture v1 governance", () => {
   test("proposes a candidate conceptual authority without authorizing implementation", () => {
     const architecture = read(architecturePath);
 
-    expect(architecture).toContain("Status: PROPOSED");
-    expect(architecture).toContain(
-      "Authority: CANDIDATE CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE",
-    );
-    expect(architecture).toContain(
-      "Implementation Status: Architecture only; this document does not authorize implementation",
-    );
+    const expectedMetadata = [
+      ["Status", "PROPOSED"],
+      ["Authority", "CANDIDATE CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE"],
+      ["Date", "2026-07-29"],
+      [
+        "Implementation Status",
+        "Architecture only; this document does not authorize implementation",
+      ],
+    ] as const;
+
+    for (const [key, value] of expectedMetadata) {
+      const exactLine = `${key}: ${value}`;
+      expect(metadataValue(architecture, key)).toBe(value);
+      expect(
+        architecture.split(/\r?\n/).filter((line) => line === exactLine),
+      ).toHaveLength(1);
+    }
     expect(architecture).toContain(
       "Dashboard > MDS > Conceptual System Architecture",
+    );
+  });
+
+  test("keeps Runtime outside canonical fact storage and mutation", () => {
+    const architecture = read(architecturePath);
+
+    expect(architecture).toContain(
+      "| 3 | Personal Evolution Runtime | 组织 Prediction、Experiment、Feedback、Learning 与 Next Context | 不是新 Kernel；Runtime 不保存或直接修改规范事实 |",
+    );
+  });
+
+  test("requires event consumers to request fact changes through a new legal Command", () => {
+    const architecture = read(architecturePath);
+
+    expect(architecture).toContain(
+      "11. Event Consumer 不直接提交新事实，变化只能经过新的合法 Command。",
+    );
+  });
+
+  test("preserves user sovereignty over high-impact model changes", () => {
+    const architecture = read(architecturePath);
+
+    expect(architecture).toContain(
+      "高影响 Meaning、Goal、Decision 和 Identity 变化保留用户确认主权。AI 置信度、游戏结果、单次 Outcome、系统便利性或部署位置均不能降低该确认等级。",
+    );
+  });
+
+  test("keeps CBP4 implementation and downstream design gates closed", () => {
+    const architecture = read(architecturePath);
+
+    expect(architecture).toContain(
+      "Dashboard 仍只开放 CBP4，其精确 Allowed Next Step 是 `Growth Path AI (CBP4)`。本文不授权 CBP4 实现，也不授权 Database Design、API Design、M7、Runtime、Kernel、Engine、AI、UI、Prompt、Provider、Persistence、Deployment 或任何产品开发。",
     );
   });
 
