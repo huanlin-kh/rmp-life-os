@@ -83,6 +83,9 @@ const CORRECTION_FREEZE_RECORD_PATH =
 
 const PROPOSAL_PATH =
   "docs/ConceptualSystemArchitectureV1LifecycleCorrectionProposal.md";
+const REVIEW_PATH =
+  "docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md";
+const PROPOSAL_BASELINE = "0db357b2d95873b016878c698c277fe4a4d70a9a";
 const REVIEWED_CANDIDATE_BASELINE = "f347f070cdf0acccd67ec9565fc1fd35675a51d1";
 
 const ACCEPTANCE_CRITERIA = [
@@ -293,6 +296,81 @@ const EXACT_PROPOSAL_HEADINGS = [
   "## Authority Boundary",
 ] as const;
 
+const EXACT_REVIEW_PREAMBLE = `# Conceptual System Architecture v1.0 Frozen Lifecycle Consistency Correction Independent Review
+
+Status: PASS
+
+Review Type: Independent frozen lifecycle consistency correction review
+
+Review Date: 2026-07-29
+
+Reviewed Proposal: docs/ConceptualSystemArchitectureV1LifecycleCorrectionProposal.md
+
+Architecture Review Result: PASS
+
+Critical Findings: 0
+
+Important Findings: 0
+
+Implementation Authority: NONE
+
+User Correction Freeze Confirmation: PENDING
+
+Canonical Mutation Authority: NONE BEFORE RENEWED CONFIRMATION
+
+Proposal Baseline: 0db357b2d95873b016878c698c277fe4a4d70a9a
+
+Original Reviewed Candidate Baseline: f347f070cdf0acccd67ec9565fc1fd35675a51d1
+
+Canonical Freeze Baseline: 282f02fccef0cb9541b10d14e83895c59a8f9302
+
+Dashboard Allowed Next Step: Growth Path AI (CBP4)`;
+
+const EXACT_REVIEW_SECTIONS = [
+  "## 1. Review Scope and Authority Boundary",
+  "## 2. Review Coverage",
+  "## 3. Findings",
+  "## 4. Evidence",
+  "## 5. Residual Risks",
+  "## 6. Review Decision",
+] as const;
+
+const EXACT_REVIEW_BODIES = {
+  "## 1. Review Scope and Authority Boundary": `This independent review evaluates only the non-authoritative correction proposal at exact commit \`0db357b2d95873b016878c698c277fe4a4d70a9a\` under \`CSA-V1-EX2\` against the original reviewed candidate \`f347f070cdf0acccd67ec9565fc1fd35675a51d1\` and canonical freeze baseline \`282f02fccef0cb9541b10d14e83895c59a8f9302\`.
+
+The proposal is review evidence only. This review grants no canonical mutation, correction freeze, exception closure, product delivery, or implementation authority. Dashboard and MDS remain authoritative, \`Growth Path AI (CBP4)\` remains the exact and only Allowed Next Step, and Implementation Authority remains \`NONE\`.`,
+  "## 2. Review Coverage": `The independent review covered all of the following dimensions:
+
+1. Lifecycle accuracy and final-state truth of all thirteen ordered replacements.
+2. Mechanical exact applicability with uniform occurrence semantics: every registered source occurs exactly once in the frozen canonical baseline.
+3. All six ADR decisions, contexts, rationales, rejected alternatives, and consequences remain unchanged; only their lifecycle status changes from \`Proposed for candidate review.\` to \`Accepted and frozen.\`.
+4. The exact ordered twenty architecture acceptance criteria remain unchanged.
+5. The complete stale-current-state registry is removed by the proposed application, and mutation protection rejects reintroduction, duplicate sources, generic ADR matching, criteria removal, criteria reordering, criteria mutation, a seventh ADR, and authority widening.
+6. No architecture semantic, authority, invariant, diagram, capability, contract, implementation, source, dependency, Product, Theory, Runtime, Kernel, Technical Architecture, M1–M6, or M7 change is introduced.
+7. The proposal remains non-authoritative; the canonical architecture, original Freeze Record, and Dashboard remain unchanged before renewed confirmation.
+8. EX2 preserves an atomic correction refreeze, durable unique first-add closure history after later commits, original Freeze Record immutability, corrected-canonical SHA-256 binding, the exact authorized path set, CBP4, MDS, and Implementation Authority \`NONE\`.
+9. Section 25 preserves the completed original freeze sequence and a durable future lifecycle requiring a Dashboard-authorized Exception Rule, independent Architecture Review, explicit user confirmation, and atomic freeze registration.
+10. Section 26 is final-state accurate only after the atomic closure commit: both EX1 and EX2 are closed, EX2 is correction-only, and CBP4 remains the sole delivery gate.`,
+  "## 3. Findings": `- Critical Findings: 0
+- Important Findings: 0
+- Minor Findings: 0`,
+  "## 4. Evidence": `- The exact proposal commit \`0db357b2d95873b016878c698c277fe4a4d70a9a\` exists and contains the final reviewed proposal at \`docs/ConceptualSystemArchitectureV1LifecycleCorrectionProposal.md\`.
+- The registry contains exactly thirteen unique ordered replacements: six ADR statuses and seven lifecycle corrections across sections 23–28. Every \`from\` value occurs exactly once under the same occurrence rule.
+- Applying only the registry removes all eleven registered stale current-state phrases, produces exactly six \`Accepted and frozen.\` statuses, preserves the exact ordered twenty acceptance criteria, and introduces every exact post-application lifecycle text.
+- The frozen canonical architecture, original \`docs/ConceptualSystemArchitectureV1FreezeRecord.md\`, and \`docs/MilestoneDashboard.md\` are byte-for-byte and Git-blob identical to \`282f02fccef0cb9541b10d14e83895c59a8f9302\`.
+- The original Freeze Record remains immutable; the future correction Freeze Record must bind the corrected canonical SHA-256, proposal baseline, independent review baseline, exact renewed-confirmation evidence, and unique atomic closure commit.
+- EX2 authorizes the review path and exact correction path set, requires \`Status: APPROVED\` before confirmation and \`Status: APPROVED AND CLOSED\` only in the atomic refreeze, and grants no implementation authority.
+- The dedicated lifecycle acceptance suite provides exact proposal structure, occurrence, stale-text, criteria-order, authority-widening, immutable-baseline, exclusive-state, exact-path, and durable closure-history protection.`,
+  "## 5. Residual Risks": `1. The reviewed proposal has not been applied. Renewed explicit user correction freeze confirmation remains pending, so the frozen canonical architecture intentionally retains stale candidate lifecycle wording at this stage.
+2. Natural-language regression protection cannot prove every future semantic interpretation. The atomic refreeze and any later exception still require independent human architecture review.
+3. Closure-commit ancestry, exact parent transition, unique first-add history, and corrected-document SHA-256 evidence can be proven only after the explicitly confirmed atomic refreeze commit; the dedicated test must keep that closed-state evidence mandatory.`,
+  "## 6. Review Decision": `Independent frozen lifecycle consistency correction review result: PASS.
+
+Critical Findings are \`0\` and Important Findings are \`0\`. The exact proposal baseline is suitable to be presented for renewed explicit user correction freeze confirmation.
+
+This review does not apply the proposal, mutate the canonical architecture, freeze the correction, close \`CSA-V1-EX2\`, advance the Dashboard, or authorize any implementation.`,
+} as const;
+
 type HistoryCommit = {
   sha: string;
   parent?: string;
@@ -484,6 +562,30 @@ function proposalSourceMatches(source: string) {
   } catch {
     return false;
   }
+}
+
+function reviewSourceMatches(source: string) {
+  try {
+    const firstSection = source.indexOf("\n## ");
+    const headings = [...source.matchAll(/^## .+$/gm)].map((match) => match[0]);
+    return (
+      firstSection !== -1 &&
+      normalizeBody(source.slice(0, firstSection)) === EXACT_REVIEW_PREAMBLE &&
+      JSON.stringify(headings) === JSON.stringify(EXACT_REVIEW_SECTIONS) &&
+      EXACT_REVIEW_SECTIONS.every(
+        (heading) =>
+          normalizeBody(section(source, heading)) === EXACT_REVIEW_BODIES[heading],
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+
+function commitFile(commit: string, path: string) {
+  return execFileSync("git", ["show", `${commit}:${path}`], {
+    encoding: "utf8",
+  });
 }
 
 function applyReplacementRegistry(
@@ -961,5 +1063,88 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
     expect(read("docs/RMP-Roadmap.md").split("\n", 1)[0]).toBe(
       baseline("docs/RMP-Roadmap.md").split("\n", 1)[0],
     );
+  });
+});
+
+describe("CSA-V1-EX2 independent frozen lifecycle correction review", () => {
+  const review = read(REVIEW_PATH);
+  const proposal = read(PROPOSAL_PATH);
+  const exception = read(EXCEPTION_PATH);
+
+  test("records exact PASS metadata with pending confirmation and no authority", () => {
+    expect(review).not.toBe("");
+    expect(metadataValue(review, "Status")).toBe("PASS");
+    expect(metadataValue(review, "Review Type")).toBe(
+      "Independent frozen lifecycle consistency correction review",
+    );
+    expect(metadataValue(review, "Architecture Review Result")).toBe("PASS");
+    expect(metadataValue(review, "Critical Findings")).toBe("0");
+    expect(metadataValue(review, "Important Findings")).toBe("0");
+    expect(metadataValue(review, "Implementation Authority")).toBe("NONE");
+    expect(metadataValue(review, "User Correction Freeze Confirmation")).toBe(
+      "PENDING",
+    );
+    expect(metadataValue(review, "Canonical Mutation Authority")).toBe(
+      "NONE BEFORE RENEWED CONFIRMATION",
+    );
+    expect(metadataValue(review, "Proposal Baseline")).toBe(PROPOSAL_BASELINE);
+    expect(metadataValue(review, "Original Reviewed Candidate Baseline")).toBe(
+      REVIEWED_CANDIDATE_BASELINE,
+    );
+    expect(metadataValue(review, "Canonical Freeze Baseline")).toBe(
+      FROZEN_BASELINE,
+    );
+    expect(metadataValue(review, "Dashboard Allowed Next Step")).toBe(
+      "Growth Path AI (CBP4)",
+    );
+  });
+
+  test("locks the exact section set and complete reviewed evidence", () => {
+    expect(reviewSourceMatches(review)).toBe(true);
+    expect(exception).toContain(
+      `\`${REVIEW_PATH}\` — independent correction review before renewed confirmation, then confirmation metadata only in the atomic correction freeze.`,
+    );
+  });
+
+  test("binds the review to the exact commit containing the final proposal", () => {
+    expect(
+      execFileSync("git", ["cat-file", "-t", PROPOSAL_BASELINE], {
+        encoding: "utf8",
+      }).trim(),
+    ).toBe("commit");
+    expect(commitFile(PROPOSAL_BASELINE, PROPOSAL_PATH)).toBe(proposal);
+  });
+
+  test("rejects false PASS, baseline, confirmation, and authority mutations", () => {
+    for (const mutated of [
+      review.replace("Status: PASS", "Status: FAIL"),
+      review.replace("Critical Findings: 0", "Critical Findings: 1"),
+      review.replace("Important Findings: 0", "Important Findings: 1"),
+      review.replace(PROPOSAL_BASELINE, "1".repeat(40)),
+      review.replace(
+        "User Correction Freeze Confirmation: PENDING",
+        "User Correction Freeze Confirmation: CONFIRMED",
+      ),
+      review.replace(
+        "Canonical Mutation Authority: NONE BEFORE RENEWED CONFIRMATION",
+        "Canonical Mutation Authority: GRANTED",
+      ),
+      review.replace(
+        "Implementation Authority: NONE",
+        "Implementation Authority: GRANTED",
+      ),
+      `${review.trim()}\n\n## 7. Implementation Authority\n\nImplementation is authorized.\n`,
+    ]) {
+      expect(reviewSourceMatches(mutated)).toBe(false);
+    }
+  });
+
+  test("does not apply, freeze, close, advance, or authorize implementation", () => {
+    const decision = section(review, "## 6. Review Decision");
+    expect(decision).toContain(
+      "This review does not apply the proposal, mutate the canonical architecture, freeze the correction, close `CSA-V1-EX2`, advance the Dashboard, or authorize any implementation.",
+    );
+    expect(metadataValue(exception, "Status")).toBe("APPROVED");
+    expect(read(CORRECTION_FREEZE_RECORD_PATH)).toBe("");
   });
 });
