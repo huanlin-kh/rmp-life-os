@@ -282,7 +282,9 @@ Implementation Authority: NONE
 
 Delivery Milestone: Growth Path AI (CBP4) remains unchanged
 
-`CSA-V1-EX1` authorizes only the candidate architecture document, dedicated acceptance test, independent Architecture Review, Freeze Record, and global governance registration. It does not authorize implementation, change the Dashboard, open Database Design or M7, or modify Runtime, Kernel, Technical Architecture, or M1–M6 Frozen modules.
+`CSA-V1-EX1` authorizes only the candidate architecture document, dedicated acceptance test, independent Architecture Review, Freeze Record, and named global governance entries. Database Design, API Design, and M7 remain unauthorized. Runtime, Kernel, Technical Architecture, and M1–M6 Frozen modules remain unchanged.
+
+Only the named `Conceptual System Architecture v1.0` section is authorized to change; the byte-zero marker remains immutable. `Status: Candidate Documentation Authorized` covers only candidate and review work. Explicit user freeze confirmation and completed freeze registrations are required before closing the exception, and closure grants no implementation authority.
 
 ## CBP1: Planning Data Foundation
 

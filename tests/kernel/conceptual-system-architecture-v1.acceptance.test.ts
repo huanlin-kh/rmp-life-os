@@ -1,32 +1,157 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
+const ROADMAP_BYTE_ZERO_MARKER =
+  'RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Frozen","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"d96ebe7cfe2af9b33cf3313540d0433be05708a2e7efde45a03ae595a30f57a9","restrictionsHash":"834a94c9c4be2ce9b58b4eb85d2b2ed7d5ec4e6304d74aa26965e33de96dab8f"}';
+
+const EXPECTED_SCOPE = [
+  "docs/CHANGELOG.md",
+  "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
+  "docs/ConceptualSystemArchitectureV1Review.md",
+  "docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md",
+  "docs/FreezePolicy.md",
+  "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
+  "docs/RMP-Roadmap.md",
+  "tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts",
+].sort();
+
 function read(path: string) {
   return readFileSync(path, "utf8");
 }
 
+function section(source: string, heading: string) {
+  const start = source.indexOf(`${heading}\n`);
+  expect(start).toBeGreaterThanOrEqual(0);
+  const bodyStart = start + heading.length + 1;
+  const nextHeading = source.slice(bodyStart).search(/^## /m);
+  return nextHeading === -1
+    ? source.slice(bodyStart)
+    : source.slice(bodyStart, bodyStart + nextHeading);
+}
+
+function metadataValue(source: string, key: string) {
+  const matches = [...source.matchAll(new RegExp(`^${key}: (.+)$`, "gm"))];
+  expect(matches).toHaveLength(1);
+  return matches[0]?.[1];
+}
+
 describe("Conceptual System Architecture v1 governance", () => {
-  test("registers an architecture-only exception without changing CBP4 delivery progression", () => {
-    const exception = read(
-      "docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md",
+  const exception = read(
+    "docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md",
+  );
+  const freezePolicy = read("docs/FreezePolicy.md");
+  const roadmap = read("docs/RMP-Roadmap.md");
+
+  test("preserves the exact byte-zero authorization marker once", () => {
+    expect(roadmap.startsWith(`${ROADMAP_BYTE_ZERO_MARKER}\n`)).toBe(true);
+    expect(roadmap.split(ROADMAP_BYTE_ZERO_MARKER)).toHaveLength(2);
+  });
+
+  test("uses exact exception metadata and closes without gaining implementation authority", () => {
+    expect(metadataValue(exception, "Status")).toBe("APPROVED");
+    expect(metadataValue(exception, "Implementation Authority")).toBe("NONE");
+    expect(metadataValue(exception, "Architecture Exception")).toBe("PASS");
+    expect(exception).toContain(
+      "Status: APPROVED authorizes only the candidate and review stages.",
     );
-    const freezePolicy = read("docs/FreezePolicy.md");
-    const roadmap = read("docs/RMP-Roadmap.md");
+    expect(exception).toContain(
+      "After explicit user freeze confirmation and completion of the freeze registrations, this status must become `APPROVED AND CLOSED`; Implementation Authority remains `NONE`.",
+    );
+  });
+
+  test("limits the exception to an exact path set and named responsibilities", () => {
+    const scope = section(exception, "## Scope");
+    const scopePaths = [...scope.matchAll(/^- `([^`]+)`/gm)]
+      .map((match) => match[1])
+      .sort();
+
+    expect(scopePaths).toEqual(EXPECTED_SCOPE);
+    expect(scope).toContain(
+      "`docs/FreezePolicy.md` — only the `CSA-V1-EX1 Conceptual Architecture Documentation` section and, after explicit user freeze confirmation, the `Conceptual System Architecture v1.0 Frozen` section.",
+    );
+    expect(scope).toContain(
+      "`docs/RMP-Roadmap.md` — only the `Conceptual System Architecture v1.0` section; the byte-zero marker must never change.",
+    );
+    expect(scope).toContain(
+      "`docs/CHANGELOG.md` — only a `Conceptual System Architecture v1.0 - Canonical Freeze` entry after explicit user freeze confirmation.",
+    );
+    expect(scope).toContain(
+      "`tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts` — only CSA governance and architecture invariants.",
+    );
+    expect(scope).toContain(
+      "`docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md` — candidate conceptual architecture only.",
+    );
+    expect(scope).toContain(
+      "`docs/ConceptualSystemArchitectureV1Review.md` — independent architecture review only.",
+    );
+    expect(scope).toContain(
+      "`docs/ConceptualSystemArchitectureV1FreezeRecord.md` — freeze evidence only after explicit user confirmation.",
+    );
+  });
+
+  test("registers independent policy governance with both required checks", () => {
+    const policy = section(
+      freezePolicy,
+      "## CSA-V1-EX1 Conceptual Architecture Documentation",
+    );
+
+    expect(policy).toContain("Implementation Authority: NONE");
+    expect(policy).toContain(
+      "CBP4 remains the only Dashboard-authorized delivery milestone",
+    );
+    expect(policy).toContain(
+      "Database Design, API Design, and M7 remain unauthorized",
+    );
+    expect(policy).toContain(
+      "Only the named sections and entries listed in the exception scope may change",
+    );
+    expect(policy).toContain(
+      "npx vitest run tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts",
+    );
+    expect(policy).toContain("npm run gate");
+  });
+
+  test("keeps the Roadmap record non-implementing and CBP4 as the unique next step", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
     const allowedNextStep = dashboard
       .split("## Allowed Next Step")[1]
-      ?.split("## Forbidden")[0];
+      ?.split("## Forbidden")[0]
+      .trim();
 
-    expect(exception).toContain("Status: APPROVED");
-    expect(exception).toContain("Implementation Authority: NONE");
-    expect(exception).toContain("Architecture Exception: PASS");
-    expect(freezePolicy).toContain(
-      "CSA-V1-EX1 Conceptual Architecture Documentation",
+    expect(section(roadmap, "## Conceptual System Architecture v1.0")).toContain(
+      "Implementation Authority: NONE",
     );
-    expect(roadmap).toContain("## Conceptual System Architecture v1.0");
-    expect(allowedNextStep).toContain("- Growth Path AI (CBP4)");
-    expect(allowedNextStep).not.toContain("Conceptual System Architecture");
-    expect(allowedNextStep).not.toContain("Database Design");
-    expect(allowedNextStep).not.toContain("M7");
+    expect(roadmap).toContain(
+      "Database Design, API Design, and M7 remain unauthorized",
+    );
+    expect(roadmap).toContain(
+      "Only the named `Conceptual System Architecture v1.0` section is authorized to change; the byte-zero marker remains immutable.",
+    );
+    expect(allowedNextStep).toBe("- Growth Path AI (CBP4)");
+    expect(allowedNextStep).not.toMatch(
+      /Conceptual System Architecture|Database Design|API Design|M7/,
+    );
+  });
+
+  test("preserves authority and implementation prohibitions in the exception", () => {
+    expect(exception).toContain(
+      "CBP4 remains the only Dashboard-authorized delivery milestone",
+    );
+    expect(exception).toContain(
+      "Database Design, API Design, and M7 remain unauthorized",
+    );
+    expect(exception).toContain(
+      "CSE remains the single semantic commit authority",
+    );
+    expect(exception).toContain(
+      "`PlanningCoordinator` remains the unique Planning orchestration entry",
+    );
+    expect(exception).toContain(
+      "SwiftUI remains the only formal product delivery surface",
+    );
+    expect(exception).toContain(
+      "Projection remains a rebuildable non-fact read model",
+    );
+    expect(exception).toContain("Engine remains stateless");
   });
 });
