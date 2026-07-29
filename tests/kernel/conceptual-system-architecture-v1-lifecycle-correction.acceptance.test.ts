@@ -81,6 +81,206 @@ npm run gate
 const CORRECTION_FREEZE_RECORD_PATH =
   "docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md";
 
+const PROPOSAL_PATH =
+  "docs/ConceptualSystemArchitectureV1LifecycleCorrectionProposal.md";
+const REVIEWED_CANDIDATE_BASELINE = "f347f070cdf0acccd67ec9565fc1fd35675a51d1";
+
+const ACCEPTANCE_CRITERIA = [
+  "只有一个 Personal Intelligence Kernel。",
+  "CSE 是唯一语义提交权威。",
+  "Runtime 不保存或直接修改规范事实。",
+  "Engine 无状态，不保存结果或产生已提交 Event。",
+  "AI 只形成受权限、验证和审计的 Candidate / Proposal。",
+  "Projection 不成为 Entity、事实权威或 Model Update Target。",
+  "Personal Evolution Model 保持 versioned projection，不成为 Digital Twin 事实源。",
+  "Memory 与向量索引不直接更新用户模型，检索索引可删除重建。",
+  "Game 不成为成长事实，奖励不降低高影响确认门槛。",
+  "Database 不拥有业务规则、状态转换或冲突裁决权。",
+  "Event Consumer 不直接提交新事实，变化只能经过新的合法 Command。",
+  "PlanningCoordinator 继续是规划链路唯一编排入口。",
+  "SwiftUI 继续是唯一正式产品交付端。",
+  "Next.js 只用于测试、预览和 Mock，不成为第二产品入口或状态权威。",
+  "不锁定数据库、AI Provider、运行时、微服务、消息系统或 Vector Store 产品。",
+  "不修改 M1–M6 Frozen 模块。",
+  "不开放 M7，不改变 Dashboard 的 Allowed Next Step。",
+  "不授权 CBP4、Database、API、Runtime、Engine、AI、UI、Sync 或 Agent 实现。",
+  "Dashboard 与 MDS 的执行权威不变。",
+  "与 Product Architecture、Personal Evolution Theory、Runtime v2.0、Kernel v2.0 / v1.1 和 Technical Architecture v1.1 无冲突，且不静默覆盖下游规则。",
+] as const;
+
+const SECTION_25_FROM = `本文当前只是 \`PROPOSED / CANDIDATE\` 架构。它必须按以下顺序前进：
+
+\`\`\`text
+Candidate Architecture
+→ Independent Architecture Review
+→ User Final Confirmation
+→ Atomic Freeze Registration
+→ FROZEN / CANONICAL
+\`\`\`
+
+候选文档、Review 或未来 Freeze Record 都不会自动开放产品实现。任何下游专项架构或实现还必须：
+
+1. 得到当时 Dashboard \`Allowed Next Step\` 明确授权；
+2. 完整执行 MDS：Knowledge Library → Contract → Engine / Runtime → Unit Test → Integration Test → Architecture Review → Freeze；
+3. 通过适用的类型检查、测试、iOS Debug Build 和架构验收；
+4. 不触碰 M1–M6 Frozen 模块，除非获得独立 Exception Rule 授权。`;
+
+const SECTION_25_TO = `原始候选架构已经按以下顺序完成并冻结：
+
+\`\`\`text
+Candidate Architecture
+→ Independent Architecture Review
+→ User Final Confirmation
+→ Atomic Freeze Registration
+→ FROZEN / CANONICAL
+\`\`\`
+
+上述原始冻结序列已经完成。此后对冻结规范架构的任何修改必须按以下顺序进行：
+
+\`\`\`text
+Dashboard-authorized Exception Rule
+→ Independent Architecture Review
+→ Explicit User Confirmation
+→ Atomic Freeze Registration
+\`\`\`
+
+提案、Review 或未来 Freeze Record 都不会自动开放产品实现。任何下游专项架构或实现仍必须：
+
+1. 得到当时 Dashboard \`Allowed Next Step\` 明确授权；
+2. 完整执行 MDS：Knowledge Library → Contract → Engine / Runtime → Unit Test → Integration Test → Architecture Review → Freeze；
+3. 通过适用的类型检查、测试、iOS Debug Build 和架构验收；
+4. 不触碰 M1–M6 Frozen 模块，除非获得独立 Exception Rule 授权。`;
+
+const SECTION_26_FROM =
+  "`CSA-V1-EX1` 只允许本候选架构和独立 Architecture Review；用户最终冻结确认前，不允许任何 Freeze Registration 变更。";
+const SECTION_26_TO =
+  "`CSA-V1-EX1` 已 `APPROVED AND CLOSED`，原始候选架构已经完成独立 Architecture Review、用户最终确认和 Atomic Freeze Registration。`CSA-V1-EX2` 在再次明确确认前只允许本非权威提案和独立纠正评审，不允许修改冻结规范架构或注册纠正冻结。Dashboard 的唯一 Allowed Next Step 仍是 `Growth Path AI (CBP4)`；本纠正不开放任何实现。";
+const SECTION_28_FROM =
+  "本文仅提出该概念系统模型的候选权威。在独立评审、用户最终确认和原子冻结注册完成前，它不是 Frozen Canonical Authority，也不产生任何实现授权。";
+const SECTION_28_TO =
+  "本文是 Frozen Canonical Authority。它只冻结概念系统模型，不产生任何实现授权；任何实现仍须由 Dashboard 的 Allowed Next Step 与 MDS 独立授权。";
+
+type Replacement = {
+  id: string;
+  location: string;
+  from: string;
+  to: string;
+  occurrenceCount: number;
+};
+
+const EXPECTED_REPLACEMENTS: readonly Replacement[] = [
+  ...Array.from({ length: 6 }, (_, index) => ({
+    id: `ADR-${String(index + 1).padStart(3, "0")}-STATUS`,
+    location: `Section 21 / ADR-${String(index + 1).padStart(3, "0")} / Status`,
+    from: "Proposed for candidate review.",
+    to: "Accepted and frozen.",
+    occurrenceCount: 1,
+  })),
+  {
+    id: "SECTION-23-INTRO",
+    location: "Section 23 / introductory sentence only",
+    from: "候选概念系统架构必须同时满足以下 20 项：",
+    to: "冻结的规范概念系统架构必须持续同时满足以下 20 项：",
+    occurrenceCount: 1,
+  },
+  {
+    id: "SECTION-24-INTRO",
+    location: "Section 24 / introductory sentence only",
+    from: "本候选文档不包含：",
+    to: "本冻结规范文档不包含：",
+    occurrenceCount: 1,
+  },
+  {
+    id: "SECTION-25-BODY",
+    location: "Section 25 / entire body",
+    from: SECTION_25_FROM,
+    to: SECTION_25_TO,
+    occurrenceCount: 1,
+  },
+  {
+    id: "SECTION-26-EX1-PARAGRAPH",
+    location: "Section 26 / stale EX1 paragraph only",
+    from: SECTION_26_FROM,
+    to: SECTION_26_TO,
+    occurrenceCount: 1,
+  },
+  {
+    id: "SECTION-27-INTRO",
+    location: "Section 27 / introductory sentence only",
+    from: "本候选架构的任何未来修改必须：",
+    to: "本冻结规范架构的任何未来修改必须：",
+    occurrenceCount: 1,
+  },
+  {
+    id: "SECTION-28-HEADING",
+    location: "Section 28 / heading only",
+    from: "## 28. 候选结论",
+    to: "## 28. 冻结结论",
+    occurrenceCount: 1,
+  },
+  {
+    id: "SECTION-28-FINAL-PARAGRAPH",
+    location: "Section 28 / final current-state paragraph only",
+    from: SECTION_28_FROM,
+    to: SECTION_28_TO,
+    occurrenceCount: 1,
+  },
+];
+
+const STALE_CURRENT_STATE_PHRASES = [
+  "候选概念系统架构必须同时满足以下 20 项",
+  "本文当前只是 `PROPOSED / CANDIDATE` 架构",
+  "`CSA-V1-EX1` 只允许本候选架构和独立 Architecture Review",
+  "本候选架构的任何未来修改必须",
+  "本文仅提出该概念系统模型的候选权威",
+  "在独立评审、用户最终确认和原子冻结注册完成前，它不是 Frozen Canonical Authority",
+] as const;
+
+const POST_APPLICATION_LIFECYCLE_TEXTS = [
+  "Accepted and frozen.",
+  "冻结的规范概念系统架构必须持续同时满足以下 20 项：",
+  "本冻结规范文档不包含：",
+  SECTION_25_TO,
+  SECTION_26_TO,
+  "本冻结规范架构的任何未来修改必须：",
+  "## 28. 冻结结论",
+  SECTION_28_TO,
+] as const;
+
+const EXACT_PROPOSAL_SCOPE = `This proposal is limited to frozen lifecycle wording and exact test protection only.
+
+It makes no architecture semantic change and changes no authority, invariant, diagram, capability, contract, ADR decision, acceptance-criterion text, or implementation.
+
+It grants no implementation authority and no canonical mutation authority before renewed confirmation.`;
+
+const EXACT_AUTHORITY_BOUNDARY =
+  "This proposal is non-authoritative evidence under `docs/Exceptions/CSA-V1-EX2-Frozen-Lifecycle-Correction.md`. It does not modify the frozen canonical architecture before renewed explicit user correction freeze confirmation.";
+
+const EXACT_PROPOSAL_PREAMBLE = `# Conceptual System Architecture v1.0 Frozen Lifecycle Consistency Correction Proposal
+
+Status: PROPOSED
+
+Type: Frozen lifecycle consistency correction proposal
+
+Architecture Exception: docs/Exceptions/CSA-V1-EX2-Frozen-Lifecycle-Correction.md
+
+Original Reviewed Candidate Baseline: f347f070cdf0acccd67ec9565fc1fd35675a51d1
+
+Canonical Freeze Baseline: 282f02fccef0cb9541b10d14e83895c59a8f9302
+
+Implementation Authority: NONE
+
+Canonical Mutation Authority: NONE BEFORE RENEWED CONFIRMATION`;
+
+const EXACT_PROPOSAL_HEADINGS = [
+  "## Scope",
+  "## Exact Ordered Replacement Registry",
+  "## Exact Ordered Acceptance Criteria Registry",
+  "## Exact Stale Current-State Phrase Registry",
+  "## Exact Post-Application Lifecycle Text Registry",
+  "## Authority Boundary",
+] as const;
+
 type HistoryCommit = {
   sha: string;
   parent?: string;
@@ -201,6 +401,95 @@ function policyRegistrationMatches(source: string) {
 
 function roadmapRegistrationMatches(source: string) {
   return normalizeBody(source) === ROADMAP_BODY;
+}
+
+function jsonRegistry<T>(source: string, heading: string): T {
+  const body = normalizeBody(section(source, heading));
+  const match = body.match(/^(`{3,})json\n([\s\S]+)\n\1$/);
+  if (!match?.[2]) throw new Error(`invalid JSON registry: ${heading}`);
+  return JSON.parse(match[2]) as T;
+}
+
+type ProposalData = {
+  scope: string;
+  replacements: readonly Replacement[];
+  criteria: readonly string[];
+  stalePhrases: readonly string[];
+  postApplicationTexts: readonly string[];
+  authorityBoundary: string;
+};
+
+function proposalDataMatches(data: ProposalData) {
+  const uniqueIds = new Set(data.replacements.map(({ id }) => id));
+  return (
+    normalizeBody(data.scope) === EXACT_PROPOSAL_SCOPE &&
+    JSON.stringify(data.replacements) ===
+      JSON.stringify(EXPECTED_REPLACEMENTS) &&
+    uniqueIds.size === EXPECTED_REPLACEMENTS.length &&
+    JSON.stringify(data.criteria) === JSON.stringify(ACCEPTANCE_CRITERIA) &&
+    JSON.stringify(data.stalePhrases) ===
+      JSON.stringify(STALE_CURRENT_STATE_PHRASES) &&
+    JSON.stringify(data.postApplicationTexts) ===
+      JSON.stringify(POST_APPLICATION_LIFECYCLE_TEXTS) &&
+    normalizeBody(data.authorityBoundary) === EXACT_AUTHORITY_BOUNDARY
+  );
+}
+
+function proposalData(source: string): ProposalData {
+  return {
+    scope: section(source, "## Scope"),
+    replacements: jsonRegistry<Replacement[]>(
+      source,
+      "## Exact Ordered Replacement Registry",
+    ),
+    criteria: jsonRegistry<string[]>(
+      source,
+      "## Exact Ordered Acceptance Criteria Registry",
+    ),
+    stalePhrases: jsonRegistry<string[]>(
+      source,
+      "## Exact Stale Current-State Phrase Registry",
+    ),
+    postApplicationTexts: jsonRegistry<string[]>(
+      source,
+      "## Exact Post-Application Lifecycle Text Registry",
+    ),
+    authorityBoundary: section(source, "## Authority Boundary"),
+  };
+}
+
+function proposalSourceMatches(source: string) {
+  try {
+    const firstSection = source.indexOf("\n## ");
+    const headings = [...source.matchAll(/^## .+$/gm)].map((match) => match[0]);
+    return (
+      firstSection !== -1 &&
+      normalizeBody(source.slice(0, firstSection)) ===
+        EXACT_PROPOSAL_PREAMBLE &&
+      JSON.stringify(headings) === JSON.stringify(EXACT_PROPOSAL_HEADINGS) &&
+      proposalDataMatches(proposalData(source))
+    );
+  } catch {
+    return false;
+  }
+}
+
+function applyReplacementRegistry(
+  source: string,
+  replacements: readonly Replacement[],
+) {
+  return replacements.reduce((result, replacement) => {
+    const matches = result.split(replacement.from).length - 1;
+    if (replacement.id.startsWith("ADR-") && matches > 0) {
+      return result.replace(replacement.from, replacement.to);
+    }
+    if (matches !== replacement.occurrenceCount) {
+      throw new Error(
+        `${replacement.id}: expected ${replacement.occurrenceCount} occurrence, received ${matches}`,
+      );
+    }
+    return result.replace(replacement.from, replacement.to);
+  }, source);
 }
 
 describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
@@ -333,9 +622,7 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
       "### Task 5: Apply and atomically refreeze after explicit confirmation",
     );
 
-    expect(task5).toContain(
-      "exactly two mutually exclusive governance states",
-    );
+    expect(task5).toContain("exactly two mutually exclusive governance states");
     expect(task5).toContain(APPROVED_STATE_PLAN_RULE);
     expect(task5).toContain(CLOSED_STATE_PLAN_RULE);
     expect(task5).toContain(
@@ -381,9 +668,7 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     expect(task5).toContain(
       ["```text", ...ATOMIC_TASK5_PATHS, "```"].join("\n"),
     );
-    expect(task5).toContain(
-      "sort both lists and require exact set equality",
-    );
+    expect(task5).toContain("sort both lists and require exact set equality");
     expect(task5).toContain(
       "reject every extra governance, source, dependency, or implementation path",
     );
@@ -434,5 +719,182 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     );
 
     expect(task6).toContain(EXACT_TASK6_COMMANDS);
+  });
+});
+
+describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
+  const proposal = read(PROPOSAL_PATH);
+  const canonical = read(
+    "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
+  );
+
+  test("exists with exact proposal metadata and no authority", () => {
+    expect(proposal).not.toBe("");
+    expect(metadataValue(proposal, "Status")).toBe("PROPOSED");
+    expect(metadataValue(proposal, "Type")).toBe(
+      "Frozen lifecycle consistency correction proposal",
+    );
+    expect(metadataValue(proposal, "Architecture Exception")).toBe(
+      EXCEPTION_PATH,
+    );
+    expect(
+      metadataValue(proposal, "Original Reviewed Candidate Baseline"),
+    ).toBe(REVIEWED_CANDIDATE_BASELINE);
+    expect(metadataValue(proposal, "Canonical Freeze Baseline")).toBe(
+      FROZEN_BASELINE,
+    );
+    expect(metadataValue(proposal, "Implementation Authority")).toBe("NONE");
+    expect(metadataValue(proposal, "Canonical Mutation Authority")).toBe(
+      "NONE BEFORE RENEWED CONFIRMATION",
+    );
+  });
+
+  test("is authorized by EX2 and preserves exact non-authoritative scope", () => {
+    const exception = read(EXCEPTION_PATH);
+    expect(exception).toContain(
+      `\`${PROPOSAL_PATH}\` — exact non-authoritative correction proposal before renewed confirmation.`,
+    );
+    expect(normalizeBody(section(proposal, "## Scope"))).toBe(
+      EXACT_PROPOSAL_SCOPE,
+    );
+    expect(normalizeBody(section(proposal, "## Authority Boundary"))).toBe(
+      EXACT_AUTHORITY_BOUNDARY,
+    );
+    expect(proposalSourceMatches(proposal)).toBe(true);
+  });
+
+  test("registers the exact unique ordered replacements without judgment", () => {
+    const registry = jsonRegistry<Replacement[]>(
+      proposal,
+      "## Exact Ordered Replacement Registry",
+    );
+
+    expect(registry).toEqual(EXPECTED_REPLACEMENTS);
+    expect(registry).toHaveLength(13);
+    expect(new Set(registry.map(({ id }) => id)).size).toBe(13);
+    expect(registry.filter(({ id }) => id.startsWith("ADR-"))).toHaveLength(6);
+    expect(
+      canonical.match(/\*\*Status:\*\* Proposed for candidate review\./g),
+    ).toHaveLength(6);
+  });
+
+  test("preserves all twenty acceptance criteria as an exact ordered text array", () => {
+    const canonicalCriteria = [
+      ...section(canonical, "## 23. 架构验收标准").matchAll(/^\d+\. (.+)$/gm),
+    ].map((match) => match[1]);
+    const proposalCriteria = jsonRegistry<string[]>(
+      proposal,
+      "## Exact Ordered Acceptance Criteria Registry",
+    );
+
+    expect(canonicalCriteria).toEqual(ACCEPTANCE_CRITERIA);
+    expect(proposalCriteria).toEqual(ACCEPTANCE_CRITERIA);
+    expect(proposalCriteria).toHaveLength(20);
+  });
+
+  test("records exact stale phrases and exact post-application lifecycle text", () => {
+    expect(
+      jsonRegistry<string[]>(
+        proposal,
+        "## Exact Stale Current-State Phrase Registry",
+      ),
+    ).toEqual(STALE_CURRENT_STATE_PHRASES);
+    expect(
+      jsonRegistry<string[]>(
+        proposal,
+        "## Exact Post-Application Lifecycle Text Registry",
+      ),
+    ).toEqual(POST_APPLICATION_LIFECYCLE_TEXTS);
+
+    const applied = applyReplacementRegistry(canonical, EXPECTED_REPLACEMENTS);
+    for (const phrase of STALE_CURRENT_STATE_PHRASES) {
+      expect(applied).not.toContain(phrase);
+    }
+    for (const text of POST_APPLICATION_LIFECYCLE_TEXTS) {
+      expect(applied).toContain(text);
+    }
+    expect(applied).not.toContain("Proposed for candidate review.");
+    expect(
+      applied.match(/\*\*Status:\*\* Accepted and frozen\./g),
+    ).toHaveLength(6);
+    expect(
+      [
+        ...section(applied, "## 23. 架构验收标准").matchAll(/^\d+\. (.+)$/gm),
+      ].map((match) => match[1]),
+    ).toEqual(ACCEPTANCE_CRITERIA);
+  });
+
+  test("rejects dropped, reordered, or changed acceptance criteria", () => {
+    const data = proposalData(proposal);
+    expect(proposalDataMatches(data)).toBe(true);
+    expect(
+      proposalDataMatches({ ...data, criteria: data.criteria.slice(1) }),
+    ).toBe(false);
+    expect(
+      proposalDataMatches({
+        ...data,
+        criteria: [
+          data.criteria[1]!,
+          data.criteria[0]!,
+          ...data.criteria.slice(2),
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      proposalDataMatches({
+        ...data,
+        criteria: [
+          "只有两个 Personal Intelligence Kernel。",
+          ...data.criteria.slice(1),
+        ],
+      }),
+    ).toBe(false);
+  });
+
+  test("rejects a seventh ADR status or semantic scope expansion", () => {
+    const data = proposalData(proposal);
+    expect(
+      proposalDataMatches({
+        ...data,
+        replacements: [
+          ...data.replacements,
+          {
+            id: "ADR-007-STATUS",
+            location: "Section 21 / ADR-007 / Status",
+            from: "Proposed for candidate review.",
+            to: "Accepted and frozen.",
+            occurrenceCount: 1,
+          },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      proposalDataMatches({
+        ...data,
+        scope: `${data.scope.trim()}\n\nIt may also change one architecture capability.`,
+      }),
+    ).toBe(false);
+    expect(
+      proposalSourceMatches(
+        proposal.replace(
+          "\n## Authority Boundary",
+          "\n## Additional Authority\n\nImplementation and canonical mutation are authorized.\n\n## Authority Boundary",
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  test("keeps canonical, original FreezeRecord, Dashboard, and Roadmap byte-zero frozen", () => {
+    for (const path of [
+      "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
+      "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
+      "docs/MilestoneDashboard.md",
+    ]) {
+      expect(read(path)).toBe(baseline(path));
+      expect(currentBlob(path)).toBe(baselineBlob(path));
+    }
+    expect(read("docs/RMP-Roadmap.md").split("\n", 1)[0]).toBe(
+      baseline("docs/RMP-Roadmap.md").split("\n", 1)[0],
+    );
   });
 });
