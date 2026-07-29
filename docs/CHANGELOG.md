@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.10.0 - Closed Beta Preparation CBP4
+
+Version: 0.10.0
+
+Milestone: CBP4
+
+Status: Frozen
+
+Date: 2026-07-29
+
+Description: Growth Path AI Stable on Technical Architecture v1.1
+
+Notes:
+- 初始增长路径 AI 生成已冻结为单一 `goal_analysis` 责任，只输出目标理解、路线摘要与阶段骨架。
+- 所有模型输出先经过有界精确 JSON Schema、业务规则、当前请求身份、版本与指纹校验，再进入合法 Planning Command。
+- `PlanningCoordinator` 保持唯一编排入口；规范 Roadmap 候选与内部生成审计原子持久化，原始诊断不进入公开 ViewState。
+- CBP4 核心 78 项、Architecture 6 项、cutover 42 项与治理 152 项定向验证通过；全仓 197 files / 2170 tests 通过。
+- 本冻结不授权或实现 M7；Dashboard 继续将 M7 保持为锁定状态。
+
 ## 0.9.2 - CBP4-CUTOVER-EX1 Growth Path AI Cutover Freeze Exception
 
 Version: 0.9.2

@@ -934,9 +934,11 @@ describe("Closed Beta milestone gate", () => {
       runCommands: false,
       writeDashboard: false,
     });
-    const parentIsFrozen = /## CBP4: Growth Path AI\s+Status: Frozen/.test(
-      readFileSync(join(process.cwd(), "docs/RMP-Roadmap.md"), "utf8"),
-    );
+    const committedRoadmap = execFileSync("git", ["show", "HEAD:docs/RMP-Roadmap.md"], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+    const parentIsFrozen = /## CBP4: Growth Path AI\s+Status: Frozen/.test(committedRoadmap);
 
     if (parentIsFrozen) {
       expect(result.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);

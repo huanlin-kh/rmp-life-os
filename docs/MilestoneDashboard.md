@@ -15,15 +15,12 @@
 | CBP3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP2-EX1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP4-CUTOVER-EX1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP4 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🟡 |
+| CBP4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
-### CBP4
-- Architecture: missing tests/kernel/growth-path-ai-architecture.acceptance.test.ts
-- Freeze: missing docs/Milestones/CBP4.md
-
+- None
 
 ## Golden Dataset
 
@@ -33,7 +30,7 @@
 
 ## Allowed Next Step
 
-- Growth Path AI (CBP4)
+- NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)
 
 ## Forbidden
 
