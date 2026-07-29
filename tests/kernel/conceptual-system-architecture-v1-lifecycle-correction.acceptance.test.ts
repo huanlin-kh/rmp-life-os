@@ -8,22 +8,75 @@ const EXCEPTION_PATH =
 const POLICY_HEADING = "## CSA-V1-EX2 Frozen Lifecycle Consistency Correction";
 const ROADMAP_HEADING = "## CSA-V1-EX2 Frozen Lifecycle Consistency Correction";
 
-const AUTHORIZED_PATHS = [
-  "docs/CHANGELOG.md",
-  "docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md",
-  "docs/ConceptualSystemArchitectureV1LifecycleCorrectionProposal.md",
-  "docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md",
-  "docs/Exceptions/CSA-V1-EX2-Frozen-Lifecycle-Correction.md",
-  "docs/FreezePolicy.md",
-  "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
-  "docs/RMP-Roadmap.md",
-  "docs/superpowers/plans/2026-07-29-csa-v1-ex2-frozen-lifecycle-correction.md",
-  "tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts",
-  "tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts",
-].sort();
+const AUTHORIZED_SCOPE_ENTRIES = [
+  "`docs/Exceptions/CSA-V1-EX2-Frozen-Lifecycle-Correction.md` — this authorization record and, only after renewed confirmation, its atomic transition to `APPROVED AND CLOSED`.",
+  "`docs/superpowers/plans/2026-07-29-csa-v1-ex2-frozen-lifecycle-correction.md` — execution plan only.",
+  "`docs/ConceptualSystemArchitectureV1LifecycleCorrectionProposal.md` — exact non-authoritative correction proposal before renewed confirmation.",
+  "`docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md` — independent correction review before renewed confirmation, then confirmation metadata only in the atomic correction freeze.",
+  "`docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md` — new correction freeze evidence only after renewed confirmation and only in the atomic correction freeze.",
+  "`docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md` — lifecycle-only correction exactly as independently reviewed, only after renewed confirmation and only in the atomic correction freeze.",
+  "`tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts` — dedicated EX2 lifecycle protection.",
+  "`tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts` — exact-protection changes only after renewed confirmation.",
+  "`docs/FreezePolicy.md` — only the `CSA-V1-EX2 Frozen Lifecycle Consistency Correction` section.",
+  "`docs/RMP-Roadmap.md` — only the `CSA-V1-EX2 Frozen Lifecycle Consistency Correction` section; the byte-zero marker must never change.",
+  "`docs/CHANGELOG.md` — only the lifecycle correction freeze entry after renewed confirmation and only in the atomic correction freeze.",
+] as const;
 
 const ATOMIC_CORRECTION_RULE =
   "After renewed explicit user correction freeze confirmation, the corrected canonical architecture and tests, review confirmation, new correction Freeze Record, exception closure, and named governance entries must occur in one atomic commit, transitioning `Status: APPROVED` to `Status: APPROVED AND CLOSED`.";
+
+const AUTHORIZED_SCOPE_BODY = [
+  "Only the following paths and named responsibilities are authorized:",
+  "",
+  ...AUTHORIZED_SCOPE_ENTRIES.map((entry) => `- ${entry}`),
+  "",
+  "Shared governance files grant authority only for the named EX2 sections or correction entry, never the whole file. No path, section, entry, or responsibility outside this exact list is authorized.",
+].join("\n");
+
+const POLICY_BODY = `Implementation Authority: NONE
+
+\`CSA-V1-EX2\` authorizes only a lifecycle-consistency proposal and independent correction review before renewed explicit user correction freeze confirmation. The user's earlier \`可以\` authorizes creation and execution of the exception but is not that renewed confirmation. The frozen canonical architecture and original Freeze Record remain byte-for-byte unchanged at baseline \`282f02fccef0cb9541b10d14e83895c59a8f9302\` during this stage.
+
+The existing Conceptual System Architecture v1.0 freeze and change rule remains in force and is not weakened or replaced. Architecture semantics, twenty acceptance criteria, twenty freeze invariants, ADR decisions, and all existing frozen upstream authority remain unchanged.
+
+${ATOMIC_CORRECTION_RULE}
+
+Only the exact paths and named responsibilities in \`docs/Exceptions/CSA-V1-EX2-Frozen-Lifecycle-Correction.md\` are authorized. No Product, Theory, Runtime, Kernel, Technical Architecture, source, schema, dependency, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, M7, or implementation change is authorized. Dashboard and MDS remain authoritative, and \`Growth Path AI (CBP4)\` remains the only Allowed Next Step.`;
+
+const ROADMAP_BODY = `Implementation Authority: NONE
+
+\`CSA-V1-EX2\` is a lifecycle-consistency correction exception only. The Roadmap byte-zero marker remains exactly unchanged, and \`Growth Path AI (CBP4)\` remains the Dashboard's exact and only Allowed Next Step. The exception grants no delivery or implementation authority.
+
+Before renewed explicit user correction freeze confirmation, only the exact non-authoritative proposal and independent correction review may proceed; the frozen canonical architecture and original Freeze Record remain byte-for-byte unchanged at baseline \`282f02fccef0cb9541b10d14e83895c59a8f9302\`.
+
+${ATOMIC_CORRECTION_RULE}
+
+The existing Conceptual System Architecture v1.0 freeze/change rule and all frozen authority boundaries remain in force. No Product, Theory, Runtime, Kernel, Technical Architecture, source, schema, dependency, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, or M7 change is authorized.`;
+
+const APPROVED_STATE_PLAN_RULE =
+  "While `Status: APPROVED`, assert that the canonical architecture and original `docs/ConceptualSystemArchitectureV1FreezeRecord.md` are byte-for-byte equal to, and resolve to the same Git blobs as, frozen baseline `282f02fccef0cb9541b10d14e83895c59a8f9302`; assert that `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md` does not exist; assert that confirmation remains pending and no closed-state metadata or correction-freeze authority is present.";
+
+const CLOSED_STATE_PLAN_RULE =
+  "After `Status: APPROVED AND CLOSED`, assert that the original `docs/ConceptualSystemArchitectureV1FreezeRecord.md` remains byte-for-byte equal to, and resolves to the same Git blob as, `282f02fccef0cb9541b10d14e83895c59a8f9302`; require the exact full proposal baseline commit SHA captured in Task 2 and the exact full independent correction-review commit/baseline captured in Task 3 to be mutually bound by the review and new correction Freeze Record; require the corrected canonical document's computed SHA-256 to exactly match the new correction Freeze Record; require the exact Task 4 confirmation question and exact affirmative user response, explicitly excluding the earlier `可以`; require exact `Status: APPROVED AND CLOSED`, `Implementation Authority: NONE`, and `Architecture Exception: PASS` metadata with no open-state contradiction.";
+
+const ATOMIC_TASK5_PATHS = [
+  "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
+  "tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts",
+  "tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts",
+  "docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md",
+  "docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md",
+  "docs/Exceptions/CSA-V1-EX2-Frozen-Lifecycle-Correction.md",
+  "docs/FreezePolicy.md",
+  "docs/RMP-Roadmap.md",
+  "docs/CHANGELOG.md",
+] as const;
+
+const EXACT_TASK6_COMMANDS = `\`\`\`bash
+npx tsc --noEmit
+npx tsc --noEmit -p tsconfig.planning.json
+npm run gate:planning:swiftdata
+npm run gate
+\`\`\``;
 
 function read(path: string) {
   try {
@@ -37,6 +90,18 @@ function baseline(path: string) {
   return execFileSync("git", ["show", `${FROZEN_BASELINE}:${path}`], {
     encoding: "utf8",
   });
+}
+
+function currentBlob(path: string) {
+  return execFileSync("git", ["hash-object", path], {
+    encoding: "utf8",
+  }).trim();
+}
+
+function baselineBlob(path: string) {
+  return execFileSync("git", ["rev-parse", `${FROZEN_BASELINE}:${path}`], {
+    encoding: "utf8",
+  }).trim();
 }
 
 function escapeRegExp(value: string) {
@@ -87,11 +152,34 @@ function metadataValue(source: string, key: string) {
   return matches[0]?.[1];
 }
 
+function normalizeBody(source: string) {
+  return source.replace(/\r\n/g, "\n").trim();
+}
+
+function scopeEntries(source: string) {
+  return [...source.matchAll(/^- (.+)$/gm)].map((match) => match[1]);
+}
+
+function authorizedScopeMatches(source: string) {
+  return normalizeBody(source) === AUTHORIZED_SCOPE_BODY;
+}
+
+function policyRegistrationMatches(source: string) {
+  return normalizeBody(source) === POLICY_BODY;
+}
+
+function roadmapRegistrationMatches(source: string) {
+  return normalizeBody(source) === ROADMAP_BODY;
+}
+
 describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
   const exception = read(EXCEPTION_PATH);
   const freezePolicy = read("docs/FreezePolicy.md");
   const roadmap = read("docs/RMP-Roadmap.md");
   const dashboard = read("docs/MilestoneDashboard.md");
+  const plan = read(
+    "docs/superpowers/plans/2026-07-29-csa-v1-ex2-frozen-lifecycle-correction.md",
+  );
 
   test("registers exact approval metadata without implementation authority", () => {
     expect(metadataValue(exception, "Status")).toBe("APPROVED");
@@ -110,6 +198,9 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
 
   test("keeps the Dashboard byte-identical with CBP4 as its only next step", () => {
     expect(dashboard).toBe(baseline("docs/MilestoneDashboard.md"));
+    expect(currentBlob("docs/MilestoneDashboard.md")).toBe(
+      baselineBlob("docs/MilestoneDashboard.md"),
+    );
     const allowedNextStep = dashboard
       .split("## Allowed Next Step")[1]
       ?.split("## Forbidden")[0]
@@ -123,34 +214,25 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     expect(removeSection(roadmap, ROADMAP_HEADING)).toBe(roadmapBaseline);
 
     const registration = section(roadmap, ROADMAP_HEADING);
-    expect(registration).toContain("Implementation Authority: NONE");
-    expect(registration).toContain("Growth Path AI (CBP4)");
-    expect(registration).toContain("byte-zero marker remains exactly unchanged");
+    expect(roadmapRegistrationMatches(registration)).toBe(true);
   });
 
   test("keeps frozen canonical evidence byte-identical before renewed confirmation", () => {
     expect(metadataValue(exception, "Status")).toBe("APPROVED");
-    expect(read("docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md")).toBe(
-      baseline("docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md"),
-    );
-    expect(read("docs/ConceptualSystemArchitectureV1FreezeRecord.md")).toBe(
-      baseline("docs/ConceptualSystemArchitectureV1FreezeRecord.md"),
-    );
+    for (const path of [
+      "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
+      "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
+    ]) {
+      expect(read(path)).toBe(baseline(path));
+      expect(currentBlob(path)).toBe(baselineBlob(path));
+    }
   });
 
   test("limits authorization to the exact correction path set", () => {
     const scope = section(exception, "## Authorized Paths");
-    const paths = [...scope.matchAll(/^- `([^`]+)`/gm)]
-      .map((match) => match[1])
-      .sort();
 
-    expect(paths).toEqual(AUTHORIZED_PATHS);
-    expect(scope).toContain(
-      "`tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts` — exact-protection changes only after renewed confirmation.",
-    );
-    expect(scope).toContain(
-      "Shared governance files grant authority only for the named EX2 sections or correction entry, never the whole file.",
-    );
+    expect(scopeEntries(scope)).toEqual(AUTHORIZED_SCOPE_ENTRIES);
+    expect(authorizedScopeMatches(scope)).toBe(true);
   });
 
   test("forbids every product and implementation surface", () => {
@@ -184,12 +266,80 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
 
     const policy = section(freezePolicy, POLICY_HEADING);
     const roadmapRegistration = section(roadmap, ROADMAP_HEADING);
-    for (const registration of [exception, policy, roadmapRegistration]) {
-      expect(registration).toContain(ATOMIC_CORRECTION_RULE);
-      expect(registration).toContain("Implementation Authority: NONE");
-    }
-    expect(policy).toContain(
-      "The existing Conceptual System Architecture v1.0 freeze and change rule remains in force and is not weakened or replaced.",
+    expect(policyRegistrationMatches(policy)).toBe(true);
+    expect(roadmapRegistrationMatches(roadmapRegistration)).toBe(true);
+    expect(exception).toContain(ATOMIC_CORRECTION_RULE);
+    expect(exception).toContain("Implementation Authority: NONE");
+  });
+
+  test("self-validates that changed path responsibilities are rejected", () => {
+    const scope = section(exception, "## Authorized Paths");
+    const mutated = scope.replace(
+      "execution plan only.",
+      "execution plan and implementation authority.",
     );
+
+    expect(authorizedScopeMatches(mutated)).toBe(false);
+  });
+
+  test("self-validates that contradictory policy authorization is rejected", () => {
+    const policy = section(freezePolicy, POLICY_HEADING);
+    const mutated = `${policy.trim()}\n\nImplementation Authority: GRANTED\n`;
+
+    expect(policyRegistrationMatches(mutated)).toBe(false);
+  });
+
+  test("self-validates that extra Roadmap progression is rejected", () => {
+    const registration = section(roadmap, ROADMAP_HEADING);
+    const mutated = `${registration.trim()}\n\nAllowed Next Step: Database Design\n`;
+
+    expect(roadmapRegistrationMatches(mutated)).toBe(false);
+  });
+
+  test("plans two exclusive lifecycle states and post-commit atomic proof", () => {
+    const task5 = section(
+      plan,
+      "### Task 5: Apply and atomically refreeze after explicit confirmation",
+    );
+
+    expect(task5).toContain(
+      "exactly two mutually exclusive governance states",
+    );
+    expect(task5).toContain(APPROVED_STATE_PLAN_RULE);
+    expect(task5).toContain(CLOSED_STATE_PLAN_RULE);
+    expect(task5).toContain(
+      "the exact ordered texts of all twenty acceptance criteria",
+    );
+    expect(task5).toContain(
+      "all six exact `Accepted and frozen.` ADR statuses",
+    );
+    expect(task5).toContain("absence of every stale candidate phrase");
+    expect(task5).toContain(
+      "the dedicated closed-state atomic-history assertion must fail because working-tree closure is not yet `HEAD`",
+    );
+    expect(task5).toContain(
+      "Immediately after the single atomic commit, rerun the dedicated test and all correction regressions",
+    );
+    expect(task5).toContain(
+      "its first parent to contain exact `Status: APPROVED`, and `HEAD` to contain exact `Status: APPROVED AND CLOSED`",
+    );
+    expect(task5).toContain(
+      "Require the Dashboard blob and exact Allowed Next Step, plus the Roadmap byte-zero line/blob, to remain unchanged.",
+    );
+    expect(task5).toContain(
+      ["```text", ...ATOMIC_TASK5_PATHS, "```"].join("\n"),
+    );
+    expect(task5).toContain(
+      "sort both lists and require exact set equality",
+    );
+  });
+
+  test("names every exact Task 6 static and gate command", () => {
+    const task6 = section(
+      plan,
+      "### Task 6: Final verification and final independent review",
+    );
+
+    expect(task6).toContain(EXACT_TASK6_COMMANDS);
   });
 });
