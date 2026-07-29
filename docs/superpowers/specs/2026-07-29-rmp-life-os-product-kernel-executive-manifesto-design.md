@@ -2,15 +2,19 @@
 
 中文名：RMP Life OS 产品内核宣言 v1.0
 
-Status: REVIEW
+Status: FROZEN
 
-Authority: NON-NORMATIVE EXECUTIVE NARRATIVE
+Authority: FROZEN NON-NORMATIVE EXECUTIVE NARRATIVE
 
 Normative Product Constitution: `docs/superpowers/specs/2026-07-29-rmp-life-os-product-kernel-constitution-design.md`
 
 Core Charter: `docs/superpowers/specs/2026-07-29-rmp-personal-evolution-core-charter-design.md`
 
 Product Architecture: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
+
+Narrative Review: `docs/RMPLifeOSProductKernelExecutiveManifestoReview.md`
+
+Freeze Record: `docs/RMPLifeOSProductKernelExecutiveManifestoFreezeRecord.md`
 
 Implementation Authority: NONE
 
@@ -408,4 +412,3 @@ AI建议 ≠ 用户选择
 - 修改 M1–M6 Frozen 模块；
 - 开放 M7；
 - 改变当前 `Closed Beta Preparation` Gate。
-
