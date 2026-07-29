@@ -985,6 +985,8 @@ describe("Closed Beta milestone gate", () => {
       'goal.schemaVersion == aggregate.goal.schemaVersion',
       'goal.entityVersion == aggregate.goal.entityVersion',
       'goal.createdAt == aggregate.goal.createdAt',
+      'goal.originalText == aggregate.goal.originalText',
+      '"originalText": .string(goal.originalText)',
       'goal.updatedAt == occurredAt',
       'goal.deadline == aggregate.goal.deadline',
       'goal.optionalContext == aggregate.goal.optionalContext',
@@ -1021,6 +1023,7 @@ describe("Closed Beta milestone gate", () => {
 
     const attacks: Array<[string, string, string]> = [
       ["empty candidate text", "[goal.originalText, goal.normalizedText, goal.successDefinition].allSatisfy(hasVisibleText)", "true"],
+      ["synchronized original-goal substitution", "goal.originalText == aggregate.goal.originalText", "goal.originalText != aggregate.goal.originalText"],
       ["empty stage text", "stage.id, stage.title, stage.summary, stage.stateBefore,", "stage.id, \"\", stage.summary, stage.stateBefore,"],
       ["empty summary text", "[id, title, summaryText].allSatisfy(hasVisibleText)", "true"],
       ["two stages", "(3...8).contains(stages.count)", "(2...8).contains(stages.count)"],

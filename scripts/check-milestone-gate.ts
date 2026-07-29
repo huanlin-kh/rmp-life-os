@@ -1582,6 +1582,7 @@ function reducerAuditReplacements(): ReadonlyArray<readonly [string, string]> {
               goal.schemaVersion == aggregate.goal.schemaVersion,
               goal.entityVersion == aggregate.goal.entityVersion,
               goal.createdAt == aggregate.goal.createdAt,
+              goal.originalText == aggregate.goal.originalText,
               goal.updatedAt == occurredAt,
               goal.deadline == aggregate.goal.deadline,
               goal.optionalContext == aggregate.goal.optionalContext,
