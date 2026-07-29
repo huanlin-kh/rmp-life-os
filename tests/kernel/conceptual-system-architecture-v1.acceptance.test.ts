@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 const ROADMAP_BYTE_ZERO_MARKER =
@@ -835,5 +835,60 @@ describe("Conceptual System Architecture v1 governance", () => {
     expect(local).toContain("Next.js 仅测试/预览/Mock");
     expect(evolution).toContain("拆分不能产生第二 CSE");
     expect(evolution).toContain("本概念架构不锁定产品选型");
+  });
+
+  test("has a passing independent architecture review before freeze", () => {
+    const reviewPath = "docs/ConceptualSystemArchitectureV1Review.md";
+
+    expect(existsSync(reviewPath)).toBe(true);
+    const review = read(reviewPath);
+    expect(metadataValue(review, "Status")).toBe("PASS");
+    expect(metadataValue(review, "Review Type")).toBe(
+      "Independent conceptual architecture, upstream compatibility, authority boundary, safety and delivery-gate review",
+    );
+    expect(metadataValue(review, "Candidate Baseline")).toBe(
+      "f347f070cdf0acccd67ec9565fc1fd35675a51d1",
+    );
+    expect(metadataValue(review, "Implementation Authority")).toBe("NONE");
+    expect(metadataValue(review, "Critical Findings")).toBe("0");
+    expect(metadataValue(review, "Important Findings")).toBe("0");
+    expect(metadataValue(review, "Architecture Review Result")).toBe("PASS");
+
+    for (const heading of [
+      "## 1. Review Scope and Method",
+      "## 2. Authority Hierarchy",
+      "## 3. Kernel and CSE",
+      "## 4. Personal Evolution Runtime",
+      "## 5. AI Intelligence",
+      "## 6. Action Execution",
+      "## 7. Memory Capability",
+      "## 8. Evolution Environment and Game",
+      "## 9. Data Infrastructure",
+      "## 10. Evolution Model Projections",
+      "## 11. Cross-system Contracts",
+      "## 12. Deployment Architecture",
+      "## 13. Privacy, Deletion and User Sovereignty",
+      "## 14. Failure, Recovery and Idempotency",
+      "## 15. Dashboard and MDS Delivery Gate",
+      "## 16. Architecture Decision Records",
+      "## 17. Acceptance Evidence",
+      "## 18. Findings and Residual Risks",
+      "## 19. Review Decision",
+    ]) {
+      expect(() => section(review, heading)).not.toThrow();
+    }
+
+    expect(section(review, "## 15. Dashboard and MDS Delivery Gate")).toContain(
+      "Growth Path AI (CBP4)",
+    );
+    expect(section(review, "## 17. Acceptance Evidence")).toContain(
+      "Focused result: 1 test file, 29 tests passed, 0 failed.",
+    );
+    expect(section(review, "## 17. Acceptance Evidence")).toContain(
+      "Combined result: 3 test files, 42 tests passed, 0 failed.",
+    );
+    expect(section(review, "## 19. Review Decision")).toContain(
+      "does not freeze the candidate and grants no implementation authority",
+    );
   });
 });
