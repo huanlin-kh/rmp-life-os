@@ -74,4 +74,24 @@ describe("Growth Path AI cutover engine", () => {
       });
     }
   });
+  test("fails closed at the engine-entry snapshot depth budget", () => {
+    let nested: Record<string, unknown> = {};
+    for (let depth = 0; depth < 140; depth += 1) nested = { nested };
+    const deepRequest = { ...request, extra: nested } as unknown as GrowthPathAIRequest;
+    const deepResponse = { ...response, extra: nested } as unknown as GrowthPathAIResponse;
+    const cyclicRequest = structuredClone(request) as unknown as GrowthPathAIRequest & { cycle?: unknown };
+    cyclicRequest.cycle = cyclicRequest;
+    const expectedFailure = {
+      ok: false,
+      reason: "growth_path_generation_rejected",
+      issues: ["schema validation failed closed"],
+    };
+
+    expect(() => runGrowthPathAICutoverEngine(deepRequest, response, expected)).not.toThrow();
+    expect(runGrowthPathAICutoverEngine(deepRequest, response, expected)).toEqual(expectedFailure);
+    expect(() => runGrowthPathAICutoverEngine(request, deepResponse, expected)).not.toThrow();
+    expect(runGrowthPathAICutoverEngine(request, deepResponse, expected)).toEqual(expectedFailure);
+    expect(() => runGrowthPathAICutoverEngine(cyclicRequest, response, expected)).not.toThrow();
+    expect(runGrowthPathAICutoverEngine(cyclicRequest, response, expected)).toEqual(expectedFailure);
+  });
 });
