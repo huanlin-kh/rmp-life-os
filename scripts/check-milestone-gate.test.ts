@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
@@ -171,6 +171,51 @@ function makeCompleteCutoverRepo(status: "Current" | "Frozen"): string {
   writeFileSync(join(root, "docs/GrowthPathAICutoverArchitectureReview.md"), "# Review\n");
   writeFileSync(join(root, "docs/Milestones/CBP4-CUTOVER-EX1.md"), "Status: Frozen\n");
   writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap(status));
+  return root;
+}
+
+function makeFrozenCutoverHistoryRepo(parentFrozen: boolean): string {
+  const root = makeCompleteCutoverRepo("Current");
+  const currentRoadmap = growthPathAICutoverRoadmap("Current");
+  mkdirSync(join(root, "mylifeos/mylifeos/Models/PlanningMockFlow"), { recursive: true });
+  writeFileSync(
+    join(root, "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift"),
+    "struct PlanningCoordinator {}\n",
+  );
+  writeFileSync(
+    join(root, "docs/RMP-Roadmap.md"),
+    "# RMP Roadmap\n## CBP4: Growth Path AI\nStatus: Not Started\n",
+  );
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+  execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+  execFileSync("git", ["add", "."], { cwd: root });
+  execFileSync("git", ["commit", "-qm", "before cutover authorization"], { cwd: root });
+
+  writeFileSync(join(root, "docs/RMP-Roadmap.md"), currentRoadmap);
+  execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+  execFileSync("git", ["commit", "-qm", "authorize cutover"], { cwd: root });
+  writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap("Frozen"));
+  execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+  execFileSync("git", ["commit", "-qm", "freeze cutover"], { cwd: root });
+
+  if (parentFrozen) {
+    mkdirSync(join(root, "src/core/growth-path-ai-engine"), { recursive: true });
+    writeFileSync(join(root, "docs/GrowthPathAIArchitectureReview.md"), "Status: PASSED\n");
+    writeFileSync(join(root, "docs/Milestones/CBP4.md"), "Status: Frozen\n");
+    writeFileSync(join(root, "tests/kernel/growth-path-ai-architecture.acceptance.test.ts"), "test('parent', () => {});\n");
+    writeFileSync(join(root, "src/core/growth-path-ai-engine/parent-snapshot.ts"), "export const parent = true;\n");
+    writeFileSync(
+      join(root, "docs/RMP-Roadmap.md"),
+      growthPathAICutoverRoadmap("Frozen").replace(
+        "## CBP4: Growth Path AI\nStatus: Current",
+        "## CBP4: Growth Path AI\nStatus: Frozen",
+      ),
+    );
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "freeze parent CBP4"], { cwd: root });
+  }
+
   return root;
 }
 
@@ -880,6 +925,115 @@ describe("Closed Beta milestone gate", () => {
 
     expect(result.failedItems.join("\n")).toContain(
       "Governance: freeze authorization range changed path is outside approved scope: outside.txt",
+    );
+  });
+
+  test("keeps the real Frozen CBP4 cutover GREEN once the parent Freeze exists", () => {
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: process.cwd(),
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const parentIsFrozen = /## CBP4: Growth Path AI\s+Status: Frozen/.test(
+      readFileSync(join(process.cwd(), "docs/RMP-Roadmap.md"), "utf8"),
+    );
+
+    if (parentIsFrozen) {
+      expect(result.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
+      expect(result.gate).toBe("GREEN");
+    } else {
+      expect(result.failedItems.some((item) => item.startsWith("Governance:"))).toBe(true);
+    }
+  }, 15_000);
+
+  test("allows the full parent CBP4 authorization scope before the parent Freeze snapshot", () => {
+    const root = makeFrozenCutoverHistoryRepo(false);
+    mkdirSync(join(root, "src/core/growth-path-ai-contract"), { recursive: true });
+    writeFileSync(join(root, "src/core/growth-path-ai-contract/parent-contract.ts"), "export const contract = true;\n");
+    writeFileSync(join(root, "docs/GrowthPathAIArchitectureReview.md"), "Status: PASSED\n");
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "certify parent CBP4"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
+  });
+
+  test("allows the parent CBP4 Freeze commit itself", () => {
+    const root = makeFrozenCutoverHistoryRepo(true);
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
+  });
+
+  test.each([
+    "src/core/growth-path-ai-cutover-engine/frozen.ts",
+    "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift",
+  ])("rejects a post-parent-Freeze change to frozen cutover path %s", (path) => {
+    const root = makeFrozenCutoverHistoryRepo(true);
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), "post-freeze mutation\n");
+    execFileSync("git", ["add", path], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "mutate frozen cutover"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.failedItems).toContain(
+      `Governance: post-freeze changed frozen CBP4-CUTOVER-EX1 path: ${path}`,
+    );
+  });
+
+  test.each([
+    "tests/kernel/growth-path-ai-architecture.acceptance.test.ts",
+    "docs/GrowthPathAIArchitectureReview.md",
+    "docs/Milestones/CBP4.md",
+    "docs/CHANGELOG.md",
+    "src/core/growth-path-ai-engine/growth-path-ai-engine.test.ts",
+  ])("rejects a post-parent-Freeze change to frozen parent CBP4 path %s", (path) => {
+    const root = makeFrozenCutoverHistoryRepo(true);
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), "post-freeze parent mutation\n");
+    execFileSync("git", ["add", path], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "mutate frozen parent"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.failedItems).toContain(
+      `Governance: post-freeze changed frozen CBP4 path: ${path}`,
+    );
+  });
+
+  test("rejects a post-parent-Freeze commit outside the parent CBP4 authorization scope", () => {
+    const root = makeFrozenCutoverHistoryRepo(true);
+    mkdirSync(join(root, "src/core/feedback-engine"), { recursive: true });
+    writeFileSync(join(root, "src/core/feedback-engine/outside.ts"), "export const outside = true;\n");
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "change outside parent scope"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.failedItems).toContain(
+      "Governance: post-freeze changed path is outside parent CBP4 authorization scope: src/core/feedback-engine/outside.ts",
     );
   });
 

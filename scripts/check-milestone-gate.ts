@@ -98,6 +98,22 @@ const AUTHORIZATION_GOVERNANCE_PATHS = [
   "docs/MilestoneDashboard.md",
   "package.json",
 ] as const;
+const POST_FREEZE_GOVERNANCE_PATHS = [
+  ...AUTHORIZATION_GOVERNANCE_PATHS,
+  "docs/CHANGELOG.md",
+] as const;
+const GROWTH_PATH_AI_PARENT_AUTHORIZATION_SCOPE = [
+  "docs/GrowthPathAIKnowledgeLibrary.md",
+  "docs/GrowthPathAIContract.md",
+  "docs/GrowthPathAIArchitectureReview.md",
+  "docs/Milestones/CBP4.md",
+  "src/core/growth-path-ai-knowledge-library/**",
+  "src/core/growth-path-ai-contract/**",
+  "src/core/growth-path-ai-engine/**",
+  "tests/fixtures/growth-path-ai/**",
+  "tests/kernel/growth-path-ai.integration.test.ts",
+  "tests/kernel/growth-path-ai-architecture.acceptance.test.ts",
+] as const;
 
 export const planningSwiftDataExceptionScope = [
   "docs/PlanningSwiftDataExceptionArchitectureReview.md",
@@ -570,16 +586,25 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
       ? cutoverException
       : registeredException);
   const changedPathSpec = exceptionSpec ?? (spec?.id === "CBP4" ? exceptionForEvaluation : blockingException?.spec);
-  const changedPathResolution = resolveChangedPaths(
-    cwd,
-    changedPathSpec,
-    options.changedPaths,
-    changedPathSpec?.id === "CBP4-CUTOVER-EX1"
-      ? changedPathSpec.baseline
-      : changedPathSpec ? authorizationBaselines.get(changedPathSpec.id) : undefined,
-  );
+  const auditsFrozenCutoverBoundary = exceptionSpec?.id === "CBP4-CUTOVER-EX1"
+    && exactFrozenCutoverRecord
+    && options.changedPaths === undefined;
+  const changedPathResolution = auditsFrozenCutoverBoundary
+    ? { paths: [] }
+    : resolveChangedPaths(
+      cwd,
+      changedPathSpec,
+      options.changedPaths,
+      changedPathSpec?.id === "CBP4-CUTOVER-EX1"
+        ? changedPathSpec.baseline
+        : changedPathSpec ? authorizationBaselines.get(changedPathSpec.id) : undefined,
+    );
+  const frozenCutoverBoundaryErrors = auditsFrozenCutoverBoundary
+    ? validateFrozenCutoverBoundary(cwd, cutoverException)
+    : [];
   const governanceErrors = [
     ...authorizationErrors,
+    ...frozenCutoverBoundaryErrors,
     ...(changedPathResolution.error ? [changedPathResolution.error] : []),
   ];
   const auditsExceptionDevelopmentPaths = Boolean(exceptionSpec)
@@ -1312,6 +1337,102 @@ function validateAuthorizationHistory(
     }
   }
   return errors;
+}
+
+function validateFrozenCutoverBoundary(cwd: string, spec: FreezeExceptionSpec): string[] {
+  const authorizationHistory = discoverAuthorizationHistory(cwd, spec);
+  const parentFreezeBoundary = discoverMilestoneFreezeCommit(cwd, spec.parent);
+  const boundary = parentFreezeBoundary ?? authorizationHistory.cutoverFreezeCommits[0];
+  if (!boundary) return ["cannot discover the Frozen CBP4 cutover boundary"];
+
+  const changedPaths = collectChangedPathsAfterBoundary(cwd, boundary);
+  if (!changedPaths) return ["cannot audit changes after the Frozen CBP4 cutover boundary"];
+
+  const errors: string[] = [];
+  for (const path of changedPaths) {
+    const normalized = normalizeChangedPath(path);
+    if (!normalized.ok) {
+      errors.push(`post-freeze changed path is outside parent CBP4 authorization scope: ${path}`);
+      continue;
+    }
+    const isParentPath = GROWTH_PATH_AI_PARENT_AUTHORIZATION_SCOPE.some(
+      (pattern) => scopePatternMatches(pattern, normalized.path),
+    );
+    const isGovernancePath = (POST_FREEZE_GOVERNANCE_PATHS as readonly string[]).includes(
+      normalized.path,
+    );
+    if (!parentFreezeBoundary && (isParentPath || isGovernancePath)) continue;
+    if (parentFreezeBoundary && (isParentPath || isGovernancePath)) {
+      errors.push(`post-freeze changed frozen CBP4 path: ${normalized.path}`);
+      continue;
+    }
+    if (spec.scope.some((pattern) => scopePatternMatches(pattern, normalized.path))) {
+      errors.push(`post-freeze changed frozen ${spec.id} path: ${normalized.path}`);
+      continue;
+    }
+    errors.push(
+      `post-freeze changed path is outside parent CBP4 authorization scope: ${normalized.path}`,
+    );
+  }
+  return errors;
+}
+
+function discoverMilestoneFreezeCommit(cwd: string, milestone: string): string | undefined {
+  const history = spawnSync(
+    "git",
+    ["rev-list", "--full-history", "--date-order", "HEAD", "--", "docs/RMP-Roadmap.md"],
+    { cwd, encoding: "utf8", stdio: "pipe" },
+  );
+  if (history.status !== 0) return undefined;
+  for (const commit of history.stdout.split(/\r?\n/).filter((line) => /^[a-f0-9]{40}$/i.test(line))) {
+    if (roadmapMilestoneStatusAtRevision(cwd, commit, milestone) !== "Frozen") continue;
+    const parents = commitParents(cwd, commit);
+    if (parents?.length === 1
+      && roadmapMilestoneStatusAtRevision(cwd, parents[0], milestone) !== "Frozen") return commit;
+  }
+  return undefined;
+}
+
+function roadmapMilestoneStatusAtRevision(
+  cwd: string,
+  revision: string,
+  milestone: string,
+): string | undefined {
+  const roadmap = spawnSync("git", ["show", `${revision}:docs/RMP-Roadmap.md`], {
+    cwd,
+    encoding: "utf8",
+    stdio: "pipe",
+  });
+  if (roadmap.status !== 0) return undefined;
+  return parseRoadmapSections(roadmap.stdout).find((section) => section.id === milestone)?.status;
+}
+
+function collectChangedPathsAfterBoundary(cwd: string, boundary: string): string[] | undefined {
+  const ancestry = spawnSync("git", ["merge-base", "--is-ancestor", boundary, "HEAD"], {
+    cwd,
+    encoding: "utf8",
+    stdio: "pipe",
+  });
+  if (ancestry.status !== 0) return undefined;
+  const history = spawnSync("git", ["rev-list", `${boundary}..HEAD`], {
+    cwd,
+    encoding: "utf8",
+    stdio: "pipe",
+  });
+  if (history.status !== 0) return undefined;
+
+  const paths = new Set<string>();
+  for (const commit of history.stdout.split(/\r?\n/).filter(Boolean)) {
+    const commitPaths = collectCommitChangedPaths(cwd, commit);
+    if (!commitPaths) return undefined;
+    for (const path of commitPaths) paths.add(path);
+  }
+  try {
+    for (const path of collectChangedPaths(cwd, "HEAD")) paths.add(path);
+  } catch {
+    return undefined;
+  }
+  return [...paths];
 }
 
 function collectCommitChangedPaths(cwd: string, commit: string): string[] | undefined {
