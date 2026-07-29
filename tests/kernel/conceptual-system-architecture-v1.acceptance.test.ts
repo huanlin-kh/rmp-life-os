@@ -27,6 +27,52 @@ const EXPECTED_SCOPE = [
 const APPROVED_CANDIDATE_BASELINE =
   "f347f070cdf0acccd67ec9565fc1fd35675a51d1";
 
+const EXACT_ACCEPTANCE_CRITERIA = [
+  "只有一个 Personal Intelligence Kernel。",
+  "CSE 是唯一语义提交权威。",
+  "Runtime 不保存或直接修改规范事实。",
+  "Engine 无状态，不保存结果或产生已提交 Event。",
+  "AI 只形成受权限、验证和审计的 Candidate / Proposal。",
+  "Projection 不成为 Entity、事实权威或 Model Update Target。",
+  "Personal Evolution Model 保持 versioned projection，不成为 Digital Twin 事实源。",
+  "Memory 与向量索引不直接更新用户模型，检索索引可删除重建。",
+  "Game 不成为成长事实，奖励不降低高影响确认门槛。",
+  "Database 不拥有业务规则、状态转换或冲突裁决权。",
+  "Event Consumer 不直接提交新事实，变化只能经过新的合法 Command。",
+  "PlanningCoordinator 继续是规划链路唯一编排入口。",
+  "SwiftUI 继续是唯一正式产品交付端。",
+  "Next.js 只用于测试、预览和 Mock，不成为第二产品入口或状态权威。",
+  "不锁定数据库、AI Provider、运行时、微服务、消息系统或 Vector Store 产品。",
+  "不修改 M1–M6 Frozen 模块。",
+  "不开放 M7，不改变 Dashboard 的 Allowed Next Step。",
+  "不授权 CBP4、Database、API、Runtime、Engine、AI、UI、Sync 或 Agent 实现。",
+  "Dashboard 与 MDS 的执行权威不变。",
+  "与 Product Architecture、Personal Evolution Theory、Runtime v2.0、Kernel v2.0 / v1.1 和 Technical Architecture v1.1 无冲突，且不静默覆盖下游规则。",
+] as const;
+
+const EXACT_ADR_HEADINGS = [
+  "### ADR-001：Conceptual System Architecture 独立成文",
+  "### ADR-002：一个 Kernel，而不是多个 Kernel",
+  "### ADR-003：Personal Evolution Model 是 Projection",
+  "### ADR-004：Game 是 Evolution Environment",
+  "### ADR-005：Memory 是受治理能力",
+  "### ADR-006：逻辑边界稳定，物理部署延后",
+] as const;
+
+const STALE_LIFECYCLE_PHRASES = [
+  "Proposed for candidate review.",
+  "候选概念系统架构必须同时满足以下 20 项：",
+  "本候选文档不包含：",
+  "本文当前只是 `PROPOSED / CANDIDATE` 架构。",
+  "它必须按以下顺序前进：",
+  "候选文档、Review 或未来 Freeze Record 都不会自动开放产品实现。任何下游专项架构或实现还必须：",
+  "`CSA-V1-EX1` 只允许本候选架构和独立 Architecture Review；用户最终冻结确认前，不允许任何 Freeze Registration 变更。",
+  "本候选架构的任何未来修改必须：",
+  "## 28. 候选结论",
+  "本文仅提出该概念系统模型的候选权威。",
+  "在独立评审、用户最终确认和原子冻结注册完成前，它不是 Frozen Canonical Authority，也不产生任何实现授权。",
+] as const;
+
 const EXPECTED_FROZEN_AUTHORITY_INVARIANTS = [
   ["CSA-FR-01", "Dashboard 与 MDS 仍是开发顺序最高执行规则，CBP4 仍是唯一 Allowed Next Step。"],
   ["CSA-FR-02", "系统只有一个 Personal Intelligence Kernel。"],
@@ -742,6 +788,11 @@ describe("Conceptual System Architecture v1 governance", () => {
         /^(\d+)\. /gm,
       ),
     ].map((match) => Number(match[1]));
+    const acceptanceCriteria = [
+      ...section(architecture, "## 23. 架构验收标准").matchAll(
+        /^\d+\. (.+)$/gm,
+      ),
+    ].map((match) => match[1]);
 
     expect(systems).toEqual([
       [1, "User Reality"],
@@ -777,6 +828,7 @@ describe("Conceptual System Architecture v1 governance", () => {
     expect(acceptanceNumbers).toEqual(
       Array.from({ length: 20 }, (_, index) => index + 1),
     );
+    expect(acceptanceCriteria).toEqual(EXACT_ACCEPTANCE_CRITERIA);
   });
 
   test("gives every ADR a complete decision record", () => {
@@ -788,6 +840,7 @@ describe("Conceptual System Architecture v1 governance", () => {
     ].map((match) => match[1] ?? "");
 
     expect(adrHeadings).toHaveLength(6);
+    expect(adrHeadings).toEqual(EXACT_ADR_HEADINGS);
     for (const heading of adrHeadings) {
       const adr = section(architecture, heading);
       for (const field of [
@@ -800,6 +853,50 @@ describe("Conceptual System Architecture v1 governance", () => {
       ]) {
         expect(adr).toContain(`- **${field}:**`);
       }
+      expect(adr.match(/^- \*\*Status:\*\* (.+)$/gm)).toEqual([
+        "- **Status:** Accepted and frozen.",
+      ]);
+    }
+    expect(
+      architecture.match(/\*\*Status:\*\* Accepted and frozen\./g),
+    ).toHaveLength(6);
+  });
+
+  test("records the exact corrected frozen lifecycle and rejects all stale current-state prose", () => {
+    const architecture = read(architecturePath);
+
+    expect(section(architecture, "## 23. 架构验收标准")).toMatch(
+      /^\n?冻结的规范概念系统架构必须持续同时满足以下 20 项：$/m,
+    );
+    expect(section(architecture, "## 24. 非目标")).toMatch(
+      /^\n?本冻结规范文档不包含：$/m,
+    );
+    const lifecycle = section(architecture, "## 25. Downstream Gate");
+    expect(lifecycle).toContain(
+      "原始候选架构已经按以下顺序完成并冻结：",
+    );
+    expect(lifecycle).toContain(
+      "上述原始冻结序列已经完成。此后对冻结规范架构的任何修改必须按以下顺序进行：",
+    );
+    expect(lifecycle).toContain(
+      "Dashboard-authorized Exception Rule\n→ Independent Architecture Review\n→ Explicit User Confirmation\n→ Atomic Freeze Registration",
+    );
+    expect(lifecycle).toContain(
+      "提案、Review 或未来 Freeze Record 都不会自动开放产品实现。任何下游专项架构或实现仍必须：",
+    );
+    expect(section(architecture, "## 26. 当前交付门禁")).toContain(
+      "`CSA-V1-EX1` 与 `CSA-V1-EX2` 均已 `APPROVED AND CLOSED`，`CSA-V1-EX2` 的 Frozen Lifecycle Consistency Correction 已在同一原子提交中完成注册。`CSA-V1-EX2` 只纠正生命周期措辞与测试保护；Implementation Authority 仍为 `NONE`。Dashboard 的唯一 Allowed Next Step 仍是 `Growth Path AI (CBP4)`。",
+    );
+    expect(section(architecture, "## 27. Change Rule")).toMatch(
+      /^\n?本冻结规范架构的任何未来修改必须：$/m,
+    );
+    expect(architecture).toContain("## 28. 冻结结论");
+    expect(section(architecture, "## 28. 冻结结论")).toContain(
+      "本文是 Frozen Canonical Authority。它只冻结概念系统模型，不产生任何实现授权；任何实现仍须由 Dashboard 的 Allowed Next Step 与 MDS 独立授权。",
+    );
+
+    for (const stalePhrase of STALE_LIFECYCLE_PHRASES) {
+      expect(architecture).not.toContain(stalePhrase);
     }
   });
 

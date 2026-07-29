@@ -533,7 +533,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 
 ### ADR-001：Conceptual System Architecture 独立成文
 
-- **Status:** Proposed for candidate review.
+- **Status:** Accepted and frozen.
 - **Context:** Product、Theory 与已冻结 Runtime、Kernel、Technical Architecture 分别定义目的、理论和下游约束，但缺少不扩张实现权威的统一系统概念桥梁。
 - **Decision:** 以独立概念系统架构承载 Personal Evolution OS 的统一系统解释，不修改 Technical Architecture v1.1。
 - **Why:** 概念解释权与工程实现权回答不同问题，混合会静默扩张冻结技术权威。
@@ -542,7 +542,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 
 ### ADR-002：一个 Kernel，而不是多个 Kernel
 
-- **Status:** Proposed for candidate review.
+- **Status:** Accepted and frozen.
 - **Context:** Self、Future Self、Gap、Path、Action 与 Feedback 可以按能力拆分，但若各自成为事实核心，会同时拥有状态与提交权。
 - **Decision:** Self、Future Self、Gap、Path、Action 与 Feedback 被归属为 Kernel Domain、Application Service、Projection 或 Stateless Engine，不创建平行 Kernel。
 - **Why:** 多核心会引入多个事实权威、提交入口与跨核心状态冲突。
@@ -551,7 +551,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 
 ### ADR-003：Personal Evolution Model 是 Projection
 
-- **Status:** Proposed for candidate review.
+- **Status:** Accepted and frozen.
 - **Context:** 个人模型需要按 purpose、时间、权限和来源版本组织不同理解，同时必须能够在来源变化后失效和重建。
 - **Decision:** Personal Evolution Model 是用途专属、版本锁定、可失效和可重建的 Projection。
 - **Why:** 个人模型的组织方式会随目的、时间、证据和策略变化，不应成为 Digital Twin 第二事实源。
@@ -560,7 +560,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 
 ### ADR-004：Game 是 Evolution Environment
 
-- **Status:** Proposed for candidate review.
+- **Status:** Accepted and frozen.
 - **Context:** XP、Level 与 Achievement 能提供清晰反馈和继续行动的动机，但它们是基于规则的产品表现，不是现实成长证据。
 - **Decision:** XP、Level、Achievement、Character 与 Equipment 是反馈和体验 Projection。
 - **Why:** 游戏化可以增强反馈、仪式感与自愿继续，但不能判定真实成长。
@@ -569,7 +569,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 
 ### ADR-005：Memory 是受治理能力
 
-- **Status:** Proposed for candidate review.
+- **Status:** Accepted and frozen.
 - **Context:** 长期记忆需要可追溯来源、保留期限、撤回与重评估，而聊天总结、Embedding 和检索命中只提供候选信息。
 - **Decision:** Memory Extraction 先形成 Candidate，Embedding 只是检索派生物，长期 Memory 按证据、条件、保留和确认规则治理。
 - **Why:** 未经用户治理的自动记忆会形成不可见的长期画像和自动模型更新。
@@ -578,7 +578,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 
 ### ADR-006：逻辑边界稳定，物理部署延后
 
-- **Status:** Proposed for candidate review.
+- **Status:** Accepted and frozen.
 - **Context:** Closed Beta 需要离线可靠性和低运维成本，而未来同步、扩缩容与 Agent 能力又要求 Contract 和 Port 可演进。
 - **Decision:** Closed Beta 从 Local-first Modular Monolith 起步，只在可审查触发条件成立时演进云服务、拆分部署和 Agent 生态。
 - **Why:** 稳定 Contract 与 Port 能保留十年演进空间，过早分布式化会放大一致性、运维和多权威风险。
@@ -600,7 +600,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 
 ## 23. 架构验收标准
 
-候选概念系统架构必须同时满足以下 20 项：
+冻结的规范概念系统架构必须持续同时满足以下 20 项：
 
 1. 只有一个 Personal Intelligence Kernel。
 2. CSE 是唯一语义提交权威。
@@ -625,7 +625,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 
 ## 24. 非目标
 
-本候选文档不包含：
+本冻结规范文档不包含：
 
 - 任何产品或架构实现；
 - Knowledge Library、Contract、Engine、Coordinator、Repository、Projection 或 Adapter 代码；
@@ -639,7 +639,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 
 ## 25. Downstream Gate
 
-本文当前只是 `PROPOSED / CANDIDATE` 架构。它必须按以下顺序前进：
+原始候选架构已经按以下顺序完成并冻结：
 
 ```text
 Candidate Architecture
@@ -649,7 +649,16 @@ Candidate Architecture
 → FROZEN / CANONICAL
 ```
 
-候选文档、Review 或未来 Freeze Record 都不会自动开放产品实现。任何下游专项架构或实现还必须：
+上述原始冻结序列已经完成。此后对冻结规范架构的任何修改必须按以下顺序进行：
+
+```text
+Dashboard-authorized Exception Rule
+→ Independent Architecture Review
+→ Explicit User Confirmation
+→ Atomic Freeze Registration
+```
+
+提案、Review 或未来 Freeze Record 都不会自动开放产品实现。任何下游专项架构或实现仍必须：
 
 1. 得到当时 Dashboard `Allowed Next Step` 明确授权；
 2. 完整执行 MDS：Knowledge Library → Contract → Engine / Runtime → Unit Test → Integration Test → Architecture Review → Freeze；
@@ -660,11 +669,11 @@ Candidate Architecture
 
 Dashboard 仍只开放 CBP4，其精确 Allowed Next Step 是 `Growth Path AI (CBP4)`。本文不授权 CBP4 实现，也不授权 Database Design、API Design、M7、Runtime、Kernel、Engine、AI、UI、Prompt、Provider、Persistence、Deployment 或任何产品开发。
 
-`CSA-V1-EX1` 只允许本候选架构和独立 Architecture Review；用户最终冻结确认前，不允许任何 Freeze Registration 变更。
+`CSA-V1-EX1` 与 `CSA-V1-EX2` 均已 `APPROVED AND CLOSED`，`CSA-V1-EX2` 的 Frozen Lifecycle Consistency Correction 已在同一原子提交中完成注册。`CSA-V1-EX2` 只纠正生命周期措辞与测试保护；Implementation Authority 仍为 `NONE`。Dashboard 的唯一 Allowed Next Step 仍是 `Growth Path AI (CBP4)`。
 
 ## 27. Change Rule
 
-本候选架构的任何未来修改必须：
+本冻结规范架构的任何未来修改必须：
 
 1. 说明变更正在影响哪个概念能力系统、主循环阶段、Contract、Projection 或不变量；
 2. 以 Product Architecture、Theory、Runtime v2.0、Kernel v2.0 / v1.1 和 Technical Architecture v1.1 重新建立兼容矩阵；
@@ -673,8 +682,8 @@ Dashboard 仍只开放 CBP4，其精确 Allowed Next Step 是 `Growth Path AI (C
 5. 形成新的 Candidate、Architecture Review、用户明确确认和 Freeze Record，不静默覆盖已冻结文档；
 6. 不得借概念架构修改隐式开放里程碑、数据库、API 或实现范围。
 
-## 28. 候选结论
+## 28. 冻结结论
 
 RMP Life OS 不是一组由 AI、游戏、数据库和页面各自推断用户的功能集合。它是一套由唯一 Kernel 保持事实与变化诚信，由多个受治理能力系统提供理解、建议、执行、记忆、反馈和读模型，并通过持续现实闭环使新证据能够被用户看见、质疑、接受或拒绝的 Personal Evolution OS。
 
-本文仅提出该概念系统模型的候选权威。在独立评审、用户最终确认和原子冻结注册完成前，它不是 Frozen Canonical Authority，也不产生任何实现授权。
+本文是 Frozen Canonical Authority。它只冻结概念系统模型，不产生任何实现授权；任何实现仍须由 Dashboard 的 Allowed Next Step 与 MDS 独立授权。

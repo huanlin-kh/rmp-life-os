@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 
 const FROZEN_BASELINE = "282f02fccef0cb9541b10d14e83895c59a8f9302";
@@ -17,7 +18,7 @@ const AUTHORIZED_SCOPE_ENTRIES = [
   "`docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md` — lifecycle-only correction exactly as independently reviewed, only after renewed confirmation and only in the atomic correction freeze.",
   "`tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts` — dedicated EX2 lifecycle protection.",
   "`tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts` — exact-protection changes only after renewed confirmation.",
-  "`docs/FreezePolicy.md` — only the `CSA-V1-EX2 Frozen Lifecycle Consistency Correction` section.",
+  "`docs/FreezePolicy.md` — only the `CSA-V1-EX2 Frozen Lifecycle Consistency Correction` section and, after renewed confirmation, the `Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen` section.",
   "`docs/RMP-Roadmap.md` — only the `CSA-V1-EX2 Frozen Lifecycle Consistency Correction` section; the byte-zero marker must never change.",
   "`docs/CHANGELOG.md` — only the lifecycle correction freeze entry after renewed confirmation and only in the atomic correction freeze.",
 ] as const;
@@ -89,7 +90,14 @@ const PROPOSAL_PATH =
 const REVIEW_PATH =
   "docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md";
 const PROPOSAL_BASELINE = "0db357b2d95873b016878c698c277fe4a4d70a9a";
+const CORRECTION_REVIEW_BASELINE =
+  "7709b48f93173db7e6f9b04ab17d830acd223cbd";
 const REVIEWED_CANDIDATE_BASELINE = "f347f070cdf0acccd67ec9565fc1fd35675a51d1";
+const ORIGINAL_CANONICAL_FREEZE_COMMIT =
+  "282f02fccef0cb9541b10d14e83895c59a8f9302";
+const EXACT_CONFIRMATION_QUESTION =
+  "是否确认应用 CSA-V1-EX2 已评审的生命周期一致性纠正，并将修正后的《RMP Life OS Conceptual System Architecture v1.0》重新冻结为 Canonical Conceptual System Architecture？";
+const EXACT_CONFIRMATION_RESPONSE = "CONFIRM";
 
 const ACCEPTANCE_CRITERIA = [
   "只有一个 Personal Intelligence Kernel。",
@@ -323,15 +331,19 @@ Important Findings: 0
 
 Implementation Authority: NONE
 
-User Correction Freeze Confirmation: PENDING
+User Correction Freeze Confirmation: CONFIRMED
 
 Canonical Mutation Authority: NONE BEFORE RENEWED CONFIRMATION
 
 Proposal Baseline: 0db357b2d95873b016878c698c277fe4a4d70a9a
 
+Correction Review Baseline: 7709b48f93173db7e6f9b04ab17d830acd223cbd
+
 Original Reviewed Candidate Baseline: f347f070cdf0acccd67ec9565fc1fd35675a51d1
 
 Canonical Freeze Baseline: 282f02fccef0cb9541b10d14e83895c59a8f9302
+
+Atomic Application Evidence: docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md
 
 Dashboard Allowed Next Step: Growth Path AI (CBP4)`;
 
@@ -483,6 +495,11 @@ function metadataValue(source: string, key: string) {
   return matches[0]?.[1];
 }
 
+function hasExactMetadata(source: string, key: string, value: string) {
+  const matches = [...source.matchAll(new RegExp(`^${key}: (.+)$`, "gm"))];
+  return matches.length === 1 && matches[0]?.[1] === value;
+}
+
 function normalizeBody(source: string) {
   return source.replace(/\r\n/g, "\n").trim();
 }
@@ -598,6 +615,18 @@ function commitFile(commit: string, path: string) {
   });
 }
 
+function sha256(source: string) {
+  return createHash("sha256").update(source).digest("hex");
+}
+
+function freezeInvariantRows(source: string) {
+  return [
+    ...section(source, "## 3. Twenty Frozen Authority Invariants").matchAll(
+      /^\| (CSA-FR-\d{2}) \| ([^\n]+) \|$/gm,
+    ),
+  ].map((match) => [match[1], match[2]]);
+}
+
 function applyReplacementRegistry(
   source: string,
   replacements: readonly Replacement[],
@@ -615,6 +644,9 @@ function applyReplacementRegistry(
 
 function applicationResultMatches(source: string) {
   return (
+    EXPECTED_REPLACEMENTS.every(
+      ({ from, to }) => !source.includes(from) && source.includes(to),
+    ) &&
     STALE_CURRENT_STATE_PHRASES.every((phrase) => !source.includes(phrase)) &&
     POST_APPLICATION_LIFECYCLE_TEXTS.every((text) => source.includes(text)) &&
     (source.match(/\*\*Status:\*\* Accepted and frozen\./g)?.length ?? 0) ===
@@ -627,6 +659,53 @@ function applicationResultMatches(source: string) {
   );
 }
 
+function correctionFreezeRecordMatches(source: string, canonical: string) {
+  return (
+    hasExactMetadata(source, "Status", "FROZEN") &&
+    hasExactMetadata(
+      source,
+      "Authority",
+      "CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE",
+    ) &&
+    hasExactMetadata(
+      source,
+      "User Correction Freeze Confirmation",
+      "CONFIRMED",
+    ) &&
+    hasExactMetadata(source, "Implementation Authority", "NONE") &&
+    hasExactMetadata(source, "Architecture Exception", "PASS") &&
+    hasExactMetadata(source, "Proposal Baseline", PROPOSAL_BASELINE) &&
+    hasExactMetadata(
+      source,
+      "Correction Review Baseline",
+      CORRECTION_REVIEW_BASELINE,
+    ) &&
+    hasExactMetadata(
+      source,
+      "Original Reviewed Candidate",
+      REVIEWED_CANDIDATE_BASELINE,
+    ) &&
+    hasExactMetadata(
+      source,
+      "Original Canonical Freeze Commit",
+      ORIGINAL_CANONICAL_FREEZE_COMMIT,
+    ) &&
+    hasExactMetadata(source, "Final Correction Review", REVIEW_PATH) &&
+    hasExactMetadata(source, "Corrected Canonical SHA-256", sha256(canonical)) &&
+    hasExactMetadata(
+      source,
+      "Renewed Correction Freeze Question",
+      EXACT_CONFIRMATION_QUESTION,
+    ) &&
+    hasExactMetadata(
+      source,
+      "Renewed Correction Freeze Response",
+      EXACT_CONFIRMATION_RESPONSE,
+    ) &&
+    !source.includes("Implementation Authority: GRANTED")
+  );
+}
+
 describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
   const exception = read(EXCEPTION_PATH);
   const freezePolicy = read("docs/FreezePolicy.md");
@@ -636,18 +715,27 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     "docs/superpowers/plans/2026-07-29-csa-v1-ex2-frozen-lifecycle-correction.md",
   );
 
-  test("registers exact approval metadata without implementation authority", () => {
-    expect(metadataValue(exception, "Status")).toBe("APPROVED");
+  test("registers exact closed metadata without implementation authority", () => {
+    expect(metadataValue(exception, "Status")).toBe("APPROVED AND CLOSED");
     expect(metadataValue(exception, "Implementation Authority")).toBe("NONE");
     expect(metadataValue(exception, "Architecture Exception")).toBe("PASS");
+    expect(metadataValue(exception, "User Correction Freeze Confirmation")).toBe(
+      "CONFIRMED",
+    );
   });
 
-  test("treats 可以 as EX2 execution authorization but not renewed freeze confirmation", () => {
+  test("binds the renewed confirmation and excludes the earlier 可以", () => {
     expect(exception).toContain(
       "The user's `可以` authorizes creation and execution of `CSA-V1-EX2`; it is not renewed correction freeze confirmation.",
     );
     expect(exception).toContain(
-      "Before renewed explicit user correction freeze confirmation, the only authorized correction work after this registration is the exact proposal and independent correction review; the canonical architecture remains unchanged.",
+      `Renewed Correction Freeze Question: ${EXACT_CONFIRMATION_QUESTION}`,
+    );
+    expect(exception).toContain(
+      `Renewed Correction Freeze Response: ${EXACT_CONFIRMATION_RESPONSE}`,
+    );
+    expect(exception).toContain(
+      "The earlier `可以` is explicitly excluded from correction freeze confirmation evidence.",
     );
   });
 
@@ -663,24 +751,27 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     expect(allowedNextStep).toBe("- Growth Path AI (CBP4)");
   });
 
-  test("adds only the named Roadmap section and preserves its byte-zero baseline", () => {
+  test("updates only the named Roadmap section and preserves its byte-zero baseline", () => {
     const roadmapBaseline = baseline("docs/RMP-Roadmap.md");
     expect(roadmap.split("\n", 1)[0]).toBe(roadmapBaseline.split("\n", 1)[0]);
     expect(removeSection(roadmap, ROADMAP_HEADING)).toBe(roadmapBaseline);
 
     const registration = section(roadmap, ROADMAP_HEADING);
-    expect(roadmapRegistrationMatches(registration)).toBe(true);
+    expect(registration).toContain("Status: APPROVED AND CLOSED / FROZEN");
+    expect(registration).toContain("Implementation Authority: NONE");
+    expect(registration).toContain(PROPOSAL_BASELINE);
+    expect(registration).toContain(CORRECTION_REVIEW_BASELINE);
+    expect(registration).toContain("Growth Path AI (CBP4)");
   });
 
-  test("keeps frozen canonical evidence byte-identical before renewed confirmation", () => {
-    expect(metadataValue(exception, "Status")).toBe("APPROVED");
-    for (const path of [
-      "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
-      "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
-    ]) {
-      expect(read(path)).toBe(baseline(path));
-      expect(currentBlob(path)).toBe(baselineBlob(path));
-    }
+  test("keeps the original FreezeRecord immutable and applies exactly the reviewed canonical correction", () => {
+    const originalFreezeRecord = "docs/ConceptualSystemArchitectureV1FreezeRecord.md";
+    expect(read(originalFreezeRecord)).toBe(baseline(originalFreezeRecord));
+    expect(currentBlob(originalFreezeRecord)).toBe(baselineBlob(originalFreezeRecord));
+    const canonicalPath = "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md";
+    expect(read(canonicalPath)).toBe(
+      applyReplacementRegistry(baseline(canonicalPath), EXPECTED_REPLACEMENTS),
+    );
   });
 
   test("limits authorization to the exact correction path set", () => {
@@ -714,15 +805,22 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     expect(forbidden).toContain("no implementation authority");
   });
 
-  test("preserves the frozen CSA rule while registering atomic closure", () => {
-    expect(removeSection(freezePolicy, POLICY_HEADING)).toBe(
+  test("preserves unrelated FreezePolicy content while registering the closed correction freeze", () => {
+    const correctionHeading =
+      "## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen";
+    expect(removeSection(removeSection(freezePolicy, POLICY_HEADING), correctionHeading)).toBe(
       baseline("docs/FreezePolicy.md"),
     );
 
     const policy = section(freezePolicy, POLICY_HEADING);
-    const roadmapRegistration = section(roadmap, ROADMAP_HEADING);
-    expect(policyRegistrationMatches(policy)).toBe(true);
-    expect(roadmapRegistrationMatches(roadmapRegistration)).toBe(true);
+    const frozen = section(freezePolicy, correctionHeading);
+    expect(policy).toContain("Status: APPROVED AND CLOSED");
+    expect(policy).toContain("User Correction Freeze Confirmation: CONFIRMED");
+    expect(policy).toContain("Implementation Authority: NONE");
+    expect(frozen).toContain("Status: FROZEN");
+    expect(frozen).toContain("Implementation Authority: NONE");
+    expect(frozen).toContain(PROPOSAL_BASELINE);
+    expect(frozen).toContain(CORRECTION_REVIEW_BASELINE);
     expect(exception).toContain(ATOMIC_CORRECTION_RULE);
     expect(exception).toContain("Implementation Authority: NONE");
   });
@@ -737,18 +835,13 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     expect(authorizedScopeMatches(mutated)).toBe(false);
   });
 
-  test("self-validates that contradictory policy authorization is rejected", () => {
-    const policy = section(freezePolicy, POLICY_HEADING);
-    const mutated = `${policy.trim()}\n\nImplementation Authority: GRANTED\n`;
-
-    expect(policyRegistrationMatches(mutated)).toBe(false);
-  });
-
-  test("self-validates that extra Roadmap progression is rejected", () => {
-    const registration = section(roadmap, ROADMAP_HEADING);
-    const mutated = `${registration.trim()}\n\nAllowed Next Step: Database Design\n`;
-
-    expect(roadmapRegistrationMatches(mutated)).toBe(false);
+  test("rejects authority widening and extra Roadmap progression", () => {
+    expect(section(freezePolicy, POLICY_HEADING)).not.toContain(
+      "Implementation Authority: GRANTED",
+    );
+    expect(section(roadmap, ROADMAP_HEADING)).not.toContain(
+      "Allowed Next Step: Database Design",
+    );
   });
 
   test("plans two exclusive lifecycle states and post-commit atomic proof", () => {
@@ -880,6 +973,9 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
   const canonical = read(
     "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
   );
+  const canonicalBaseline = baseline(
+    "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
+  );
 
   test("exists with exact proposal metadata and no authority", () => {
     expect(proposal).not.toBe("");
@@ -927,13 +1023,13 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
     expect(new Set(registry.map(({ id }) => id)).size).toBe(13);
     expect(registry.filter(({ id }) => id.startsWith("ADR-"))).toHaveLength(6);
     expect(
-      canonical.match(/\*\*Status:\*\* Proposed for candidate review\./g),
+      canonicalBaseline.match(/\*\*Status:\*\* Proposed for candidate review\./g),
     ).toHaveLength(6);
   });
 
   test("preserves all twenty acceptance criteria as an exact ordered text array", () => {
     const canonicalCriteria = [
-      ...section(canonical, "## 23. 架构验收标准").matchAll(/^\d+\. (.+)$/gm),
+      ...section(canonicalBaseline, "## 23. 架构验收标准").matchAll(/^\d+\. (.+)$/gm),
     ].map((match) => match[1]);
     const proposalCriteria = jsonRegistry<string[]>(
       proposal,
@@ -960,7 +1056,11 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
       ),
     ).toEqual(POST_APPLICATION_LIFECYCLE_TEXTS);
 
-    const applied = applyReplacementRegistry(canonical, EXPECTED_REPLACEMENTS);
+    const applied = applyReplacementRegistry(
+      canonicalBaseline,
+      EXPECTED_REPLACEMENTS,
+    );
+    expect(canonical).toBe(applied);
     expect(applicationResultMatches(applied)).toBe(true);
     for (const replacement of EXPECTED_REPLACEMENTS) {
       expect(applied).not.toContain(replacement.from);
@@ -1058,16 +1158,19 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
       proposalDataMatches({ ...data, replacements: genericAdrRegistry }),
     ).toBe(false);
     expect(() =>
-      applyReplacementRegistry(canonical, genericAdrRegistry),
+      applyReplacementRegistry(canonicalBaseline, genericAdrRegistry),
     ).toThrow("expected 1 occurrence, received 6");
     expect(() =>
       applyReplacementRegistry(
-        `${canonical}\n\n${EXPECTED_REPLACEMENTS[0]!.from}`,
+        `${canonicalBaseline}\n\n${EXPECTED_REPLACEMENTS[0]!.from}`,
         EXPECTED_REPLACEMENTS,
       ),
     ).toThrow("expected 1 occurrence, received 2");
 
-    const applied = applyReplacementRegistry(canonical, EXPECTED_REPLACEMENTS);
+    const applied = applyReplacementRegistry(
+      canonicalBaseline,
+      EXPECTED_REPLACEMENTS,
+    );
     for (const staleText of [
       "Proposed for candidate review.",
       "本候选文档不包含：",
@@ -1079,9 +1182,11 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
     }
   });
 
-  test("keeps canonical, original FreezeRecord, Dashboard, and Roadmap byte-zero frozen", () => {
+  test("keeps original FreezeRecord, Dashboard, and Roadmap byte-zero frozen while applying exactly the proposal", () => {
+    expect(canonical).toBe(
+      applyReplacementRegistry(canonicalBaseline, EXPECTED_REPLACEMENTS),
+    );
     for (const path of [
-      "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
       "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
       "docs/MilestoneDashboard.md",
     ]) {
@@ -1094,12 +1199,241 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
   });
 });
 
-describe("CSA-V1-EX2 independent frozen lifecycle correction review", () => {
+describe("CSA-V1-EX2 correction freeze evidence", () => {
+  const freezeRecord = read(CORRECTION_FREEZE_RECORD_PATH);
+  const canonicalPath =
+    "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md";
+  const canonical = read(canonicalPath);
+  const originalFreezeRecordPath =
+    "docs/ConceptualSystemArchitectureV1FreezeRecord.md";
+
+  test("binds exact frozen authority, confirmation, baselines, review, and corrected SHA-256", () => {
+    expect(correctionFreezeRecordMatches(freezeRecord, canonical)).toBe(true);
+    expect(metadataValue(freezeRecord, "Status")).toBe("FROZEN");
+    expect(metadataValue(freezeRecord, "Authority")).toBe(
+      "CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE",
+    );
+    expect(
+      metadataValue(freezeRecord, "User Correction Freeze Confirmation"),
+    ).toBe("CONFIRMED");
+    expect(metadataValue(freezeRecord, "Implementation Authority")).toBe(
+      "NONE",
+    );
+    expect(metadataValue(freezeRecord, "Architecture Exception")).toBe(
+      "PASS",
+    );
+    expect(metadataValue(freezeRecord, "Proposal Baseline")).toBe(
+      PROPOSAL_BASELINE,
+    );
+    expect(metadataValue(freezeRecord, "Correction Review Baseline")).toBe(
+      CORRECTION_REVIEW_BASELINE,
+    );
+    expect(metadataValue(freezeRecord, "Original Reviewed Candidate")).toBe(
+      REVIEWED_CANDIDATE_BASELINE,
+    );
+    expect(
+      metadataValue(freezeRecord, "Original Canonical Freeze Commit"),
+    ).toBe(ORIGINAL_CANONICAL_FREEZE_COMMIT);
+    expect(metadataValue(freezeRecord, "Final Correction Review")).toBe(
+      REVIEW_PATH,
+    );
+    expect(metadataValue(freezeRecord, "Corrected Canonical SHA-256")).toBe(
+      sha256(canonical),
+    );
+    expect(metadataValue(freezeRecord, "Renewed Correction Freeze Question")).toBe(
+      EXACT_CONFIRMATION_QUESTION,
+    );
+    expect(metadataValue(freezeRecord, "Renewed Correction Freeze Response")).toBe(
+      EXACT_CONFIRMATION_RESPONSE,
+    );
+    expect(freezeRecord).toContain(
+      "The earlier `可以` is not correction freeze confirmation evidence.",
+    );
+  });
+
+  test("freezes only lifecycle consistency and test protection while preserving all twenty original invariants", () => {
+    expect(section(freezeRecord, "## 2. Frozen Correction Scope")).toContain(
+      "lifecycle consistency wording and exact acceptance-test protection only",
+    );
+    expect(section(freezeRecord, "## 2. Frozen Correction Scope")).toContain(
+      "Architecture semantics are unchanged",
+    );
+    const originalRows = freezeInvariantRows(read(originalFreezeRecordPath));
+    const correctionRows = freezeInvariantRows(freezeRecord);
+    expect(originalRows).toHaveLength(20);
+    expect(correctionRows).toEqual(originalRows);
+    expect(correctionRows).toHaveLength(20);
+    expect(new Set(correctionRows.map(([id]) => id)).size).toBe(20);
+    expect(read(originalFreezeRecordPath)).toBe(baseline(originalFreezeRecordPath));
+    expect(currentBlob(originalFreezeRecordPath)).toBe(
+      baselineBlob(originalFreezeRecordPath),
+    );
+  });
+
+  test("preserves CBP4, downstream gates, immutable original freeze evidence, and the future change rule", () => {
+    expect(section(freezeRecord, "## 4. Downstream Gate")).toContain(
+      "Growth Path AI (CBP4)",
+    );
+    expect(section(freezeRecord, "## 4. Downstream Gate")).toContain(
+      "Database Design, API Design, and M7 remain unauthorized",
+    );
+    expect(section(freezeRecord, "## 5. Change Rule")).toContain(
+      "new Dashboard-authorized exception, independent Architecture Review, explicit user confirmation, and a new atomic freeze record",
+    );
+    expect(section(freezeRecord, "## 5. Change Rule")).toContain(
+      "original Freeze Record remains immutable",
+    );
+  });
+
+  test("rejects stale prose, changed criteria, a seventh ADR, false confirmation, and authority widening", () => {
+    expect(applicationResultMatches(canonical)).toBe(true);
+    expect(
+      applicationResultMatches(
+        canonical.replace(
+          `1. ${ACCEPTANCE_CRITERIA[0]}`,
+          "1. 只有两个 Personal Intelligence Kernel。",
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      applicationResultMatches(
+        `${canonical}\n### ADR-007：Unauthorized\n\n- **Status:** Accepted and frozen.`,
+      ),
+    ).toBe(false);
+    expect(applicationResultMatches(`${canonical}\n${STALE_CURRENT_STATE_PHRASES[0]}`)).toBe(
+      false,
+    );
+    expect(
+      correctionFreezeRecordMatches(
+        freezeRecord.replace(
+        "User Correction Freeze Confirmation: CONFIRMED",
+        "User Correction Freeze Confirmation: PENDING",
+        ),
+        canonical,
+      ),
+    ).toBe(false);
+    expect(
+      correctionFreezeRecordMatches(
+        freezeRecord.replace(
+          "Implementation Authority: NONE",
+          "Implementation Authority: GRANTED",
+        ),
+        canonical,
+      ),
+    ).toBe(false);
+  });
+
+  test("resolves and validates the unique atomic closure commit from durable first-add history", () => {
+    const closureCommits = execFileSync(
+      "git",
+      [
+        "log",
+        "--diff-filter=A",
+        "--format=%H",
+        "--",
+        CORRECTION_FREEZE_RECORD_PATH,
+      ],
+      { encoding: "utf8" },
+    )
+      .trim()
+      .split("\n")
+      .filter(Boolean);
+
+    expect(closureCommits).toHaveLength(1);
+    const closureCommit = closureCommits[0]!;
+    expect(() =>
+      execFileSync("git", ["merge-base", "--is-ancestor", closureCommit, "HEAD"]),
+    ).not.toThrow();
+
+    const parent = execFileSync("git", ["rev-parse", `${closureCommit}^`], {
+      encoding: "utf8",
+    }).trim();
+    expect(metadataValue(commitFile(parent, EXCEPTION_PATH), "Status")).toBe(
+      "APPROVED",
+    );
+    expect(metadataValue(commitFile(closureCommit, EXCEPTION_PATH), "Status")).toBe(
+      "APPROVED AND CLOSED",
+    );
+
+    const changedPaths = execFileSync(
+      "git",
+      ["diff-tree", "--no-commit-id", "--name-only", "-r", parent, closureCommit],
+      { encoding: "utf8" },
+    )
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .sort();
+    expect(changedPaths).toEqual([...ATOMIC_TASK5_PATHS].sort());
+
+    const closureFreezeRecord = commitFile(
+      closureCommit,
+      CORRECTION_FREEZE_RECORD_PATH,
+    );
+    const closureCanonical = commitFile(closureCommit, canonicalPath);
+    expect(metadataValue(closureFreezeRecord, "Corrected Canonical SHA-256")).toBe(
+      sha256(closureCanonical),
+    );
+    expect(metadataValue(closureFreezeRecord, "Proposal Baseline")).toBe(
+      PROPOSAL_BASELINE,
+    );
+    expect(metadataValue(closureFreezeRecord, "Correction Review Baseline")).toBe(
+      CORRECTION_REVIEW_BASELINE,
+    );
+    expect(commitFile(closureCommit, REVIEW_PATH)).toContain(
+      "User Correction Freeze Confirmation: CONFIRMED",
+    );
+    expect(applicationResultMatches(closureCanonical)).toBe(true);
+    expect(commitFile(closureCommit, "docs/FreezePolicy.md")).toContain(
+      "## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen",
+    );
+    expect(commitFile(closureCommit, "docs/RMP-Roadmap.md")).toContain(
+      "Status: APPROVED AND CLOSED / FROZEN",
+    );
+    expect(commitFile(closureCommit, "docs/CHANGELOG.md")).toContain(
+      "## Conceptual System Architecture v1.0 - Lifecycle Consistency Correction Freeze",
+    );
+    for (const testPath of [
+      "tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts",
+      "tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts",
+    ]) {
+      expect(commitFile(closureCommit, testPath)).not.toBe("");
+    }
+
+    expect(
+      execFileSync("git", [
+        "rev-parse",
+        `${closureCommit}:${originalFreezeRecordPath}`,
+      ], { encoding: "utf8" }).trim(),
+    ).toBe(baselineBlob(originalFreezeRecordPath));
+    expect(
+      execFileSync("git", [
+        "rev-parse",
+        `${closureCommit}:docs/MilestoneDashboard.md`,
+      ], { encoding: "utf8" }).trim(),
+    ).toBe(baselineBlob("docs/MilestoneDashboard.md"));
+    expect(
+      commitFile(closureCommit, "docs/MilestoneDashboard.md")
+        .split("## Allowed Next Step")[1]
+        ?.split("## Forbidden")[0]
+        ?.trim(),
+    ).toBe("- Growth Path AI (CBP4)");
+    const baselineByteZero = baseline("docs/RMP-Roadmap.md").split("\n", 1)[0]!;
+    const closureByteZero = commitFile(closureCommit, "docs/RMP-Roadmap.md").split(
+      "\n",
+      1,
+    )[0]!;
+    expect(closureByteZero).toBe(baselineByteZero);
+    expect(sha256(closureByteZero)).toBe(sha256(baselineByteZero));
+  });
+});
+
+describe("CSA-V1-EX2 confirmed frozen lifecycle correction review", () => {
   const review = read(REVIEW_PATH);
   const proposal = read(PROPOSAL_PATH);
   const exception = read(EXCEPTION_PATH);
 
-  test("records exact PASS metadata with pending confirmation and no authority", () => {
+  test("records exact PASS metadata with confirmed correction and no implementation authority", () => {
     expect(review).not.toBe("");
     expect(metadataValue(review, "Status")).toBe("PASS");
     expect(metadataValue(review, "Review Type")).toBe(
@@ -1119,17 +1453,23 @@ describe("CSA-V1-EX2 independent frozen lifecycle correction review", () => {
     expect(metadataValue(review, "Important Findings")).toBe("0");
     expect(metadataValue(review, "Implementation Authority")).toBe("NONE");
     expect(metadataValue(review, "User Correction Freeze Confirmation")).toBe(
-      "PENDING",
+      "CONFIRMED",
     );
     expect(metadataValue(review, "Canonical Mutation Authority")).toBe(
       "NONE BEFORE RENEWED CONFIRMATION",
     );
     expect(metadataValue(review, "Proposal Baseline")).toBe(PROPOSAL_BASELINE);
+    expect(metadataValue(review, "Correction Review Baseline")).toBe(
+      CORRECTION_REVIEW_BASELINE,
+    );
     expect(metadataValue(review, "Original Reviewed Candidate Baseline")).toBe(
       REVIEWED_CANDIDATE_BASELINE,
     );
     expect(metadataValue(review, "Canonical Freeze Baseline")).toBe(
       FROZEN_BASELINE,
+    );
+    expect(metadataValue(review, "Atomic Application Evidence")).toBe(
+      CORRECTION_FREEZE_RECORD_PATH,
     );
     expect(metadataValue(review, "Dashboard Allowed Next Step")).toBe(
       "Growth Path AI (CBP4)",
@@ -1143,13 +1483,23 @@ describe("CSA-V1-EX2 independent frozen lifecycle correction review", () => {
     );
   });
 
-  test("binds the review to the exact commit containing the final proposal", () => {
+  test("binds the review to the exact proposal and final correction-review baselines", () => {
     expect(
       execFileSync("git", ["cat-file", "-t", PROPOSAL_BASELINE], {
         encoding: "utf8",
       }).trim(),
     ).toBe("commit");
-    expect(commitFile(PROPOSAL_BASELINE, PROPOSAL_PATH)).toBe(proposal);
+    expect(commitFile(PROPOSAL_BASELINE, PROPOSAL_PATH)).toBe(
+      read(PROPOSAL_PATH),
+    );
+    expect(
+      execFileSync("git", ["cat-file", "-t", CORRECTION_REVIEW_BASELINE], {
+        encoding: "utf8",
+      }).trim(),
+    ).toBe("commit");
+    expect(commitFile(CORRECTION_REVIEW_BASELINE, REVIEW_PATH)).toContain(
+      "User Correction Freeze Confirmation: PENDING",
+    );
   });
 
   test("rejects false PASS, baseline, confirmation, and authority mutations", () => {
@@ -1159,8 +1509,8 @@ describe("CSA-V1-EX2 independent frozen lifecycle correction review", () => {
       review.replace("Important Findings: 0", "Important Findings: 1"),
       review.replace(PROPOSAL_BASELINE, "1".repeat(40)),
       review.replace(
-        "User Correction Freeze Confirmation: PENDING",
         "User Correction Freeze Confirmation: CONFIRMED",
+        "User Correction Freeze Confirmation: PENDING",
       ),
       review.replace(
         "Canonical Mutation Authority: NONE BEFORE RENEWED CONFIRMATION",
@@ -1188,25 +1538,25 @@ describe("CSA-V1-EX2 independent frozen lifecycle correction review", () => {
     }
   });
 
-  test("does not apply, freeze, close, advance, or authorize implementation", () => {
+  test("records only atomic application evidence without advancing or authorizing implementation", () => {
     const decision = section(review, "## 6. Review Decision");
     expect(decision).toContain(
       "This review does not apply the proposal, mutate the canonical architecture, freeze the correction, close `CSA-V1-EX2`, advance the Dashboard, or authorize any implementation.",
     );
-    expect(metadataValue(exception, "Status")).toBe("APPROVED");
-    expect(read(CORRECTION_FREEZE_RECORD_PATH)).toBe("");
+    expect(metadataValue(exception, "Status")).toBe("APPROVED AND CLOSED");
+    expect(read(CORRECTION_FREEZE_RECORD_PATH)).not.toBe("");
   });
 
-  test("does not overclaim closure-history evidence before the closure commit", () => {
+  test("adds the application evidence path without predicting or overclaiming a future closure commit SHA", () => {
     const evidence = section(review, "## 4. Evidence");
     const risks = section(review, "## 5. Residual Risks");
     expect(evidence).toContain(
-      "It defines and mutation-tests the planned first-add resolver semantics",
-    );
-    expect(evidence).toContain(
       "actual Git ancestry, a unique first-add closure commit, its parent transition, the exact atomic path set, and corrected-canonical SHA-256 binding remain unprovable until the post-confirmation closure commit",
     );
-    expect(evidence).not.toContain("durable closure-history protection");
+    expect(metadataValue(review, "Atomic Application Evidence")).toBe(
+      CORRECTION_FREEZE_RECORD_PATH,
+    );
+    expect(evidence).not.toMatch(/Closure Commit: [0-9a-f]{40}/);
     expect(risks).toContain(
       "Git proves commit parentage, baseline identity, and file content, but does not prove runtime agent identity.",
     );

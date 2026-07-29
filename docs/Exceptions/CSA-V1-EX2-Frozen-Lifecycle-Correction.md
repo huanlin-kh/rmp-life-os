@@ -1,6 +1,6 @@
 # CSA-V1-EX2 — Frozen Lifecycle Consistency Correction
 
-Status: APPROVED
+Status: APPROVED AND CLOSED
 
 Date: 2026-07-29
 
@@ -12,17 +12,25 @@ Implementation Authority: NONE
 
 Architecture Exception: PASS
 
+User Correction Freeze Confirmation: CONFIRMED
+
 ## Decision
 
 The user's `可以` authorizes creation and execution of `CSA-V1-EX2`; it is not renewed correction freeze confirmation.
 
-Before renewed explicit user correction freeze confirmation, the only authorized correction work after this registration is the exact proposal and independent correction review; the canonical architecture remains unchanged.
+Renewed Correction Freeze Question: 是否确认应用 CSA-V1-EX2 已评审的生命周期一致性纠正，并将修正后的《RMP Life OS Conceptual System Architecture v1.0》重新冻结为 Canonical Conceptual System Architecture？
 
-The frozen canonical architecture and its original Freeze Record must remain byte-for-byte identical to frozen baseline commit `282f02fccef0cb9541b10d14e83895c59a8f9302` before that renewed confirmation. The proposal and review are non-authoritative correction evidence and cannot mutate canonical authority.
+Renewed Correction Freeze Response: CONFIRM
+
+The earlier `可以` is explicitly excluded from correction freeze confirmation evidence.
+
+The exact reviewed lifecycle correction, correction Freeze Record, test protection, review confirmation, named governance registrations, and this closure are applied in the same atomic commit. The original Freeze Record remains byte-for-byte and Git-blob identical to frozen baseline commit `282f02fccef0cb9541b10d14e83895c59a8f9302` forever.
 
 After renewed explicit user correction freeze confirmation, the corrected canonical architecture and tests, review confirmation, new correction Freeze Record, exception closure, and named governance entries must occur in one atomic commit, transitioning `Status: APPROVED` to `Status: APPROVED AND CLOSED`.
 
 This exception corrects lifecycle consistency only. It does not change architecture semantics, the twenty acceptance criteria, the twenty freeze invariants, any ADR decision, the Dashboard progression, or the existing Conceptual System Architecture v1.0 freeze/change rule.
+
+`CSA-V1-EX2` is closed. It is no longer open for proposal, review, correction, governance, source, dependency, product, or implementation work. Any future change requires a new Dashboard-authorized exception and full freeze lifecycle.
 
 ## Authorized Paths
 
@@ -36,7 +44,7 @@ Only the following paths and named responsibilities are authorized:
 - `docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md` — lifecycle-only correction exactly as independently reviewed, only after renewed confirmation and only in the atomic correction freeze.
 - `tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts` — dedicated EX2 lifecycle protection.
 - `tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts` — exact-protection changes only after renewed confirmation.
-- `docs/FreezePolicy.md` — only the `CSA-V1-EX2 Frozen Lifecycle Consistency Correction` section.
+- `docs/FreezePolicy.md` — only the `CSA-V1-EX2 Frozen Lifecycle Consistency Correction` section and, after renewed confirmation, the `Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen` section.
 - `docs/RMP-Roadmap.md` — only the `CSA-V1-EX2 Frozen Lifecycle Consistency Correction` section; the byte-zero marker must never change.
 - `docs/CHANGELOG.md` — only the lifecycle correction freeze entry after renewed confirmation and only in the atomic correction freeze.
 

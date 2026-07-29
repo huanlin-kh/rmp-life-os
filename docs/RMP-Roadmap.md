@@ -497,12 +497,14 @@ Free-generation AI chat
 
 ## CSA-V1-EX2 Frozen Lifecycle Consistency Correction
 
+Status: APPROVED AND CLOSED / FROZEN
+
 Implementation Authority: NONE
 
-`CSA-V1-EX2` is a lifecycle-consistency correction exception only. The Roadmap byte-zero marker remains exactly unchanged, and `Growth Path AI (CBP4)` remains the Dashboard's exact and only Allowed Next Step. The exception grants no delivery or implementation authority.
+`CSA-V1-EX2` is closed after the reviewed lifecycle-consistency wording and test-protection correction was atomically applied and frozen. The Roadmap byte-zero marker remains exactly unchanged, and `Growth Path AI (CBP4)` remains the Dashboard's exact and only Allowed Next Step. The correction grants no delivery or implementation authority.
 
-Before renewed explicit user correction freeze confirmation, only the exact non-authoritative proposal and independent correction review may proceed; the frozen canonical architecture and original Freeze Record remain byte-for-byte unchanged at baseline `282f02fccef0cb9541b10d14e83895c59a8f9302`.
+Frozen evidence binds proposal baseline `0db357b2d95873b016878c698c277fe4a4d70a9a`, final correction review/evidence baseline `7709b48f93173db7e6f9b04ab17d830acd223cbd`, original reviewed candidate `f347f070cdf0acccd67ec9565fc1fd35675a51d1`, original canonical freeze commit `282f02fccef0cb9541b10d14e83895c59a8f9302`, and corrected canonical SHA-256 `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e` through `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md`.
 
 After renewed explicit user correction freeze confirmation, the corrected canonical architecture and tests, review confirmation, new correction Freeze Record, exception closure, and named governance entries must occur in one atomic commit, transitioning `Status: APPROVED` to `Status: APPROVED AND CLOSED`.
 
-The existing Conceptual System Architecture v1.0 freeze/change rule and all frozen authority boundaries remain in force. No Product, Theory, Runtime, Kernel, Technical Architecture, source, schema, dependency, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, or M7 change is authorized.
+The exact correction scope is lifecycle wording and test protection only; architecture semantics and the original twenty invariants are unchanged. The original Freeze Record remains immutable. The existing Conceptual System Architecture v1.0 freeze/change rule and all frozen authority boundaries remain in force. No Product, Theory, Runtime, Kernel, Technical Architecture, source, schema, dependency, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, or M7 change is authorized. Any future change requires a new Dashboard-authorized exception and full review, confirmation, regression, and atomic freeze lifecycle.

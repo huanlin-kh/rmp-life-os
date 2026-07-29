@@ -436,12 +436,52 @@ New modules must build on top of frozen milestones. Closed Beta Preparation must
 
 ## CSA-V1-EX2 Frozen Lifecycle Consistency Correction
 
+Status: APPROVED AND CLOSED
+
 Implementation Authority: NONE
 
-`CSA-V1-EX2` authorizes only a lifecycle-consistency proposal and independent correction review before renewed explicit user correction freeze confirmation. The user's earlier `可以` authorizes creation and execution of the exception but is not that renewed confirmation. The frozen canonical architecture and original Freeze Record remain byte-for-byte unchanged at baseline `282f02fccef0cb9541b10d14e83895c59a8f9302` during this stage.
+User Correction Freeze Confirmation: CONFIRMED
+
+`CSA-V1-EX2` is closed after the renewed `CONFIRM` response applied the independently reviewed lifecycle-consistency correction, exact test protection, correction Freeze Record, review confirmation, exception closure, and named governance registrations in one atomic commit. The user's earlier `可以` authorized creation and execution of the exception but was not correction freeze confirmation.
 
 The existing Conceptual System Architecture v1.0 freeze and change rule remains in force and is not weakened or replaced. Architecture semantics, twenty acceptance criteria, twenty freeze invariants, ADR decisions, and all existing frozen upstream authority remain unchanged.
 
 After renewed explicit user correction freeze confirmation, the corrected canonical architecture and tests, review confirmation, new correction Freeze Record, exception closure, and named governance entries must occur in one atomic commit, transitioning `Status: APPROVED` to `Status: APPROVED AND CLOSED`.
 
 Only the exact paths and named responsibilities in `docs/Exceptions/CSA-V1-EX2-Frozen-Lifecycle-Correction.md` are authorized. No Product, Theory, Runtime, Kernel, Technical Architecture, source, schema, dependency, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, M7, or implementation change is authorized. Dashboard and MDS remain authoritative, and `Growth Path AI (CBP4)` remains the only Allowed Next Step.
+
+No work remains authorized under `CSA-V1-EX2`. Any future conceptual architecture change requires a new Dashboard-authorized exception, independent Architecture Review, explicit user confirmation, and atomic freeze registration.
+
+## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen
+
+Status: FROZEN
+
+Authority: CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE
+
+Implementation Authority: NONE
+
+Frozen Scope: lifecycle consistency wording and exact acceptance-test protection only; architecture semantics are unchanged.
+
+Proposal Baseline: `0db357b2d95873b016878c698c277fe4a4d70a9a`
+
+Correction Review Baseline: `7709b48f93173db7e6f9b04ab17d830acd223cbd`
+
+Original Reviewed Candidate: `f347f070cdf0acccd67ec9565fc1fd35675a51d1`
+
+Original Canonical Freeze Commit: `282f02fccef0cb9541b10d14e83895c59a8f9302`
+
+Corrected Canonical SHA-256: `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`
+
+Freeze Evidence: `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md`
+
+The original Freeze Record remains byte-for-byte and Git-blob immutable. `Growth Path AI (CBP4)` remains the only Allowed Next Step, and Database Design, API Design, M7, product work, source changes, dependency changes, and implementation remain unauthorized.
+
+Any future change requires a new Dashboard-authorized exception, independent Architecture Review, explicit user confirmation, a new atomic freeze record, preserved or explicitly migrated twenty invariants, and this regression command:
+
+```bash
+npx vitest run \
+  tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts \
+  tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts \
+  tests/kernel/technical-architecture-v1.1.acceptance.test.ts \
+  tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
+```
