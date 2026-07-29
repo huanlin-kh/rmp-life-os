@@ -1132,14 +1132,22 @@ export function discoverAuthorizationBaseline(cwd: string, exceptionId = "CBP2-E
 }
 
 function discoverAuthorizationCandidates(cwd: string, spec: FreezeExceptionSpec): string[] {
+  return discoverAuthorizationHistory(cwd, spec).candidates;
+}
+
+function discoverAuthorizationHistory(
+  cwd: string,
+  spec: FreezeExceptionSpec,
+): { candidates: string[]; cutoverFreezeCommits: string[] } {
   const history = spawnSync(
     "git",
     ["rev-list", "--full-history", "--date-order", "HEAD", "--", "docs/RMP-Roadmap.md"],
     { cwd, encoding: "utf8", stdio: "pipe" },
   );
-  if (history.status !== 0) return [];
+  if (history.status !== 0) return { candidates: [], cutoverFreezeCommits: [] };
 
   const candidates: string[] = [];
+  const cutoverFreezeCommits: string[] = [];
   for (const commit of history.stdout.split(/\r?\n/).filter((line) => /^[a-f0-9]{40}$/i.test(line))) {
     const record = roadmapExceptionMachineRecord(cwd, commit, spec);
     if (!record) continue;
@@ -1149,10 +1157,13 @@ function discoverAuthorizationCandidates(cwd: string, spec: FreezeExceptionSpec)
       && record === freezeExceptionMachineRecord(spec, "Frozen")
       && parents.length === 1
       && roadmapExceptionMachineRecord(cwd, parents[0], spec) === freezeExceptionMachineRecord(spec, "Current");
-    if (isCutoverFreezeCommit) continue;
+    if (isCutoverFreezeCommit) {
+      cutoverFreezeCommits.push(commit);
+      continue;
+    }
     candidates.push(commit);
   }
-  return candidates;
+  return { candidates, cutoverFreezeCommits };
 }
 
 function roadmapExceptionMachineRecord(
@@ -1227,7 +1238,8 @@ function validateAuthorizationHistory(
   authorizationBaseline: string | undefined,
 ): string[] {
   if (!authorizationBaseline) return [];
-  const candidates = discoverAuthorizationCandidates(cwd, spec);
+  const authorizationHistory = discoverAuthorizationHistory(cwd, spec);
+  const candidates = authorizationHistory.candidates;
   const candidateIndex = candidates.indexOf(authorizationBaseline);
   if (candidateIndex < 0) return ["cannot locate the authorization baseline in Roadmap history"];
   const previousAuthorization = candidates[candidateIndex + 1];
@@ -1242,6 +1254,35 @@ function validateAuthorizationHistory(
   for (const path of authorizationPaths) {
     if (!authorizationPathAllowed(path)) {
       errors.push(`authorization commit changed path is outside governance-only scope: ${path}`);
+    }
+  }
+
+  for (const freezeCommit of authorizationHistory.cutoverFreezeCommits) {
+    const ancestry = spawnSync("git", ["merge-base", "--is-ancestor", authorizationBaseline, freezeCommit], {
+      cwd,
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+    if (ancestry.status !== 0) {
+      errors.push("freeze commit is not a descendant of the Current authorization baseline");
+      continue;
+    }
+    const freezeRangePaths = collectCommitRangeChangedPaths(cwd, authorizationBaseline, freezeCommit);
+    if (!freezeRangePaths) {
+      errors.push("cannot audit changes between Current authorization and Freeze");
+      continue;
+    }
+    for (const path of freezeRangePaths) {
+      const normalized = normalizeChangedPath(path);
+      const allowed = normalized.ok && (
+        (AUTHORIZATION_GOVERNANCE_PATHS as readonly string[]).includes(normalized.path)
+        || spec.scope.some((pattern) => scopePatternMatches(pattern, normalized.path))
+      );
+      if (!allowed) {
+        errors.push(
+          `freeze authorization range changed path is outside approved scope: ${normalized.ok ? normalized.path : path}`,
+        );
+      }
     }
   }
 

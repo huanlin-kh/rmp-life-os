@@ -842,6 +842,45 @@ describe("Closed Beta milestone gate", () => {
 
     expect(discoverAuthorizationBaseline(root, "CBP4-CUTOVER-EX1")).toBe(authorization);
     expect(result.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
+
+    const historyResult = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+    expect(historyResult.failedItems.filter((item) =>
+      item.startsWith("Governance: freeze authorization range"))).toEqual([]);
+  });
+
+  test("rejects a reverted out-of-scope commit between CBP4 Current authorization and exact Freeze", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "before authorization"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap());
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize CBP4 cutover"], { cwd: root });
+
+    writeFileSync(join(root, "outside.txt"), "out-of-scope intermediate change\n");
+    execFileSync("git", ["add", "outside.txt"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "add out-of-scope file"], { cwd: root });
+    execFileSync("git", ["rm", "-q", "outside.txt"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "revert out-of-scope file"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap("Frozen"));
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "freeze CBP4 cutover"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.failedItems.join("\n")).toContain(
+      "Governance: freeze authorization range changed path is outside approved scope: outside.txt",
+    );
   });
 
   test("fails closed when the authorized CBP4 record has a valid JSON hash mutation", () => {
