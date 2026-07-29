@@ -755,6 +755,21 @@ describe("Closed Beta milestone gate", () => {
     expect(frozen.gate).not.toBe("LOCKED");
   }, 20_000);
 
+  test("does not apply cutover development paths to earlier Frozen exception Dashboard rows", () => {
+    const root = makeCompleteCutoverRepo("Frozen");
+    checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      changedPaths: ["docs/GrowthPathAICutoverArchitectureReview.md"],
+      runCommands: false,
+      writeDashboard: true,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(dashboard).not.toContain(
+      "Governance: changed path is outside CBP2-EX1 scope: docs/GrowthPathAICutoverArchitectureReview.md",
+    );
+  });
+
   test("anchors the active CBP4 exception to its own authorization commit", () => {
     const root = makeRepo();
     execFileSync("git", ["init", "-q"], { cwd: root });
@@ -776,7 +791,7 @@ describe("Closed Beta milestone gate", () => {
       .toContain(`- Authorization Baseline: ${cutoverAuthorization}`);
   });
 
-  test("rejects a valid CBP4 status record that differs from its authorization commit", () => {
+  test("accepts only the exact CBP4 Current-to-Frozen status transition before its freeze commit", () => {
     const root = makeRepo();
     execFileSync("git", ["init", "-q"], { cwd: root });
     execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
@@ -794,7 +809,7 @@ describe("Closed Beta milestone gate", () => {
 
     expect(parseFreezeExceptionSections(growthPathAICutoverRoadmap("Frozen")))
       .toEqual([swiftDataException("Frozen"), growthPathAICutoverException("Frozen")]);
-    expect(result.failedItems).toContain(
+    expect(result.failedItems).not.toContain(
       "Governance: current machine record does not match the authorization baseline",
     );
   });

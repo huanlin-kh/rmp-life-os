@@ -639,7 +639,7 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
           dashboardExceptionSpec,
           exceptionSections,
           false,
-          exceptionPathsForEvaluation,
+          dashboardExceptionSpec.id === exceptionForEvaluation.id ? exceptionPathsForEvaluation : [],
           exceptionGovernanceForEvaluation,
           options.restrictionSources,
         );
@@ -1207,7 +1207,10 @@ function validateAuthorizationAnchor(
   if (anchored.status !== 0) return "cannot read the authorization baseline Roadmap";
   const anchoredRecord = exceptionMachineRecord(anchored.stdout, spec);
   const currentRecord = exceptionMachineRecord(currentRoadmap, spec);
-  if (!anchoredRecord || !currentRecord || anchoredRecord !== currentRecord) {
+  const exactFreezeTransition = spec.id === "CBP4-CUTOVER-EX1"
+    && anchoredRecord === freezeExceptionMachineRecord(spec, "Current")
+    && currentRecord === freezeExceptionMachineRecord(spec, "Frozen");
+  if (!anchoredRecord || !currentRecord || (anchoredRecord !== currentRecord && !exactFreezeTransition)) {
     return "current machine record does not match the authorization baseline";
   }
   return undefined;

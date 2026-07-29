@@ -282,7 +282,7 @@ This exception does not authorize CBP1 semantic changes, modifications to the fr
 
 ## CBP4-CUTOVER-EX1 Growth Path AI Cutover Freeze Exception
 
-CBP4-CUTOVER-EX1 Status: Current
+CBP4-CUTOVER-EX1 Status: Frozen
 
 Authorization is granted only by the compact
 `RMP-Freeze-Exception-V1-CBP4-CUTOVER` JSON record on the exact second line of
@@ -310,8 +310,10 @@ The five frozen Swift files are replacement-only and must pass their registered
 machine-readable restrictions. Only `goal_analysis` may be replaced; public
 ViewState/DTO redaction, the `PlanningCoordinator` unique entry, and atomic
 candidate plus generation-audit persistence remain mandatory. The exception
-follows all seven MDS columns independently and remains the sole allowed next
-step until Frozen.
+passed all seven MDS columns independently before Freeze.
+
+This exception is closed and frozen. It does not freeze CBP4 or authorize M7;
+Allowed Next Step returns to Growth Path AI (CBP4), while M7 remains locked.
 
 ## Merge Rule
 

@@ -1,5 +1,5 @@
 RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Frozen","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"d96ebe7cfe2af9b33cf3313540d0433be05708a2e7efde45a03ae595a30f57a9","restrictionsHash":"834a94c9c4be2ce9b58b4eb85d2b2ed7d5ec4e6304d74aa26965e33de96dab8f"}
-RMP-Freeze-Exception-V1-CBP4-CUTOVER: {"id":"CBP4-CUTOVER-EX1","parent":"CBP4","status":"Current","trigger":"Failed Architecture Review","baseline":"b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f","scopeHash":"4792f9eca338c1f4878d3a048fdb78d9a7b6212af59b3c828e1c61aae237f4d3","restrictionsHash":"25a9852dd827e3ed5373310a5266f181181c0d51883adb4e8a95caa1b1dfb7d7"}
+RMP-Freeze-Exception-V1-CBP4-CUTOVER: {"id":"CBP4-CUTOVER-EX1","parent":"CBP4","status":"Frozen","trigger":"Failed Architecture Review","baseline":"b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f","scopeHash":"4792f9eca338c1f4878d3a048fdb78d9a7b6212af59b3c828e1c61aae237f4d3","restrictionsHash":"25a9852dd827e3ed5373310a5266f181181c0d51883adb4e8a95caa1b1dfb7d7"}
 # RMP Roadmap
 
 RMP roadmap is milestone-gated.
@@ -414,13 +414,15 @@ authorize or expand scope.
 
 Parent: CBP4
 
-Status: Current
+Status: Frozen
 
 Trigger: Failed Architecture Review
 
 Evidence:
 
 - `docs/GrowthPathAICutoverExceptionArchitectureReview.md`
+- `docs/GrowthPathAICutoverArchitectureReview.md`
+- `docs/Milestones/CBP4-CUTOVER-EX1.md`
 
 Scope is limited to the five frozen Swift files approved by that failed review,
 the cutover-specific documentation, source, fixtures, tests, adapter resources,
@@ -436,8 +438,8 @@ Restrictions:
 - Preserve atomic candidate plus internal generation-audit persistence.
 - Do not modify Views, routes, Repository behavior, remote sync, or add a second
   product entry.
-- The exception is independently governed by all seven MDS columns; until it is
-  Frozen, it is the only authorized next step and CBP4 remains blocked.
+- The exception independently passed all seven MDS columns and is Frozen.
+- Allowed Next Step returns to CBP4; M7 remains locked.
 
 ## CBP4: Growth Path AI
 

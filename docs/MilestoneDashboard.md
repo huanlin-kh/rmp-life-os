@@ -13,78 +13,17 @@
 | CBP1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
 | CBP3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
-| CBP4-CUTOVER-EX1 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 |
-| CBP4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
+| CBP2-EX1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP4-CUTOVER-EX1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 |
+| CBP4 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🟡 |
 | M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |
 
 ## Failed Items
 
-### CBP4-CUTOVER-EX1
-- Library: missing docs/GrowthPathAICutoverKnowledgeLibrary.md
-- Library: missing src/core/growth-path-ai-cutover-knowledge-library
-- Library: missing src/core/growth-path-ai-cutover-knowledge-library/growth-path-ai-cutover-knowledge-library.test.ts
-- Contract: missing docs/GrowthPathAICutoverContract.md
-- Contract: missing src/core/growth-path-ai-cutover-contract
-- Contract: missing src/core/growth-path-ai-cutover-contract/growth-path-ai-cutover-contract.test.ts
-- Contract: missing tests/kernel/growth-path-ai-cutover-contract.acceptance.test.ts
-- Engine: missing src/core/growth-path-ai-cutover-engine
-- Engine: missing src/core/growth-path-ai-cutover-engine/growth-path-ai-cutover-engine.test.ts
-- Unit: missing src/core/growth-path-ai-cutover-engine/growth-path-ai-cutover-engine.test.ts
-- Integration: missing tests/kernel/growth-path-ai-cutover.integration.test.ts
-- Architecture: missing docs/GrowthPathAICutoverArchitectureReview.md
-- Architecture: missing tests/kernel/growth-path-ai-cutover-architecture.acceptance.test.ts
-- Freeze: missing docs/Milestones/CBP4-CUTOVER-EX1.md
+### CBP4
+- Architecture: missing tests/kernel/growth-path-ai-architecture.acceptance.test.ts
+- Freeze: missing docs/Milestones/CBP4.md
 
-
-## Current Freeze Exception Governance
-
-- ID: CBP4-CUTOVER-EX1
-- Parent: CBP4
-- Trigger: Failed Architecture Review
-- Foundation Baseline: b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f
-- Authorization Baseline: 568550057c1c56e12ccc0df68e46320235066c3f
-
-### Scope
-
-- docs/GrowthPathAICutoverExceptionArchitectureReview.md
-- docs/GrowthPathAICutoverKnowledgeLibrary.md
-- docs/GrowthPathAICutoverContract.md
-- docs/GrowthPathAICutoverArchitectureReview.md
-- docs/Milestones/CBP4-CUTOVER-EX1.md
-- docs/CHANGELOG.md
-- docs/RMP-Roadmap.md
-- docs/FreezePolicy.md
-- docs/MilestoneDashboard.md
-- src/core/growth-path-ai-cutover-knowledge-library/**
-- src/core/growth-path-ai-cutover-contract/**
-- src/core/growth-path-ai-cutover-engine/**
-- tests/fixtures/growth-path-ai-cutover/**
-- tests/kernel/growth-path-ai-cutover*.test.ts
-- tests/kernel/planning-swiftdata-cutover-source-audit.test.ts
-- tests/kernel/technical-architecture-v1.1.acceptance.test.ts
-- tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
-- mylifeos/mylifeos/Models/PlanningGrowthPathAI/**
-- mylifeos/mylifeos/Resources/PlanningGrowthPathAI/**
-- scripts/run-growth-path-ai-*.sh
-- scripts/test-growth-path-ai-*.swift
-- scripts/check-milestone-gate.ts
-- scripts/check-milestone-gate.test.ts
-- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowContract.swift
-- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockAdapter.swift
-- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift
-- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockDomainReducer.swift
-- mylifeos/mylifeos/Models/GoalPathArchitectAIService.swift
-
-### Restrictions
-
-- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowContract.swift::generation-audit-envelope-only
-- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockAdapter.swift::goal-analysis-delegation-only
-- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift::goal-analysis-composition-and-audit-only
-- mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockDomainReducer.swift::atomic-generation-audit-only
-- mylifeos/mylifeos/Models/GoalPathArchitectAIService.swift::generation-diagnostics-only
-- tests/kernel/planning-swiftdata-cutover-source-audit.test.ts::cbp4-cutover-next-step-only
-- tests/kernel/technical-architecture-v1.1.acceptance.test.ts::cbp4-cutover-next-step-only
-- tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts::cbp4-cutover-next-step-only
 
 ## Golden Dataset
 
@@ -94,7 +33,7 @@
 
 ## Allowed Next Step
 
-- CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover + Atomic Generation Audit (Freeze Exception)
+- Growth Path AI (CBP4)
 
 ## Forbidden
 

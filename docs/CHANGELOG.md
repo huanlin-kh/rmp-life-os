@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.2 - CBP4-CUTOVER-EX1 Growth Path AI Cutover Freeze Exception
+
+Version: 0.9.2
+
+Milestone: CBP4-CUTOVER-EX1
+
+Status: Frozen
+
+Date: 2026-07-29
+
+Description: Growth Path AI Unique-Entry Cutover and Atomic Generation Audit Stable
+
+Notes:
+- 仅替换既有 `PlanningCoordinator` 下的 `goal_analysis` 生成责任，不增加第二产品入口。
+- 规范候选与校验后的内部生成审计同一原子提交；失败、陈旧、过深、循环或非法输出不改变规范状态。
+- CBP3 其余渐进式规划责任、公共 DTO 脱敏、本地优先语义与五文件精确替换边界保持不变。
+- Cutover、Planning Mock、SwiftData、治理回归、完整仓库测试与两个 iOS Debug scheme 通过。
+- 本记录仅冻结 `CBP4-CUTOVER-EX1`；下一允许步骤为 Growth Path AI (CBP4)，M7 继续锁定。
+
 ## Technical Architecture v1.1 - Canonical Freeze
 
 Status: Frozen Canonical Technical Architecture
