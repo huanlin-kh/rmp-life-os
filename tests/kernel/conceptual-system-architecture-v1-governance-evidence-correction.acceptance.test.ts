@@ -10,6 +10,8 @@ const AUTHORIZATION_V1_CHECKPOINT =
   "097851150137effdb1a1f777987cf98401cbf593";
 const AUTHORIZATION_V2_CHECKPOINT =
   "3547d65c7bfc951d6b4535ec6c2abdbdbf34cfd1";
+const AUTHORIZATION_V3_CHECKPOINT =
+  "1c1fc4aa49fa806e59219cd04815a201bdbaea73";
 const REQUIRED_EX2_PARENT = "7709b48f93173db7e6f9b04ab17d830acd223cbd";
 const ORIGINAL_CANONICAL_FREEZE =
   "282f02fccef0cb9541b10d14e83895c59a8f9302";
@@ -28,6 +30,8 @@ const AUTHORIZATION_BASELINE_V2_PATH =
   "docs/CSA-V1-EX3-AuthorizationBaselineV2.md";
 const AUTHORIZATION_BASELINE_V3_PATH =
   "docs/CSA-V1-EX3-AuthorizationBaselineV3.md";
+const AUTHORIZATION_BASELINE_V4_PATH =
+  "docs/CSA-V1-EX3-AuthorizationBaselineV4.md";
 const REVIEW_BASELINE_PATH =
   "docs/ConceptualSystemArchitectureV1GovernanceEvidenceReviewBaseline.md";
 const PROPOSAL_PATH =
@@ -52,7 +56,8 @@ const AUTHORIZED_SCOPE = [
   `\`${EXCEPTION_PATH}\` — narrow EX3 authorization and, only in the confirmed atomic correction, transition from \`APPROVED\` to \`APPROVED AND CLOSED\`.`,
   `\`${AUTHORIZATION_BASELINE_PATH}\` — immutable external checkpoint for the complete Task 1 authorization files and compatibility-test blob; first-added only in the exact four-path authorization-baseline fix commit.`,
   `\`${AUTHORIZATION_BASELINE_V2_PATH}\` — immutable superseding checkpoint that corrects only stale preconfirmation exclusivity wording without adding authority beyond the already planned ReviewBaseline stage.`,
-  `\`${AUTHORIZATION_BASELINE_V3_PATH}\` — FINAL immutable authorization checkpoint that pins current preconfirmation authority and demotes Task 1/V2 compatibility blobs to historical evidence only.`,
+  `\`${AUTHORIZATION_BASELINE_V3_PATH}\` — immutable historical checkpoint for the V3 correction; it is not current authority.`,
+  `\`${AUTHORIZATION_BASELINE_V4_PATH}\` — sole FINAL CURRENT immutable preconfirmation authorization checkpoint.`,
   `\`${PROPOSAL_PATH}\` — exact non-authoritative correction proposal before final confirmation; immutable in the confirmed atomic correction.`,
   `\`${REVIEW_PATH}\` — independent EX3 review before final confirmation, then confirmation metadata only in the confirmed atomic correction.`,
   `\`${REVIEW_BASELINE_PATH}\` — immutable external checkpoint first-added after independent review and spec/quality approval, before the user question; it is the hard closure-parent authority.`,
@@ -101,6 +106,16 @@ const AUTHORIZATION_V3_FIX_PATHS = [
   EX2_LIFECYCLE_TEST_PATH,
 ] as const;
 
+const AUTHORIZATION_V4_FIX_PATHS = [
+  AUTHORIZATION_BASELINE_V4_PATH,
+  EXCEPTION_PATH,
+  PLAN_PATH,
+  EX3_TEST_PATH,
+  "docs/FreezePolicy.md",
+  "docs/RMP-Roadmap.md",
+  EX2_LIFECYCLE_TEST_PATH,
+] as const;
+
 const REVIEW_CHECKPOINT_PATHS = [REVIEW_BASELINE_PATH, EX3_TEST_PATH] as const;
 
 const REQUIRED_PRECONFIRMATION_PROTECTION = [
@@ -109,7 +124,7 @@ const REQUIRED_PRECONFIRMATION_PROTECTION = [
   `docs/ConceptualSystemArchitectureV1FreezeRecord.md@${EX2_CLOSURE}`,
   `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md@${EX2_CLOSURE}`,
   `docs/MilestoneDashboard.md@${EX2_CLOSURE}`,
-  `${EX2_LIFECYCLE_TEST_PATH}@AuthorizationBaselineV3`,
+  `${EX2_LIFECYCLE_TEST_PATH}@AuthorizationBaselineV4`,
 ] as const;
 
 const EXACT_PRECONFIRMATION_STAGES = [
@@ -120,8 +135,8 @@ const EXACT_PRECONFIRMATION_STAGES = [
 
 const EXACT_PRECONFIRMATION_WORDING =
   "Before final confirmation, EX3 permits exactly these three stages in order: the non-authoritative proposal, the independent EX3 review, then the mechanical ReviewBaseline checkpoint; the dedicated EX3 test may change only to lock those three stages. No canonical or governance correction may be applied before final confirmation.";
-const FINAL_V3_BLOB_WORDING =
-  "The existing EX2 lifecycle test is pinned exactly by immutable AuthorizationBaselineV3; the Task 1 and V2 compatibility blobs are historical evidence only and are not current authority.";
+const FINAL_V4_BLOB_WORDING =
+  "The existing EX2 lifecycle test is pinned exactly by immutable AuthorizationBaselineV4; the V1, V2, and V3 checkpoints and compatibility blobs are historical evidence only and are not current authority.";
 
 const TASK5_PATHS = [
   "docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md",
@@ -149,7 +164,7 @@ Frozen facts remain: EX2 closure \`${EX2_CLOSURE}\`; required EX2 closure parent
 
 The exact four defects are: stale contradictory post-closure EX2 Review prose; the unpreauthorized second \`${UNAUTHORIZED_EX2_HEADING}\` section; missing exact EX2 closure-parent binding; and missing exact CHANGELOG-entry isolation. The unpreauthorized section must remain unchanged before confirmation and be removed, not ratified, after confirmation.
 
-Before final confirmation, the canonical architecture, existing EX2 Review, original and EX2 correction Freeze Records, Dashboard, and unpreauthorized FreezePolicy section remain at their \`${EX2_CLOSURE}\` blobs. The existing EX2 lifecycle test is pinned exactly by immutable AuthorizationBaselineV3; the Task 1 and V2 compatibility blobs are historical evidence only and are not current authority. After confirmation, exactly the nine Task 5 paths authorized by the exception change in one atomic commit, all nine changes occur together, and \`Status: APPROVED\` transitions atomically to \`Status: APPROVED AND CLOSED\`. The canonical path is never authorized.
+Before final confirmation, the canonical architecture, existing EX2 Review, original and EX2 correction Freeze Records, Dashboard, and unpreauthorized FreezePolicy section remain at their \`${EX2_CLOSURE}\` blobs. The existing EX2 lifecycle test is pinned exactly by immutable AuthorizationBaselineV4; the V1, V2, and V3 checkpoints and compatibility blobs are historical evidence only and are not current authority. After confirmation, exactly the nine Task 5 paths authorized by the exception change in one atomic commit, all nine changes occur together, and \`Status: APPROVED\` transitions atomically to \`Status: APPROVED AND CLOSED\`. The canonical path is never authorized.
 
 This is the only EX3 FreezePolicy section. It is pre-registered now and may only be updated in place after confirmation; no second EX3 frozen section may be added. Dashboard and MDS remain authoritative, the Roadmap byte-zero marker remains immutable, \`Growth Path AI (CBP4)\` remains the only Allowed Next Step, and no Product, Theory, Runtime, Kernel, Technical Architecture, source, dependency, schema, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, M7, CBP4 implementation, or other implementation authority is granted.`;
 
@@ -165,7 +180,7 @@ User Governance Evidence Freeze Confirmation: PENDING
 
 Frozen facts remain: EX2 closure \`${EX2_CLOSURE}\`; required EX2 closure parent \`${REQUIRED_EX2_PARENT}\`; corrected canonical SHA-256 \`${CANONICAL_SHA256}\`; original canonical freeze commit \`${ORIGINAL_CANONICAL_FREEZE}\`. The exact four defects are stale contradictory post-closure EX2 Review prose, the unpreauthorized second FreezePolicy section, missing exact EX2 closure-parent binding, and missing exact CHANGELOG-entry isolation.
 
-Before final confirmation, the canonical architecture, existing EX2 Review, original and EX2 correction Freeze Records, Dashboard, and unpreauthorized FreezePolicy section remain at their \`${EX2_CLOSURE}\` blobs. The existing EX2 lifecycle test is pinned exactly by immutable AuthorizationBaselineV3; the Task 1 and V2 compatibility blobs are historical evidence only and are not current authority. After confirmation, exactly the nine Task 5 paths authorized by \`${EXCEPTION_PATH}\` change in one atomic commit, all nine changes occur together, and \`Status: APPROVED\` transitions atomically to \`Status: APPROVED AND CLOSED\`. The canonical path is never authorized.
+Before final confirmation, the canonical architecture, existing EX2 Review, original and EX2 correction Freeze Records, Dashboard, and unpreauthorized FreezePolicy section remain at their \`${EX2_CLOSURE}\` blobs. The existing EX2 lifecycle test is pinned exactly by immutable AuthorizationBaselineV4; the V1, V2, and V3 checkpoints and compatibility blobs are historical evidence only and are not current authority. After confirmation, exactly the nine Task 5 paths authorized by \`${EXCEPTION_PATH}\` change in one atomic commit, all nine changes occur together, and \`Status: APPROVED\` transitions atomically to \`Status: APPROVED AND CLOSED\`. The canonical path is never authorized.
 
 This single pre-registered EX3 Roadmap section may only be updated in place after confirmation. The Roadmap byte-zero marker remains exactly unchanged, \`Growth Path AI (CBP4)\` remains the Dashboard's exact and only Allowed Next Step, Implementation Authority remains \`NONE\`, and no product or implementation work is authorized.`;
 
@@ -376,6 +391,52 @@ function authorizationV3RecordMatches(
   );
 }
 
+function authorizationV4RecordMatches(
+  record: string,
+  exception: string,
+  plan: string,
+  policy: string,
+  roadmap: string,
+  ex2LifecycleTest: string,
+  ex2LifecycleTestBlob: string,
+): boolean {
+  return (
+    metadata(record, "Status") === "CHECKPOINTED" &&
+    metadata(record, "Architecture Exception") === "PASS" &&
+    metadata(record, "Implementation Authority") === "NONE" &&
+    metadata(record, "Parent Authorization Commit") ===
+      AUTHORIZATION_V3_CHECKPOINT &&
+    metadata(record, "Historical AuthorizationBaseline V1 SHA-256") ===
+      "1be6887855161f16e26b1b61a8a6cd1612bacf2f2045a506b16030cbb3bb6c38" &&
+    metadata(record, "Historical AuthorizationBaseline V1 Blob") ===
+      "ddd70cc5d997cae8ea442dd0888a22f8387aae61" &&
+    metadata(record, "Historical AuthorizationBaseline V2 SHA-256") ===
+      "b471209483e919e919a663ed1f13b7b4887bcfb430e3c13a23fb379828719eae" &&
+    metadata(record, "Historical AuthorizationBaseline V2 Blob") ===
+      "c2ea36e88d0c75b932f2a2eb6d3ced33d732a9f6" &&
+    metadata(record, "Historical AuthorizationBaseline V3 SHA-256") ===
+      "9935c12126ec56bd9006a1d74ee4e2148104248c5816eaffd6aafca51b9505c6" &&
+    metadata(record, "Historical AuthorizationBaseline V3 Blob") ===
+      "35b4f4600c67c18c39a8f630c5b5b3adabbc0ad8" &&
+    metadata(record, "Final EX3 Exception SHA-256") === sha256(exception) &&
+    metadata(record, "Final EX3 Plan SHA-256") === sha256(plan) &&
+    metadata(record, "Final FreezePolicy EX3 Section SHA-256") ===
+      sha256(rawSection(policy, HEADING)) &&
+    metadata(record, "Final FreezePolicy EX3 Body SHA-256") ===
+      sha256(section(policy, HEADING)) &&
+    metadata(record, "Final Roadmap EX3 Section SHA-256") ===
+      sha256(rawSection(roadmap, HEADING)) &&
+    metadata(record, "Final Roadmap EX3 Body SHA-256") ===
+      sha256(section(roadmap, HEADING)) &&
+    metadata(record, "Final V4 EX2 Lifecycle Test Blob") ===
+      ex2LifecycleTestBlob &&
+    metadata(record, "Final V4 EX2 Lifecycle Test SHA-256") ===
+      sha256(ex2LifecycleTest) &&
+    section(record, "## Exact V4 Checkpoint Paths") ===
+      ["```text", ...AUTHORIZATION_V4_FIX_PATHS, "```"].join("\n")
+  );
+}
+
 function fullApprovedCheckpointMatches(
   currentException: string,
   currentPlan: string,
@@ -423,6 +484,14 @@ function exactProtectedBaselineSetMatches(entries: readonly string[]): boolean {
 
 function exactPreconfirmationStagesMatch(stages: readonly string[]): boolean {
   return JSON.stringify(stages) === JSON.stringify(EXACT_PRECONFIRMATION_STAGES);
+}
+
+function hasSupersededCurrentAuthority(source: string): boolean {
+  return [
+    /AuthorizationBaselineV[123] is (?:the )?(?:sole )?(?:FINAL|final)(?: current| CURRENT)? (?:preconfirmation )?(?:authorization baseline|authorization checkpoint|current authority)/,
+    /pinned exactly by immutable AuthorizationBaselineV[123]/,
+    /(?:complete )?current (?:exception|authority)[^\n]*(?:match|equal)[^\n]*(?:V[123]|checkpoint)/i,
+  ].some((pattern) => pattern.test(source));
 }
 
 describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
@@ -514,21 +583,6 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
       blob(checkpoint, AUTHORIZATION_BASELINE_PATH),
     );
     expect(read(AUTHORIZATION_BASELINE_PATH)).toBe(checkpointRecord);
-    if (
-      metadata(exception, "Status") === "APPROVED" &&
-      !existsSync(AUTHORIZATION_BASELINE_V2_PATH)
-    ) {
-      expect(
-        fullApprovedCheckpointMatches(
-          exception,
-          plan,
-          read(AUTHORIZATION_BASELINE_PATH),
-          checkpointException,
-          checkpointPlan,
-          checkpointRecord,
-        ),
-      ).toBe(true);
-    }
   });
 
   test("pins the corrected three-stage wording to immutable AuthorizationBaselineV2", () => {
@@ -579,26 +633,9 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(currentBlob(AUTHORIZATION_BASELINE_PATH)).toBe(
       blob(AUTHORIZATION_V1_CHECKPOINT, AUTHORIZATION_BASELINE_PATH),
     );
-    if (
-      metadata(exception, "Status") === "APPROVED" &&
-      !existsSync(AUTHORIZATION_BASELINE_V3_PATH)
-    ) {
-      expect(exception).toBe(checkpointException);
-      expect(plan).toBe(checkpointPlan);
-      expect(rawSection(policy, HEADING)).toBe(
-        rawSection(checkpointPolicy, HEADING),
-      );
-      expect(rawSection(roadmap, HEADING)).toBe(
-        rawSection(checkpointRoadmap, HEADING),
-      );
-    }
   });
 
-  test("pins current authority to FINAL immutable AuthorizationBaselineV3", () => {
-    const finalRule =
-      "AuthorizationBaselineV3 is the FINAL authorization baseline. Any further preconfirmation authority-file change requires a new user-authorized exception; no V4 may be created silently.";
-    expect(exception).toContain(finalRule);
-    expect(plan).toContain(finalRule);
+  test("preserves AuthorizationBaselineV3 as immutable historical evidence", () => {
     const checkpointCommits = firstAddCommits(AUTHORIZATION_BASELINE_V3_PATH);
     if (checkpointCommits.length === 0) {
       expect(existsSync(AUTHORIZATION_BASELINE_V3_PATH)).toBe(true);
@@ -649,6 +686,72 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
       commitFile(AUTHORIZATION_V2_CHECKPOINT, AUTHORIZATION_BASELINE_V2_PATH),
     );
     expect(read(AUTHORIZATION_BASELINE_V3_PATH)).toBe(checkpointRecord);
+  });
+
+  test("pins sole FINAL CURRENT authority to immutable AuthorizationBaselineV4", () => {
+    const finalRule =
+      "AuthorizationBaselineV4 is the sole FINAL CURRENT preconfirmation authorization baseline. Any future V5 requires fresh explicit user authorization; no V5 may be created silently.";
+    expect(exception).toContain(finalRule);
+    expect(plan).toContain(finalRule);
+    const checkpointCommits = firstAddCommits(AUTHORIZATION_BASELINE_V4_PATH);
+    if (checkpointCommits.length === 0) {
+      expect(existsSync(AUTHORIZATION_BASELINE_V4_PATH)).toBe(true);
+      expect(
+        authorizationV4RecordMatches(
+          read(AUTHORIZATION_BASELINE_V4_PATH),
+          exception,
+          plan,
+          policy,
+          roadmap,
+          read(EX2_LIFECYCLE_TEST_PATH),
+          currentBlob(EX2_LIFECYCLE_TEST_PATH),
+        ),
+      ).toBe(true);
+      return;
+    }
+
+    expect(checkpointCommits).toHaveLength(1);
+    const checkpoint = checkpointCommits[0]!;
+    expect(parentOf(checkpoint)).toBe(AUTHORIZATION_V3_CHECKPOINT);
+    expect(changedPaths(AUTHORIZATION_V3_CHECKPOINT, checkpoint)).toEqual(
+      [...AUTHORIZATION_V4_FIX_PATHS].sort(),
+    );
+    const checkpointException = commitFile(checkpoint, EXCEPTION_PATH);
+    const checkpointPlan = commitFile(checkpoint, PLAN_PATH);
+    const checkpointPolicy = commitFile(checkpoint, "docs/FreezePolicy.md");
+    const checkpointRoadmap = commitFile(checkpoint, "docs/RMP-Roadmap.md");
+    const checkpointEx2Test = commitFile(checkpoint, EX2_LIFECYCLE_TEST_PATH);
+    const checkpointRecord = commitFile(
+      checkpoint,
+      AUTHORIZATION_BASELINE_V4_PATH,
+    );
+    expect(
+      authorizationV4RecordMatches(
+        checkpointRecord,
+        checkpointException,
+        checkpointPlan,
+        checkpointPolicy,
+        checkpointRoadmap,
+        checkpointEx2Test,
+        blob(checkpoint, EX2_LIFECYCLE_TEST_PATH),
+      ),
+    ).toBe(true);
+    for (const [historicalPath, historicalCommit] of [
+      [AUTHORIZATION_BASELINE_PATH, AUTHORIZATION_V1_CHECKPOINT],
+      [AUTHORIZATION_BASELINE_V2_PATH, AUTHORIZATION_V2_CHECKPOINT],
+      [AUTHORIZATION_BASELINE_V3_PATH, AUTHORIZATION_V3_CHECKPOINT],
+    ] as const) {
+      expect(read(historicalPath)).toBe(
+        commitFile(historicalCommit, historicalPath),
+      );
+      expect(currentBlob(historicalPath)).toBe(
+        blob(historicalCommit, historicalPath),
+      );
+    }
+    expect(read(AUTHORIZATION_BASELINE_V4_PATH)).toBe(checkpointRecord);
+    expect(currentBlob(AUTHORIZATION_BASELINE_V4_PATH)).toBe(
+      blob(checkpoint, AUTHORIZATION_BASELINE_V4_PATH),
+    );
     if (metadata(exception, "Status") === "APPROVED") {
       expect(exception).toBe(checkpointException);
       expect(plan).toBe(checkpointPlan);
@@ -661,6 +764,40 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
       expect(read(EX2_LIFECYCLE_TEST_PATH)).toBe(checkpointEx2Test);
     }
   });
+
+  test.each([
+    [
+      "exception",
+      () => exception,
+      "While EX3 remains `APPROVED`, the complete current exception, plan, and AuthorizationBaseline bytes and Git blobs must equal that external checkpoint.",
+    ],
+    [
+      "plan",
+      () => plan,
+      "While EX3 is `APPROVED`, require complete current exception, plan, and AuthorizationBaseline bytes/blobs to equal the checkpoint.",
+    ],
+  ])("removes the unqualified current-V1 equality clause from %s", (_label, source, stale) => {
+    expect(source()).not.toContain(stale);
+  });
+
+  test.each([
+    ["exception", () => exception],
+    ["plan", () => plan],
+    ["FreezePolicy EX3 section", () => section(policy, HEADING)],
+    ["Roadmap EX3 section", () => section(roadmap, HEADING)],
+  ])("makes V4 the sole current authority in %s", (_label, source) => {
+    expect(source()).toContain(FINAL_V4_BLOB_WORDING);
+    expect(hasSupersededCurrentAuthority(source())).toBe(false);
+  });
+
+  test.each(["V2", "V3"])(
+    "rejects a systematic current-%s authority mutation",
+    (version) => {
+      const mutation = `${FINAL_V4_BLOB_WORDING}\nAuthorizationBaseline${version} is the FINAL current authority.`;
+      expect(hasSupersededCurrentAuthority(FINAL_V4_BLOB_WORDING)).toBe(false);
+      expect(hasSupersededCurrentAuthority(mutation)).toBe(true);
+    },
+  );
 
   test("rejects appended exception authority that the old selected-field check accepts", () => {
     const appended = `${exception}\n\nImplementation Authority: GRANTED\n`;
@@ -715,13 +852,13 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(section(policy, UNAUTHORIZED_EX2_HEADING)).toBe(
       section(commitFile(EX2_CLOSURE, "docs/FreezePolicy.md"), UNAUTHORIZED_EX2_HEADING),
     );
-    const v3Commits = firstAddCommits(AUTHORIZATION_BASELINE_V3_PATH);
-    if (v3Commits.length === 1) {
+    const v4Commits = firstAddCommits(AUTHORIZATION_BASELINE_V4_PATH);
+    if (v4Commits.length === 1) {
       expect(currentBlob(EX2_LIFECYCLE_TEST_PATH)).toBe(
-        blob(v3Commits[0]!, EX2_LIFECYCLE_TEST_PATH),
+        blob(v4Commits[0]!, EX2_LIFECYCLE_TEST_PATH),
       );
     } else {
-      expect(existsSync(AUTHORIZATION_BASELINE_V3_PATH)).toBe(true);
+      expect(existsSync(AUTHORIZATION_BASELINE_V4_PATH)).toBe(true);
     }
   });
 
@@ -730,8 +867,11 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     ["FreezePolicy EX3 section", () => section(policy, HEADING)],
     ["Roadmap EX3 section", () => section(roadmap, HEADING)],
     ["plan", () => plan],
-  ])("replaces stale Task1-only current authority in %s", (_label, source) => {
-    expect(source()).toContain(FINAL_V3_BLOB_WORDING);
+  ])("pins the current compatibility body only to V4 in %s", (_label, source) => {
+    expect(source()).toContain(FINAL_V4_BLOB_WORDING);
+    expect(source()).not.toContain(
+      "pinned exactly by immutable AuthorizationBaselineV3",
+    );
     expect(source()).not.toContain(
       "The existing EX2 lifecycle test may differ only by exact Task 1 compatibility recognition",
     );
@@ -759,7 +899,7 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     ).toBe(false);
   });
 
-  test("rejects omission of the final V2 EX2 lifecycle-test protection", () => {
+  test("rejects omission of the current V4 EX2 lifecycle-test protection", () => {
     expect(
       exactProtectedBaselineSetMatches(REQUIRED_PRECONFIRMATION_PROTECTION),
     ).toBe(true);
@@ -839,13 +979,13 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(checkpoints).toHaveLength(1);
     const checkpoint = checkpoints[0]!;
     const parent = parentOf(checkpoint);
-    const v3Checkpoints = firstAddCommits(AUTHORIZATION_BASELINE_V3_PATH);
-    expect(v3Checkpoints).toHaveLength(1);
+    const v4Checkpoints = firstAddCommits(AUTHORIZATION_BASELINE_V4_PATH);
+    expect(v4Checkpoints).toHaveLength(1);
     expect(() =>
       execFileSync("git", [
         "merge-base",
         "--is-ancestor",
-        v3Checkpoints[0]!,
+        v4Checkpoints[0]!,
         parent,
       ]),
     ).not.toThrow();
@@ -858,9 +998,10 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
       AUTHORIZATION_BASELINE_PATH,
       AUTHORIZATION_BASELINE_V2_PATH,
       AUTHORIZATION_BASELINE_V3_PATH,
+      AUTHORIZATION_BASELINE_V4_PATH,
     ]) {
       expect(blob(parent, protectedPath)).toBe(
-        blob(v3Checkpoints[0]!, protectedPath),
+        blob(v4Checkpoints[0]!, protectedPath),
       );
     }
     expect(changedPaths(parent, checkpoint)).toEqual(
