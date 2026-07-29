@@ -30,6 +30,10 @@ const EX4_INITIAL_CHECKPOINT =
   "b8318acd47bf11cca7c2576c008f883063baa8ee";
 const EX4_CORRECTION_MARKER =
   "Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION";
+const EX4_PROVENANCE_CORRECTION_CHECKPOINT =
+  "e14d911a90719bc73c3e7244c75d89779adaf2af";
+const EX4_REVIEW_GAP_MARKER =
+  "Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION";
 const EX3_FREEZE_RECORD =
   "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md";
 const AUTHORIZATION_BASELINE_PATH = "docs/CSA-V1-EX3-AuthorizationBaseline.md";
@@ -819,7 +823,7 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     );
     expect(ex4).toContain("current authorization effect `NONE`");
     expect(ex4).toContain(
-      "Event C, not the marker, document prose, test, or commit itself, authorizes that correction.",
+      "Event D, not either marker, document prose, test, or commit itself, authorizes this review-gap closure.",
     );
     expect(ex4).toContain("Implementation Authority: NONE");
     expect(ex4).toContain(EX4_CORRECTION_MARKER);
@@ -844,7 +848,34 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
       const corrections = correctionOutput.split("\n");
       expect(corrections).toHaveLength(1);
       expect(parentOf(corrections[0]!)).toBe(EX4_INITIAL_CHECKPOINT);
-      expect(commitFile(corrections[0]!, EX4_EXCEPTION_PATH)).toBe(ex4);
+      expect(corrections[0]).toBe(EX4_PROVENANCE_CORRECTION_CHECKPOINT);
+      expect(commitFile(corrections[0]!, EX4_EXCEPTION_PATH)).toContain(
+        EX4_CORRECTION_MARKER,
+      );
+    }
+    expect(ex4).toContain(EX4_REVIEW_GAP_MARKER);
+    const gapOutput = execFileSync(
+      "git",
+      [
+        "log",
+        "--reverse",
+        "--format=%H",
+        `-S${EX4_REVIEW_GAP_MARKER}`,
+        `${EX4_PROVENANCE_CORRECTION_CHECKPOINT}..HEAD`,
+        "--",
+        EX4_EXCEPTION_PATH,
+      ],
+      { encoding: "utf8" },
+    ).trim();
+    if (gapOutput === "") {
+      expect(execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()).toBe(
+        EX4_PROVENANCE_CORRECTION_CHECKPOINT,
+      );
+    } else {
+      const gaps = gapOutput.split("\n");
+      expect(gaps).toHaveLength(1);
+      expect(parentOf(gaps[0]!)).toBe(EX4_PROVENANCE_CORRECTION_CHECKPOINT);
+      expect(commitFile(gaps[0]!, EX4_EXCEPTION_PATH)).toBe(ex4);
     }
   });
 

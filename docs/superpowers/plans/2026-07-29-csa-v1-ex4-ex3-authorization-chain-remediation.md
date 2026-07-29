@@ -8,16 +8,20 @@ Implementation Authority: NONE
 
 Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION
 
+Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION
+
 ## Frozen boundary
 
 - Event A: the first external `确认`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
 - Event B: after work stopped on discovering the necessary seventh path, the second external `确认`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
 - Event C: the third external `确认`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.
-- Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; Event C authorizes only this correction. None is final refreeze confirmation.
+- Event D: the fourth external `确认`, before any review-gap modification, authorizes only these two reviewed fixes across the same seven paths.
+- Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; Event C authorized provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af`; Event D authorizes only this review-gap closure. None is final refreeze confirmation.
 - Historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee` has parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and the exact seven Task 1 paths. Its provenance wording has the reviewed defect and has no current authority effect.
-- Resolve the current prospective authority checkpoint from Git history as the unique first commit after `b8318acd47bf11cca7c2576c008f883063baa8ee` that introduces `Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION` in the EX4 exception, has exact parent `b8318acd47bf11cca7c2576c008f883063baa8ee`, and changes the same seven paths. Event C authorizes it; marker/prose/test/commit do not self-authorize.
+- Resolve historical provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af` from its unique marker after `b8318acd47bf11cca7c2576c008f883063baa8ee`. Its Event C text is valid historical evidence, but its bytes are not final current authority after Event D.
+- Resolve the current prospective authority checkpoint from Git history as the unique first commit after `e14d911a90719bc73c3e7244c75d89779adaf2af` that introduces `Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION` in the EX4 exception, has exact parent `e14d911a90719bc73c3e7244c75d89779adaf2af`, and changes the same seven paths. Event D authorizes it; marker/prose/test/commit do not self-authorize.
 - EX3 AuthorizationBaseline V1–V4, including commit `65e8c8830e4fecc4b4fd76afa28f585827b97551`, are immutable historical evidence with current authorization effect `NONE`.
-- After the one-time correction checkpoint, the complete exception, this plan, and exact EX4 Policy/Roadmap sections are immutable until one final confirmed atomic closure. This plan never changes again.
+- After the one-time review-gap closure checkpoint, the complete exception, this plan, and exact EX4 Policy/Roadmap sections are immutable until one final confirmed atomic closure. This plan never changes again.
 - This correction opens no V2/V3/V4/V5, successor authorization baseline, second correction, or self-expanding checkpoint. If the corrected authorization is defective, stop and obtain new user authorization.
 - Canonical, Dashboard, MDS, original Freeze Record, EX2 Freeze Record, Roadmap byte zero, CBP4, and Implementation Authority `NONE` remain unchanged.
 - EX3 Task 2 remains prohibited during this Task 1.
@@ -73,7 +77,7 @@ docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationReviewBaseline.m
 tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
 ```
 
-First-add one immutable baseline after PASS review. Resolve it from Git unique first-add history. Record proposal/review SHA-256, PASS status, Architecture Exception PASS, and Implementation Authority NONE. Its commit must inherit all Task 1 protected blobs and becomes the only hard final-closure parent. No later record may redefine it.
+First-add one immutable baseline after PASS review. Resolve it from Git unique first-add history. Record proposal/review SHA-256, PASS status, Architecture Exception PASS, and Implementation Authority NONE. Its commit must inherit the complete exception, complete plan, exact Policy EX4 body, exact Roadmap EX4 body, EX3 and EX2 compatibility tests, historical V1–V4 records, canonical, Dashboard, and both Freeze Records from the current review-gap closure checkpoint resolved by the Event D marker—not from historical `b8318acd47bf11cca7c2576c008f883063baa8ee` or `e14d911a90719bc73c3e7244c75d89779adaf2af`. It becomes the only hard final-closure parent. No later record may redefine it.
 
 ## Task 5 — Stop for exact final confirmation
 

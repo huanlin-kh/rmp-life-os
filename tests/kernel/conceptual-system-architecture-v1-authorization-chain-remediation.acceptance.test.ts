@@ -8,6 +8,10 @@ const INITIAL_EX4_CHECKPOINT =
   "b8318acd47bf11cca7c2576c008f883063baa8ee";
 const CORRECTED_AUTHORITY_MARKER =
   "Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION";
+const PROVENANCE_CORRECTION_CHECKPOINT =
+  "e14d911a90719bc73c3e7244c75d89779adaf2af";
+const REVIEW_GAP_MARKER =
+  "Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION";
 const EX2_CLOSURE = "284c2510cd1e6551b1ea99ff17ef0be0eb231473";
 const CANONICAL_SHA256 =
   "1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e";
@@ -70,20 +74,26 @@ const EXACT_FINAL_CONFIRMATION =
   "是否确认应用 CSA-V1-EX4 已独立评审的 EX3 授权链修复与九路径治理证据纠正，并一次性原子关闭和重新冻结 CSA-V1-EX3 / CSA-V1-EX4？";
 
 const EXCEPTION_STAGE_REGISTRY = [
-  ["### Task 2 — Non-authoritative proposal", TASK2_PATHS],
-  ["### Task 3 — Independent review", TASK3_PATHS],
-  ["### Task 4 — Mechanical ReviewBaseline", TASK4_PATHS],
-  ["### Task 5 — Final user confirmation", []],
-  ["### Task 6 — Final confirmed atomic closure", FINAL_CLOSURE_PATHS],
+  ["### Task 2 — Non-authoritative proposal", [TASK2_PATHS]],
+  ["### Task 3 — Independent review", [TASK3_PATHS]],
+  ["### Task 4 — Mechanical ReviewBaseline", [TASK4_PATHS]],
+  ["### Task 5 — Final user confirmation", [[EXACT_FINAL_CONFIRMATION]]],
+  [
+    "### Task 6 — Final confirmed atomic closure",
+    [EX3_NINE_PATH_CORRECTION, FINAL_CLOSURE_PATHS],
+  ],
 ] as const;
 
 const PLAN_STAGE_REGISTRY = [
-  ["## Task 1 — Establish prospective authorization and regression boundary", TASK1_PATHS],
-  ["## Task 2 — Create the non-authoritative proposal", TASK2_PATHS],
-  ["## Task 3 — Independently review", TASK3_PATHS],
-  ["## Task 4 — Create the mechanical ReviewBaseline", TASK4_PATHS],
-  ["## Task 5 — Stop for exact final confirmation", []],
-  ["## Task 6 — One final confirmed atomic closure", FINAL_CLOSURE_PATHS],
+  ["## Task 1 — Establish prospective authorization and regression boundary", [TASK1_PATHS]],
+  ["## Task 2 — Create the non-authoritative proposal", [TASK2_PATHS]],
+  ["## Task 3 — Independently review", [TASK3_PATHS]],
+  ["## Task 4 — Create the mechanical ReviewBaseline", [TASK4_PATHS]],
+  ["## Task 5 — Stop for exact final confirmation", [[EXACT_FINAL_CONFIRMATION]]],
+  [
+    "## Task 6 — One final confirmed atomic closure",
+    [EX3_NINE_PATH_CORRECTION, FINAL_CLOSURE_PATHS],
+  ],
 ] as const;
 
 const POLICY_BODY = `Status: APPROVED
@@ -96,19 +106,23 @@ Final Refreeze Confirmation: PENDING
 
 Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION
 
+Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION
+
 Event A: the first external \`确认\`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
 
 Event B: after work stopped on discovering the necessary seventh path, the second external \`确认\`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
 
 Event C: the third external \`确认\`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.
 
-Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint \`b8318acd47bf11cca7c2576c008f883063baa8ee\`; Event C authorizes only this correction. None is final refreeze confirmation.
+Event D: the fourth external \`确认\`, before any review-gap modification, authorizes only these two reviewed fixes across the same seven paths.
+
+Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint \`b8318acd47bf11cca7c2576c008f883063baa8ee\`; Event C authorized provenance-correction checkpoint \`e14d911a90719bc73c3e7244c75d89779adaf2af\`; Event D authorizes only this review-gap closure. None is final refreeze confirmation.
 
 EX3 AuthorizationBaseline V1–V4 and commits \`5bfc4e2d3138a0274056ed935bdfbc66f8e49bed\`, \`097851150137effdb1a1f777987cf98401cbf593\`, \`3547d65c7bfc951d6b4535ec6c2abdbdbf34cfd1\`, \`1c1fc4aa49fa806e59219cd04815a201bdbaea73\`, and \`65e8c8830e4fecc4b4fd76afa28f585827b97551\` are immutable historical evidence only. Their current authorization effect is \`NONE\`; no statement inside them supplies present authority.
 
-Historical first-add checkpoint \`b8318acd47bf11cca7c2576c008f883063baa8ee\` has exact parent \`${EX4_PARENT}\` and exact seven-path diff. Its provenance wording has the reviewed defect and it is not current authority. The current prospective authority checkpoint is the unique first commit after it that introduces the exact correction marker in the EX4 exception, has \`b8318acd47bf11cca7c2576c008f883063baa8ee\` as parent, and changes those same seven paths. Event C authorizes it; the marker, text, test, and commit do not authorize themselves.
+Historical first-add checkpoint \`b8318acd47bf11cca7c2576c008f883063baa8ee\` has exact parent \`${EX4_PARENT}\` and exact seven-path diff. Provenance-correction checkpoint \`e14d911a90719bc73c3e7244c75d89779adaf2af\` has exact parent \`b8318acd47bf11cca7c2576c008f883063baa8ee\` and the same seven-path diff. Both are historical. The current prospective authority checkpoint is the unique first commit after \`e14d911a90719bc73c3e7244c75d89779adaf2af\` that introduces the exact review-gap marker in the EX4 exception, has \`e14d911a90719bc73c3e7244c75d89779adaf2af\` as parent, and changes those same seven paths. Event D authorizes it; markers, text, tests, and commits do not authorize themselves.
 
-After the one-time correction checkpoint and before one final confirmed atomic closure, the complete EX4 exception and plan and this complete EX4 section are immutable. Proposal, independent review, and mechanical ReviewBaseline stages may change only their pre-authorized stage paths and the dedicated EX4 test. This correction opens no V2, V3, V4, V5, replacement baseline, second correction, or self-expanding authorization record. A new defect requires stopping for new user authorization.
+After the one-time review-gap closure checkpoint and before one final confirmed atomic closure, the complete EX4 exception and plan and this complete EX4 section are immutable. Proposal, independent review, and mechanical ReviewBaseline stages may change only their pre-authorized stage paths and the dedicated EX4 test. This closure opens no V2, V3, V4, V5, replacement baseline, second correction, or self-expanding authorization record. A new defect requires stopping for new user authorization.
 
 EX4 preserves the four EX3 governance-evidence defects and the exact nine-path correction intent. It authorizes no correction application before the exact final confirmation. The canonical architecture, Dashboard, MDS, original Freeze Record, and EX2 Freeze Record remain unchanged; the Roadmap byte-zero marker remains immutable; \`Growth Path AI (CBP4)\` remains the only Allowed Next Step; Implementation Authority remains \`NONE\`.
 
@@ -124,19 +138,23 @@ Final Refreeze Confirmation: PENDING
 
 Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION
 
+Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION
+
 Event A: the first external \`确认\`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
 
 Event B: after work stopped on discovering the necessary seventh path, the second external \`确认\`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
 
 Event C: the third external \`确认\`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.
 
-Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint \`b8318acd47bf11cca7c2576c008f883063baa8ee\`; Event C authorizes only this correction. None is final refreeze confirmation.
+Event D: the fourth external \`确认\`, before any review-gap modification, authorizes only these two reviewed fixes across the same seven paths.
+
+Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint \`b8318acd47bf11cca7c2576c008f883063baa8ee\`; Event C authorized provenance-correction checkpoint \`e14d911a90719bc73c3e7244c75d89779adaf2af\`; Event D authorizes only this review-gap closure. None is final refreeze confirmation.
 
 \`CSA-V1-EX4\` prospectively replaces every current-authority claim made by EX3 AuthorizationBaseline V1–V4. Those records and their commits, including \`65e8c8830e4fecc4b4fd76afa28f585827b97551\`, remain immutable historical evidence with current authorization effect \`NONE\`.
 
-Historical first-add checkpoint \`b8318acd47bf11cca7c2576c008f883063baa8ee\` has exact parent \`${EX4_PARENT}\` and exact seven-path Task 1 diff. Its provenance wording has the reviewed defect and it is not current authority. The current prospective authority checkpoint is the unique first commit after it that introduces the exact correction marker in the EX4 exception, has \`b8318acd47bf11cca7c2576c008f883063baa8ee\` as parent, and changes the same seven paths. Event C authorizes it; marker/prose/test/commit do not self-authorize.
+Historical first-add checkpoint \`b8318acd47bf11cca7c2576c008f883063baa8ee\` and provenance-correction checkpoint \`e14d911a90719bc73c3e7244c75d89779adaf2af\` retain their exact parent/diff evidence but are not final current bytes. The current prospective authority checkpoint is the unique first commit after \`e14d911a90719bc73c3e7244c75d89779adaf2af\` that introduces the exact review-gap marker in the EX4 exception, has \`e14d911a90719bc73c3e7244c75d89779adaf2af\` as parent, and changes the same seven paths. Event D authorizes it; markers/prose/tests/commits do not self-authorize.
 
-The complete EX4 exception, plan, and this section are immutable after the one-time correction checkpoint until one final confirmed atomic closure. The only preconfirmation stages are the exact proposal, independent review, and mechanical ReviewBaseline commits registered in the exception. Any new authorization defect stops work and requires new user authorization. This correction opens no V2/V3/V4/V5, successor baseline, or second correction.
+The complete EX4 exception, plan, and this section are immutable after the one-time review-gap closure checkpoint until one final confirmed atomic closure. The only preconfirmation stages are the exact proposal, independent review, and mechanical ReviewBaseline commits registered in the exception. Any new authorization defect stops work and requires new user authorization. This closure opens no V2/V3/V4/V5, successor baseline, or second correction.
 
 The four EX3 defects and exact nine-path correction intent remain pending. No correction is applied in Task 1. The canonical architecture, Dashboard, MDS, original Freeze Record, and EX2 Freeze Record remain unchanged. The Roadmap byte-zero marker remains exactly unchanged, \`Growth Path AI (CBP4)\` remains the exact and only Allowed Next Step, and Implementation Authority remains \`NONE\`.
 
@@ -206,14 +224,7 @@ function sha256(source: string): string {
   return createHash("sha256").update(source).digest("hex");
 }
 
-function exactSet(actual: readonly string[], expected: readonly string[]): boolean {
-  return (
-    [...actual].sort().join("\n") === [...expected].sort().join("\n") &&
-    new Set(actual).size === actual.length
-  );
-}
-
-function textBlockAfter(source: string, heading: string): string[] | undefined {
+function textBlocksAfter(source: string, heading: string): string[][] | undefined {
   const headingStart = source.indexOf(`${heading}\n`);
   if (headingStart < 0) return undefined;
   const remainder = source.slice(headingStart + heading.length + 1);
@@ -223,13 +234,14 @@ function textBlockAfter(source: string, heading: string): string[] | undefined {
     nextTaskHeading < 0 ? remainder.length : nextTaskHeading,
   );
   const blocks = [...taskBody.matchAll(/```text\n([\s\S]*?)\n```/g)];
-  if (blocks.length === 0) return [];
-  return blocks.at(-1)![1]!.split("\n").filter(Boolean);
+  return blocks.map((block) => block[1]!.split("\n").filter(Boolean));
 }
 
 function exactStageRegistryMatches(
   source: string,
-  registry: readonly (readonly [string, readonly string[]])[],
+  registry: readonly (
+    readonly [string, readonly (readonly string[])[]]
+  )[],
   headingPattern: RegExp,
 ): boolean {
   const headings = source
@@ -240,18 +252,16 @@ function exactStageRegistryMatches(
   ) {
     return false;
   }
-  return registry.every(([heading, paths]) => {
-    if (paths.length === 0) {
-      const actual = textBlockAfter(source, heading);
-      return (
-        actual !== undefined &&
-        actual.every(
-          (line) => !line.startsWith("docs/") && !line.startsWith("tests/"),
-        )
-      );
-    }
-    const actual = textBlockAfter(source, heading);
-    return actual !== undefined && exactSet(actual, paths);
+  return registry.every(([heading, expectedBlocks]) => {
+    const actualBlocks = textBlocksAfter(source, heading);
+    return (
+      actualBlocks !== undefined &&
+      actualBlocks.length === expectedBlocks.length &&
+      actualBlocks.every(
+        (actual, index) =>
+          actual.join("\n") === expectedBlocks[index]!.join("\n"),
+      )
+    );
   });
 }
 
@@ -264,6 +274,23 @@ function correctionCommits(): string[] {
       "--format=%H",
       `-S${CORRECTED_AUTHORITY_MARKER}`,
       `${INITIAL_EX4_CHECKPOINT}..HEAD`,
+      "--",
+      EX4_EXCEPTION,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+  return output ? output.split("\n") : [];
+}
+
+function reviewGapCommits(): string[] {
+  const output = execFileSync(
+    "git",
+    [
+      "log",
+      "--reverse",
+      "--format=%H",
+      `-S${REVIEW_GAP_MARKER}`,
+      `${PROVENANCE_CORRECTION_CHECKPOINT}..HEAD`,
       "--",
       EX4_EXCEPTION,
     ],
@@ -313,12 +340,34 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
       return;
     }
     expect(commits).toHaveLength(1);
+    expect(commits[0]).toBe(PROVENANCE_CORRECTION_CHECKPOINT);
     expect(git("rev-parse", `${commits[0]}^`)).toBe(INITIAL_EX4_CHECKPOINT);
     expect(changedPaths(INITIAL_EX4_CHECKPOINT, commits[0]!)).toEqual(
       [...TASK1_PATHS].sort(),
     );
-    expect(read(EX4_EXCEPTION)).toBe(commitFile(commits[0]!, EX4_EXCEPTION));
-    expect(read(EX4_PLAN)).toBe(commitFile(commits[0]!, EX4_PLAN));
+    expect(commitFile(commits[0]!, EX4_EXCEPTION)).toContain(
+      CORRECTED_AUTHORITY_MARKER,
+    );
+    expect(commitFile(commits[0]!, EX4_PLAN)).toContain(
+      CORRECTED_AUTHORITY_MARKER,
+    );
+  });
+
+  test("resolves Event D review-gap closure as the current authority checkpoint", () => {
+    expect(exception).toContain(REVIEW_GAP_MARKER);
+    const commits = reviewGapCommits();
+    if (commits.length === 0) {
+      expect(git("rev-parse", "HEAD")).toBe(PROVENANCE_CORRECTION_CHECKPOINT);
+      expect(worktreePaths()).toEqual([...TASK1_PATHS].sort());
+      return;
+    }
+    expect(commits).toHaveLength(1);
+    expect(git("rev-parse", `${commits[0]}^`)).toBe(
+      PROVENANCE_CORRECTION_CHECKPOINT,
+    );
+    expect(changedPaths(PROVENANCE_CORRECTION_CHECKPOINT, commits[0]!)).toEqual(
+      [...TASK1_PATHS].sort(),
+    );
   });
 
   test("records the three external confirmations in exact order without merging them", () => {
@@ -328,12 +377,16 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
       "Event B: after work stopped on discovering the necessary seventh path, the second external `确认`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.";
     const eventC =
       "Event C: the third external `确认`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.";
+    const eventD =
+      "Event D: the fourth external `确认`, before any review-gap modification, authorizes only these two reviewed fixes across the same seven paths.";
     for (const source of [exception, plan, section(policy, HEADING), section(roadmap, HEADING)]) {
       expect(source).toContain(eventA);
       expect(source).toContain(eventB);
       expect(source).toContain(eventC);
+      expect(source).toContain(eventD);
       expect(source.indexOf(eventA)).toBeLessThan(source.indexOf(eventB));
       expect(source.indexOf(eventB)).toBeLessThan(source.indexOf(eventC));
+      expect(source.indexOf(eventC)).toBeLessThan(source.indexOf(eventD));
       expect(source).not.toContain(
         "the first external `确认` authorized the final seven-path initial commit",
       );
@@ -347,26 +400,27 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
       expect(plan).not.toBe("");
       return;
     }
-    const corrections = correctionCommits();
-    if (corrections.length === 0) {
-      expect(exception).toContain(CORRECTED_AUTHORITY_MARKER);
-      expect(git("rev-parse", "HEAD")).toBe(INITIAL_EX4_CHECKPOINT);
+    const gapClosures = reviewGapCommits();
+    if (gapClosures.length === 0) {
+      expect(exception).toContain(REVIEW_GAP_MARKER);
+      expect(git("rev-parse", "HEAD")).toBe(PROVENANCE_CORRECTION_CHECKPOINT);
       return;
     }
-    expect(corrections).toHaveLength(1);
+    expect(gapClosures).toHaveLength(1);
+    const currentCheckpoint = gapClosures[0]!;
     expect(read(EX4_EXCEPTION)).toBe(
-      commitFile(corrections[0]!, EX4_EXCEPTION),
+      commitFile(currentCheckpoint, EX4_EXCEPTION),
     );
-    expect(read(EX4_PLAN)).toBe(commitFile(corrections[0]!, EX4_PLAN));
+    expect(read(EX4_PLAN)).toBe(commitFile(currentCheckpoint, EX4_PLAN));
     expect(section(policy, HEADING)).toBe(
-      section(commitFile(corrections[0]!, POLICY_PATH), HEADING),
+      section(commitFile(currentCheckpoint, POLICY_PATH), HEADING),
     );
     expect(section(roadmap, HEADING)).toBe(
-      section(commitFile(corrections[0]!, ROADMAP_PATH), HEADING),
+      section(commitFile(currentCheckpoint, ROADMAP_PATH), HEADING),
     );
-    expect(read(EX3_TEST)).toBe(commitFile(corrections[0]!, EX3_TEST));
+    expect(read(EX3_TEST)).toBe(commitFile(currentCheckpoint, EX3_TEST));
     expect(read(EX2_LIFECYCLE_TEST)).toBe(
-      commitFile(corrections[0]!, EX2_LIFECYCLE_TEST),
+      commitFile(currentCheckpoint, EX2_LIFECYCLE_TEST),
     );
   });
 
@@ -432,27 +486,36 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     expect(exception).toContain(EXACT_FINAL_CONFIRMATION);
   });
 
-  test("rejects real-document future path, stage, omission, and appended-authority mutations", () => {
-    const extraPath = exception.replace(
-      `${PROPOSAL_PATH}\n${EX4_TEST}`,
-      `${PROPOSAL_PATH}\ndocs/unauthorized.md\n${EX4_TEST}`,
-    );
-    const omittedPath = plan.replace(`${REVIEW_PATH}\n${EX4_TEST}`, EX4_TEST);
+  test("rejects extra, omission, and reorder mutations in every real path block", () => {
+    for (const [source, registry, pattern] of [
+      [exception, EXCEPTION_STAGE_REGISTRY, /^### Task \d+ — /],
+      [plan, PLAN_STAGE_REGISTRY, /^## Task \d+ — /],
+    ] as const) {
+      for (const [_heading, blocks] of registry) {
+        for (const block of blocks) {
+          if (!block.every((line) => line.startsWith("docs/") || line.startsWith("tests/"))) {
+            continue;
+          }
+          const serialized = block.join("\n");
+          const extra = source.replace(
+            serialized,
+            `${serialized}\ndocs/unauthorized.md`,
+          );
+          const omitted = source.replace(serialized, block.slice(1).join("\n"));
+          const reordered = source.replace(
+            serialized,
+            [...block].reverse().join("\n"),
+          );
+          expect(exactStageRegistryMatches(extra, registry, pattern)).toBe(false);
+          expect(exactStageRegistryMatches(omitted, registry, pattern)).toBe(false);
+          expect(exactStageRegistryMatches(reordered, registry, pattern)).toBe(false);
+        }
+      }
+    }
+  });
+
+  test("rejects a real-document extra stage and appended authority", () => {
     const extraStage = `${exception}\n### Task 7 — Silent authority expansion\n\n\`\`\`text\ndocs/unauthorized.md\n\`\`\`\n`;
-    expect(
-      exactStageRegistryMatches(
-        extraPath,
-        EXCEPTION_STAGE_REGISTRY,
-        /^### Task \d+ — /,
-      ),
-    ).toBe(false);
-    expect(
-      exactStageRegistryMatches(
-        omittedPath,
-        PLAN_STAGE_REGISTRY,
-        /^## Task \d+ — /,
-      ),
-    ).toBe(false);
     expect(
       exactStageRegistryMatches(
         extraStage,

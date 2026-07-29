@@ -518,19 +518,23 @@ Final Refreeze Confirmation: PENDING
 
 Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION
 
+Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION
+
 Event A: the first external `确认`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
 
 Event B: after work stopped on discovering the necessary seventh path, the second external `确认`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
 
 Event C: the third external `确认`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.
 
-Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; Event C authorizes only this correction. None is final refreeze confirmation.
+Event D: the fourth external `确认`, before any review-gap modification, authorizes only these two reviewed fixes across the same seven paths.
+
+Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; Event C authorized provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af`; Event D authorizes only this review-gap closure. None is final refreeze confirmation.
 
 EX3 AuthorizationBaseline V1–V4 and commits `5bfc4e2d3138a0274056ed935bdfbc66f8e49bed`, `097851150137effdb1a1f777987cf98401cbf593`, `3547d65c7bfc951d6b4535ec6c2abdbdbf34cfd1`, `1c1fc4aa49fa806e59219cd04815a201bdbaea73`, and `65e8c8830e4fecc4b4fd76afa28f585827b97551` are immutable historical evidence only. Their current authorization effect is `NONE`; no statement inside them supplies present authority.
 
-Historical first-add checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee` has exact parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and exact seven-path diff. Its provenance wording has the reviewed defect and it is not current authority. The current prospective authority checkpoint is the unique first commit after it that introduces the exact correction marker in the EX4 exception, has `b8318acd47bf11cca7c2576c008f883063baa8ee` as parent, and changes those same seven paths. Event C authorizes it; the marker, text, test, and commit do not authorize themselves.
+Historical first-add checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee` has exact parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and exact seven-path diff. Provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af` has exact parent `b8318acd47bf11cca7c2576c008f883063baa8ee` and the same seven-path diff. Both are historical. The current prospective authority checkpoint is the unique first commit after `e14d911a90719bc73c3e7244c75d89779adaf2af` that introduces the exact review-gap marker in the EX4 exception, has `e14d911a90719bc73c3e7244c75d89779adaf2af` as parent, and changes those same seven paths. Event D authorizes it; markers, text, tests, and commits do not authorize themselves.
 
-After the one-time correction checkpoint and before one final confirmed atomic closure, the complete EX4 exception and plan and this complete EX4 section are immutable. Proposal, independent review, and mechanical ReviewBaseline stages may change only their pre-authorized stage paths and the dedicated EX4 test. This correction opens no V2, V3, V4, V5, replacement baseline, second correction, or self-expanding authorization record. A new defect requires stopping for new user authorization.
+After the one-time review-gap closure checkpoint and before one final confirmed atomic closure, the complete EX4 exception and plan and this complete EX4 section are immutable. Proposal, independent review, and mechanical ReviewBaseline stages may change only their pre-authorized stage paths and the dedicated EX4 test. This closure opens no V2, V3, V4, V5, replacement baseline, second correction, or self-expanding authorization record. A new defect requires stopping for new user authorization.
 
 EX4 preserves the four EX3 governance-evidence defects and the exact nine-path correction intent. It authorizes no correction application before the exact final confirmation. The canonical architecture, Dashboard, MDS, original Freeze Record, and EX2 Freeze Record remain unchanged; the Roadmap byte-zero marker remains immutable; `Growth Path AI (CBP4)` remains the only Allowed Next Step; Implementation Authority remains `NONE`.
 

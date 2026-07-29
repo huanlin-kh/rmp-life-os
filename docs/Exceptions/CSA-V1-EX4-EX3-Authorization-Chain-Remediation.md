@@ -10,15 +10,18 @@ Final Refreeze Confirmation: PENDING
 
 Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION
 
+Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION
+
 ## 1. External Prospective Authorization
 
-The external authorization history contains three distinct events, in this exact order:
+The external authorization history contains four distinct events, in this exact order:
 
 1. Event A: the first external `确认`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
 2. Event B: after work stopped on discovering the necessary seventh path, the second external `确认`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
 3. Event C: the third external `确认`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.
+4. Event D: the fourth external `确认`, before any review-gap modification, authorizes only these two reviewed fixes across the same seven paths.
 
-Event A did not alone authorize the final seven-path initial commit. Events A and B together supplied the external prospective authority for initial commit `b8318acd47bf11cca7c2576c008f883063baa8ee`. Event C supplies the external prospective authority for this correction only. None is the later final refreeze confirmation.
+Event A did not alone authorize the final seven-path initial commit. Events A and B together supplied the external prospective authority for initial commit `b8318acd47bf11cca7c2576c008f883063baa8ee`. Event C supplied the external prospective authority for provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af`. Event D supplies external prospective authority only for the two reviewed fixes in this review-gap closure. None is the later final refreeze confirmation.
 
 The unique Git first-add commit of this exception is historical initial EX4 checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`. It has exact parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and exact Task 1 diff:
 
@@ -34,7 +37,9 @@ tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.t
 
 The first-add commit is resolved uniquely from Git history. It remains immutable historical evidence, but its provenance text contains the reviewed defect of collapsing Events A and B; it is not the current prospective authority checkpoint.
 
-The current prospective authority checkpoint is resolved from Git history as the unique first commit after `b8318acd47bf11cca7c2576c008f883063baa8ee` that introduces exact marker `Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION` in this exception. It must have exact parent `b8318acd47bf11cca7c2576c008f883063baa8ee` and change exactly the same seven paths. Event C, not the marker, document prose, test, or commit itself, authorizes that correction. The marker and history only identify and verify the externally authorized checkpoint.
+Provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af` is resolved from Git history as the unique first commit after `b8318acd47bf11cca7c2576c008f883063baa8ee` that introduced exact marker `Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION`. It has exact parent `b8318acd47bf11cca7c2576c008f883063baa8ee` and the same seven-path diff. Event C authorized it; it is now historical evidence rather than the final current bytes.
+
+The current prospective authority checkpoint is resolved from Git history as the unique first commit after `e14d911a90719bc73c3e7244c75d89779adaf2af` that introduces exact marker `Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION` in this exception. It must have exact parent `e14d911a90719bc73c3e7244c75d89779adaf2af` and change exactly the same seven paths. Event D, not either marker, document prose, test, or commit itself, authorizes this review-gap closure. The markers and history only identify and verify externally authorized checkpoints.
 
 The EX2 lifecycle test path is authorized only for narrow EX4 compatibility: it must require one complete exact EX4 FreezePolicy body and one complete exact EX4 Roadmap body, remove those exact sections before comparing to its pre-EX4 baseline, and reject heading/body changes, a second EX4 section, unrelated sections, and authority widening without weakening any EX2 closure, history, SHA-256, CHANGELOG, canonical, or existing EX3 invariant.
 
@@ -54,7 +59,7 @@ Every V1–V4 `current`, `final`, `sole`, successor-baseline, or equality claim 
 
 ## 3. Immutable Authorization Boundary
 
-After the one-time provenance-correction checkpoint and before one final confirmed atomic closure:
+After the one-time review-gap closure checkpoint and before one final confirmed atomic closure:
 
 - the complete EX4 exception and plan are immutable;
 - the complete `CSA-V1-EX4 — EX3 Authorization Chain Remediation` sections in FreezePolicy and Roadmap are immutable;
@@ -63,7 +68,7 @@ After the one-time provenance-correction checkpoint and before one final confirm
 - no canonical or governance-evidence correction may be applied;
 - if review finds this corrected authorization incomplete or defective, work stops and requires new external user authorization. The defect cannot be repaired in the same commit or under this exception.
 
-This is a one-time, explicitly authorized correction. It does not open V2, V3, V4, V5, another correction checkpoint, or future repair authority. From the correction checkpoint onward, the complete current exception, plan, and Policy/Roadmap EX4 sections are immutable until the final atomic closure. The EX4 plan remains immutable even in final closure. The exception and already pre-registered Policy/Roadmap EX4 sections may change only once, together, in that closure.
+This is a one-time, explicitly authorized review-gap closure. It does not open V2, V3, V4, V5, another correction checkpoint, or future repair authority. From this checkpoint onward, the complete current exception, plan, and Policy/Roadmap EX4 sections are immutable until the final atomic closure. The EX4 plan remains immutable even in final closure. The exception and already pre-registered Policy/Roadmap EX4 sections may change only once, together, in that closure.
 
 ## 4. Preserved Defects and Frozen Facts
 
@@ -122,7 +127,7 @@ tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.a
 
 This record is first-added only after independent PASS review. Its unique Git first-add commit is the hard external closure-parent authority. It records proposal and final review SHA-256, `Review Status: PASS`, `Architecture Exception: PASS`, and `Implementation Authority: NONE`. The baseline is immutable forever and cannot authorize anything beyond this already pre-authorized stage.
 
-The ReviewBaseline commit must inherit the initial EX4 exception, plan, Policy/Roadmap EX4 sections, historical V1–V4 records, canonical, Dashboard, and both Freeze Records unchanged. While EX4 remains `APPROVED` after this commit, `HEAD` must equal this checkpoint.
+The ReviewBaseline commit must inherit the complete exception, complete plan, exact Policy EX4 body, exact Roadmap EX4 body, EX3 and EX2 compatibility-test blobs, historical V1–V4 records, canonical, Dashboard, and both Freeze Records unchanged from the current review-gap closure checkpoint resolved by the `Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION` marker. It must not inherit those current authority bytes from historical `b8318acd47bf11cca7c2576c008f883063baa8ee` or `e14d911a90719bc73c3e7244c75d89779adaf2af`. While EX4 remains `APPROVED` after the ReviewBaseline commit, `HEAD` must equal that ReviewBaseline checkpoint.
 
 ### Task 5 — Final user confirmation
 
