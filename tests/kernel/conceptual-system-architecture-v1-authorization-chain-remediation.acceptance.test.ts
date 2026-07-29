@@ -233,6 +233,10 @@ function commitFile(commit: string, path: string): string {
   });
 }
 
+function commitBuffer(commit: string, path: string): Buffer {
+  return execFileSync("git", ["show", `${commit}:${path}`]);
+}
+
 function firstAdds(path: string): string[] {
   const output = git("log", "--diff-filter=A", "--format=%H", "--", path);
   return output ? output.split("\n") : [];
@@ -312,6 +316,61 @@ function immutableProposalIdentityMatches(source: string): boolean {
   return sha256(source) === REVISED_PROPOSAL_SHA256;
 }
 
+function validateHistoricalChangelogIsolation(
+  closure: Buffer,
+  parent: Buffer,
+): boolean {
+  const digest = (value: Buffer) =>
+    createHash("sha256").update(value).digest("hex");
+  const heading = Buffer.from(
+    "## Conceptual System Architecture v1.0 - Lifecycle Consistency Correction Freeze",
+  );
+  const nextHeadingDelimiter = Buffer.from("\n## ");
+  const count = (source: Buffer, needle: Buffer) => {
+    let result = 0;
+    let cursor = 0;
+    while (cursor <= source.length - needle.length) {
+      const index = source.indexOf(needle, cursor);
+      if (index < 0) break;
+      result += 1;
+      cursor = index + needle.length;
+    }
+    return result;
+  };
+  const start = closure.indexOf(heading);
+  const separator = closure.indexOf(
+    nextHeadingDelimiter,
+    start + heading.length,
+  );
+  const endExclusive = separator + 1;
+  if (start < 0 || separator < 0) return false;
+  const range = closure.subarray(start, endExclusive);
+  const prefix = closure.subarray(0, start);
+  const suffix = closure.subarray(endExclusive);
+  const remainder = Buffer.concat([prefix, suffix]);
+  return (
+    digest(closure) ===
+      "47afb4bb177ddda93ff547600def276ad3499d2ddf7454fcf287f75f82308254" &&
+    digest(parent) ===
+      "ead28225e09a9ed91f139bf48214985e8fd64252adbafdabdf6f0e78c7c771b9" &&
+    count(closure, heading) === 1 &&
+    start === 13 &&
+    separator === 1108 &&
+    endExclusive === 1109 &&
+    range.length === 1096 &&
+    digest(range) ===
+      "112b5fde8fb5839925a6aca81de76e8bc94d2aea0b5e5b4ef0523165b2d783c9" &&
+    digest(prefix) ===
+      "2d68c5b88ac4872c603d66e65137074cfbf18827dfe756250942f8a213694071" &&
+    digest(suffix) ===
+      "044856904c424454d3c66da71df02c5e394d4adc67931795ed1f01f6e28daea7" &&
+    range.at(-2) === 0x0a &&
+    range.at(-1) === 0x0a &&
+    !range.includes(0x0d) &&
+    remainder.equals(parent)
+  );
+}
+
 type SemanticProposalFailure =
   | "preamble"
   | "headings"
@@ -362,7 +421,10 @@ function semanticProposalFailures(
       : source.length;
     return source.slice(bodyStart, end < 0 ? source.length : end).trim();
   };
-  const sectionHash = (heading: string) => sha256(proposalSection(heading));
+  const exactlyOnce = (haystack: string, needle: string) =>
+    haystack.split(needle).length === 2;
+  const exactLineOnce = (haystack: string, line: string) =>
+    haystack.split("\n").filter((candidate) => candidate === line).length === 1;
 
   const firstSection = source.indexOf("\n## ");
   add(
@@ -394,12 +456,22 @@ function semanticProposalFailures(
   const defectA = proposalSection(PROPOSAL_HEADINGS[2]);
   add(
     reviewSourceFields.every(
-      (field) => defectA.split(field).length === 2,
+      (field) => exactlyOnce(defectA, field),
     ) &&
-      REVIEW_SOURCE_BLOB_AT_TASK2_PARENT ===
-        "f8fbacc7b2b887884e268277dd2ed1ebf329d330" &&
-      sha256(REVIEW_SOURCE_AT_TASK2_PARENT) ===
-        "79e76d5a04347fed63aa0e3fea5fca9d99f1690133c9b00008eca7a814a923e7",
+      defectA.split("\n").length === 109 &&
+      exactLineOnce(
+        defectA,
+        "Path: `docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md`",
+      ) &&
+      exactLineOnce(defectA, `Source Commit: \`${TASK2_PARENT}\``) &&
+      exactLineOnce(
+        defectA,
+        "Source Git Blob: f8fbacc7b2b887884e268277dd2ed1ebf329d330",
+      ) &&
+      exactLineOnce(
+        defectA,
+        "Source SHA-256: 79e76d5a04347fed63aa0e3fea5fca9d99f1690133c9b00008eca7a814a923e7",
+      ),
     "review-source",
   );
 
@@ -420,15 +492,23 @@ function semanticProposalFailures(
   const reviewHeadings = [...reviewTarget.matchAll(/^## .+$/gm)].map(
     (match) => match[0],
   );
+  const coverage = [...reviewTarget.matchAll(/^\d+\. (.+)$/gm)].map(
+    (match) => match[1],
+  );
+  const reviewBullets = [...reviewTarget.matchAll(/^- (.+)$/gm)].map(
+    (match) => match[1],
+  );
+  const staleReviewSemantics =
+    /(PENDING|has not been applied|remain unprovable|can be proven only after|NONE BEFORE RENEWED CONFIRMATION|awaits application|awaiting application|review awaits|pending application)/i;
   add(
     blockMarkerIsUnique("EX2-REVIEW-TARGET") &&
-      sha256(reviewTarget) ===
-        "cdbf40b70c71617501b8558c8f19d0584e6893f71cb132563a81ed40551f2455" &&
+      reviewTarget.split("\n").length === 95 &&
+      reviewTarget.split("\n").filter(Boolean).length === 57 &&
+      reviewTarget.startsWith(
+        "# Conceptual System Architecture v1.0 Frozen Lifecycle Consistency Correction Independent Review\n",
+      ) &&
       exactReviewMetadata.every(
-        (field) =>
-          reviewTarget
-            .split("\n")
-            .filter((line) => line === field).length === 1,
+        (field) => exactLineOnce(reviewTarget, field),
       ) &&
       JSON.stringify(reviewHeadings) ===
         JSON.stringify([
@@ -439,9 +519,20 @@ function semanticProposalFailures(
           "## 5. Residual Risks",
           "## 6. Review Decision",
         ]) &&
-      !/(PENDING|has not been applied|remain unprovable|can be proven only after|NONE BEFORE RENEWED CONFIRMATION)/.test(
-        reviewTarget,
-      ),
+      coverage.length === 12 &&
+      coverage[0]?.startsWith("Lifecycle accuracy and final-state truth") &&
+      coverage[9]?.startsWith("Section 26 is final-state accurate") &&
+      reviewBullets.length === 10 &&
+      reviewBullets.includes("Critical Findings: 0") &&
+      reviewBullets.includes("Important Findings: 0") &&
+      reviewBullets.includes("Minor Findings: 0") &&
+      reviewTarget.includes(
+        "The original independent decision is preserved exactly as a historical review conclusion.",
+      ) &&
+      reviewTarget.includes(
+        "The user subsequently confirmed the correction, and the exact atomic closure applied it.",
+      ) &&
+      !staleReviewSemantics.test(reviewTarget),
     "review-target",
   );
 
@@ -451,8 +542,16 @@ function semanticProposalFailures(
     ) &&
       reviewTarget.includes(`Corrected Canonical SHA-256: ${CANONICAL_SHA256}`) &&
       reviewTarget.includes("Implementation Authority: NONE") &&
-      sectionHash(PROPOSAL_HEADINGS[0]) ===
-        "7ab46aedc16dc19ea55444feed36a1b287dd3eae6a22992c1bbd1008e56ad763" &&
+      proposalSection(PROPOSAL_HEADINGS[0]).split("\n").length === 5 &&
+      proposalSection(PROPOSAL_HEADINGS[0]).includes(
+        "This proposal is a machine-applicable specification for the future `CSA-V1-EX4` Task 6 confirmed atomic closure.",
+      ) &&
+      proposalSection(PROPOSAL_HEADINGS[0]).includes(
+        "The proposal itself is evidence only.",
+      ) &&
+      proposalSection(PROPOSAL_HEADINGS[0]).includes(
+        "The independent conclusions of the original EX2 Review—`Status: PASS`, `Architecture Review Result: PASS`, `Critical Findings: 0`, and `Important Findings: 0`—must not change.",
+      ) &&
       !reviewTarget.includes("CAN MODIFY ARCHITECTURE"),
     "canonical-boundary",
   );
@@ -471,11 +570,14 @@ function semanticProposalFailures(
       policyStart >= 0 &&
       policyEnd >= 0 &&
       policyDeletion === baselinePolicy.slice(policyStart, policyEnd) &&
-      sha256(policyDeletion) ===
-        "a4fac1211f6a04478d4afd42b1d08a19a23bad70bf935378c9c07fb2a599f3b2" &&
-      sectionHash(PROPOSAL_HEADINGS[3]) ===
-        "5d0d7b468d6c5ffa8c1863662f94f296fe17018c2960c761cb39efcfa6be95b4" &&
+      policyDeletion.split("\n").length === 34 &&
+      policyDeletion.split("\n").filter(Boolean).length === 20 &&
+      proposalSection(PROPOSAL_HEADINGS[3]).split("\n").length === 48 &&
       source.split(policyHeading).length === 3 &&
+      exactLineOnce(
+        proposalSection(PROPOSAL_HEADINGS[3]),
+        "Deletion Target: ABSENCE; RETROACTIVE RATIFICATION IS FORBIDDEN",
+      ) &&
       source.includes(
         "Deletion Target: ABSENCE; RETROACTIVE RATIFICATION IS FORBIDDEN",
       ) &&
@@ -487,14 +589,21 @@ function semanticProposalFailures(
   );
 
   add(
-    sectionHash(PROPOSAL_HEADINGS[4]) ===
-      "88005d5a2336959961002a347295fccb7dacd1f596a5ec8de2c50775ca6f9c3b" &&
+    proposalSection(PROPOSAL_HEADINGS[4]).split("\n").length === 11 &&
+      proposalSection(PROPOSAL_HEADINGS[4]).split("\n").filter(Boolean)
+        .length === 6 &&
       source.split(`Closure Constant: \`${EX2_CLOSURE}\``).length === 2 &&
       source.split(`Expected Parent Constant: ${EX2_CLOSURE_PARENT}`).length ===
         2 &&
       source.split(
         "Expected Parent Source: external Git evidence and this proposal constant; never FreezeRecord metadata or closure prose",
-      ).length === 2,
+      ).length === 2 &&
+      proposalSection(PROPOSAL_HEADINGS[4]).includes(
+        "Resolve the actual parent directly from Git.",
+      ) &&
+      proposalSection(PROPOSAL_HEADINGS[4]).includes(
+        "The test may cross-check FreezeRecord or review metadata only after the external literal comparison succeeds",
+      ),
     "parent-binding",
   );
 
@@ -506,15 +615,34 @@ function semanticProposalFailures(
   const entryStart = closureChangelog.indexOf(ex2Heading);
   const entryEnd = closureChangelog.indexOf("\n## ", entryStart + ex2Heading.length);
   const extractedEntry = closureChangelog.slice(entryStart, entryEnd + 1);
+  const changelogSection = proposalSection(PROPOSAL_HEADINGS[5]);
+  const isolationSteps = [
+    ...changelogSection.matchAll(/^\d+\. (.+)$/gm),
+  ].map((match) => match[1]);
+  const changelogRegistryLines = [
+    "Closure CHANGELOG Git Blob: `9ad2372d835636cbf9cb9a7c7b88bcdd7a9bbcf7`",
+    "Closure CHANGELOG SHA-256: 47afb4bb177ddda93ff547600def276ad3499d2ddf7454fcf287f75f82308254",
+    "Parent CHANGELOG Git Blob: `a2fe6e1d58a65134a803854f0fe8670f3c50ae1d`",
+    "Parent CHANGELOG SHA-256: ead28225e09a9ed91f139bf48214985e8fd64252adbafdabdf6f0e78c7c771b9",
+    "Entry Deletion Range Start Offset: 13",
+    "Entry Deletion Range End-Exclusive Offset: 1109",
+    "Entry Deletion Range Length: 1096",
+    "Entry Deletion Range SHA-256: 112b5fde8fb5839925a6aca81de76e8bc94d2aea0b5e5b4ef0523165b2d783c9",
+    "Pre-Range Prefix SHA-256: 2d68c5b88ac4872c603d66e65137074cfbf18827dfe756250942f8a213694071",
+    "Post-Range Suffix SHA-256: 044856904c424454d3c66da71df02c5e394d4adc67931795ed1f01f6e28daea7",
+  ];
   add(
     blockMarkerIsUnique("EX2-CHANGELOG-ENTRY") &&
       blockMarkerIsUnique("EX4-CHANGELOG-ENTRY") &&
-      sectionHash(PROPOSAL_HEADINGS[5]) ===
-        "0c35bee05b0b341500bb86f2ff178b9ca5ba614dc6344e19f1182466b5e14568" &&
+      changelogSection.split("\n").length === 76 &&
+      changelogSection.split("\n").filter(Boolean).length === 45 &&
+      changelogRegistryLines.every((line) => exactLineOnce(changelogSection, line)) &&
       ex2Entry === extractedEntry &&
-      sha256(ex2Entry) ===
-        "112b5fde8fb5839925a6aca81de76e8bc94d2aea0b5e5b4ef0523165b2d783c9" &&
+      ex2Entry.split("\n").length === 16 &&
+      ex2Entry.split("\n").filter(Boolean).length === 9 &&
       blocks["EX4-CHANGELOG-ENTRY"] === EXACT_EX4_CHANGELOG_ENTRY &&
+      blocks["EX4-CHANGELOG-ENTRY"].split("\n").length === 16 &&
+      blocks["EX4-CHANGELOG-ENTRY"].split("\n").filter(Boolean).length === 10 &&
       entryStart === 13 &&
       entryEnd + 1 === 1109 &&
       Buffer.byteLength(ex2Entry) === 1096 &&
@@ -530,10 +658,13 @@ function semanticProposalFailures(
       source.includes(
         "Compute `closure.slice(0, start) + closure.slice(endExclusive)` without normalization or trimming.",
       ) &&
-      sha256(closureChangelog) ===
-        "47afb4bb177ddda93ff547600def276ad3499d2ddf7454fcf287f75f82308254" &&
-      sha256(parentChangelog) ===
-        "ead28225e09a9ed91f139bf48214985e8fd64252adbafdabdf6f0e78c7c771b9" &&
+      isolationSteps.length === 6 &&
+      isolationSteps[0]?.startsWith("Read closure content only from") &&
+      isolationSteps[1] === "Require both Git blobs and both SHA-256 values above." &&
+      isolationSteps[2]?.startsWith("Require the exact heading line to occur once") &&
+      isolationSteps[3]?.startsWith("Require `start = 13`, `endExclusive = 1109`") &&
+      isolationSteps[4]?.startsWith("Compute `closure.slice(0, start) + closure.slice(endExclusive)`") &&
+      isolationSteps[5]?.startsWith("Independently require the closure-to-parent CHANGELOG diff") &&
       source.split(
         "## CSA-V1-EX4 — EX3 Authorization Chain Remediation Atomic Closure",
       ).length === 2 &&
@@ -563,19 +694,20 @@ function semanticProposalFailures(
   const responsibilities = [
     ...proposalSection(PROPOSAL_HEADINGS[6]).matchAll(/^\d+\. (.+)$/gm),
   ].map((match) => match[1]);
+  const exactResponsibilities = [
+    "Replace the EX2 LifecycleCorrectionReview whole document exactly as section 3 specifies; preserve its independent PASS and zero-finding conclusion.",
+    "Add only the literal EX2 closure-parent binding and historical CHANGELOG isolation algorithms in sections 5 and 6, while preserving every existing EX2 invariant and later-HEAD ancestry behavior.",
+    "Delete the exact unauthorized section and update only the existing EX3 and EX4 FreezePolicy sections in place to their confirmed, closed, non-implementation states; preserve all other bytes.",
+    "Update only the existing EX3 and EX4 Roadmap sections in place to their confirmed, closed, non-implementation states; Roadmap byte zero remains byte-for-byte unchanged and no second section is created.",
+    "Add one exact EX4 closure entry only, while preserving the historical EX2 entry and proving its `284c`/`7709` isolation exactly as section 6 specifies.",
+    "Set the EX3 GovernanceEvidenceCorrectionReview confirmation metadata to `CONFIRMED`, retain `Architecture Exception: PASS`, `Critical Findings: 0`, `Important Findings: 0`, and `Implementation Authority: NONE`, bind the EX4 proposal/review evidence, and state that application occurred only in the final atomic closure.",
+    "Extend the dedicated EX3 regression to resolve the final closure and its ReviewBaseline parent from unique Git first-add history; bind exact nine-path correction membership within the thirteen-path closure, confirmation, immutable review evidence, exact EX3 FreezeRecord content, canonical/Dashboard/Roadmap/old-FreezeRecord preservation, and `Implementation Authority: NONE`.",
+    "Transition the existing EX3 exception from `Status: APPROVED` to `Status: APPROVED AND CLOSED`, set its final confirmation metadata to confirmed, record that its former V1–V4 authority claims remain immutable historical evidence with current effect `NONE`, and add no successor baseline or authority.",
+    "Create the EX3 GovernanceEvidenceCorrectionFreezeRecord only in the final closure. It must record `Status: FROZEN`, `Architecture Exception: PASS`, `Implementation Authority: NONE`, confirmed final question/response evidence, the externally resolved EX4 ReviewBaseline parent, proposal and both review SHA-256 values, the exact nine-path correction registry, the containing thirteen-path closure commit, the unchanged canonical SHA-256, Dashboard/CBP4, Roadmap byte-zero, original and EX2 FreezeRecord preservation, closure of all four defects, and a unique first-add/ancestor/immutability rule. Its prose may cross-check but never define the closure parent.",
+  ];
   add(
-    sectionHash(PROPOSAL_HEADINGS[6]) ===
-      "6dcef93caf6b1c6e0a8f7f238c07e524929a973c1f2724d080682cecaa94acf3" &&
-      responsibilities.length === 9 &&
-      responsibilities[0]?.startsWith("Replace the EX2 LifecycleCorrectionReview whole document exactly") &&
-      responsibilities[1]?.startsWith("Add only the literal EX2 closure-parent binding") &&
-      responsibilities[2]?.startsWith("Delete the exact unauthorized section") &&
-      responsibilities[3]?.startsWith("Update only the existing EX3 and EX4 Roadmap sections") &&
-      responsibilities[4]?.startsWith("Add one exact EX4 closure entry only") &&
-      responsibilities[5]?.startsWith("Set the EX3 GovernanceEvidenceCorrectionReview confirmation metadata") &&
-      responsibilities[6]?.startsWith("Extend the dedicated EX3 regression") &&
-      responsibilities[7]?.startsWith("Transition the existing EX3 exception") &&
-      responsibilities[8]?.startsWith("Create the EX3 GovernanceEvidenceCorrectionFreezeRecord only"),
+    proposalSection(PROPOSAL_HEADINGS[6]).split("\n").length === 27 &&
+      JSON.stringify(responsibilities) === JSON.stringify(exactResponsibilities),
     "nine-responsibilities",
   );
 
@@ -585,22 +717,39 @@ function semanticProposalFailures(
   add(
     blockMarkerIsUnique("FINAL-THIRTEEN-PATHS") &&
       JSON.stringify(thirteen) === JSON.stringify(FINAL_CLOSURE_PATHS) &&
-      sectionHash(PROPOSAL_HEADINGS[7]) ===
-        "aa1f4a6f470a788902686a7f15e6ca5459d9a86c66f28fd8a6d0d8b683a7cbc8" &&
+      proposalSection(PROPOSAL_HEADINGS[7]).split("\n").length === 19 &&
       source.includes(
         "The nine-path correction intent is not the thirteen-path final closure diff",
+      ) &&
+      proposalSection(PROPOSAL_HEADINGS[7]).includes(
+        "The four additional paths confirm the EX4 independent review, bind the dedicated EX4 closure/history regression, close the existing EX4 exception, and create the EX4 FreezeRecord.",
       ) &&
       new Set(thirteen).size === 13,
     "thirteen-boundary",
   );
 
+  const preconditions = proposalSection(PROPOSAL_HEADINGS[1]);
+  const exactPreconditionLines = [
+    `- Current evidence source commit: \`${TASK2_PARENT}\`.`,
+    `- EX2 closure commit: \`${EX2_CLOSURE}\`.`,
+    `- EX2 closure external Git parent: \`${EX2_CLOSURE_PARENT}\`.`,
+    "- EX2 closure changed exactly nine paths, resolved from `git diff-tree`, not from FreezeRecord or closure prose.",
+    `- Corrected canonical SHA-256: \`${CANONICAL_SHA256}\`.`,
+    "- Canonical Git blob at the current evidence source: `6cf5e36d7d23b0f6aaeb2ea391d0346d0de1aa80`.",
+    "- Dashboard Git blob: `a98d32f45ac78d7de7972d2bf0ae0c2a14ff1946`; SHA-256: `cef8fed959114443f5d08d5aa18bd4f73d80a6b39c9df7961cf89ad36e570964`.",
+    "- MDS Git blob: `a061b555c185bd8d2e020ae15a9ad886c6780e4d`; SHA-256: `f6991de5cf4b2c01fbac8a53ba05102dc5f50262a442f2e59d8bcc68f2418ec9`.",
+    "- Original Freeze Record Git blob: `0e94663f36da9a0d0a148b26250a9e187f9ac54d`; SHA-256: `5bc20a78f54781e2eaca0ec24243cb995b777d935b403231f9045e51a36396fd`.",
+    "- EX2 Freeze Record Git blob: `26e2bac8474ab6a1e527dfcf84f54335fcf9c05e`; SHA-256: `22eaaae176e7f1fa479314a783e2a5ef5c411e95604c20b365c56f4ca5ab1dff`.",
+    "- Roadmap Git blob at the current evidence source: `1ca84f86810a99511b3eb783cf81a407d20258d1`; SHA-256: `8118f98c01a98f81da34f968d5e787bf0ba9bee0f31e70ed9c888a59322a9584`; Roadmap byte zero remains byte-for-byte unchanged.",
+    "- The proposal source commit must still be the unique Git first-add commit described in section 10, and the future closure parent must be the unique EX4 ReviewBaseline first-add commit independently resolved from Git history.",
+    "- The canonical, Dashboard, MDS, original Freeze Record, EX2 Freeze Record, EX4 plan, and EX4 ReviewBaseline are never Task 6 mutation targets.",
+  ];
   add(
-    sectionHash(PROPOSAL_HEADINGS[1]) ===
-      "368ba24b33e68837cf735481b486f3fab61bfc3a64f6af0a7ffeb1d10c084bfd" &&
-      sectionHash(PROPOSAL_HEADINGS[8]) ===
-        "654f9ece3c0c12d034d358c9060924cffe0fa747beb552c55b63ca2cce67bbfe" &&
-      sectionHash(PROPOSAL_HEADINGS[9]) ===
-        "dd2cfdd4c56821ec1c4164c6cf0f927966f5c7f2ed364969819a02d9ddbf5571" &&
+    preconditions.split("\n").length === 17 &&
+      preconditions.match(/^- /gm)?.length === 13 &&
+      exactPreconditionLines.every((line) => exactLineOnce(preconditions, line)) &&
+      proposalSection(PROPOSAL_HEADINGS[8]).split("\n").length === 5 &&
+      proposalSection(PROPOSAL_HEADINGS[9]).split("\n").length === 10 &&
       source.includes("Roadmap byte zero remains byte-for-byte unchanged") &&
       source.includes("abort without writing any path") &&
       source.includes(
@@ -1068,9 +1217,43 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
     expect(semanticProposalMatches(proposal)).toBe(true);
   });
 
+  test("validates historical CHANGELOG isolation with raw bytes and rejects byte mutations", () => {
+    const closure = commitBuffer(EX2_CLOSURE, "docs/CHANGELOG.md");
+    const parent = commitBuffer(EX2_CLOSURE_PARENT, "docs/CHANGELOG.md");
+    const start = 13;
+    const endExclusive = 1109;
+    const range = closure.subarray(start, endExclusive);
+    const mutateByte = (source: Buffer, index: number, value: number) => {
+      const result = Buffer.from(source);
+      result[index] = value;
+      return result;
+    };
+    const removeByte = (source: Buffer, index: number) =>
+      Buffer.concat([source.subarray(0, index), source.subarray(index + 1)]);
+    const insert = (source: Buffer, index: number, bytes: Buffer) =>
+      Buffer.concat([source.subarray(0, index), bytes, source.subarray(index)]);
+
+    expect(validateHistoricalChangelogIsolation(closure, parent)).toBe(true);
+    for (const mutation of [
+      mutateByte(closure, start + 100, 0x58),
+      mutateByte(closure, 0, 0x58),
+      mutateByte(closure, endExclusive + 10, 0x58),
+      insert(closure, endExclusive, range),
+      mutateByte(closure, start + 3, 0x58),
+      insert(closure, endExclusive, Buffer.from("\n## Ambiguous Extra Heading\n")),
+      removeByte(closure, endExclusive - 1),
+      insert(closure, endExclusive, Buffer.from("\n")),
+      Buffer.from(closure.toString("utf8").replaceAll("\n", "\r\n")),
+    ]) {
+      expect(validateHistoricalChangelogIsolation(mutation, parent)).toBe(false);
+    }
+  });
+
   test("keeps semantic validation independent from immutable identity", () => {
     expect(semanticProposalMatches(proposal)).toBe(true);
     expect(immutableProposalIdentityMatches(proposal)).toBe(true);
+    expect(semanticProposalFailures.toString()).not.toContain("sha256(");
+    expect(semanticProposalFailures.toString()).not.toContain("sectionHash");
     expectSemanticFailure(
       proposal.replace(
         "Canonical Mutation Authority: EXHAUSTED BY EX2 CLOSURE",
@@ -1120,6 +1303,22 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
       ),
       "nine-paths",
     );
+  });
+
+  test("checks immutable proposal and source evidence hashes separately", () => {
+    expect(immutableProposalIdentityMatches(proposal)).toBe(true);
+    expect(REVIEW_SOURCE_BLOB_AT_TASK2_PARENT).toBe(
+      "f8fbacc7b2b887884e268277dd2ed1ebf329d330",
+    );
+    expect(sha256(REVIEW_SOURCE_AT_TASK2_PARENT)).toBe(
+      "79e76d5a04347fed63aa0e3fea5fca9d99f1690133c9b00008eca7a814a923e7",
+    );
+    expect(sha256(exactBlock(proposal, "EX2-REVIEW-TARGET"))).toBe(
+      "cdbf40b70c71617501b8558c8f19d0584e6893f71cb132563a81ed40551f2455",
+    );
+    expect(
+      sha256(exactBlock(proposal, "FREEZEPOLICY-DELETION-SOURCE")),
+    ).toBe("a4fac1211f6a04478d4afd42b1d08a19a23bad70bf935378c9c07fb2a599f3b2");
   });
 
   test("preserves historical first-add and resolves the externally confirmed exact two-path revision", () => {
@@ -1216,6 +1415,27 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
         proposal.replace(
           "<!-- EX2-REVIEW-TARGET:END -->",
           "Stale sentence: the reviewed proposal has not been applied.\n<!-- EX2-REVIEW-TARGET:END -->",
+        ),
+        "review-target",
+      ],
+      [
+        proposal.replace(
+          "historical review conclusion.",
+          "archived review conclusion.",
+        ),
+        "review-target",
+      ],
+      [
+        proposal.replace(
+          "<!-- EX2-REVIEW-TARGET:BEGIN -->\n# Conceptual",
+          "<!-- EX2-REVIEW-TARGET:BEGIN -->\nUnrelated introduction.\n# Conceptual",
+        ),
+        "review-target",
+      ],
+      [
+        proposal.replace(
+          "<!-- EX2-REVIEW-TARGET:END -->",
+          "The review awaits application.\n<!-- EX2-REVIEW-TARGET:END -->",
         ),
         "review-target",
       ],
