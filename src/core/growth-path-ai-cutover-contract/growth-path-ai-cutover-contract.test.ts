@@ -67,4 +67,46 @@ describe("Growth Path AI cutover contract", () => {
       expect(validateGrowthPathAICutoverCommit(attacked, { ...expected, aggregateVersion })).toEqual(expect.objectContaining({ ok: false }));
     }
   });
+  test("fails closed without invoking hostile object behavior", () => {
+    const nullPrototype = Object.assign(Object.create(null) as Record<string, unknown>, envelope);
+    const throwingGetter = { ...envelope } as Record<string, unknown>;
+    Object.defineProperty(throwingGetter, "candidate", {
+      enumerable: true,
+      get() { throw new Error("candidate getter must not run"); },
+    });
+    const throwingProxy = new Proxy({ ...envelope }, {
+      ownKeys() { throw new Error("proxy ownKeys trap"); },
+    });
+    const hostileExpected = new Proxy({ ...expected }, {
+      getOwnPropertyDescriptor() { throw new Error("expected descriptor trap"); },
+    });
+
+    for (const [name, value, context] of [
+      ["null prototype", nullPrototype, expected],
+      ["throwing getter", throwingGetter, expected],
+      ["throwing proxy", throwingProxy, expected],
+      ["hostile expected", envelope, hostileExpected],
+    ] as const) {
+      expect(() => validateGrowthPathAICutoverCommit(value, context), name).not.toThrow();
+      expect(validateGrowthPathAICutoverCommit(value, context), name).toEqual(expect.objectContaining({ ok: false }));
+    }
+  });
+  test("rejects symbols, sparse or decorated arrays, and non-finite JSON numbers", () => {
+    const symbolEnvelope = { ...envelope } as GrowthPathAICutoverCommitEnvelope & { [key: symbol]: string };
+    symbolEnvelope[Symbol("hidden")] = "reject";
+    const sparseStages = structuredClone(candidate.stages);
+    delete sparseStages[1];
+    const decoratedStages = structuredClone(candidate.stages) as typeof candidate.stages & { hidden?: string };
+    decoratedStages.hidden = "reject";
+    const attacks: Array<[string, unknown]> = [
+      ["symbol key", symbolEnvelope],
+      ["sparse array", { ...envelope, candidate: { ...candidate, stages: sparseStages } }],
+      ["extra array key", { ...envelope, candidate: { ...candidate, stages: decoratedStages } }],
+      ["non-finite candidate number", { ...envelope, candidate: { ...candidate, confidence: Number.NaN } }],
+    ];
+    for (const [name, attacked] of attacks) {
+      expect(() => validateGrowthPathAICutoverCommit(attacked, expected), name).not.toThrow();
+      expect(validateGrowthPathAICutoverCommit(attacked, expected), name).toEqual(expect.objectContaining({ ok: false }));
+    }
+  });
 });

@@ -50,7 +50,7 @@ actor PlanningMockAdapter: PlanningMockGenerating {
             candidate: response.candidate,
             generationAudit: response.responsibility == .goalAnalysis
                 ? PlanningMockGenerationAudit(
-                    knowledgeVersion: "mock-knowledge.v1",
+                    knowledgeVersion: "1.0.0",
                     promptVersion: "planning-mock.goal-analysis.v1",
                     outputSchemaVersion: "1.0.0",
                     modelIdentifier: "planning-mock-fixture",

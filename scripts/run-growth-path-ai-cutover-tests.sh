@@ -28,9 +28,12 @@ swiftc -swift-version 6 -strict-concurrency=complete \
   -o "$BUILD_DIR/growth-path-ai-cutover-tests"
 
 MOCK_PORT_FILE="$BUILD_DIR/mock-port"
+REQUEST_COUNT_FILE="$BUILD_DIR/mock-request-count"
 node -e '
 const fs = require("node:fs");
 const http = require("node:http");
+let requestCount = 0;
+fs.writeFileSync(process.argv[2], "0");
 const content = JSON.stringify({
   goalUnderstanding: { originalGoal: "上架 RMP Life OS", normalizedGoal: "在 180 天内完成 RMP Life OS 并通过 App Store 上架", successDefinition: "RMP Life OS 可从 App Store 下载并完成规划主链", deadline: "2027-01-11" },
   pathArchitecture: { pathType: "iterative", reason: "产品交付需要实现、验证和反馈闭环", confidence: 0.94 },
@@ -52,11 +55,13 @@ const content = JSON.stringify({
 const body = JSON.stringify({ choices: [{ message: { content } }] });
 const server = http.createServer((request, response) => {
   if (request.method !== "POST" || request.url !== "/v1/chat/completions") { response.writeHead(404); response.end(); return; }
+  requestCount += 1;
+  fs.writeFileSync(process.argv[2], String(requestCount));
   response.writeHead(200, { "content-type": "application/json", "x-request-id": "provider-e2e-1" });
   response.end(body);
 });
 server.listen(0, "127.0.0.1", () => fs.writeFileSync(process.argv[1], String(server.address().port)));
-' "$MOCK_PORT_FILE" &
+' "$MOCK_PORT_FILE" "$REQUEST_COUNT_FILE" &
 MOCK_SERVER_PID=$!
 for _ in {1..100}; do
   [[ -s "$MOCK_PORT_FILE" ]] && break
@@ -70,4 +75,5 @@ NANPOWAN_API_KEY="local-cutover-test-key" \
 OPENAI_GROWTH_PATH_MODEL="local-cutover-model" \
 "$BUILD_DIR/growth-path-ai-cutover-tests" \
   "$TEST_ROOT" \
-  "$ROOT/mylifeos/mylifeos/Resources/PlanningMockFlow"
+  "$ROOT/mylifeos/mylifeos/Resources/PlanningMockFlow" \
+  "$REQUEST_COUNT_FILE"

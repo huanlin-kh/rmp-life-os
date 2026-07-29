@@ -4,28 +4,37 @@ import { GROWTH_PATH_AI_CUTOVER_COMMIT_FIELDS } from "./permissions";
 import type { GrowthPathAICutoverExpectedContext, GrowthPathAICutoverIssue, GrowthPathAICutoverIssueCode, GrowthPathAICutoverValidationResult } from "./types";
 
 const allowedFields = new Set<string>(GROWTH_PATH_AI_CUTOVER_COMMIT_FIELDS);
+const expectedContextFields = new Set(["goalId", "aggregateVersion", "generationId", "requestFingerprint"]);
 const auditStringFields = ["knowledgeVersion", "promptVersion", "outputSchemaVersion", "modelIdentifier", "startedAt", "completedAt", "rawResponse"] as const;
 
 export function validateGrowthPathAICutoverCommit(value: unknown, expected: GrowthPathAICutoverExpectedContext): GrowthPathAICutoverValidationResult {
-  const issues: GrowthPathAICutoverIssue[] = [];
-  if (!isRecord(value)) return result([issue("INVALID_ENVELOPE", "/", "commit envelope must be an object")]);
-  for (const field of Object.keys(value)) if (!allowedFields.has(field)) issues.push(issue("UNKNOWN_COMMIT_FIELD", `/${field}`, `commit field is not allowed: ${field}`));
-  if (!exactKeys(value, allowedFields)) issues.push(issue("INVALID_ENVELOPE", "/", "commit envelope must contain the exact canonical field set"));
-  if (value.schemaVersion !== "1.0.0" || value.responsibility !== "goal_analysis") issues.push(issue("INVALID_ENVELOPE", "/", "schemaVersion and responsibility must match the cutover contract"));
-  if (!isVisibleIdentifier(value.goalId) || !isVisibleIdentifier(value.generationId) || !isVisibleIdentifier(value.requestFingerprint)) {
-    issues.push(issue("INVALID_ENVELOPE", "/", "commit identifiers must be canonical visible identifiers"));
+  try {
+    const safeValue = canonicalJSONSnapshot(value);
+    const safeExpected = canonicalJSONSnapshot(expected);
+    const issues: GrowthPathAICutoverIssue[] = [];
+    if (!isRecord(safeValue) || !isRecord(safeExpected) || !exactKeys(safeExpected, expectedContextFields)) {
+      return result([issue("INVALID_ENVELOPE", "/", "commit envelope and expected context must be canonical objects")]);
+    }
+    for (const field of Object.keys(safeValue)) if (!allowedFields.has(field)) issues.push(issue("UNKNOWN_COMMIT_FIELD", `/${field}`, `commit field is not allowed: ${field}`));
+    if (!exactKeys(safeValue, allowedFields)) issues.push(issue("INVALID_ENVELOPE", "/", "commit envelope must contain the exact canonical field set"));
+    if (safeValue.schemaVersion !== "1.0.0" || safeValue.responsibility !== "goal_analysis") issues.push(issue("INVALID_ENVELOPE", "/", "schemaVersion and responsibility must match the cutover contract"));
+    if (!isVisibleIdentifier(safeValue.goalId) || !isVisibleIdentifier(safeValue.generationId) || !isVisibleIdentifier(safeValue.requestFingerprint)) {
+      issues.push(issue("INVALID_ENVELOPE", "/", "commit identifiers must be canonical visible identifiers"));
+    }
+    if (!Number.isSafeInteger(safeValue.expectedAggregateVersion) || (safeValue.expectedAggregateVersion as number) < 0) {
+      issues.push(issue("INVALID_ENVELOPE", "/expectedAggregateVersion", "aggregate version must be a non-negative safe integer"));
+    }
+    compare(safeValue.goalId, safeExpected.goalId, "STALE_GOAL", "/goalId", issues);
+    compare(safeValue.expectedAggregateVersion, safeExpected.aggregateVersion, "STALE_AGGREGATE_VERSION", "/expectedAggregateVersion", issues);
+    compare(safeValue.generationId, safeExpected.generationId, "STALE_GENERATION_ID", "/generationId", issues);
+    compare(safeValue.requestFingerprint, safeExpected.requestFingerprint, "STALE_REQUEST_FINGERPRINT", "/requestFingerprint", issues);
+    if (!validatePlanningAICandidate(safeValue.candidate).ok) issues.push(issue("INVALID_CANDIDATE", "/candidate", "candidate violates the frozen Planning contract"));
+    validateAudit(safeValue.audit, issues);
+    if (!validatesAsCanonicalResponse(safeValue)) issues.push(issue("AUDIT_INCOMPLETE", "/audit", "candidate and audit must form one canonical validated response"));
+    return result(issues);
+  } catch {
+    return result([issue("INVALID_ENVELOPE", "/", "commit envelope and expected context must be canonical JSON values")]);
   }
-  if (!Number.isSafeInteger(value.expectedAggregateVersion) || (value.expectedAggregateVersion as number) < 0) {
-    issues.push(issue("INVALID_ENVELOPE", "/expectedAggregateVersion", "aggregate version must be a non-negative safe integer"));
-  }
-  compare(value.goalId, expected.goalId, "STALE_GOAL", "/goalId", issues);
-  compare(value.expectedAggregateVersion, expected.aggregateVersion, "STALE_AGGREGATE_VERSION", "/expectedAggregateVersion", issues);
-  compare(value.generationId, expected.generationId, "STALE_GENERATION_ID", "/generationId", issues);
-  compare(value.requestFingerprint, expected.requestFingerprint, "STALE_REQUEST_FINGERPRINT", "/requestFingerprint", issues);
-  if (!validatePlanningAICandidate(value.candidate).ok) issues.push(issue("INVALID_CANDIDATE", "/candidate", "candidate violates the frozen Planning contract"));
-  validateAudit(value.audit, issues);
-  if (!validatesAsCanonicalResponse(value)) issues.push(issue("AUDIT_INCOMPLETE", "/audit", "candidate and audit must form one canonical validated response"));
-  return result(issues);
 }
 function validateAudit(value: unknown, issues: GrowthPathAICutoverIssue[]): void {
   if (!isRecord(value)) { issues.push(issue("AUDIT_INCOMPLETE", "/audit", "generation audit must be an object")); return; }
@@ -48,17 +57,60 @@ function hasVisibleText(value: unknown): value is string {
     && /[^\s\p{Cc}\p{Default_Ignorable_Code_Point}\u3164\uFFA0]/u.test(value);
 }
 function validatesAsCanonicalResponse(value: Record<string, unknown>): boolean {
+  return validateGrowthPathAIResponse({
+    schemaVersion: value.schemaVersion,
+    requestId: value.generationId,
+    generationId: value.generationId,
+    requestFingerprint: value.requestFingerprint,
+    responsibility: value.responsibility,
+    candidate: value.candidate,
+    audit: value.audit,
+  }).ok;
+}
+
+function canonicalJSONSnapshot(value: unknown, ancestors = new WeakSet<object>()): unknown {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError("non-finite JSON number");
+    return value;
+  }
+  if (typeof value !== "object") throw new TypeError("non-JSON value");
+  if (ancestors.has(value)) throw new TypeError("cyclic JSON value");
+  ancestors.add(value);
   try {
-    return validateGrowthPathAIResponse(structuredClone({
-      schemaVersion: value.schemaVersion,
-      requestId: value.generationId,
-      generationId: value.generationId,
-      requestFingerprint: value.requestFingerprint,
-      responsibility: value.responsibility,
-      candidate: value.candidate,
-      audit: value.audit,
-    })).ok;
-  } catch {
-    return false;
+    const prototype = Object.getPrototypeOf(value);
+    const keys = Reflect.ownKeys(value);
+    if (Array.isArray(value)) {
+      if (prototype !== Array.prototype || keys.some((key) => typeof key === "symbol")) throw new TypeError("non-canonical array");
+      const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+      if (!lengthDescriptor || !("value" in lengthDescriptor) || !Number.isSafeInteger(lengthDescriptor.value) || lengthDescriptor.value < 0) {
+        throw new TypeError("invalid array length");
+      }
+      const length = lengthDescriptor.value as number;
+      if (keys.length !== length + 1) throw new TypeError("sparse or decorated array");
+      const snapshot: unknown[] = [];
+      for (let index = 0; index < length; index += 1) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+        if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) throw new TypeError("sparse or accessor array");
+        snapshot.push(canonicalJSONSnapshot(descriptor.value, ancestors));
+      }
+      return snapshot;
+    }
+    if (prototype !== Object.prototype || keys.some((key) => typeof key === "symbol")) throw new TypeError("non-canonical object");
+    const snapshot: Record<string, unknown> = {};
+    for (const key of keys) {
+      if (typeof key !== "string") throw new TypeError("symbol key");
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) throw new TypeError("accessor or hidden property");
+      Object.defineProperty(snapshot, key, {
+        value: canonicalJSONSnapshot(descriptor.value, ancestors),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+    }
+    return snapshot;
+  } finally {
+    ancestors.delete(value);
   }
 }
