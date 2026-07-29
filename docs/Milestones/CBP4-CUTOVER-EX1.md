@@ -67,7 +67,7 @@ Verified on 2026-07-29:
 | --- | --- |
 | Cutover Knowledge, Contract, Engine, and integration suite | PASS — 35 tests |
 | Cutover Architecture acceptance | PASS — 7 tests; no findings |
-| Gate and frozen-source governance tests | PASS — 138 tests |
+| Gate and frozen-source governance tests | PASS — 140 tests |
 | `npm run test:planning:mock:full` | PASS — 93 mock-flow tests, 90 CBP1 tests, 86 persistence tests, and all Swift runners |
 | `npm run test:planning:swiftdata:full` | PASS — 93 TypeScript tests and all record, contract, and repository runners |
 | `npx tsc --noEmit -p tsconfig.planning.json` | PASS — no diagnostics |

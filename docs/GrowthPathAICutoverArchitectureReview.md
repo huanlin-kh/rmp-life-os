@@ -76,7 +76,7 @@ cannot leave a candidate-only or audit-only canonical state.
 
 - Cutover Knowledge/Contract/Engine/Integration suite: 35/35 PASS.
 - Cutover Architecture acceptance before Freeze: 7/7 PASS.
-- Gate and frozen-source governance regression: 138/138 PASS.
+- Gate and frozen-source governance regression: 140/140 PASS.
 - Complete Planning Mock regression: PASS, including 93 mock-flow, 90 CBP1,
   86 persistence tests, and all Swift runners.
 - Complete Planning SwiftData regression: PASS, including 93 TypeScript tests
