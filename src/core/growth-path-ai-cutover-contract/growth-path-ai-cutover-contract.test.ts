@@ -40,8 +40,8 @@ describe("Growth Path AI cutover contract", () => {
   });
   test("rejects non-canonical audit keysets and hostile audit values", () => {
     const attacks: Array<[string, GrowthPathAICutoverCommitEnvelope]> = [
-      ["extra audit field", { ...envelope, audit: { ...envelope.audit, apiKey: "secret" } } as GrowthPathAICutoverCommitEnvelope],
-      ["extra validation field", { ...envelope, audit: { ...envelope.audit, validationResult: { ...envelope.audit.validationResult, generationId: envelope.generationId } } } as GrowthPathAICutoverCommitEnvelope],
+      ["extra audit field", { ...envelope, audit: { ...envelope.audit, apiKey: "secret" } } as unknown as GrowthPathAICutoverCommitEnvelope],
+      ["extra validation field", { ...envelope, audit: { ...envelope.audit, validationResult: { ...envelope.audit.validationResult, generationId: envelope.generationId } } } as unknown as GrowthPathAICutoverCommitEnvelope],
       ["control in model", { ...envelope, audit: { ...envelope.audit, modelIdentifier: "model\u0000v1" } }],
       ["invisible raw response", { ...envelope, audit: { ...envelope.audit, rawResponse: "\u200B" } }],
       ["infinite latency", { ...envelope, audit: { ...envelope.audit, latencyMilliseconds: Number.POSITIVE_INFINITY } }],
