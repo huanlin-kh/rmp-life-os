@@ -274,6 +274,16 @@ Freeze evidence:
 
 This record does not authorize implementation. After the certified CBP2-EX1 integration, the Dashboard narrows `Closed Beta Preparation` to its next governed sub-milestone, Growth Path AI (CBP4); M1–M6 remain Frozen and M7 remains locked.
 
+## Conceptual System Architecture v1.0
+
+Status: Candidate Documentation Authorized
+
+Implementation Authority: NONE
+
+Delivery Milestone: Growth Path AI (CBP4) remains unchanged
+
+`CSA-V1-EX1` authorizes only the candidate architecture document, dedicated acceptance test, independent Architecture Review, Freeze Record, and global governance registration. It does not authorize implementation, change the Dashboard, open Database Design or M7, or modify Runtime, Kernel, Technical Architecture, or M1–M6 Frozen modules.
+
 ## CBP1: Planning Data Foundation
 
 Status: Frozen

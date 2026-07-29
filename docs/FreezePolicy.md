@@ -160,6 +160,29 @@ The exception does not modify the Technical Architecture specification or author
 label to its generated next sub-milestone, Growth Path AI (CBP4). It does not change the frozen
 architecture or authorize implementation outside the Dashboard and MDS.
 
+### CSA-V1-EX1 Conceptual Architecture Documentation
+
+`CSA-V1-EX1` is an architecture-only documentation exception. `Growth Path AI (CBP4)` remains the Dashboard's only Allowed Next Step and the exception grants no implementation authority, including no authority to implement CBP4 on this branch.
+
+Its exact scope is limited to:
+
+- `docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md`;
+- `docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md`;
+- `docs/ConceptualSystemArchitectureV1Review.md`;
+- `docs/ConceptualSystemArchitectureV1FreezeRecord.md`;
+- `tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts`;
+- `docs/FreezePolicy.md`;
+- `docs/RMP-Roadmap.md`;
+- `docs/CHANGELOG.md`.
+
+No Database, API, Runtime, Kernel, Engine, AI, UI, M7, or M1–M6 Frozen module work is authorized. The existing byte-zero `RMP-Freeze-Exception-V1` record must not be modified or supplemented. CSE, `PlanningCoordinator`, SwiftUI delivery, non-fact Projection, and stateless Engine invariants remain unchanged.
+
+Every change in this exception scope must pass:
+
+```bash
+npx vitest run tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts
+```
+
 ## CBP1 Frozen
 
 CBP1 Status: Frozen
