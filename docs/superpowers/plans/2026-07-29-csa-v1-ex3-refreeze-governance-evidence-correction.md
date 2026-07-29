@@ -4,7 +4,7 @@
 
 **Goal:** Correct four governance-evidence defects found after the EX2 refreeze without changing the canonical architecture, its SHA-256, its semantics, or any implementation authority.
 
-**Architecture:** `CSA-V1-EX3` is a governance-evidence-only Architecture Exception. Before final confirmation it authorizes only an exact evidence-correction proposal and independent review; after confirmation it atomically corrects the EX2 Review, removes the unpreauthorized second FreezePolicy section, hardens closure-parent and CHANGELOG isolation checks, registers one EX3 freeze record, and closes the pre-registered EX3 sections.
+**Architecture:** `CSA-V1-EX3` is a governance-evidence-only Architecture Exception. Before final confirmation, EX3 permits exactly these three stages in order: the non-authoritative proposal, the independent EX3 review, then the mechanical ReviewBaseline checkpoint; the dedicated EX3 test may change only to lock those three stages. No canonical or governance correction may be applied before final confirmation. After confirmation it atomically corrects the EX2 Review, removes the unpreauthorized second FreezePolicy section, hardens closure-parent and CHANGELOG isolation checks, registers one EX3 freeze record, and closes the pre-registered EX3 sections.
 
 **Tech Stack:** Markdown governance records, Vitest acceptance tests, Git history and SHA-256 evidence.
 
@@ -34,6 +34,7 @@
 - `docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md` — narrow authorization and closure.
 - `docs/superpowers/plans/2026-07-29-csa-v1-ex3-refreeze-governance-evidence-correction.md` — this plan.
 - `docs/CSA-V1-EX3-AuthorizationBaseline.md` — immutable external checkpoint for complete authorization files and the final Task 1 compatibility-test blob.
+- `docs/CSA-V1-EX3-AuthorizationBaselineV2.md` — immutable superseding checkpoint for the corrected three-stage preconfirmation wording only.
 - `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionProposal.md` — exact non-authoritative correction registry.
 - `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md` — independent EX3 review.
 - `docs/ConceptualSystemArchitectureV1GovernanceEvidenceReviewBaseline.md` — immutable external review checkpoint and hard closure-parent authority.
@@ -53,6 +54,7 @@
 - EX3 never authorizes CBP4 implementation or any product implementation.
 - The user's EX3 authorization is not the later governance-evidence correction freeze confirmation.
 - AuthorizationBaseline and ReviewBaseline are external Git-history checkpoints. Closure metadata may only cross-check them and cannot define the expected closure parent.
+- AuthorizationBaselineV2 supersedes only stale exclusivity wording and adds no authority beyond the already planned ReviewBaseline checkpoint.
 - Final evidence correction, EX3 freeze record, confirmation and EX3 closure occur in one atomic commit.
 
 ### Task 1: Pre-authorize the exact EX3 correction scope
@@ -90,6 +92,27 @@ tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.ac
 - [ ] While EX3 is `APPROVED`, require complete current exception, plan, and AuthorizationBaseline bytes/blobs to equal the checkpoint. Reject appended authority text; selected-section checks are insufficient.
 - [ ] Commit `test: pin ex3 authorization and review baselines`.
 
+#### Task 1 quality checkpoint V2: Supersede stale exclusivity wording
+
+**Exact files:**
+
+```text
+docs/CSA-V1-EX3-AuthorizationBaselineV2.md
+docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md
+docs/superpowers/plans/2026-07-29-csa-v1-ex3-refreeze-governance-evidence-correction.md
+tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts
+docs/FreezePolicy.md
+docs/RMP-Roadmap.md
+tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts
+```
+
+- [ ] Require the V2 first-add commit parent to equal `097851150137effdb1a1f777987cf98401cbf593` and its diff to equal the exact seven paths above.
+- [ ] Preserve the original AuthorizationBaseline file and first-add blob as immutable historical evidence.
+- [ ] Record final revised exception and plan SHA-256 values, exact revised EX3 FreezePolicy/Roadmap section and body SHA-256 values, the historical final Task 1 EX2 lifecycle-test blob, and the new final V2 compatibility-test blob.
+- [ ] Correct preconfirmation to exactly three ordered stages: proposal, independent review, then mechanical ReviewBaseline checkpoint; dedicated-test changes may only lock those three stages. Reject a fourth artifact or omission of ReviewBaseline.
+- [ ] State explicitly that V2 adds no authority beyond the ReviewBaseline stage already present in the V1 plan.
+- [ ] Commit `docs: supersede ex3 authorization baseline wording`.
+
 ### Task 2: Create an exact non-authoritative evidence-correction proposal
 
 **Files:**
@@ -119,6 +142,8 @@ Capture the full proposal baseline SHA.
 - [ ] Run the dedicated EX3 test plus the EX2 lifecycle, conceptual, technical v1.1 and PEI v3 tests.
 - [ ] Commit `docs: review refreeze governance evidence correction`.
 
+AuthorizationBaselineV2 is the final authorization checkpoint for every future Task 3 ReviewBaseline and Task 5 closure assertion; the original AuthorizationBaseline remains immutable historical evidence.
+
 After the independent review and explicit spec/quality approval, and before asking the user, create one mechanical checkpoint commit that first-adds the ReviewBaseline record and updates only the dedicated EX3 test.
 
 ```text
@@ -146,7 +171,7 @@ Ask exactly:
 
 ### Task 5: Atomically apply and freeze EX3 after explicit confirmation
 
-**Prerequisite:** explicit affirmative answer to Task 4, with the presented unique ReviewBaseline checkpoint still at `HEAD`.
+**Prerequisite:** explicit affirmative answer to Task 4, with AuthorizationBaselineV2 as the final authorization checkpoint and the presented unique ReviewBaseline checkpoint still at `HEAD`.
 
 **Exact files:**
 - Modify: `docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md`

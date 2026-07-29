@@ -6,6 +6,8 @@ import { describe, expect, test } from "vitest";
 const EX2_CLOSURE = "284c2510cd1e6551b1ea99ff17ef0be0eb231473";
 const AUTHORIZATION_COMMIT =
   "5bfc4e2d3138a0274056ed935bdfbc66f8e49bed";
+const AUTHORIZATION_V1_CHECKPOINT =
+  "097851150137effdb1a1f777987cf98401cbf593";
 const REQUIRED_EX2_PARENT = "7709b48f93173db7e6f9b04ab17d830acd223cbd";
 const ORIGINAL_CANONICAL_FREEZE =
   "282f02fccef0cb9541b10d14e83895c59a8f9302";
@@ -20,6 +22,8 @@ const EX3_TEST_PATH =
 const EX3_FREEZE_RECORD =
   "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md";
 const AUTHORIZATION_BASELINE_PATH = "docs/CSA-V1-EX3-AuthorizationBaseline.md";
+const AUTHORIZATION_BASELINE_V2_PATH =
+  "docs/CSA-V1-EX3-AuthorizationBaselineV2.md";
 const REVIEW_BASELINE_PATH =
   "docs/ConceptualSystemArchitectureV1GovernanceEvidenceReviewBaseline.md";
 const PROPOSAL_PATH =
@@ -43,13 +47,14 @@ const AUTHORIZED_SCOPE = [
   `\`${PLAN_PATH}\` — EX3 execution plan; finalized and pinned by the authorization-baseline fix, then immutable.`,
   `\`${EXCEPTION_PATH}\` — narrow EX3 authorization and, only in the confirmed atomic correction, transition from \`APPROVED\` to \`APPROVED AND CLOSED\`.`,
   `\`${AUTHORIZATION_BASELINE_PATH}\` — immutable external checkpoint for the complete Task 1 authorization files and compatibility-test blob; first-added only in the exact four-path authorization-baseline fix commit.`,
+  `\`${AUTHORIZATION_BASELINE_V2_PATH}\` — immutable superseding checkpoint that corrects only stale preconfirmation exclusivity wording without adding authority beyond the already planned ReviewBaseline stage.`,
   `\`${PROPOSAL_PATH}\` — exact non-authoritative correction proposal before final confirmation; immutable in the confirmed atomic correction.`,
   `\`${REVIEW_PATH}\` — independent EX3 review before final confirmation, then confirmation metadata only in the confirmed atomic correction.`,
   `\`${REVIEW_BASELINE_PATH}\` — immutable external checkpoint first-added after independent review and spec/quality approval, before the user question; it is the hard closure-parent authority.`,
   `\`${EX3_FREEZE_RECORD}\` — new EX3 freeze evidence only after final confirmation and only in the confirmed atomic correction.`,
   `\`${EX3_TEST_PATH}\` — dedicated EX3 lifecycle protection; proposal/review protection before confirmation and exact closure protection in the confirmed atomic correction.`,
   "`docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md` — replace only the exact stale post-closure EX2 Review prose after final confirmation.",
-  "`tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts` — in Task 1 recognize only the exact pre-registered EX3 FreezePolicy/Roadmap sections without weakening any EX2 invariant; after final confirmation add only exact EX2 closure-parent binding and exact CHANGELOG-entry isolation.",
+  "`tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts` — in Task 1 and V2 recognize only the exact pre-registered EX3 FreezePolicy/Roadmap bodies without weakening any EX2 invariant; after final confirmation add only exact EX2 closure-parent binding and exact CHANGELOG-entry isolation.",
   `\`docs/FreezePolicy.md\` — pre-register and later update only this \`${HEADING}\` section; after final confirmation remove the exact complete \`${UNAUTHORIZED_EX2_HEADING}\` section; no second EX3 frozen section.`,
   `\`docs/RMP-Roadmap.md\` — pre-register and later update only this \`${HEADING}\` section; byte-zero remains immutable.`,
   "`docs/CHANGELOG.md` — add one exact EX3 governance-evidence correction freeze entry only in the confirmed atomic correction.",
@@ -71,6 +76,16 @@ const AUTHORIZATION_FIX_PATHS = [
   EX3_TEST_PATH,
 ] as const;
 
+const AUTHORIZATION_V2_FIX_PATHS = [
+  AUTHORIZATION_BASELINE_V2_PATH,
+  EXCEPTION_PATH,
+  PLAN_PATH,
+  EX3_TEST_PATH,
+  "docs/FreezePolicy.md",
+  "docs/RMP-Roadmap.md",
+  EX2_LIFECYCLE_TEST_PATH,
+] as const;
+
 const REVIEW_CHECKPOINT_PATHS = [REVIEW_BASELINE_PATH, EX3_TEST_PATH] as const;
 
 const REQUIRED_PRECONFIRMATION_PROTECTION = [
@@ -79,8 +94,17 @@ const REQUIRED_PRECONFIRMATION_PROTECTION = [
   `docs/ConceptualSystemArchitectureV1FreezeRecord.md@${EX2_CLOSURE}`,
   `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md@${EX2_CLOSURE}`,
   `docs/MilestoneDashboard.md@${EX2_CLOSURE}`,
-  `${EX2_LIFECYCLE_TEST_PATH}@${AUTHORIZATION_COMMIT}`,
+  `${EX2_LIFECYCLE_TEST_PATH}@AuthorizationBaselineV2`,
 ] as const;
+
+const EXACT_PRECONFIRMATION_STAGES = [
+  "non-authoritative proposal",
+  "independent EX3 review",
+  "mechanical ReviewBaseline checkpoint",
+] as const;
+
+const EXACT_PRECONFIRMATION_WORDING =
+  "Before final confirmation, EX3 permits exactly these three stages in order: the non-authoritative proposal, the independent EX3 review, then the mechanical ReviewBaseline checkpoint; the dedicated EX3 test may change only to lock those three stages. No canonical or governance correction may be applied before final confirmation.";
 
 const TASK5_PATHS = [
   "docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md",
@@ -102,7 +126,7 @@ Implementation Authority: NONE
 
 User Governance Evidence Freeze Confirmation: PENDING
 
-\`CSA-V1-EX3\` is a governance-evidence-only correction. The user's authorization to create and execute EX3 is not the later User Governance Evidence Freeze Confirmation. Before that final confirmation, only the exact non-authoritative proposal and independent EX3 review may proceed under the ordered path responsibilities in \`${EXCEPTION_PATH}\`.
+\`CSA-V1-EX3\` is a governance-evidence-only correction. The user's authorization to create and execute EX3 is not the later User Governance Evidence Freeze Confirmation. Before final confirmation, EX3 permits exactly these three stages in order: the non-authoritative proposal, the independent EX3 review, then the mechanical ReviewBaseline checkpoint; the dedicated EX3 test may change only to lock those three stages. No canonical or governance correction may be applied before final confirmation.
 
 Frozen facts remain: EX2 closure \`${EX2_CLOSURE}\`; required EX2 closure parent \`${REQUIRED_EX2_PARENT}\`; corrected canonical SHA-256 \`${CANONICAL_SHA256}\`; original canonical freeze commit \`${ORIGINAL_CANONICAL_FREEZE}\`. The canonical architecture path is forbidden and remains byte-for-byte and blob-identical to EX2 closure.
 
@@ -120,7 +144,7 @@ Implementation Authority: NONE
 
 User Governance Evidence Freeze Confirmation: PENDING
 
-\`CSA-V1-EX3\` corrects governance evidence only. The user's authorization to create and execute EX3 is not the later User Governance Evidence Freeze Confirmation. Before that final confirmation, only the exact non-authoritative proposal and independent EX3 review may proceed; the canonical architecture path is forbidden.
+\`CSA-V1-EX3\` corrects governance evidence only. The user's authorization to create and execute EX3 is not the later User Governance Evidence Freeze Confirmation. Before final confirmation, EX3 permits exactly these three stages in order: the non-authoritative proposal, the independent EX3 review, then the mechanical ReviewBaseline checkpoint; the dedicated EX3 test may change only to lock those three stages. No canonical or governance correction may be applied before final confirmation.
 
 Frozen facts remain: EX2 closure \`${EX2_CLOSURE}\`; required EX2 closure parent \`${REQUIRED_EX2_PARENT}\`; corrected canonical SHA-256 \`${CANONICAL_SHA256}\`; original canonical freeze commit \`${ORIGINAL_CANONICAL_FREEZE}\`. The exact four defects are stale contradictory post-closure EX2 Review prose, the unpreauthorized second FreezePolicy section, missing exact EX2 closure-parent binding, and missing exact CHANGELOG-entry isolation.
 
@@ -170,6 +194,13 @@ function section(source: string, heading: string): string {
   const bodyStart = start + heading.length + 1;
   const next = source.indexOf("\n## ", bodyStart);
   return source.slice(bodyStart, next < 0 ? source.length : next).trim();
+}
+
+function rawSection(source: string, heading: string): string {
+  const start = source.indexOf(`${heading}\n`);
+  if (start < 0) return "";
+  const next = source.indexOf("\n## ", start + heading.length + 1);
+  return source.slice(start, next < 0 ? source.length : next);
 }
 
 function removeSection(source: string, heading: string): string {
@@ -248,6 +279,44 @@ function authorizationRecordMatches(
   );
 }
 
+function authorizationV2RecordMatches(
+  record: string,
+  exception: string,
+  plan: string,
+  policy: string,
+  roadmap: string,
+  v2Ex2LifecycleTestBlob: string,
+): boolean {
+  const policyBody = section(policy, HEADING);
+  const roadmapBody = section(roadmap, HEADING);
+  return (
+    metadata(record, "Status") === "CHECKPOINTED" &&
+    metadata(record, "Architecture Exception") === "PASS" &&
+    metadata(record, "Implementation Authority") === "NONE" &&
+    metadata(record, "Supersedes Authorization Commit") ===
+      AUTHORIZATION_V1_CHECKPOINT &&
+    metadata(record, "Original AuthorizationBaseline SHA-256") ===
+      "1be6887855161f16e26b1b61a8a6cd1612bacf2f2045a506b16030cbb3bb6c38" &&
+    metadata(record, "Original AuthorizationBaseline Blob") ===
+      "ddd70cc5d997cae8ea442dd0888a22f8387aae61" &&
+    metadata(record, "Revised EX3 Exception SHA-256") === sha256(exception) &&
+    metadata(record, "Revised EX3 Plan SHA-256") === sha256(plan) &&
+    metadata(record, "FreezePolicy EX3 Section SHA-256") ===
+      sha256(rawSection(policy, HEADING)) &&
+    metadata(record, "FreezePolicy EX3 Body SHA-256") === sha256(policyBody) &&
+    metadata(record, "Roadmap EX3 Section SHA-256") ===
+      sha256(rawSection(roadmap, HEADING)) &&
+    metadata(record, "Roadmap EX3 Body SHA-256") === sha256(roadmapBody) &&
+    metadata(record, "Historical Task 1 EX2 Lifecycle Test Blob") ===
+      blob(AUTHORIZATION_COMMIT, EX2_LIFECYCLE_TEST_PATH) &&
+    metadata(record, "V2 EX2 Lifecycle Test Blob") === v2Ex2LifecycleTestBlob &&
+    section(record, "## Exact V2 Checkpoint Paths") ===
+      ["```text", ...AUTHORIZATION_V2_FIX_PATHS, "```"].join("\n") &&
+    metadata(record, "Supersession Scope") ===
+      "STALE PRECONFIRMATION EXCLUSIVITY WORDING ONLY; NO NEW AUTHORITY BEYOND THE ALREADY PLANNED REVIEWBASELINE STAGE"
+  );
+}
+
 function fullApprovedCheckpointMatches(
   currentException: string,
   currentPlan: string,
@@ -291,6 +360,10 @@ function exactProtectedBaselineSetMatches(entries: readonly string[]): boolean {
     JSON.stringify([...entries].sort()) ===
     JSON.stringify([...REQUIRED_PRECONFIRMATION_PROTECTION].sort())
   );
+}
+
+function exactPreconfirmationStagesMatch(stages: readonly string[]): boolean {
+  return JSON.stringify(stages) === JSON.stringify(EXACT_PRECONFIRMATION_STAGES);
 }
 
 describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
@@ -382,9 +455,10 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
       blob(checkpoint, AUTHORIZATION_BASELINE_PATH),
     );
     expect(read(AUTHORIZATION_BASELINE_PATH)).toBe(checkpointRecord);
-    expect(read(PLAN_PATH)).toBe(checkpointPlan);
-    expect(blob("HEAD", PLAN_PATH)).toBe(blob(checkpoint, PLAN_PATH));
-    if (metadata(exception, "Status") === "APPROVED") {
+    if (
+      metadata(exception, "Status") === "APPROVED" &&
+      !existsSync(AUTHORIZATION_BASELINE_V2_PATH)
+    ) {
       expect(
         fullApprovedCheckpointMatches(
           exception,
@@ -395,6 +469,70 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
           checkpointRecord,
         ),
       ).toBe(true);
+    }
+  });
+
+  test("pins the corrected three-stage wording to immutable AuthorizationBaselineV2", () => {
+    const finalCheckpointRule =
+      "AuthorizationBaselineV2 is the final authorization checkpoint for every future Task 3 ReviewBaseline and Task 5 closure assertion; the original AuthorizationBaseline remains immutable historical evidence.";
+    expect(exception).toContain(finalCheckpointRule);
+    expect(plan).toContain(finalCheckpointRule);
+    const checkpointCommits = firstAddCommits(AUTHORIZATION_BASELINE_V2_PATH);
+    if (checkpointCommits.length === 0) {
+      expect(existsSync(AUTHORIZATION_BASELINE_V2_PATH)).toBe(true);
+      expect(
+        authorizationV2RecordMatches(
+          read(AUTHORIZATION_BASELINE_V2_PATH),
+          exception,
+          plan,
+          policy,
+          roadmap,
+          currentBlob(EX2_LIFECYCLE_TEST_PATH),
+        ),
+      ).toBe(true);
+      return;
+    }
+
+    expect(checkpointCommits).toHaveLength(1);
+    const checkpoint = checkpointCommits[0]!;
+    expect(parentOf(checkpoint)).toBe(AUTHORIZATION_V1_CHECKPOINT);
+    expect(changedPaths(AUTHORIZATION_V1_CHECKPOINT, checkpoint)).toEqual(
+      [...AUTHORIZATION_V2_FIX_PATHS].sort(),
+    );
+    const checkpointException = commitFile(checkpoint, EXCEPTION_PATH);
+    const checkpointPlan = commitFile(checkpoint, PLAN_PATH);
+    const checkpointPolicy = commitFile(checkpoint, "docs/FreezePolicy.md");
+    const checkpointRoadmap = commitFile(checkpoint, "docs/RMP-Roadmap.md");
+    const checkpointRecord = commitFile(
+      checkpoint,
+      AUTHORIZATION_BASELINE_V2_PATH,
+    );
+    expect(
+      authorizationV2RecordMatches(
+        checkpointRecord,
+        checkpointException,
+        checkpointPlan,
+        checkpointPolicy,
+        checkpointRoadmap,
+        blob(checkpoint, EX2_LIFECYCLE_TEST_PATH),
+      ),
+    ).toBe(true);
+    expect(read(AUTHORIZATION_BASELINE_V2_PATH)).toBe(checkpointRecord);
+    expect(read(AUTHORIZATION_BASELINE_PATH)).toBe(
+      commitFile(AUTHORIZATION_V1_CHECKPOINT, AUTHORIZATION_BASELINE_PATH),
+    );
+    expect(currentBlob(AUTHORIZATION_BASELINE_PATH)).toBe(
+      blob(AUTHORIZATION_V1_CHECKPOINT, AUTHORIZATION_BASELINE_PATH),
+    );
+    if (metadata(exception, "Status") === "APPROVED") {
+      expect(exception).toBe(checkpointException);
+      expect(plan).toBe(checkpointPlan);
+      expect(rawSection(policy, HEADING)).toBe(
+        rawSection(checkpointPolicy, HEADING),
+      );
+      expect(rawSection(roadmap, HEADING)).toBe(
+        rawSection(checkpointRoadmap, HEADING),
+      );
     }
   });
 
@@ -424,9 +562,18 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
   });
 
   test("limits pre-confirmation work and preserves every EX2 protected blob", () => {
-    expect(exception).toContain(
-      "Before final confirmation, only the exact proposal and independent EX3 review may proceed beyond this Task 1 authorization baseline.",
-    );
+    expect(exception).toContain(EXACT_PRECONFIRMATION_WORDING);
+    expect(section(policy, HEADING)).toContain(EXACT_PRECONFIRMATION_WORDING);
+    expect(section(roadmap, HEADING)).toContain(EXACT_PRECONFIRMATION_WORDING);
+    expect(plan).toContain(EXACT_PRECONFIRMATION_WORDING);
+    for (const source of [exception, section(policy, HEADING), section(roadmap, HEADING)]) {
+      expect(source).not.toContain(
+        "only the proposal and independent EX3 review may be produced",
+      );
+      expect(source).not.toContain(
+        "only the exact non-authoritative proposal and independent EX3 review may proceed",
+      );
+    }
     const protectedPaths = [
       "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
       "docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md",
@@ -442,15 +589,36 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(section(policy, UNAUTHORIZED_EX2_HEADING)).toBe(
       section(commitFile(EX2_CLOSURE, "docs/FreezePolicy.md"), UNAUTHORIZED_EX2_HEADING),
     );
-    expect(read(EX2_LIFECYCLE_TEST_PATH)).toBe(
-      commitFile(AUTHORIZATION_COMMIT, EX2_LIFECYCLE_TEST_PATH),
-    );
-    expect(currentBlob(EX2_LIFECYCLE_TEST_PATH)).toBe(
-      blob(AUTHORIZATION_COMMIT, EX2_LIFECYCLE_TEST_PATH),
-    );
+    const v2Commits = firstAddCommits(AUTHORIZATION_BASELINE_V2_PATH);
+    if (v2Commits.length === 1) {
+      expect(currentBlob(EX2_LIFECYCLE_TEST_PATH)).toBe(
+        blob(v2Commits[0]!, EX2_LIFECYCLE_TEST_PATH),
+      );
+    } else {
+      expect(existsSync(AUTHORIZATION_BASELINE_V2_PATH)).toBe(true);
+    }
   });
 
-  test("rejects omission of the final Task 1 EX2 lifecycle-test protection", () => {
+  test("rejects a fourth preconfirmation artifact or omission of ReviewBaseline", () => {
+    expect(exactPreconfirmationStagesMatch(EXACT_PRECONFIRMATION_STAGES)).toBe(
+      true,
+    );
+    expect(
+      exactPreconfirmationStagesMatch([
+        ...EXACT_PRECONFIRMATION_STAGES,
+        "governance correction application",
+      ]),
+    ).toBe(false);
+    expect(
+      exactPreconfirmationStagesMatch(
+        EXACT_PRECONFIRMATION_STAGES.filter(
+          (stage) => stage !== "mechanical ReviewBaseline checkpoint",
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  test("rejects omission of the final V2 EX2 lifecycle-test protection", () => {
     expect(
       exactProtectedBaselineSetMatches(REQUIRED_PRECONFIRMATION_PROTECTION),
     ).toBe(true);
@@ -530,6 +698,16 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(checkpoints).toHaveLength(1);
     const checkpoint = checkpoints[0]!;
     const parent = parentOf(checkpoint);
+    const v2Checkpoints = firstAddCommits(AUTHORIZATION_BASELINE_V2_PATH);
+    expect(v2Checkpoints).toHaveLength(1);
+    expect(() =>
+      execFileSync("git", [
+        "merge-base",
+        "--is-ancestor",
+        v2Checkpoints[0]!,
+        parent,
+      ]),
+    ).not.toThrow();
     expect(changedPaths(parent, checkpoint)).toEqual(
       [...REVIEW_CHECKPOINT_PATHS].sort(),
     );
