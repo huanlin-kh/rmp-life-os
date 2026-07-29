@@ -16,7 +16,9 @@ Architecture Exception: `docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md`
 
 Upstream Product Authority: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
 
-Upstream Theory Authority: Personal Evolution Theory v1.0
+Upstream Theory Authority: `docs/superpowers/specs/2026-07-27-personal-evolution-theory-design.md`
+
+Upstream Theory Freeze Record: `docs/PersonalEvolutionTheoryFreezeRecord.md`
 
 Frozen Runtime Constraint: `docs/RMP-Life-OS-Personal-Evolution-Runtime-Architecture-v2.0.md`
 
@@ -70,35 +72,50 @@ RMP Life OS 的核心问题不是“如何做一个更复杂的 App”，而是�
 
 系统采用“一个事实核心、多个受治理能力系统、一个持续现实闭环”，不以页面、数据库、AI Agent 或物理微服务作为系统核心。
 
-该系统不承诺自动使用户成长，也不把人生变化压缩成单一进化分数。它提供的是一个可解释、可拒绝、可延期、可验证、可更正、可撤回且保留历史的个人进化运行环境。
+该系统不承诺自动使用户成长，也不把人生变化压缩成单一进化分数。它提供的是一个可解释、可拒绝、可延期、可验证、可更正、可撤回、保留合法历史关系并支持删除与抹除的个人进化运行环境。
 
 ## 2. 总体概念架构
 
 ```mermaid
 flowchart TB
     REALITY["User Reality<br/>现实行动、结果、环境与接触点"]
-    EXPERIENCE["RMP Experience System<br/>Intent、呈现、确认与反馈"]
+    OBS_CANDIDATE["Observation / Evidence Candidate"]
+    OBS_APPLICATION["Application Validation / Observation Command"]
+    CSE["Personal Intelligence Kernel / CSE<br/>唯一语义提交权威"]
+    ACCEPTED_REALITY["Accepted Reality Record"]
     RUNTIME["Personal Evolution Runtime<br/>组织持续进化循环"]
-    KERNEL["Personal Intelligence Kernel<br/>唯一事实核心与 CSE"]
-    AI["AI Intelligence<br/>受权限分析、预测与提案"]
-    ACTION["Action Execution<br/>现实实验与执行证据"]
+    PREDICTION["Prediction / Assumption"]
+    EXPERIMENT["Reality Experiment Candidate"]
+    USER["User Choice / Commitment"]
+    ACTION_COMMAND["Application Validation / Action Command"]
+    ACCEPTED_ACTION["Accepted Action"]
+    ACTION["Reality Execution"]
+    OUTCOME_CANDIDATE["Outcome / Observation Candidate"]
+    OUTCOME_APPLICATION["Application Validation / Outcome Command"]
+    ACCEPTED_OUTCOME["Accepted Outcome / Observation"]
+    FEEDBACK_PROPOSAL["Reality Feedback Proposal"]
+    FEEDBACK_COMMAND["target-specific Feedback Disposition Command"]
+    ACCEPTED_FEEDBACK["Accepted Feedback"]
+    LEARNING["Learning / Memory Candidate"]
+    GOVERNANCE["Human Governance<br/>Disposition Command"]
     MEMORY["Memory Capability<br/>候选、保留、检索与重评估"]
     ENV["Evolution Environment<br/>游戏化反馈与成长表现"]
     DATA["Data Infrastructure<br/>Repository、Event、Audit 与存储设施"]
     PROJECTION["Evolution Model Projections<br/>用途专属、可失效、可重建"]
+    EXPERIENCE["RMP Experience System<br/>Intent、呈现、确认与反馈"]
     NEXT["Next Reality Interaction<br/>下一轮 Context 与选择"]
 
-    REALITY --> EXPERIENCE --> RUNTIME
-    RUNTIME --> KERNEL
-    RUNTIME --> AI
-    RUNTIME --> ACTION
-    AI -. "Candidate / Proposal" .-> RUNTIME
-    ACTION --> REALITY
-    REALITY --> KERNEL
-    KERNEL --> DATA
-    KERNEL --> MEMORY
-    KERNEL --> ENV
-    KERNEL --> PROJECTION
+    REALITY --> OBS_CANDIDATE --> OBS_APPLICATION --> CSE --> ACCEPTED_REALITY --> RUNTIME
+    RUNTIME --> PREDICTION --> EXPERIMENT --> USER --> ACTION_COMMAND --> CSE
+    CSE --> ACCEPTED_ACTION --> ACTION --> REALITY
+    REALITY --> OUTCOME_CANDIDATE --> OUTCOME_APPLICATION --> CSE --> ACCEPTED_OUTCOME
+    ACCEPTED_OUTCOME --> FEEDBACK_PROPOSAL --> FEEDBACK_COMMAND --> CSE --> ACCEPTED_FEEDBACK
+    ACCEPTED_FEEDBACK --> PROJECTION
+    ACCEPTED_FEEDBACK --> LEARNING
+    LEARNING --> GOVERNANCE --> CSE
+    CSE --> DATA
+    CSE --> MEMORY
+    CSE --> ENV
     DATA --> PROJECTION
     MEMORY --> PROJECTION
     ENV --> PROJECTION
@@ -106,7 +123,7 @@ flowchart TB
     EXPERIENCE --> NEXT --> REALITY
 ```
 
-图中的线表达概念信息流与治理关系，不表示调用者可以越过 Application Contract、Human Governance 或 CSE，也不预设它们是否被部署为独立进程。
+图中的线表达概念信息流与治理关系，不表示调用者可以越过 Application Contract、Human Governance 或 CSE，也不预设它们是否被部署为独立进程。Reality Contact 只能先形成 Candidate，再由 Application 验证为目标专属 Command 并经 CSE 接受；Projection 与 Learning 只消费已经接受的版本，不能消费未接受的现实观察或反馈提案。
 
 ## 3. 十大概念能力系统
 
@@ -153,36 +170,66 @@ AI、Memory、Game、Data 与 Projection 均不是事实权威。物理存储、
 ↓
 2. Observation / Evidence Candidate
 ↓
-3. Current Self / World Understanding
+3. Application Validation / Observation Command
 ↓
-4. Prediction / Assumption
+4. CSE Commit
 ↓
-5. Reality Experiment Candidate
+5. Accepted Reality Record
 ↓
-6. User Choice / Commitment
+6. Current Self / World Understanding
 ↓
-7. Action Command
+7. Prediction / Assumption
 ↓
-8. CSE Commit
+8. Reality Experiment Candidate
 ↓
-9. Action / Outcome / Observation
+9. User Choice / Commitment
 ↓
-10. Feedback / Model Alignment Projection
+10. Action Command
 ↓
-11. Learning / Memory Candidate
+11. CSE Commit
 ↓
-12. Model Update Proposal or No-update
+12. Accepted Action
 ↓
-13. Human Governance
+13. Reality Execution
 ↓
-14. CSE Commit or Target Unchanged
+14. Outcome / Observation Candidate
 ↓
-15. Projection and Context Rebuild
+15. Application Validation / Outcome Command
 ↓
-16. Next Reality Interaction
+16. CSE Commit
+↓
+17. Accepted Outcome / Observation
+↓
+18. Reality Feedback Proposal
+↓
+19. Feedback Disposition Command
+↓
+20. CSE Commit
+↓
+21. Accepted Feedback
+↓
+22. Model Alignment Projection
+↓
+23. Learning / Memory Candidate
+↓
+24. Model Update Proposal or No-update
+↓
+25. Human Governance
+↓
+26. Governance Disposition Command
+↓
+27. CSE Commit
+↓
+28. Target Version / Governance Event / Audit Receipt
+↓
+29. Projection and Context Rebuild
+↓
+30. Next Reality Interaction
 ```
 
 主链中每一步都必须保留 `Unknown`、`No Change`、`Conflict`、`Reject`、`Defer`、`Withdraw`、`Inconclusive` 和 `Needs More Evidence`。循环不以“一定产生模型更新”为成功条件；能够诚实返回 No-update 或需要更多证据同样是正确闭环。
+
+每次现实接触、行动、Outcome / Observation、Feedback 与 Governance 处置都必须保持 `Candidate / Intent → Application Validation → target-specific Command → CSE → Accepted Version / Event / Receipt` 的边界。Projection 与 Learning 只能消费已接受的事实、Entity Version 与 Kernel Event；未接受 Candidate、Proposal、AI 输出或 Event consumer 的推断不能进入下一轮理解。
 
 ## 6. Personal Intelligence Kernel 与 CSE
 
@@ -191,7 +238,7 @@ AI、Memory、Game、Data 与 Projection 均不是事实权威。物理存储、
 1. 系统只有一个 Personal Intelligence Kernel。
 2. CSE 是唯一语义提交权威。
 3. Kernel 是事实、合法变化、证据、版本、权限和历史的规范核心，但不代替用户的人生主权。
-4. 每次被接受的规范变化同时形成新 Entity Version、Kernel Event 和 Audit；任一项缺失都不构成完整变化。
+4. 每次被接受的非删除规范变化同时形成新 Entity Version、Kernel Event 和 Audit；任一项缺失都不构成完整变化。删除与抹除按 18.1 的不可恢复传播、最小审计拓扑和完成回执规则处理。
 
 ### 6.2 Engine 与 Projection
 
@@ -274,7 +321,7 @@ Kernel Accepted Fact / Event
 Data Infrastructure 的逻辑责任包括：
 
 - Canonical Repository；
-- immutable Event Ledger 与 Transactional Outbox；
+- 顺序与因果拓扑 immutable、payload 受 18.1 删除规则约束的 Event Ledger 与 Transactional Outbox；
 - Projection Store；
 - AI Generation Audit Store；
 - Job / Process Checkpoint Store；
@@ -310,9 +357,23 @@ Personal Evolution Model 是 versioned projection，不是 Digital Twin Entity�
 
 ## 15. Human Governance 与 Event Consumer 边界
 
-Human Governance 对 Proposal 只产生 `Accept`、`Reject`、`Defer`、`Withdraw` 或要求更多证据的意图。接受也必须转换为目标专属的合法 Command，经过权限、当前版本、Evidence、Counter Evidence、Transition 和确认等级校验后才由 CSE 提交。
+Human Governance 对 Proposal 可以产生 `Accept`、`Reject`、`Defer`、`Withdraw`、`Needs More Evidence`、`No Change` 或 `Conflict` 处置。每一种处置都必须转换为 `target-specific Governance Disposition Command → CSE`，并经过 actor、权限、当前 Target version、Evidence、Counter Evidence、Transition、幂等键和确认等级校验；任何处置都不能由 UI、AI、Runtime 或 consumer 直接写入。
 
-Event 只描述已接受的变化或治理决定，不是命令。Event consumer 如需改变事实只能生成合法 Command，不得在 handler、projection rebuild、replay、retry 或 sync 流程中直接修改规范状态。
+| Governance disposition | 目标版本语义 | 闭环输出 |
+| --- | --- | --- |
+| Accept | 只有 Accept 可以形成目标 Entity 新版本 | Accepted Target Version + Governance Event + Audit + Receipt |
+| Reject | Target version 不变 | Governance Event + Audit + Receipt |
+| Defer | Target version 不变，并记录恢复条件或期限 | Governance Event + Audit + Receipt |
+| Withdraw | Target version 不变，并终止当前 Proposal | Governance Event + Audit + Receipt |
+| Needs More Evidence | Target version 不变，并记录证据缺口 | Governance Event + Audit + Receipt |
+| No Change | Target version 不变，并显式确认本轮无需更新 | Governance Event + Audit + Receipt |
+| Conflict | Target version 不变，保留冲突来源并要求重新读取当前版本 | Conflict / Governance Event + Audit + Receipt |
+
+因此，Reject、Defer、Withdraw 和 Needs More Evidence 保持 Target version 不变；No Change 与 Conflict 也不能静默改变目标。过期 expected version 的处置 Command 先返回 Conflict Receipt；如需把冲突本身记录为治理事实，Application 必须重新读取版本并提交目标专属的 `RecordGovernanceConflictCommand`，仍由 CSE 决定接受或拒绝。
+
+表中的“保留”表示在当前治理处置中不静默丢失因果关系，不构成永久保存个人 payload 的授权；后续合法 Deletion / Erasure 仍按 18.1 传播。
+
+Event 只描述已接受的变化或治理决定，不是命令。Event consumer 如需改变事实只能生成新的合法 Command，不得在 handler、projection rebuild、replay、retry 或 sync 流程中直接修改规范状态。
 
 ## 16. Closed Beta Local-first 部署
 
@@ -371,6 +432,28 @@ React Native、Node / Node.js、Nest / NestJS、Python、Postgres / PostgreSQL�
 7. AI、Agent 和 Connector 的访问可单独撤销；凭据不向 UI、Kernel 或业务模块暴露。
 8. Audit 只用于解释与恢复，不转化为新的用户画像、处罚或操纵机制。
 
+### 18.1 删除、抹除与不可变历史
+
+Correction、Withdraw 和 Supersede 保留历史：它们以新版本、关系与治理事件解释旧版本发生了什么，不静默覆盖既有记录。Deletion / Erasure 删除 payload 或执行 cryptographic erasure，是与语义更正正交的隐私操作，不能用 correction、tombstone 展示隐藏或“保留但不读取”冒充删除完成。
+
+Event Ledger 的顺序与因果拓扑不可变，不等于个人 payload 永久保留。合法删除后，系统只可保留依法允许的最小非敏感审计拓扑 / 删除证明，例如不可逆标识、事件类型、因果边和完成时间；这些记录不得包含、链接或重建可恢复的个人内容。Event、Audit、Outbox 或备份中的个人 payload 同样受删除边界约束。
+
+删除必须遵循以下受治理流程：
+
+```text
+User Deletion Intent
+→ Application Validation / DeletePersonalDataCommand
+→ CSE
+→ Deletion Pending → Retry / Partial Failure → Deletion Completed
+→ Deletion Completion Receipt + Kernel Deletion Event + Audit
+```
+
+CSE 接受的删除 Command 必须传播到 canonical payload、AI raw / output、Memory、Projection、Vector index、cache、sync replica 与 backup retention；任何依赖被删来源的派生物必须失效，并在仍有合法规范来源时重建。传播是可观测、幂等且可重试的：每个目标记录 Pending、attempt、Partial Failure、next retry、完成时间与删除证明；只有所有必需目标完成，或明确进入可见的法律保留例外后，才能签发 Deletion Completion Receipt。部分失败不能被报告为已删除。
+
+每个生命周期变化都由 worker / adapter 先报告 Observation，再经 Application 提交目标专属状态 Command，由 CSE 形成 `DeletionPendingEvent`、`DeletionRetryScheduledEvent`、`DeletionPartialFailureEvent` 或 `DeletionCompletedEvent` 及对应 Audit / Receipt；Event consumer 不能直接推进删除状态。完成事件与 Deletion Completion Receipt 只证明已声明 scope 的传播结果，不恢复或复制已删除内容。
+
+法律保留例外必须逐项记录 `purpose`、`scope`、`legal basis`、`deadline` 和 `user visibility`，限制访问与二次用途，到期继续删除传播，并向用户明确显示尚未完成的范围。不得以永久 Audit、长期分析、模型训练或产品便利性作为泛化保留理由，也不得在最小删除证明中保留可恢复内容。
+
 ## 19. 故障、降级与恢复
 
 | 故障或中断 | 合法系统行为 | 禁止 |
@@ -378,14 +461,14 @@ React Native、Node / Node.js、Nest / NestJS、Python、Postgres / PostgreSQL�
 | AI Provider 不可用 | 保留本地事实、行动和历史，提供无 AI 的受限流程 | 因 Provider 不可用改变事实语义 |
 | AI 输出无效或过期 | 拒绝并记录 Generation Audit，重建 Context | 进入 Command 或静默重放 |
 | Context 版本漂移 | 标记 Stale，重新锁定版本与指纹 | 使用旧候选提交 |
-| Memory Extraction 失败 | 保留原 Event / Experience，允许后续重试 | 伪造 Memory 或删除来源 |
+| Memory Extraction 失败 | 在没有合法删除请求且保留策略允许时保留原 Event / Experience，允许后续重试 | 伪造 Memory，或在删除义务成立时继续保留来源 payload |
 | Embedding / Vector Index 失败 | 降级为结构化或全文检索 | 损坏规范 Memory |
 | Action 执行中断 | 保留 checkpoint 和中性证据，幂等恢复 | 伪造 Completed 或 Outcome |
-| Event Consumer 失败 | 保留 retry、checkpoint、dead-letter，从最后确认位置恢复 | 回滚已提交人生事实 |
+| Event Consumer 失败 | 在 18.1 删除边界内保留 retry、checkpoint、dead-letter，从最后确认位置恢复 | 回滚已提交人生事实，或重放已删除 payload |
 | Projection 损坏 | 从规范 Version / Event 重建 | 用 Projection 反向修复 Entity |
 | Sync 冲突 | 保留 Conflict 和所有候选来源 | 在 Conflict Contract 冻结前自动选胜者 |
 | 来源撤回 | 标记依赖重评估，各 Aggregate 独立命令处理 | 自动接受相反结论或级联改写 |
-| 用户拒绝或撤回 | 保留 Governance Event 与理由，Target 不变 | 惩罚、暗中重提或产生负面 Self Evidence |
+| 用户拒绝或撤回 | 在没有合法删除请求且保留策略允许时保留 Governance Event 与理由，Target 不变 | 惩罚、暗中重提或产生负面 Self Evidence |
 
 恢复从最近合法 checkpoint、当前规范 Version、有效权限和未过期 Candidate 继续。重试不得重复创建 Action、Feedback、Experience、Proposal、Entity Version 或 Event。
 
@@ -407,43 +490,55 @@ React Native、Node / Node.js、Nest / NestJS、Python、Postgres / PostgreSQL�
 ### ADR-001：Conceptual System Architecture 独立成文
 
 - **Status:** Proposed for candidate review.
+- **Context:** Product、Theory 与已冻结 Runtime、Kernel、Technical Architecture 分别定义目的、理论和下游约束，但缺少不扩张实现权威的统一系统概念桥梁。
 - **Decision:** 以独立概念系统架构承载 Personal Evolution OS 的统一系统解释，不修改 Technical Architecture v1.1。
 - **Why:** 概念解释权与工程实现权回答不同问题，混合会静默扩张冻结技术权威。
+- **Rejected Alternative:** 仅用非权威说明文档拼接既有架构，或直接修改 Technical Architecture v1.1 承载系统概念；前者无法形成稳定边界，后者会越过冻结规则。
 - **Consequence:** 未来专项架构显式映射本文，但仍受其自身上游和冻结治理约束。
 
 ### ADR-002：一个 Kernel，而不是多个 Kernel
 
 - **Status:** Proposed for candidate review.
+- **Context:** Self、Future Self、Gap、Path、Action 与 Feedback 可以按能力拆分，但若各自成为事实核心，会同时拥有状态与提交权。
 - **Decision:** Self、Future Self、Gap、Path、Action 与 Feedback 被归属为 Kernel Domain、Application Service、Projection 或 Stateless Engine，不创建平行 Kernel。
 - **Why:** 多核心会引入多个事实权威、提交入口与跨核心状态冲突。
+- **Rejected Alternative:** 为规划、行动、记忆或反馈建立独立 Kernel 与直接写入口；这会破坏 CSE 的唯一语义提交权威。
 - **Consequence:** 规范提交继续统一经过 CSE，任何系统多核心提案都必须被拒绝。
 
 ### ADR-003：Personal Evolution Model 是 Projection
 
 - **Status:** Proposed for candidate review.
+- **Context:** 个人模型需要按 purpose、时间、权限和来源版本组织不同理解，同时必须能够在来源变化后失效和重建。
 - **Decision:** Personal Evolution Model 是用途专属、版本锁定、可失效和可重建的 Projection。
 - **Why:** 个人模型的组织方式会随目的、时间、证据和策略变化，不应成为 Digital Twin 第二事实源。
+- **Rejected Alternative:** 建立可直接写入的 Digital Twin Entity 或全局个人模型；它会把用途专属推断升级为永久事实并与 Kernel 竞争权威。
 - **Consequence:** Projection 不可直接更新，不得作为 Model Update Target；改变必须指向其合法规范来源。
 
 ### ADR-004：Game 是 Evolution Environment
 
 - **Status:** Proposed for candidate review.
+- **Context:** XP、Level 与 Achievement 能提供清晰反馈和继续行动的动机，但它们是基于规则的产品表现，不是现实成长证据。
 - **Decision:** XP、Level、Achievement、Character 与 Equipment 是反馈和体验 Projection。
 - **Why:** 游戏化可以增强反馈、仪式感与自愿继续，但不能判定真实成长。
+- **Rejected Alternative:** 将游戏状态作为 Kernel 成长事实或高影响变化的确认替代；奖励规则会因此反向污染个人模型。
 - **Consequence:** 游戏状态不反向修改 Kernel 事实，也不成为 Capability、Meaning 或 Identity 的证据捷径。
 
 ### ADR-005：Memory 是受治理能力
 
 - **Status:** Proposed for candidate review.
+- **Context:** 长期记忆需要可追溯来源、保留期限、撤回与重评估，而聊天总结、Embedding 和检索命中只提供候选信息。
 - **Decision:** Memory Extraction 先形成 Candidate，Embedding 只是检索派生物，长期 Memory 按证据、条件、保留和确认规则治理。
 - **Why:** 未经用户治理的自动记忆会形成不可见的长期画像和自动模型更新。
+- **Rejected Alternative:** 让 AI 总结、自动抽取或 Vector index 直接成为规范 Memory；这会绕过证据、用户确认和删除传播。
 - **Consequence:** Memory、AI Insight、Retrieval Index 和 Model Update Proposal 始终保持类型分离。
 
 ### ADR-006：逻辑边界稳定，物理部署延后
 
 - **Status:** Proposed for candidate review.
+- **Context:** Closed Beta 需要离线可靠性和低运维成本，而未来同步、扩缩容与 Agent 能力又要求 Contract 和 Port 可演进。
 - **Decision:** Closed Beta 从 Local-first Modular Monolith 起步，只在可审查触发条件成立时演进云服务、拆分部署和 Agent 生态。
 - **Why:** 稳定 Contract 与 Port 能保留十年演进空间，过早分布式化会放大一致性、运维和多权威风险。
+- **Rejected Alternative:** 从第一阶段采用微服务优先，或永久锁定纯本地单体；前者过早引入分布式风险，后者封死受控同步和替换空间。
 - **Consequence:** 本文不锁定运行时、数据库、消息系统、Vector Store、AI Provider 或物理服务数量。
 
 ## 22. 十年不变量
@@ -453,10 +548,10 @@ React Native、Node / Node.js、Nest / NestJS、Python、Postgres / PostgreSQL�
 3. Runtime 永远不保存或直接修改规范人生事实。
 4. Engine 永远无状态；AI、Agent、Memory、Game、Data 和 Projection 永远不是事实权威。
 5. Meaning、Goal、Decision 和 Identity 等高影响变化始终保留用户确认权。
-6. 每次规范变化始终保留 Version、Event、Time、Actor、Authority、Reason、Evidence 和 Audit。
+6. 每次规范变化始终保留可解释的 Version / Event 因果关系；Deletion / Erasure 后只保留依法允许、不可恢复个人内容的最小非敏感审计拓扑 / 删除证明，不以不可变历史为由永久保留 payload。
 7. Local-first 可演进为 Cloud-assisted，但不损害用户数据主权、离线可用性和撤回传播。
 8. AI Provider、数据库、消息系统、检索索引和物理服务始终可替换，物理服务数量不决定 Domain 边界。
-9. 删除、导出、更正、撤回和权限变化始终贯穿规范记录、派生数据、Context 和 AI 结果。
+9. 删除、导出、更正、撤回和权限变化始终贯穿规范记录、AI raw / output、Memory、Projection、检索索引、缓存、同步副本、备份保留、Context 和其他派生数据。
 10. Dashboard 始终决定允许的下一步，MDS 始终决定如何开发，概念架构不自动创建里程碑或实现权限。
 
 ## 23. 架构验收标准
