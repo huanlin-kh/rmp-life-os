@@ -2,9 +2,9 @@
 
 中文名：RMP Life OS 个人进化体验架构 v1.0
 
-Status: REVIEW
+Status: FROZEN
 
-Authority: PRODUCT EXPERIENCE RESPONSIBILITY ARCHITECTURE; NON-CANONICAL FOR RUNTIME STATE
+Authority: FROZEN PRODUCT EXPERIENCE RESPONSIBILITY ARCHITECTURE; NON-CANONICAL FOR RUNTIME STATE
 
 Upstream Product Authority: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
 
@@ -17,6 +17,10 @@ Theory Authority: `docs/superpowers/specs/2026-07-27-personal-evolution-theory-d
 Kernel Authority: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Specification-v2.0.md`
 
 Kernel Detailed Authority: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Detailed-Design-v1.1.md`
+
+Architecture Review: `docs/EvolutionExperienceArchitectureReview.md`
+
+Freeze Record: `docs/EvolutionExperienceArchitectureFreezeRecord.md`
 
 Implementation Authority: NONE
 
@@ -900,4 +904,3 @@ Closed Beta Preparation
 ## 56. 一句话总结
 
 > Reality产生变化，Kernel治理记录，AI帮助理解，Experience让变化被准确感知，用户决定是否以及如何继续。
-
