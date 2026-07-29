@@ -707,8 +707,10 @@ describe("Planning SwiftData cutover source audit", () => {
 
     const allowedNextStep = dashboard.match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1].trim();
     expect(allowedNextStep).toMatch(
-      /^- (?:Growth Path AI \(CBP4\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \+ Atomic Generation Audit \(Freeze Exception\))$/,
+      /^- (?:Growth Path AI \(CBP4\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \+ Atomic Generation Audit \(Freeze Exception\)|NO_AUTHORIZED_NEXT_MILESTONE \(M7 locked\))$/,
     );
+    expect(allowedNextStep).not.toContain("Feedback (M7)");
+    expect(allowedNextStep).not.toMatch(/^- M7:/);
     expect(roadmap).toContain(
       "- mylifeos/mylifeos/Views/StarterGuidePage.swift::struct-StarterGuidePage-only",
     );

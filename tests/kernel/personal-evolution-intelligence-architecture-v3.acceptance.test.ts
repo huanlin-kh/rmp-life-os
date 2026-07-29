@@ -99,8 +99,9 @@ describe("Personal Evolution Intelligence Architecture v3.0 freeze", () => {
       "## 3.0.0 - Personal Evolution Intelligence Architecture v3.0",
     );
     expect(dashboard).toMatch(
-      /- (?:Growth Path AI \(CBP4\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \+ Atomic Generation Audit \(Freeze Exception\))/,
+      /- (?:Growth Path AI \(CBP4\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \+ Atomic Generation Audit \(Freeze Exception\)|NO_AUTHORIZED_NEXT_MILESTONE \(M7 locked\))/,
     );
+    expect(dashboard).not.toContain("Feedback (M7)");
     expect(dashboard).not.toMatch(/## Allowed Next Step[\s\S]*?- M7:/);
     expect(read("docs/Exceptions/PEI-V3-EX1-Closed-Beta-Progression.md"))
       .toContain("Architecture Exception: PASS");

@@ -726,13 +726,16 @@ export function renderDashboard(
     const cbp1 = results.find((result) => result.milestone === "CBP1");
     const cbp2 = results.find((result) => result.milestone === "CBP2");
     const cbp3 = results.find((result) => result.milestone === "CBP3");
+    const cbp4 = results.find((result) => result.milestone === "CBP4");
     const allowedNextStep =
       cbp1?.gate === "GREEN"
         ? cbp2?.gate === "GREEN"
           ? cbp3?.gate === "GREEN"
             ? activeException
               ? `${activeException.id}: ${freezeExceptionName(activeException.id)} (Freeze Exception)`
-              : "Growth Path AI (CBP4)"
+              : cbp4?.gate === "GREEN"
+                ? "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)"
+                : "Growth Path AI (CBP4)"
             : cbp3
               ? "CBP3: Planning Mock Flow"
               : "Planning Mock Flow (CBP3)"
@@ -1395,15 +1398,15 @@ function approvedCutoverNextStepSource(restriction: string, baseline: string): s
   const replacements: Record<string, readonly [string, string]> = {
     "tests/kernel/planning-swiftdata-cutover-source-audit.test.ts::cbp4-cutover-next-step-only": [
       'expect(allowedNextStep).toBe("- Growth Path AI (CBP4)");',
-      'expect(allowedNextStep).toMatch(\n      /^- (?:Growth Path AI \\(CBP4\\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \\+ Atomic Generation Audit \\(Freeze Exception\\))$/,\n    );',
+      'expect(allowedNextStep).toMatch(\n      /^- (?:Growth Path AI \\(CBP4\\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \\+ Atomic Generation Audit \\(Freeze Exception\\)|NO_AUTHORIZED_NEXT_MILESTONE \\(M7 locked\\))$/,\n    );\n    expect(allowedNextStep).not.toContain("Feedback (M7)");\n    expect(allowedNextStep).not.toMatch(/^- M7:/);',
     ],
     "tests/kernel/technical-architecture-v1.1.acceptance.test.ts::cbp4-cutover-next-step-only": [
-      'expect(allowedNextStep).toContain("- Growth Path AI (CBP4)");',
-      'expect(allowedNextStep).toMatch(\n      /- (?:Growth Path AI \\(CBP4\\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \\+ Atomic Generation Audit \\(Freeze Exception\\))/,\n    );',
+      'expect(allowedNextStep).toContain("- Growth Path AI (CBP4)");\n    expect(allowedNextStep).not.toContain("Database Design");\n    expect(allowedNextStep).not.toContain("API Design");\n    expect(allowedNextStep).not.toContain("M7");',
+      'expect(allowedNextStep).toMatch(\n      /- (?:Growth Path AI \\(CBP4\\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \\+ Atomic Generation Audit \\(Freeze Exception\\)|NO_AUTHORIZED_NEXT_MILESTONE \\(M7 locked\\))/,\n    );\n    expect(allowedNextStep).not.toContain("Database Design");\n    expect(allowedNextStep).not.toContain("API Design");\n    expect(allowedNextStep).not.toContain("Feedback (M7)");\n    expect(allowedNextStep).not.toMatch(/- M7:/);',
     ],
     "tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts::cbp4-cutover-next-step-only": [
       'expect(dashboard).toContain("- Growth Path AI (CBP4)");',
-      'expect(dashboard).toMatch(\n      /- (?:Growth Path AI \\(CBP4\\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \\+ Atomic Generation Audit \\(Freeze Exception\\))/,\n    );',
+      'expect(dashboard).toMatch(\n      /- (?:Growth Path AI \\(CBP4\\)|CBP4-CUTOVER-EX1: Growth Path AI Unique-Entry Cutover \\+ Atomic Generation Audit \\(Freeze Exception\\)|NO_AUTHORIZED_NEXT_MILESTONE \\(M7 locked\\))/,\n    );\n    expect(dashboard).not.toContain("Feedback (M7)");',
     ],
   };
   const replacement = replacements[restriction];
@@ -2143,6 +2146,10 @@ export function nextMilestone(milestone: string): string {
 
   if (milestone.toUpperCase() === "CBP3") {
     return "Growth Path AI (CBP4)";
+  }
+
+  if (milestone.toUpperCase() === "CBP4") {
+    return "NO_AUTHORIZED_NEXT_MILESTONE";
   }
 
   const current = Number(milestone.replace(/^M/i, ""));
