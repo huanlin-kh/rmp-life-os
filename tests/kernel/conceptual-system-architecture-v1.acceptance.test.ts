@@ -4,6 +4,15 @@ import { describe, expect, test } from "vitest";
 const ROADMAP_BYTE_ZERO_MARKER =
   'RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Frozen","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"d96ebe7cfe2af9b33cf3313540d0433be05708a2e7efde45a03ae595a30f57a9","restrictionsHash":"834a94c9c4be2ce9b58b4eb85d2b2ed7d5ec4e6304d74aa26965e33de96dab8f"}';
 
+const PRE_FREEZE_RULE =
+  "Before explicit user freeze confirmation, `Status: APPROVED` authorizes only the candidate conceptual architecture and independent Architecture Review; it does not authorize any freeze-registration change.";
+
+const POST_FREEZE_RULE =
+  "After explicit user freeze confirmation, authorization is limited to the precisely enumerated freeze-registration changes: candidate metadata, review confirmation, Freeze Record, exception closure, the named FreezePolicy, Roadmap, and CHANGELOG sections or entries, and the dedicated acceptance test.";
+
+const ATOMIC_FREEZE_RULE =
+  "All freeze-registration changes and the Exception transition from `APPROVED` to `APPROVED AND CLOSED` must be completed in the same atomic commit; no intermediate open state is permitted, and Implementation Authority remains `NONE`.";
+
 const EXPECTED_SCOPE = [
   "docs/CHANGELOG.md",
   "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
@@ -51,12 +60,23 @@ describe("Conceptual System Architecture v1 governance", () => {
     expect(metadataValue(exception, "Status")).toBe("APPROVED");
     expect(metadataValue(exception, "Implementation Authority")).toBe("NONE");
     expect(metadataValue(exception, "Architecture Exception")).toBe("PASS");
-    expect(exception).toContain(
-      "Status: APPROVED authorizes only the candidate and review stages.",
-    );
-    expect(exception).toContain(
-      "After explicit user freeze confirmation and completion of the freeze registrations, this status must become `APPROVED AND CLOSED`; Implementation Authority remains `NONE`.",
-    );
+    expect(exception).toContain(PRE_FREEZE_RULE);
+    expect(exception).toContain(POST_FREEZE_RULE);
+    expect(exception).toContain(ATOMIC_FREEZE_RULE);
+  });
+
+  test("uses one two-stage atomic freeze rule in all governance records", () => {
+    const governanceRecords = [
+      section(exception, "## Decision"),
+      section(freezePolicy, "## CSA-V1-EX1 Conceptual Architecture Documentation"),
+      section(roadmap, "## Conceptual System Architecture v1.0"),
+    ];
+
+    for (const record of governanceRecords) {
+      expect(record).toContain(PRE_FREEZE_RULE);
+      expect(record).toContain(POST_FREEZE_RULE);
+      expect(record).toContain(ATOMIC_FREEZE_RULE);
+    }
   });
 
   test("limits the exception to an exact path set and named responsibilities", () => {

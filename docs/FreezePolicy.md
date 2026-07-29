@@ -175,7 +175,11 @@ Only the named sections and entries listed in the exception scope may change; li
 
 No Database, API, Runtime, Kernel, Engine, AI, UI, M7, or M1–M6 Frozen module work is authorized. The existing byte-zero `RMP-Freeze-Exception-V1` record must not be modified or supplemented. CSE, `PlanningCoordinator`, SwiftUI delivery, non-fact Projection, and stateless Engine invariants remain unchanged.
 
-`Status: APPROVED` covers only candidate and review work. After explicit user freeze confirmation and completed freeze registrations, the exception must become `APPROVED AND CLOSED` without gaining implementation authority.
+Before explicit user freeze confirmation, `Status: APPROVED` authorizes only the candidate conceptual architecture and independent Architecture Review; it does not authorize any freeze-registration change.
+
+After explicit user freeze confirmation, authorization is limited to the precisely enumerated freeze-registration changes: candidate metadata, review confirmation, Freeze Record, exception closure, the named FreezePolicy, Roadmap, and CHANGELOG sections or entries, and the dedicated acceptance test.
+
+All freeze-registration changes and the Exception transition from `APPROVED` to `APPROVED AND CLOSED` must be completed in the same atomic commit; no intermediate open state is permitted, and Implementation Authority remains `NONE`.
 
 Every change in this exception scope must pass both:
 

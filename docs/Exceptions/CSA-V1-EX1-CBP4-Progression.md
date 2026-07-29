@@ -14,19 +14,21 @@ Architecture Exception: PASS
 
 CBP4 remains the only Dashboard-authorized delivery milestone. `Growth Path AI (CBP4)` remains the exact Allowed Next Step, and this exception neither changes delivery order nor authorizes this branch to implement CBP4.
 
-The exception authorizes only the Conceptual System Architecture v1.0 candidate document, its dedicated acceptance test, independent Architecture Review, Freeze Record, and the global governance registrations required for that documentation sequence.
+Before explicit user freeze confirmation, `Status: APPROVED` authorizes only the candidate conceptual architecture and independent Architecture Review; it does not authorize any freeze-registration change.
 
-The rule is: Status: APPROVED authorizes only the candidate and review stages. After explicit user freeze confirmation and completion of the freeze registrations, this status must become `APPROVED AND CLOSED`; Implementation Authority remains `NONE`.
+After explicit user freeze confirmation, authorization is limited to the precisely enumerated freeze-registration changes: candidate metadata, review confirmation, Freeze Record, exception closure, the named FreezePolicy, Roadmap, and CHANGELOG sections or entries, and the dedicated acceptance test.
+
+All freeze-registration changes and the Exception transition from `APPROVED` to `APPROVED AND CLOSED` must be completed in the same atomic commit; no intermediate open state is permitted, and Implementation Authority remains `NONE`.
 
 ## Scope
 
 Only the following paths and named responsibilities are authorized:
 
-- `docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md` — this architecture-documentation authorization record only.
-- `docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md` — candidate conceptual architecture only.
-- `docs/ConceptualSystemArchitectureV1Review.md` — independent architecture review only.
-- `docs/ConceptualSystemArchitectureV1FreezeRecord.md` — freeze evidence only after explicit user confirmation.
-- `tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts` — only CSA governance and architecture invariants.
+- `docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md` — this authorization record while `APPROVED`, then only its atomic transition to `APPROVED AND CLOSED` after explicit user freeze confirmation.
+- `docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md` — candidate conceptual architecture only. Before confirmation this covers candidate content; afterward it permits only freeze metadata in the atomic freeze-registration commit.
+- `docs/ConceptualSystemArchitectureV1Review.md` — independent architecture review only. Before confirmation this covers the review; afterward it permits only the user-confirmation result in the atomic freeze-registration commit.
+- `docs/ConceptualSystemArchitectureV1FreezeRecord.md` — freeze evidence only after explicit user confirmation. It must be created in the atomic freeze-registration commit.
+- `tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts` — only CSA governance and architecture invariants. Its freeze-stage changes must remain in the atomic freeze-registration commit.
 - `docs/FreezePolicy.md` — only the `CSA-V1-EX1 Conceptual Architecture Documentation` section and, after explicit user freeze confirmation, the `Conceptual System Architecture v1.0 Frozen` section.
 - `docs/RMP-Roadmap.md` — only the `Conceptual System Architecture v1.0` section; the byte-zero marker must never change.
 - `docs/CHANGELOG.md` — only a `Conceptual System Architecture v1.0 - Canonical Freeze` entry after explicit user freeze confirmation.
