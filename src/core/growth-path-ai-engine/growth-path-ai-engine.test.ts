@@ -46,6 +46,18 @@ import type {
 } from "../growth-path-ai-contract";
 import { runGrowthPathAIEngine } from "./growth-path-ai-engine";
 
+type Mutable<T> = T extends readonly unknown[]
+  ? number extends T["length"]
+    ? Mutable<T[number]>[]
+    : { -readonly [Key in keyof T]: Mutable<T[Key]> }
+  : T extends object
+    ? { -readonly [Key in keyof T]: Mutable<T[Key]> }
+    : T;
+
+function mutableClone<T>(value: T): Mutable<T> {
+  return structuredClone(value) as unknown as Mutable<T>;
+}
+
 const request: GrowthPathAIRequest = {
   schemaVersion: "1.0.0",
   requestId: "request-1",
@@ -203,7 +215,7 @@ describe("Growth Path AI Engine", () => {
   });
 
   test("fails before constructing a patch when the provider audit rejected the response", () => {
-    const rejected = structuredClone(response);
+    const rejected = mutableClone(response);
     rejected.audit.validationResult = { ok: false, errors: ["provider payload invalid"] };
 
     expect(runGrowthPathAIEngine(request, rejected)).toEqual({
@@ -241,15 +253,18 @@ describe("Growth Path AI Engine", () => {
 
   test("canonicalizes each hostile raw input once before using only its snapshot", () => {
     const snapshotRequest = structuredClone(request);
-    const replacementRequest = structuredClone(request);
+    const replacementRequest = mutableClone(request);
     replacementRequest.input.goalText = "替换目标";
     const snapshotResponse = structuredClone(response);
-    const replacementResponse = structuredClone(response);
+    const replacementResponse = mutableClone(response);
     replacementResponse.generationId = "replacement-generation";
     replacementResponse.requestFingerprint = "sha256:replacement";
     replacementResponse.candidate.originalText = "替换目标";
     const liveRequest = oneShotCanonicalProxy(snapshotRequest, replacementRequest);
-    const liveResponse = oneShotCanonicalProxy(snapshotResponse, replacementResponse);
+    const liveResponse = oneShotCanonicalProxy(
+      snapshotResponse,
+      replacementResponse as unknown as GrowthPathAIResponse,
+    );
 
     expect(runGrowthPathAIEngine(liveRequest.value, liveResponse.value)).toEqual({
       ok: true,
@@ -268,15 +283,15 @@ describe("Growth Path AI Engine", () => {
   });
 
   test.each([
-    ["request identity", (value: GrowthPathAIResponse) => { value.requestId = "other-request"; }, "response requestId does not match the active request"],
-    ["generation identity", (value: GrowthPathAIResponse) => { value.generationId = "other-generation"; }, "response generationId does not match the active request"],
-    ["fingerprint", (value: GrowthPathAIResponse) => { value.requestFingerprint = "sha256:other"; }, "response requestFingerprint does not match the active request"],
-    ["knowledge version", (value: GrowthPathAIResponse) => { value.audit.knowledgeVersion = "2.0.0"; }, "/audit/knowledgeVersion must be equal to constant"],
-    ["prompt version", (value: GrowthPathAIResponse) => { value.audit.promptVersion = "other.prompt.v1"; }, "response promptVersion does not match the active request"],
-    ["output schema version", (value: GrowthPathAIResponse) => { value.audit.outputSchemaVersion = "2.0.0"; }, "/audit/outputSchemaVersion must be equal to constant"],
-    ["original goal", (value: GrowthPathAIResponse) => { value.candidate.originalText = "另一个目标"; }, "candidate originalText must equal request input.goalText"],
+    ["request identity", (value: Mutable<GrowthPathAIResponse>) => { value.requestId = "other-request"; }, "response requestId does not match the active request"],
+    ["generation identity", (value: Mutable<GrowthPathAIResponse>) => { value.generationId = "other-generation"; }, "response generationId does not match the active request"],
+    ["fingerprint", (value: Mutable<GrowthPathAIResponse>) => { value.requestFingerprint = "sha256:other"; }, "response requestFingerprint does not match the active request"],
+    ["knowledge version", (value: Mutable<GrowthPathAIResponse>) => { (value.audit as unknown as { knowledgeVersion: string }).knowledgeVersion = "2.0.0"; }, "/audit/knowledgeVersion must be equal to constant"],
+    ["prompt version", (value: Mutable<GrowthPathAIResponse>) => { value.audit.promptVersion = "other.prompt.v1"; }, "response promptVersion does not match the active request"],
+    ["output schema version", (value: Mutable<GrowthPathAIResponse>) => { (value.audit as unknown as { outputSchemaVersion: string }).outputSchemaVersion = "2.0.0"; }, "/audit/outputSchemaVersion must be equal to constant"],
+    ["original goal", (value: Mutable<GrowthPathAIResponse>) => { value.candidate.originalText = "另一个目标"; }, "candidate originalText must equal request input.goalText"],
   ] as const)("fails closed when %s does not correlate to the active request", (_name, mutate, error) => {
-    const mismatched = structuredClone(response);
+    const mismatched = mutableClone(response);
     mutate(mismatched);
 
     expect(runGrowthPathAIEngine(request, mismatched)).toEqual({ ok: false, errors: [error] });

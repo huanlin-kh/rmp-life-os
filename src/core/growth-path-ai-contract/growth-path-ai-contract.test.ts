@@ -19,6 +19,18 @@ import {
   type GrowthPathAIResponse,
 } from ".";
 
+type Mutable<T> = T extends readonly unknown[]
+  ? number extends T["length"]
+    ? Mutable<T[number]>[]
+    : { -readonly [Key in keyof T]: Mutable<T[Key]> }
+  : T extends object
+    ? { -readonly [Key in keyof T]: Mutable<T[Key]> }
+    : T;
+
+function mutableClone<T>(value: T): Mutable<T> {
+  return structuredClone(value) as unknown as Mutable<T>;
+}
+
 const request: GrowthPathAIRequest = {
   schemaVersion: "1.0.0",
   requestId: "request-growth-path-1",
@@ -202,7 +214,7 @@ describe("Growth Path AI Contract", () => {
     const hidden = structuredClone(request);
     Object.defineProperty(hidden, "hidden", { value: "no", enumerable: false });
     const symbolBearing = Object.assign(structuredClone(request), { [Symbol("hidden")]: "no" });
-    const accessor = structuredClone(request) as Record<string, unknown>;
+    const accessor = structuredClone(request) as unknown as Record<string, unknown>;
     Object.defineProperty(accessor, "requestId", { get: () => request.requestId, enumerable: true });
     const exoticArray = structuredClone(patch);
     Object.assign(exoticArray.candidate.stages, { map: () => [] });
@@ -224,7 +236,7 @@ describe("Growth Path AI Contract", () => {
 
   test("rejects blank and invisible text consistently", () => {
     const blankRequest = { ...request, requestId: "\u200B", input: { ...request.input, goalText: " \t" } };
-    const blankPatch = structuredClone(patch);
+    const blankPatch = mutableClone(patch);
     blankPatch.generationId = " ";
     blankPatch.candidate.stages[0].entryEvidence = ["\u200B"];
 
@@ -239,8 +251,8 @@ describe("Growth Path AI Contract", () => {
   });
 
   test("returns deep-frozen snapshots from as helpers", () => {
-    const requestInput = structuredClone(request);
-    const patchInput = structuredClone(patch);
+    const requestInput = mutableClone(request);
+    const patchInput = mutableClone(patch);
     const acceptedRequest = asGrowthPathAIRequest(requestInput);
     const acceptedPatch = asGrowthPathAIPatch(patchInput);
     requestInput.input.goalText = "mutated";
@@ -259,7 +271,7 @@ describe("Growth Path AI Contract", () => {
   });
 
   test("accepts schema-aligned audit success and failure result unions", () => {
-    const failedAudit = structuredClone(response);
+    const failedAudit = mutableClone(response);
     failedAudit.audit.validationResult = { ok: false, errors: ["candidate rejected"] };
 
     expect(validateGrowthPathAIResponse(failedAudit)).toEqual(expect.objectContaining({ ok: false }));
