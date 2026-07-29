@@ -494,3 +494,15 @@ RMP is not:
 ```text
 Free-generation AI chat
 ```
+
+## CSA-V1-EX2 Frozen Lifecycle Consistency Correction
+
+Implementation Authority: NONE
+
+`CSA-V1-EX2` is a lifecycle-consistency correction exception only. The Roadmap byte-zero marker remains exactly unchanged, and `Growth Path AI (CBP4)` remains the Dashboard's exact and only Allowed Next Step. The exception grants no delivery or implementation authority.
+
+Before renewed explicit user correction freeze confirmation, only the exact non-authoritative proposal and independent correction review may proceed; the frozen canonical architecture and original Freeze Record remain byte-for-byte unchanged at baseline `282f02fccef0cb9541b10d14e83895c59a8f9302`.
+
+After renewed explicit user correction freeze confirmation, the corrected canonical architecture and tests, review confirmation, new correction Freeze Record, exception closure, and named governance entries must occur in one atomic commit, transitioning `Status: APPROVED` to `Status: APPROVED AND CLOSED`.
+
+The existing Conceptual System Architecture v1.0 freeze/change rule and all frozen authority boundaries remain in force. No Product, Theory, Runtime, Kernel, Technical Architecture, source, schema, dependency, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, or M7 change is authorized.

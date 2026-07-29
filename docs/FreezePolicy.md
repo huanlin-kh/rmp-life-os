@@ -433,3 +433,15 @@ Before the exception is frozen, its dedicated gate and complete SwiftData/Planni
 ## Development Rule
 
 New modules must build on top of frozen milestones. Closed Beta Preparation must build on M6 Action. New feature work must not weaken ConversationState, engine contracts, Stage Retrieval guarantees, Position Evaluation guarantees, Blueprint Retrieval guarantees, Action Retrieval guarantees, Action Loop guarantees, result clarification integration, history, versioning, or state-transition guarantees.
+
+## CSA-V1-EX2 Frozen Lifecycle Consistency Correction
+
+Implementation Authority: NONE
+
+`CSA-V1-EX2` authorizes only a lifecycle-consistency proposal and independent correction review before renewed explicit user correction freeze confirmation. The user's earlier `可以` authorizes creation and execution of the exception but is not that renewed confirmation. The frozen canonical architecture and original Freeze Record remain byte-for-byte unchanged at baseline `282f02fccef0cb9541b10d14e83895c59a8f9302` during this stage.
+
+The existing Conceptual System Architecture v1.0 freeze and change rule remains in force and is not weakened or replaced. Architecture semantics, twenty acceptance criteria, twenty freeze invariants, ADR decisions, and all existing frozen upstream authority remain unchanged.
+
+After renewed explicit user correction freeze confirmation, the corrected canonical architecture and tests, review confirmation, new correction Freeze Record, exception closure, and named governance entries must occur in one atomic commit, transitioning `Status: APPROVED` to `Status: APPROVED AND CLOSED`.
+
+Only the exact paths and named responsibilities in `docs/Exceptions/CSA-V1-EX2-Frozen-Lifecycle-Correction.md` are authorized. No Product, Theory, Runtime, Kernel, Technical Architecture, source, schema, dependency, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, M7, or implementation change is authorized. Dashboard and MDS remain authoritative, and `Growth Path AI (CBP4)` remains the only Allowed Next Step.
