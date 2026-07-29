@@ -960,12 +960,101 @@ describe("Closed Beta milestone gate", () => {
         /changed bytes outside the approved exact cutover transformation/,
       );
     }
-    for (const field of [
-      "outputSchemaVersion", "model", "promptVersion", "rawResponse", "startedAt", "completedAt",
-    ]) expect(approved).toContain(`visibleString(object, "${field}")`);
-    expect(approved).toContain('visibleString(validationResult, "knowledgeVersion")');
+    for (const field of ["model", "promptVersion", "rawResponse", "startedAt", "completedAt"]) {
+      expect(approved).toContain(`visibleString(object, "${field}")`);
+    }
+    expect(approved).toContain('string(object, "outputSchemaVersion") == "1.0.0"');
+    expect(approved).toContain('string(validationResult, "knowledgeVersion") == "1.0.0"');
     expect(approved).toContain("providerRequestIDIsNilOrVisible(object)");
     expect(approved).toContain("case let .installRoadmap(goal, roadmapVersion, roadmap, stages, generationAudit):");
+    expect(() => execFileSync("xcrun", ["swiftc", "-frontend", "-parse", "-"], {
+      input: approved, encoding: "utf8",
+    })).not.toThrow();
+  });
+
+  test("governs one canonical roadmap mutation equivalent to the frozen goal-analysis contract", () => {
+    const foundation = "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f";
+    const restriction = growthPathAICutoverExceptionRestrictions[3];
+    const path = restriction.split("::", 1)[0];
+    const baseline = execFileSync("git", ["show", `${foundation}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
+    const approved = approvedGrowthPathAICutoverSource(restriction, baseline)!;
+
+    for (const token of [
+      "aggregate: aggregate,",
+      "validateInstallRoadmapComponents(",
+      'goal.schemaVersion == aggregate.goal.schemaVersion',
+      'goal.entityVersion == aggregate.goal.entityVersion',
+      'goal.createdAt == aggregate.goal.createdAt',
+      'goal.updatedAt == occurredAt',
+      'goal.deadline == aggregate.goal.deadline',
+      'goal.optionalContext == aggregate.goal.optionalContext',
+      'goal.status == .analyzing',
+      'goal.activeRoadmapVersionId == nil',
+      'let expectedVersionID = "roadmap-version:\\(goal.id):1"',
+      "roadmapVersion.id == expectedVersionID",
+      'let expectedRoadmapID = "roadmap:\\(goal.id)"',
+      "roadmap.id == expectedRoadmapID",
+      'roadmapVersion.changeReason == "initial_mock_generation"',
+      'roadmapVersion.creationSource == "mock_fixture"',
+      "roadmapVersion.parentVersionId == nil",
+      "roadmapVersion.confirmedAt == nil",
+      "roadmapVersion.isActive",
+      "roadmap.status == .ready",
+      "roadmap.tracks.isEmpty",
+      "roadmap.loop == nil",
+      "roadmap.activeStageId == nil",
+      "exactKeys(roadmapVersion.snapshot, expected: snapshotKeys)",
+      "validateCanonicalStages(",
+      "validateCanonicalSummaryPath(",
+      "isFiniteUnitInterval(roadmap.confidence)",
+      "(3...8).contains(stages.count)",
+      "(3...6).contains(summaries.count)",
+      "stage.entryEvidence.isEmpty",
+      "stage.completionEvidence.isEmpty",
+      "stageIds.isSuperset(of: Set(stage.dependencyIds))",
+      "stageIds.isSuperset(of: Set(stage.parallelStageIds))",
+      "stageIds.isSuperset(of: Set(sourceStageIds))",
+      "stages.map(\\.order).sorted() == Array(1...stages.count)",
+      "summaries.compactMap(summaryOrder).sorted() == Array(1...summaries.count)",
+      "roadmap.confidence < 0.6 && roadmap.warnings.isEmpty",
+    ]) expect(approved).toContain(token);
+
+    const attacks: Array<[string, string, string]> = [
+      ["empty candidate text", "[goal.originalText, goal.normalizedText, goal.successDefinition].allSatisfy(hasVisibleText)", "true"],
+      ["empty stage text", "stage.id, stage.title, stage.summary, stage.stateBefore,", "stage.id, \"\", stage.summary, stage.stateBefore,"],
+      ["empty summary text", "[id, title, summaryText].allSatisfy(hasVisibleText)", "true"],
+      ["two stages", "(3...8).contains(stages.count)", "(2...8).contains(stages.count)"],
+      ["nine stages", "(3...8).contains(stages.count)", "(3...9).contains(stages.count)"],
+      ["two summaries", "(3...6).contains(summaries.count)", "(2...6).contains(summaries.count)"],
+      ["seven summaries", "(3...6).contains(summaries.count)", "(3...7).contains(summaries.count)"],
+      ["NaN confidence", "isFiniteUnitInterval(roadmap.confidence)", "roadmap.confidence.isNaN"],
+      ["infinite confidence", "value.isFinite && (0...1).contains(value)", "value == .infinity || (0...1).contains(value)"],
+      ["out-of-range confidence", "(0...1).contains(value)", "(-1...2).contains(value)"],
+      ["dangling dependency", "stageIds.isSuperset(of: Set(stage.dependencyIds))", "true"],
+      ["dangling parallel reference", "stageIds.isSuperset(of: Set(stage.parallelStageIds))", "true"],
+      ["dangling summary reference", "stageIds.isSuperset(of: Set(sourceStageIds))", "true"],
+      ["empty entry evidence", "!stage.entryEvidence.isEmpty", "true"],
+      ["empty completion evidence", "!stage.completionEvidence.isEmpty", "true"],
+      ["bad stage order", "stages.map(\\.order).sorted() == Array(1...stages.count)", "true"],
+      ["bad summary order", "summaries.compactMap(summaryOrder).sorted() == Array(1...summaries.count)", "true"],
+      ["bad entity version", "roadmap.entityVersion == 1", "roadmap.entityVersion >= 1"],
+      ["bad goal version", "goal.entityVersion == aggregate.goal.entityVersion", "goal.entityVersion >= aggregate.goal.entityVersion"],
+      ["bad roadmap-version version", "roadmapVersion.entityVersion == 1", "roadmapVersion.entityVersion >= 1"],
+      ["bad stage version", "stage.entityVersion == 1", "stage.entityVersion >= 1"],
+      ["bad roadmap status", "roadmap.status == .ready", "roadmap.status != .failed"],
+      ["bad goal status", "goal.status == .analyzing", "goal.status != .completed"],
+      ["bad stage status", "stage.status == .upcoming", "stage.status != .skipped"],
+      ["snapshot extra field", "exactKeys(roadmapVersion.snapshot, expected: snapshotKeys)", "roadmapVersion.snapshot.keys.count >= snapshotKeys.count"],
+      ["arbitrary knowledge version", 'string(validationResult, "knowledgeVersion") == "1.0.0"', 'visibleString(validationResult, "knowledgeVersion")'],
+      ["arbitrary output version", 'string(object, "outputSchemaVersion") == "1.0.0"', 'visibleString(object, "outputSchemaVersion")'],
+    ];
+    for (const [name, before, after] of attacks) {
+      const attacked = approved.replace(before, after);
+      expect(attacked, name).not.toBe(approved);
+      expect(validateFreezeExceptionRestriction(restriction, { baseline, current: attacked }), name).toMatch(
+        /changed bytes outside the approved exact cutover transformation/,
+      );
+    }
     expect(() => execFileSync("xcrun", ["swiftc", "-frontend", "-parse", "-"], {
       input: approved, encoding: "utf8",
     })).not.toThrow();
@@ -1080,8 +1169,16 @@ describe("Closed Beta milestone gate", () => {
       if (restriction === adapterRestriction) {
         expect(validateFreezeExceptionRestriction(restriction, { baseline, current: approved.replace("validationErrors: []", "validationErrors: [\"unexpected\"]") })).toMatch(/changed bytes outside the approved exact cutover transformation/);
         expect(approved).toContain("response.responsibility == .goalAnalysis");
+        expect(approved).toContain('knowledgeVersion: "1.0.0"');
+        expect(approved).not.toContain('knowledgeVersion: "mock-knowledge.v1"');
+        expect(approved.match(/knowledgeVersion: "1\.0\.0"/g)).toHaveLength(1);
         expect(approved).toContain("validationSucceeded: true");
         expect(approved).toContain(": nil");
+        expect(approved).toContain("responsibility: response.responsibility");
+        expect(validateFreezeExceptionRestriction(restriction, {
+          baseline,
+          current: approved.replace("response.responsibility == .goalAnalysis", "true"),
+        })).toMatch(/changed bytes outside the approved exact cutover transformation/);
       } else {
         expect(validateFreezeExceptionRestriction(restriction, { baseline, current: approved.replace("aggregate.aiGenerations + [generationAudit]", "aggregate.aiGenerations") })).toMatch(/changed bytes outside the approved exact cutover transformation/);
         expect(approved).toContain("generationAudit: PlanningJSONValue");
@@ -1106,16 +1203,20 @@ describe("Closed Beta milestone gate", () => {
     }
   });
 
-  test("marks the prior 86b Coordinator and Reducer audit sources Governance RED", () => {
+  test("marks the prior 86b and 0cde Coordinator or Reducer audit sources Governance RED", () => {
     const foundation = "b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f";
-    const historical = "86b21a1d1";
-    for (const restriction of growthPathAICutoverExceptionRestrictions.slice(2, 4)) {
-      const path = restriction.split("::", 1)[0];
-      const baseline = execFileSync("git", ["show", `${foundation}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
-      const current = execFileSync("git", ["show", `${historical}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
-      expect(validateFreezeExceptionRestriction(restriction, { baseline, current })).toMatch(
-        /changed bytes outside the approved exact cutover transformation/,
-      );
+    for (const [historical, restrictions] of [
+      ["86b21a1d1", growthPathAICutoverExceptionRestrictions.slice(2, 4)],
+      ["0cde5971a", [growthPathAICutoverExceptionRestrictions[3]]],
+    ] as const) {
+      for (const restriction of restrictions) {
+        const path = restriction.split("::", 1)[0];
+        const baseline = execFileSync("git", ["show", `${foundation}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
+        const current = execFileSync("git", ["show", `${historical}:${path}`], { cwd: process.cwd(), encoding: "utf8" });
+        expect(validateFreezeExceptionRestriction(restriction, { baseline, current })).toMatch(
+          /changed bytes outside the approved exact cutover transformation/,
+        );
+      }
     }
   });
 
