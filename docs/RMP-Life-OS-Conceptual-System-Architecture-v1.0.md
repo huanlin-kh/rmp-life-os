@@ -84,6 +84,7 @@ flowchart TB
     CSE["Personal Intelligence Kernel / CSE<br/>唯一语义提交权威"]
     ACCEPTED_REALITY["Accepted Reality Record"]
     RUNTIME["Personal Evolution Runtime<br/>组织持续进化循环"]
+    AI["AI Intelligence<br/>受权限分析、预测与提案"]
     PREDICTION["Prediction / Assumption"]
     EXPERIMENT["Reality Experiment Candidate"]
     USER["User Choice / Commitment"]
@@ -97,7 +98,9 @@ flowchart TB
     FEEDBACK_COMMAND["target-specific Feedback Disposition Command"]
     ACCEPTED_FEEDBACK["Accepted Feedback"]
     LEARNING["Learning / Memory Candidate"]
-    GOVERNANCE["Human Governance<br/>Disposition Command"]
+    GOVERNANCE["Human Governance<br/>Disposition Process"]
+    TARGET_CHANGE["Canonical Kernel Fact Change?"]
+    TARGET_UNCHANGED["Target-unchanged<br/>Disposition Audit / Receipt"]
     MEMORY["Memory Capability<br/>候选、保留、检索与重评估"]
     ENV["Evolution Environment<br/>游戏化反馈与成长表现"]
     DATA["Data Infrastructure<br/>Repository、Event、Audit 与存储设施"]
@@ -106,13 +109,17 @@ flowchart TB
     NEXT["Next Reality Interaction<br/>下一轮 Context 与选择"]
 
     REALITY --> OBS_CANDIDATE --> OBS_APPLICATION --> CSE --> ACCEPTED_REALITY --> RUNTIME
+    RUNTIME --> AI
+    AI -. "Candidate / Proposal" .-> RUNTIME
     RUNTIME --> PREDICTION --> EXPERIMENT --> USER --> ACTION_COMMAND --> CSE
     CSE --> ACCEPTED_ACTION --> ACTION --> REALITY
     REALITY --> OUTCOME_CANDIDATE --> OUTCOME_APPLICATION --> CSE --> ACCEPTED_OUTCOME
     ACCEPTED_OUTCOME --> FEEDBACK_PROPOSAL --> FEEDBACK_COMMAND --> CSE --> ACCEPTED_FEEDBACK
     ACCEPTED_FEEDBACK --> PROJECTION
     ACCEPTED_FEEDBACK --> LEARNING
-    LEARNING --> GOVERNANCE --> CSE
+    LEARNING --> GOVERNANCE --> TARGET_CHANGE
+    TARGET_CHANGE -- "yes: authorized Kernel Command" --> CSE
+    TARGET_CHANGE -- "no" --> TARGET_UNCHANGED
     CSE --> DATA
     CSE --> MEMORY
     CSE --> ENV
@@ -162,6 +169,23 @@ AI、Memory、Game、Data 与 Projection 均不是事实权威。物理存储、
 ### 4.2 用户主权
 
 高影响 Meaning、Goal、Decision 和 Identity 变化保留用户确认主权。AI 置信度、游戏结果、单次 Outcome、系统便利性或部署位置均不能降低该确认等级。
+
+### 4.3 Authority Invariant Registry
+
+本 Registry 是本文 authority 的规范摘要；任何 prose 与其冲突都必须在 Architecture Review 中判定失败。
+
+| ID | Subject | Normative authority invariant |
+| --- | --- | --- |
+| AUTH-CSE | CSE | 唯一语义提交权威 |
+| AUTH-RUNTIME | Runtime | 不保存或直接修改规范事实 |
+| AUTH-ENGINE | Engine | 无状态；只输出 Candidate / Proposal / Patch / Explanation |
+| AUTH-AI | AI | 非事实权威；不得直接调用 CSE |
+| AUTH-MEMORY | Memory | 非事实权威；不自动修改用户模型 |
+| AUTH-GAME | Game | 非事实权威；游戏状态不证明现实成长 |
+| AUTH-DATA | Data | 非事实权威；物理持久化不产生 Kernel 语义 |
+| AUTH-PROJECTION | Projection | 非事实读模型；可失效、删除、重建 |
+| AUTH-PLANNING | Planning | PlanningCoordinator 是规划链路唯一编排入口 |
+| AUTH-UI | UI | 不直接写入规范事实；写 Intent 必须进入 Application |
 
 ## 5. Personal Evolution 主循环
 
@@ -216,11 +240,11 @@ AI、Memory、Game、Data 与 Projection 均不是事实权威。物理存储、
 ↓
 25. Human Governance
 ↓
-26. Governance Disposition Command
+26. Governance Disposition Process
 ↓
-27. CSE Commit
+27. Target-changing Kernel Command + CSE / Target-unchanged Audit
 ↓
-28. Target Version / Governance Event / Audit Receipt
+28. Target Version / Kernel Event when changed / Disposition Audit / Receipt
 ↓
 29. Projection and Context Rebuild
 ↓
@@ -229,7 +253,7 @@ AI、Memory、Game、Data 与 Projection 均不是事实权威。物理存储、
 
 主链中每一步都必须保留 `Unknown`、`No Change`、`Conflict`、`Reject`、`Defer`、`Withdraw`、`Inconclusive` 和 `Needs More Evidence`。循环不以“一定产生模型更新”为成功条件；能够诚实返回 No-update 或需要更多证据同样是正确闭环。
 
-每次现实接触、行动、Outcome / Observation、Feedback 与 Governance 处置都必须保持 `Candidate / Intent → Application Validation → target-specific Command → CSE → Accepted Version / Event / Receipt` 的边界。Projection 与 Learning 只能消费已接受的事实、Entity Version 与 Kernel Event；未接受 Candidate、Proposal、AI 输出或 Event consumer 的推断不能进入下一轮理解。
+每次现实接触、行动、Outcome / Observation 与会改变 canonical Kernel fact 的 Feedback 必须保持 `Candidate / Intent → Application Validation → 已存在或未来另行授权的 target-specific Kernel Command → CSE → Accepted Version / Event / Receipt` 的边界。Human Governance 对不改变 Target entity 的处置则在 Application Process State 中形成可恢复的 audit / receipt，不虚构 Kernel 变化。Projection 与 Learning 只能消费已接受的事实、Entity Version 与 Kernel Event；未接受 Candidate、Proposal、AI 输出或 Event consumer 的推断不能进入下一轮理解。
 
 ## 6. Personal Intelligence Kernel 与 CSE
 
@@ -346,7 +370,7 @@ Personal Evolution Model 是 versioned projection，不是 Digital Twin Entity�
 | Command Contract | 请求改变规范事实 | actor、target、expected version、authority、evidence、intent、idempotency |
 | Query Contract | 读取规范事实或用途专属 Projection | purpose、permission、time、scope、Found / Empty / Unknown / Conflict / Stale / Forbidden |
 | Proposal Contract | AI、Runtime 或 Engine 提出候选变化 | proposer、target、current version、evidence、counter evidence、expiry、disposition |
-| Event Contract | 描述已接受变化或治理决定 | aggregate version、actor、authority、effective / recorded time、reason、evidence、correlation / causation |
+| Event Contract | 描述 CSE 已接受的 canonical 变化 | aggregate version、actor、authority、effective / recorded time、reason、evidence、correlation / causation |
 | Projection Contract | 定义非事实读模型及失效规则 | purpose、source versions、policy version、freshness、Unknown / Conflict、rebuild rule |
 | Context Contract | 固定一次读取的用途、权限、来源和版本 | purpose、permission snapshot、included / omitted sources、fingerprint、expiry |
 | Experiment Contract | 绑定假设、预测、行动和成功信号 | hypothesis、competing explanation、resource、observation window、risk、reversibility、commitment boundary |
@@ -357,23 +381,23 @@ Personal Evolution Model 是 versioned projection，不是 Digital Twin Entity�
 
 ## 15. Human Governance 与 Event Consumer 边界
 
-Human Governance 对 Proposal 可以产生 `Accept`、`Reject`、`Defer`、`Withdraw`、`Needs More Evidence`、`No Change` 或 `Conflict` 处置。每一种处置都必须转换为 `target-specific Governance Disposition Command → CSE`，并经过 actor、权限、当前 Target version、Evidence、Counter Evidence、Transition、幂等键和确认等级校验；任何处置都不能由 UI、AI、Runtime 或 consumer 直接写入。
+Human Governance 对 Proposal 可以产生 `Accept`、`Reject`、`Defer`、`Withdraw`、`Needs More Evidence`、`No Change` 或 `Conflict` 处置。每一种处置都先由 Application / Human Governance process 校验 actor、权限、当前 Target version、Evidence、Counter Evidence、幂等键和确认等级，并记录可恢复的 process state、disposition audit 与 receipt；任何处置都不能由 UI、AI、Runtime 或 consumer 直接写入规范状态。
 
 | Governance disposition | 目标版本语义 | 闭环输出 |
 | --- | --- | --- |
-| Accept | 只有 Accept 可以形成目标 Entity 新版本 | Accepted Target Version + Governance Event + Audit + Receipt |
-| Reject | Target version 不变 | Governance Event + Audit + Receipt |
-| Defer | Target version 不变，并记录恢复条件或期限 | Governance Event + Audit + Receipt |
-| Withdraw | Target version 不变，并终止当前 Proposal | Governance Event + Audit + Receipt |
-| Needs More Evidence | Target version 不变，并记录证据缺口 | Governance Event + Audit + Receipt |
-| No Change | Target version 不变，并显式确认本轮无需更新 | Governance Event + Audit + Receipt |
-| Conflict | Target version 不变，保留冲突来源并要求重新读取当前版本 | Conflict / Governance Event + Audit + Receipt |
+| Accept | 若且仅若它改变 canonical Kernel fact，才进入 Kernel 变化路径 | Kernel 校验结果 + Target Version / Event（若提交）+ disposition audit / receipt |
+| Reject | Target version 不变 | target-unchanged disposition audit / receipt |
+| Defer | Target version 不变，并记录恢复条件或期限 | target-unchanged disposition audit / receipt |
+| Withdraw | Target version 不变，并终止当前 Proposal | target-unchanged disposition audit / receipt |
+| Needs More Evidence | Target version 不变，并记录证据缺口 | target-unchanged disposition audit / receipt |
+| No Change | Target version 不变，并显式确认本轮无需更新 | target-unchanged disposition audit / receipt |
+| Conflict | Target version 不变，保留允许保留的冲突来源并要求重新读取当前版本 | target-unchanged disposition audit / receipt |
 
-因此，Reject、Defer、Withdraw 和 Needs More Evidence 保持 Target version 不变；No Change 与 Conflict 也不能静默改变目标。过期 expected version 的处置 Command 先返回 Conflict Receipt；如需把冲突本身记录为治理事实，Application 必须重新读取版本并提交目标专属的 `RecordGovernanceConflictCommand`，仍由 CSE 决定接受或拒绝。
+只有改变 canonical Kernel fact 的 disposition 才可通过已存在或未来另行授权的 target-specific Kernel Command + CSE；CSE 是否提交以及形成何种 Version / Event 完全服从 Frozen Kernel。Reject、Defer、Withdraw、Needs More Evidence、No Change 与 Conflict 若不改变 Target entity，只更新 Application / Human Governance process state，并产生可审计、可恢复的 target-unchanged disposition audit / receipt，不得伪造 Kernel Event。过期 expected version 的处置只形成可见 Conflict receipt，并要求重新读取，不自行定义新的 Kernel Command。
 
 表中的“保留”表示在当前治理处置中不静默丢失因果关系，不构成永久保存个人 payload 的授权；后续合法 Deletion / Erasure 仍按 18.1 传播。
 
-Event 只描述已接受的变化或治理决定，不是命令。Event consumer 如需改变事实只能生成新的合法 Command，不得在 handler、projection rebuild、replay、retry 或 sync 流程中直接修改规范状态。
+具体 Contract / Event 类型留给未来 Dashboard-authorized 专项设计；本文只冻结概念义务，不创建下游类型。Kernel Event 只描述 CSE 已接受的 canonical 变化，不是治理流程日志。Event consumer 如需改变事实只能生成新的合法 Command，不得在 handler、projection rebuild、replay、retry 或 sync 流程中直接修改规范状态。
 
 ## 16. Closed Beta Local-first 部署
 
@@ -442,15 +466,18 @@ Event Ledger 的顺序与因果拓扑不可变，不等于个人 payload 永久�
 
 ```text
 User Deletion Intent
-→ Application Validation / DeletePersonalDataCommand
-→ CSE
+→ Application / Data Governance process
+→ Permission / Scope / Retention Validation
+→ Infrastructure Propagation
 → Deletion Pending → Retry / Partial Failure → Deletion Completed
-→ Deletion Completion Receipt + Kernel Deletion Event + Audit
+→ Deletion Completion Receipt + Data Governance Audit
 ```
 
-CSE 接受的删除 Command 必须传播到 canonical payload、AI raw / output、Memory、Projection、Vector index、cache、sync replica 与 backup retention；任何依赖被删来源的派生物必须失效，并在仍有合法规范来源时重建。传播是可观测、幂等且可重试的：每个目标记录 Pending、attempt、Partial Failure、next retry、完成时间与删除证明；只有所有必需目标完成，或明确进入可见的法律保留例外后，才能签发 Deletion Completion Receipt。部分失败不能被报告为已删除。
+物理 payload erase 属于 Application / Data Governance process 与 Infrastructure 的传播责任，不因清除存储内容而创建 Kernel 语义。已验证的删除意图必须传播到 canonical payload、AI raw / output、Memory、Projection、Vector index、cache、sync replica 与 backup retention；任何依赖被删来源的派生物必须失效，并在仍有合法规范来源时重建。传播是可观测、幂等且可重试的：每个目标记录 Pending、attempt、Partial Failure、next retry、完成时间与删除证明；只有所有必需目标完成，或明确进入可见的法律保留例外后，才能签发 Deletion Completion Receipt。部分失败不能被报告为已删除。
 
-每个生命周期变化都由 worker / adapter 先报告 Observation，再经 Application 提交目标专属状态 Command，由 CSE 形成 `DeletionPendingEvent`、`DeletionRetryScheduledEvent`、`DeletionPartialFailureEvent` 或 `DeletionCompletedEvent` 及对应 Audit / Receipt；Event consumer 不能直接推进删除状态。完成事件与 Deletion Completion Receipt 只证明已声明 scope 的传播结果，不恢复或复制已删除内容。
+Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的概念状态；每次变化必须具有 process audit、可恢复 checkpoint 和用户可见 receipt，但不得新造 Kernel Event。若删除意图同时要求改变某个现有 canonical fact，只能使用 Frozen Kernel 已定义的既有合法 domain Command + CSE；物理抹除本身仍由 Data Governance 与 Infrastructure 完成，不能借 CSE 绕过传播义务。Deletion Completion Receipt 只证明已声明 scope 的传播结果，不恢复或复制已删除内容。
+
+具体数据治理 schema、状态名、Command、Event 和 receipt 类型留给 future Dashboard-authorized Data Governance Contract；本文不定义它们，也不授权实现、数据库或同步设计。
 
 法律保留例外必须逐项记录 `purpose`、`scope`、`legal basis`、`deadline` 和 `user visibility`，限制访问与二次用途，到期继续删除传播，并向用户明确显示尚未完成的范围。不得以永久 Audit、长期分析、模型训练或产品便利性作为泛化保留理由，也不得在最小删除证明中保留可恢复内容。
 
@@ -468,7 +495,7 @@ CSE 接受的删除 Command 必须传播到 canonical payload、AI raw / output�
 | Projection 损坏 | 从规范 Version / Event 重建 | 用 Projection 反向修复 Entity |
 | Sync 冲突 | 保留 Conflict 和所有候选来源 | 在 Conflict Contract 冻结前自动选胜者 |
 | 来源撤回 | 标记依赖重评估，各 Aggregate 独立命令处理 | 自动接受相反结论或级联改写 |
-| 用户拒绝或撤回 | 在没有合法删除请求且保留策略允许时保留 Governance Event 与理由，Target 不变 | 惩罚、暗中重提或产生负面 Self Evidence |
+| 用户拒绝或撤回 | 在没有合法删除请求且保留策略允许时保留 disposition audit / receipt 与理由，Target 不变 | 惩罚、暗中重提、伪造 Kernel Event 或产生负面 Self Evidence |
 
 恢复从最近合法 checkpoint、当前规范 Version、有效权限和未过期 Candidate 继续。重试不得重复创建 Action、Feedback、Experience、Proposal、Entity Version 或 Event。
 

@@ -50,27 +50,69 @@ const MAIN_LOOP_SEQUENCE = [
   "23. Learning / Memory Candidate",
   "24. Model Update Proposal or No-update",
   "25. Human Governance",
-  "26. Governance Disposition Command",
-  "27. CSE Commit",
-  "28. Target Version / Governance Event / Audit Receipt",
+  "26. Governance Disposition Process",
+  "27. Target-changing Kernel Command + CSE / Target-unchanged Audit",
+  "28. Target Version / Kernel Event when changed / Disposition Audit / Receipt",
   "29. Projection and Context Rebuild",
   "30. Next Reality Interaction",
 ] as const;
 
+const EXPECTED_AUTHORITY_INVARIANTS = [
+  ["AUTH-CSE", "CSE", "唯一语义提交权威"],
+  ["AUTH-RUNTIME", "Runtime", "不保存或直接修改规范事实"],
+  [
+    "AUTH-ENGINE",
+    "Engine",
+    "无状态；只输出 Candidate / Proposal / Patch / Explanation",
+  ],
+  ["AUTH-AI", "AI", "非事实权威；不得直接调用 CSE"],
+  ["AUTH-MEMORY", "Memory", "非事实权威；不自动修改用户模型"],
+  ["AUTH-GAME", "Game", "非事实权威；游戏状态不证明现实成长"],
+  [
+    "AUTH-DATA",
+    "Data",
+    "非事实权威；物理持久化不产生 Kernel 语义",
+  ],
+  ["AUTH-PROJECTION", "Projection", "非事实读模型；可失效、删除、重建"],
+  [
+    "AUTH-PLANNING",
+    "Planning",
+    "PlanningCoordinator 是规划链路唯一编排入口",
+  ],
+  ["AUTH-UI", "UI", "不直接写入规范事实；写 Intent 必须进入 Application"],
+] as const;
+
+const FORBIDDEN_CANDIDATE_TYPES = [
+  "RecordGovernanceConflictCommand",
+  "DeletePersonalDataCommand",
+  "Kernel Deletion Event",
+  "DeletionPendingEvent",
+  "DeletionRetryScheduledEvent",
+  "DeletionPartialFailureEvent",
+  "DeletionCompletedEvent",
+  "Governance Event",
+] as const;
+
 const REQUIRED_NORMATIVE_HEADINGS = [
+  "### 4.3 Authority Invariant Registry",
   "## 5. Personal Evolution 主循环",
   "## 14. 九类跨系统 Contract",
   "## 15. Human Governance 与 Event Consumer 边界",
   "### 18.1 删除、抹除与不可变历史",
 ] as const;
 
-const CONTRADICTIONS = [
-  "Runtime 可以直接保存事实",
-  "Runtime 可以保存并直接修改规范事实",
-  "AI 是事实权威",
-  "AI Intelligence 是事实权威",
-  "Event consumer 可以直接写事实",
-  "Projection 是事实权威",
+const KNOWN_AFFIRMATIVE_AUTHORITY_VIOLATIONS = [
+  ["AUTH-RUNTIME", /Runtime 可以直接保存规范事实/u],
+  ["AUTH-AI", /AI (?:拥有规范事实权威|是事实权威)/u],
+] as const;
+
+const AUTHORITY_NEGATION_MARKERS = [
+  "禁止",
+  "不得",
+  "不能",
+  "不是",
+  "不拥有",
+  "不可",
 ] as const;
 
 function read(path: string) {
@@ -129,12 +171,15 @@ function assertInOrder(source: string, markers: readonly string[]) {
   }
 }
 
-function validateNoContradictions(source: string) {
-  for (const contradiction of CONTRADICTIONS) {
-    if (source.includes(contradiction)) {
-      throw new Error(`contradictory authority statement: ${contradiction}`);
+function findKnownAffirmativeAuthorityViolations(source: string) {
+  return source.split(/\r?\n/).flatMap((line) => {
+    if (AUTHORITY_NEGATION_MARKERS.some((marker) => line.includes(marker))) {
+      return [];
     }
-  }
+    return KNOWN_AFFIRMATIVE_AUTHORITY_VIOLATIONS.filter(([, pattern]) =>
+      pattern.test(line),
+    ).map(([id]) => id);
+  });
 }
 
 function validateConceptualArchitecture(source: string) {
@@ -145,7 +190,12 @@ function validateConceptualArchitecture(source: string) {
     section(source, "## 5. Personal Evolution 主循环"),
     MAIN_LOOP_SEQUENCE,
   );
-  validateNoContradictions(source);
+  const violations = findKnownAffirmativeAuthorityViolations(source);
+  if (violations.length > 0) {
+    throw new Error(
+      `known affirmative authority violation: ${violations.join(", ")}`,
+    );
+  }
 }
 
 function metadataValue(source: string, key: string) {
@@ -432,6 +482,23 @@ describe("Conceptual System Architecture v1 governance", () => {
     expect(overview).toContain("ACCEPTED_FEEDBACK --> LEARNING");
   });
 
+  test("keeps AI in the Runtime candidate loop without a CSE edge", () => {
+    const architecture = read(architecturePath);
+    const overview = section(architecture, "## 2. 总体概念架构");
+    const aiEdges = overview
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.includes("AI") && /-->|\.->/u.test(line));
+
+    expect(overview).toContain(
+      'AI["AI Intelligence<br/>受权限分析、预测与提案"]',
+    );
+    expect(aiEdges).toEqual([
+      "RUNTIME --> AI",
+      'AI -. "Candidate / Proposal" .-> RUNTIME',
+    ]);
+  });
+
   test("defines the strictly ordered governed reality-to-learning main loop", () => {
     const architecture = read(architecturePath);
     const loop = section(architecture, "## 5. Personal Evolution 主循环");
@@ -442,11 +509,15 @@ describe("Conceptual System Architecture v1 governance", () => {
     );
   });
 
-  test("closes every human-governance disposition through a Command and CSE", () => {
+  test("separates target-changing governance from target-unchanged process dispositions", () => {
     const architecture = read(architecturePath);
     const governance = section(
       architecture,
       "## 15. Human Governance 与 Event Consumer 边界",
+    );
+    const contracts = section(
+      architecture,
+      "## 14. 九类跨系统 Contract",
     );
 
     for (const disposition of [
@@ -461,15 +532,22 @@ describe("Conceptual System Architecture v1 governance", () => {
       expect(governance).toContain(disposition);
     }
     expect(governance).toContain(
-      "target-specific Governance Disposition Command → CSE",
+      "只有改变 canonical Kernel fact 的 disposition",
     );
     expect(governance).toContain(
-      "只有 Accept 可以形成目标 Entity 新版本",
+      "已存在或未来另行授权的 target-specific Kernel Command + CSE",
     );
     expect(governance).toContain(
-      "Reject、Defer、Withdraw 和 Needs More Evidence 保持 Target version 不变",
+      "target-unchanged disposition audit / receipt",
     );
-    expect(governance).toContain("Governance Event + Audit + Receipt");
+    expect(governance).toContain("不得伪造 Kernel Event");
+    expect(governance).toContain(
+      "具体 Contract / Event 类型留给未来 Dashboard-authorized 专项设计",
+    );
+    expect(contracts).toContain(
+      "| Event Contract | 描述 CSE 已接受的 canonical 变化 |",
+    );
+    expect(contracts).not.toContain("已接受变化或治理决定");
   });
 
   test("makes erasure orthogonal to correction and immutable event topology", () => {
@@ -496,6 +574,13 @@ describe("Conceptual System Architecture v1 governance", () => {
       "Deletion Pending → Retry / Partial Failure → Deletion Completed",
     );
     expect(deletion).toContain("Deletion Completion Receipt");
+    expect(deletion).toContain("Application / Data Governance process");
+    expect(deletion).toContain(
+      "future Dashboard-authorized Data Governance Contract",
+    );
+    expect(deletion).toContain("物理 payload erase");
+    expect(deletion).toContain("既有合法 domain Command + CSE");
+    expect(deletion).toContain("不得新造 Kernel Event");
     for (const retentionField of [
       "purpose",
       "scope",
@@ -505,6 +590,51 @@ describe("Conceptual System Architecture v1 governance", () => {
     ]) {
       expect(deletion).toContain(retentionField);
     }
+  });
+
+  test("does not invent downstream Command or Event types", () => {
+    const architecture = read(architecturePath);
+
+    for (const forbiddenType of FORBIDDEN_CANDIDATE_TYPES) {
+      expect(architecture).not.toContain(forbiddenType);
+    }
+  });
+
+  test("registers the exact structured authority invariant set", () => {
+    const architecture = read(architecturePath);
+    const registry = section(
+      architecture,
+      "### 4.3 Authority Invariant Registry",
+    );
+    const rows = [
+      ...registry.matchAll(
+        /^\| (AUTH-[A-Z]+) \| ([^|]+) \| ([^|]+) \|$/gmu,
+      ),
+    ].map((match) => [
+      match[1]?.trim(),
+      match[2]?.trim(),
+      match[3]?.trim(),
+    ]);
+
+    expect(rows).toEqual(EXPECTED_AUTHORITY_INVARIANTS);
+    expect(new Set(rows.map(([id]) => id)).size).toBe(rows.length);
+    expect(registry).toContain(
+      "本 Registry 是本文 authority 的规范摘要；任何 prose 与其冲突都必须在 Architecture Review 中判定失败。",
+    );
+  });
+
+  test("flags only targeted affirmative authority lines", () => {
+    expect(
+      findKnownAffirmativeAuthorityViolations(
+        "Runtime 可以直接保存规范事实",
+      ),
+    ).toEqual(["AUTH-RUNTIME"]);
+    expect(
+      findKnownAffirmativeAuthorityViolations("AI 拥有规范事实权威"),
+    ).toEqual(["AUTH-AI"]);
+    expect(
+      findKnownAffirmativeAuthorityViolations("禁止：AI 是事实权威"),
+    ).toEqual([]);
   });
 
   test("keeps the capability, contract, ADR and acceptance sets exact", () => {
@@ -590,7 +720,7 @@ describe("Conceptual System Architecture v1 governance", () => {
     }
   });
 
-  test("rejects in-memory removal, reordering and authority contradictions", () => {
+  test("rejects in-memory removal, reordering and known affirmative authority violations", () => {
     const architecture = read(architecturePath);
     expect(() => validateConceptualArchitecture(architecture)).not.toThrow();
 
@@ -612,14 +742,19 @@ describe("Conceptual System Architecture v1 governance", () => {
       validateConceptualArchitecture(architecture.replace(loop, reorderedLoop)),
     ).toThrow(/missing or out-of-order marker/);
 
-    for (const contradiction of [
-      "Runtime 可以直接保存事实",
-      "AI 是事实权威",
-    ]) {
-      expect(() =>
-        validateConceptualArchitecture(`${architecture}\n${contradiction}\n`),
-      ).toThrow(/contradictory authority statement/);
-    }
+    expect(() =>
+      validateConceptualArchitecture(
+        `${architecture}\nRuntime 可以直接保存规范事实\n`,
+      ),
+    ).toThrow(/known affirmative authority violation: AUTH-RUNTIME/);
+    expect(() =>
+      validateConceptualArchitecture(
+        `${architecture}\nAI 拥有规范事实权威\n`,
+      ),
+    ).toThrow(/known affirmative authority violation: AUTH-AI/);
+    expect(() =>
+      validateConceptualArchitecture(`${architecture}\n禁止：AI 是事实权威\n`),
+    ).not.toThrow();
   });
 
   test("keeps deployment local-first, single-surface and product-neutral", () => {
