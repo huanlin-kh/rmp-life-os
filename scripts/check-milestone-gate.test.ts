@@ -814,6 +814,36 @@ describe("Closed Beta milestone gate", () => {
     );
   });
 
+  test("keeps the original CBP4 authorization anchor after committing its exact Freeze transition", () => {
+    const root = makeRepo();
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "gate@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Gate Test"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "before authorization"], { cwd: root });
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap());
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "authorize CBP4 cutover"], { cwd: root });
+    const authorization = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root, encoding: "utf8",
+    }).trim();
+
+    writeFileSync(join(root, "docs/RMP-Roadmap.md"), growthPathAICutoverRoadmap("Frozen"));
+    writeFileSync(join(root, "docs/CHANGELOG.md"), "# Changelog\n\nCBP4 cutover frozen.\n");
+    execFileSync("git", ["add", "docs/RMP-Roadmap.md", "docs/CHANGELOG.md"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "freeze CBP4 cutover"], { cwd: root });
+
+    const result = checkMilestoneGate("CBP4-CUTOVER-EX1", {
+      cwd: root,
+      changedPaths: [],
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(discoverAuthorizationBaseline(root, "CBP4-CUTOVER-EX1")).toBe(authorization);
+    expect(result.failedItems.filter((item) => item.startsWith("Governance:"))).toEqual([]);
+  });
+
   test("fails closed when the authorized CBP4 record has a valid JSON hash mutation", () => {
     const root = makeRepo();
     execFileSync("git", ["init", "-q"], { cwd: root });

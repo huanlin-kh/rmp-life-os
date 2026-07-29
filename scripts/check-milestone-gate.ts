@@ -1145,6 +1145,11 @@ function discoverAuthorizationCandidates(cwd: string, spec: FreezeExceptionSpec)
     if (!record) continue;
     const parents = commitParents(cwd, commit);
     if (!parents || !parents.every((parent) => roadmapExceptionMachineRecord(cwd, parent, spec) !== record)) continue;
+    const isCutoverFreezeCommit = spec.id === "CBP4-CUTOVER-EX1"
+      && record === freezeExceptionMachineRecord(spec, "Frozen")
+      && parents.length === 1
+      && roadmapExceptionMachineRecord(cwd, parents[0], spec) === freezeExceptionMachineRecord(spec, "Current");
+    if (isCutoverFreezeCommit) continue;
     candidates.push(commit);
   }
   return candidates;
