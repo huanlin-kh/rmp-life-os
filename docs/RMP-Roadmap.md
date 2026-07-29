@@ -276,7 +276,7 @@ This record does not authorize implementation. After the certified CBP2-EX1 inte
 
 ## Conceptual System Architecture v1.0
 
-Status: Candidate Documentation Authorized
+Status: Frozen Canonical Conceptual System Architecture
 
 Implementation Authority: NONE
 

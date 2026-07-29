@@ -188,6 +188,32 @@ npx vitest run tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts
 npm run gate
 ```
 
+## Conceptual System Architecture v1.0 Frozen
+
+Status: FROZEN
+
+Authority: CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE
+
+Implementation Authority: NONE
+
+Frozen scope:
+
+- the Personal Evolution OS system definition and authority hierarchy;
+- one Personal Intelligence Kernel and one CSE semantic commit authority;
+- the ten governed capability systems and the Reality-to-Learning main loop;
+- Runtime, AI, Action, Memory, Evolution Environment, Data Infrastructure, Projection, Contract, deployment, privacy, recovery and delivery-gate boundaries;
+- the twenty authority invariants registered in `docs/ConceptualSystemArchitectureV1FreezeRecord.md`.
+
+This architecture-only freeze does not authorize implementation, Database Design, API Design, Runtime, Kernel, Engine, AI, UI, Prompt, Provider, Persistence, Deployment, M7, or CBP4 work. Dashboard and MDS remain the highest execution rules, and `Growth Path AI (CBP4)` remains the only Allowed Next Step.
+
+Any change to the frozen scope requires a new Dashboard-authorized architecture exception, independent Architecture Review, explicit user confirmation, updated freeze evidence, and an atomic governance registration. No existing frozen lower authority may be weakened or silently redefined.
+
+Every proposed change to this frozen scope must pass:
+
+```bash
+npx vitest run tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts
+```
+
 ## CBP1 Frozen
 
 CBP1 Status: Frozen

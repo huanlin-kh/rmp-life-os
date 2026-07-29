@@ -1,6 +1,6 @@
 # CSA-V1-EX1 — Conceptual Architecture Documentation During CBP4
 
-Status: APPROVED
+Status: APPROVED AND CLOSED
 
 Date: 2026-07-29
 
@@ -19,6 +19,8 @@ Before explicit user freeze confirmation, `Status: APPROVED` authorizes only the
 After explicit user freeze confirmation, authorization is limited to the precisely enumerated freeze-registration changes: candidate metadata, review confirmation, Freeze Record, exception closure, the named FreezePolicy, Roadmap, and CHANGELOG sections or entries, and the dedicated acceptance test.
 
 All freeze-registration changes and the Exception transition from `APPROVED` to `APPROVED AND CLOSED` must be completed in the same atomic commit; no intermediate open state is permitted, and Implementation Authority remains `NONE`.
+
+The user explicitly confirmed the canonical freeze on 2026-07-29. This record is now closed and does not remain an open implementation exception; it grants no authority for implementation or any further architecture change.
 
 ## Scope
 

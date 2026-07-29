@@ -1,5 +1,20 @@
 # Changelog
 
+## Conceptual System Architecture v1.0 - Canonical Freeze
+
+Status: Frozen Canonical Conceptual System Architecture
+
+Date: 2026-07-29
+
+Implementation Authority: NONE
+
+Notes:
+
+- Froze the independently reviewed candidate baseline `f347f070cdf0acccd67ec9565fc1fd35675a51d1` as the canonical Conceptual System Architecture v1.0 after explicit user confirmation.
+- Preserved one Personal Intelligence Kernel, one CSE semantic commit authority, stateless Engines, non-authoritative AI, Memory, Game, Data and Projections, and the governed Reality-to-Learning loop.
+- This is an architecture-only freeze. It does not authorize code, Database Design, API Design, Runtime, Kernel, Engine, AI, UI, Prompt, Provider, Persistence, Deployment, M7, or CBP4 implementation.
+- Dashboard and MDS remain the highest delivery rules; `Growth Path AI (CBP4)` remains the only Allowed Next Step.
+
 ## Technical Architecture v1.1 - Canonical Freeze
 
 Status: Frozen Canonical Technical Architecture

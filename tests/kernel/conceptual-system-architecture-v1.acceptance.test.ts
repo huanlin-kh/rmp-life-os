@@ -24,6 +24,32 @@ const EXPECTED_SCOPE = [
   "tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts",
 ].sort();
 
+const APPROVED_CANDIDATE_BASELINE =
+  "f347f070cdf0acccd67ec9565fc1fd35675a51d1";
+
+const EXPECTED_FROZEN_AUTHORITY_INVARIANTS = [
+  ["CSA-FR-01", "Dashboard 与 MDS 仍是开发顺序最高执行规则，CBP4 仍是唯一 Allowed Next Step。"],
+  ["CSA-FR-02", "系统只有一个 Personal Intelligence Kernel。"],
+  ["CSA-FR-03", "CSE 是唯一语义提交权威。"],
+  ["CSA-FR-04", "Runtime 不保存或直接修改规范事实。"],
+  ["CSA-FR-05", "Engine 无状态，只输出 Candidate、Proposal、Patch 或 Explanation。"],
+  ["CSA-FR-06", "AI 不是事实权威，不得直接调用 CSE。"],
+  ["CSA-FR-07", "Memory 不是事实权威，不得自动修改用户模型。"],
+  ["CSA-FR-08", "Game 不是事实权威，游戏状态不得证明现实成长。"],
+  ["CSA-FR-09", "Data Infrastructure 不拥有业务语义、状态转换或冲突裁决权。"],
+  ["CSA-FR-10", "Projection 是可失效、可删除、可重建的非事实读模型，不是 Entity。"],
+  ["CSA-FR-11", "PlanningCoordinator 是规划链路唯一编排入口。"],
+  ["CSA-FR-12", "SwiftUI 是唯一正式产品交付端；Next.js 仅用于测试、预览和 Mock。"],
+  ["CSA-FR-13", "UI 只提交 Intent，不得直接写入规范事实。"],
+  ["CSA-FR-14", "Reality Experiment Candidate 经用户选择、Application Command 与 CSE 后才成为 Accepted Action。"],
+  ["CSA-FR-15", "Action Completed、Outcome、Goal Completed、Capability Change 与用户成长互不等同。"],
+  ["CSA-FR-16", "高影响 Meaning、Goal、Decision 和 Identity 变化保留用户确认主权。"],
+  ["CSA-FR-17", "Event consumer 改变事实时必须产生新的合法 Command，不得在消费流程直接改写状态。"],
+  ["CSA-FR-18", "Local-first 是 Closed Beta 交付基线，后续拆分不得产生第二 CSE。"],
+  ["CSA-FR-19", "删除与抹除属于 Application / Data Governance 与 Infrastructure，不创造新事实权威。"],
+  ["CSA-FR-20", "本冻结仅建立概念架构权威，Implementation Authority 始终为 NONE。"],
+] as const;
+
 const MAIN_LOOP_SEQUENCE = [
   "1. Reality Contact",
   "2. Observation / Evidence Candidate",
@@ -229,7 +255,7 @@ describe("Conceptual System Architecture v1 governance", () => {
   });
 
   test("uses exact exception metadata and closes without gaining implementation authority", () => {
-    expect(metadataValue(exception, "Status")).toBe("APPROVED");
+    expect(metadataValue(exception, "Status")).toBe("APPROVED AND CLOSED");
     expect(metadataValue(exception, "Implementation Authority")).toBe("NONE");
     expect(metadataValue(exception, "Architecture Exception")).toBe("PASS");
     expect(exception).toContain(PRE_FREEZE_RULE);
@@ -347,13 +373,18 @@ describe("Conceptual System Architecture v1 governance", () => {
     expect(exception).toContain("Engine remains stateless");
   });
 
-  test("proposes a candidate conceptual authority without authorizing implementation", () => {
+  test("freezes the reviewed conceptual authority without authorizing implementation", () => {
     const architecture = read(architecturePath);
 
     const expectedMetadata = [
-      ["Status", "PROPOSED"],
-      ["Authority", "CANDIDATE CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE"],
+      ["Status", "FROZEN"],
+      ["Authority", "CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE"],
       ["Date", "2026-07-29"],
+      ["Freeze Date", "2026-07-29"],
+      ["User Confirmation", "CONFIRMED"],
+      ["Architecture Review", "docs/ConceptualSystemArchitectureV1Review.md"],
+      ["Freeze Record", "docs/ConceptualSystemArchitectureV1FreezeRecord.md"],
+      ["Approved Candidate Baseline", APPROVED_CANDIDATE_BASELINE],
       [
         "Implementation Status",
         "Architecture only; this document does not authorize implementation",
@@ -853,6 +884,9 @@ describe("Conceptual System Architecture v1 governance", () => {
     expect(metadataValue(review, "Critical Findings")).toBe("0");
     expect(metadataValue(review, "Important Findings")).toBe("0");
     expect(metadataValue(review, "Architecture Review Result")).toBe("PASS");
+    expect(metadataValue(review, "User Freeze Confirmation")).toBe(
+      "CONFIRMED",
+    );
 
     for (const heading of [
       "## 1. Review Scope and Method",
@@ -890,5 +924,88 @@ describe("Conceptual System Architecture v1 governance", () => {
     expect(section(review, "## 19. Review Decision")).toContain(
       "does not freeze the candidate and grants no implementation authority",
     );
+  });
+
+  test("records an exact twenty-invariant canonical freeze", () => {
+    const freezeRecordPath =
+      "docs/ConceptualSystemArchitectureV1FreezeRecord.md";
+    expect(existsSync(freezeRecordPath)).toBe(true);
+    const freezeRecord = read(freezeRecordPath);
+
+    expect(metadataValue(freezeRecord, "Status")).toBe("FROZEN");
+    expect(metadataValue(freezeRecord, "Authority")).toBe(
+      "CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE",
+    );
+    expect(metadataValue(freezeRecord, "User Confirmation")).toBe(
+      "CONFIRMED",
+    );
+    expect(metadataValue(freezeRecord, "Implementation Authority")).toBe(
+      "NONE",
+    );
+    expect(metadataValue(freezeRecord, "Approved Candidate Baseline")).toBe(
+      APPROVED_CANDIDATE_BASELINE,
+    );
+    expect(metadataValue(freezeRecord, "Architecture Review")).toBe(
+      "docs/ConceptualSystemArchitectureV1Review.md",
+    );
+
+    const invariantSection = section(
+      freezeRecord,
+      "## 3. Twenty Frozen Authority Invariants",
+    );
+    const invariantRows = [...invariantSection.matchAll(
+      /^\| (CSA-FR-\d{2}) \| ([^\n]+) \|$/gm,
+    )].map((match) => [match[1], match[2]]);
+    expect(invariantRows).toEqual(EXPECTED_FROZEN_AUTHORITY_INVARIANTS);
+    expect(new Set(invariantRows.map(([id]) => id)).size).toBe(20);
+
+    for (const heading of [
+      "## 1. Freeze Decision and Evidence",
+      "## 2. Frozen Scope",
+      "## 4. Non-frozen Scope",
+      "## 5. Change Rule",
+      "## 6. Downstream Gate",
+      "## 7. Dedicated Acceptance Command",
+    ]) {
+      expect(() => section(freezeRecord, heading)).not.toThrow();
+    }
+    expect(section(freezeRecord, "## 5. Change Rule")).toContain(
+      "new Dashboard-authorized exception, independent Architecture Review, explicit user confirmation, and a new atomic freeze record",
+    );
+    expect(section(freezeRecord, "## 6. Downstream Gate")).toContain(
+      "Growth Path AI (CBP4)",
+    );
+    expect(section(freezeRecord, "## 7. Dedicated Acceptance Command")).toContain(
+      "npx vitest run tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts",
+    );
+  });
+
+  test("registers the canonical freeze while preserving CBP4", () => {
+    const changelog = read("docs/CHANGELOG.md");
+    const dashboard = read("docs/MilestoneDashboard.md");
+    const allowedNextStep = dashboard
+      .split("## Allowed Next Step")[1]
+      ?.split("## Forbidden")[0]
+      .trim();
+
+    expect(freezePolicy).toContain(
+      "## Conceptual System Architecture v1.0 Frozen",
+    );
+    expect(
+      section(freezePolicy, "## Conceptual System Architecture v1.0 Frozen"),
+    ).toContain(
+      "npx vitest run tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts",
+    );
+    expect(section(roadmap, "## Conceptual System Architecture v1.0")).toContain(
+      "Status: Frozen Canonical Conceptual System Architecture",
+    );
+    expect(changelog).toContain(
+      "## Conceptual System Architecture v1.0 - Canonical Freeze",
+    );
+    expect(section(
+      changelog,
+      "## Conceptual System Architecture v1.0 - Canonical Freeze",
+    )).toContain("Implementation Authority: NONE");
+    expect(allowedNextStep).toBe("- Growth Path AI (CBP4)");
   });
 });

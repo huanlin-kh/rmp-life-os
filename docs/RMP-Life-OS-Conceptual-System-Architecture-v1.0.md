@@ -2,15 +2,25 @@
 
 中文名：RMP Life OS 概念系统架构 v1.0
 
-Status: PROPOSED
+Status: FROZEN
 
-Authority: CANDIDATE CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE
+Authority: CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE
 
 Date: 2026-07-29
 
+Freeze Date: 2026-07-29
+
+User Confirmation: CONFIRMED
+
+Architecture Review: docs/ConceptualSystemArchitectureV1Review.md
+
+Freeze Record: docs/ConceptualSystemArchitectureV1FreezeRecord.md
+
+Approved Candidate Baseline: f347f070cdf0acccd67ec9565fc1fd35675a51d1
+
 Implementation Status: Architecture only; this document does not authorize implementation
 
-Target Stage: Candidate Architecture
+Target Stage: Frozen Canonical Architecture
 
 Architecture Exception: `docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md`
 
