@@ -45,6 +45,8 @@ function metadataValue(source: string, key: string) {
 }
 
 describe("Conceptual System Architecture v1 governance", () => {
+  const architecturePath =
+    "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md";
   const exception = read(
     "docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md",
   );
@@ -173,5 +175,84 @@ describe("Conceptual System Architecture v1 governance", () => {
       "Projection remains a rebuildable non-fact read model",
     );
     expect(exception).toContain("Engine remains stateless");
+  });
+
+  test("proposes a candidate conceptual authority without authorizing implementation", () => {
+    const architecture = read(architecturePath);
+
+    expect(architecture).toContain("Status: PROPOSED");
+    expect(architecture).toContain(
+      "Authority: CANDIDATE CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE",
+    );
+    expect(architecture).toContain(
+      "Implementation Status: Architecture only; this document does not authorize implementation",
+    );
+    expect(architecture).toContain(
+      "Dashboard > MDS > Conceptual System Architecture",
+    );
+  });
+
+  test("protects the single Kernel and governed capability-system boundaries", () => {
+    const architecture = read(architecturePath);
+
+    expect(architecture).toContain(
+      "一个事实核心、多个受治理能力系统、一个持续现实闭环",
+    );
+    expect(architecture).toContain(
+      "系统只有一个 Personal Intelligence Kernel",
+    );
+    expect(architecture).toContain("CSE 是唯一语义提交权威");
+    expect(architecture).toContain("Engine 无状态");
+    expect(architecture).toContain("PlanningCoordinator 唯一规划入口");
+  });
+
+  test("keeps AI, memory, game, data and projections outside fact authority", () => {
+    const architecture = read(architecturePath);
+
+    for (const capability of [
+      "AI Intelligence",
+      "Memory Capability",
+      "Evolution Environment",
+      "Data Infrastructure",
+      "Evolution Model Projections",
+    ]) {
+      expect(architecture).toContain(capability);
+    }
+    expect(architecture).toContain("不是 Digital Twin Entity");
+    expect(architecture).toContain(
+      "向量索引是可删除、可重建的检索派生物",
+    );
+    expect(architecture).toContain(
+      "游戏状态不得反向证明用户已经成长",
+    );
+    expect(architecture).toMatch(
+      /AI、Memory、Game、Data(?:base)? 与 Projection 均不是事实权威/,
+    );
+  });
+
+  test("defines the governed reality-to-learning main loop", () => {
+    const architecture = read(architecturePath);
+
+    for (const stage of [
+      "Reality Contact",
+      "Prediction / Assumption",
+      "Reality Experiment Candidate",
+      "Learning / Memory Candidate",
+      "Model Update Proposal",
+      "Human Governance",
+      "Needs More Evidence",
+    ]) {
+      expect(architecture).toContain(stage);
+    }
+  });
+
+  test("keeps deployment local-first, single-surface and product-neutral", () => {
+    const architecture = read(architecturePath);
+
+    expect(architecture).toContain("Closed Beta Local-first");
+    expect(architecture).toContain("SwiftUI 唯一正式产品交付端");
+    expect(architecture).toContain("Next.js 仅测试/预览/Mock");
+    expect(architecture).toContain("拆分不能产生第二 CSE");
+    expect(architecture).toContain("本概念架构不锁定产品选型");
   });
 });
