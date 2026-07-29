@@ -96,6 +96,9 @@ const PLAN_STAGE_REGISTRY = [
   ],
 ] as const;
 
+const INITIAL_TASK1_REGISTRY_ANCHOR =
+  "The unique Git first-add commit of this exception is historical initial EX4 checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`. It has exact parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and exact Task 1 diff:";
+
 const POLICY_BODY = `Status: APPROVED
 
 Architecture Exception: PASS
@@ -237,6 +240,31 @@ function textBlocksAfter(source: string, heading: string): string[][] | undefine
   return blocks.map((block) => block[1]!.split("\n").filter(Boolean));
 }
 
+function allPathBlocks(source: string): string[][] {
+  return [...source.matchAll(/```text\n([\s\S]*?)\n```/g)]
+    .map((match) => match[1]!.split("\n").filter(Boolean))
+    .filter(
+      (block) =>
+        block.length > 0 &&
+        block.every(
+          (line) => line.startsWith("docs/") || line.startsWith("tests/"),
+        ),
+    );
+}
+
+function exactInitialTask1RegistryMatches(source: string): boolean {
+  if (source.split(INITIAL_TASK1_REGISTRY_ANCHOR).length !== 2) return false;
+  const anchorStart = source.indexOf(INITIAL_TASK1_REGISTRY_ANCHOR);
+  const firstTask = source.indexOf("\n### Task ", anchorStart);
+  if (firstTask < 0) return false;
+  const beforeFirstTask = source.slice(anchorStart, firstTask);
+  const pathBlocks = allPathBlocks(beforeFirstTask);
+  return (
+    pathBlocks.length === 1 &&
+    pathBlocks[0]!.join("\n") === TASK1_PATHS.join("\n")
+  );
+}
+
 function exactStageRegistryMatches(
   source: string,
   registry: readonly (
@@ -370,7 +398,7 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     );
   });
 
-  test("records the three external confirmations in exact order without merging them", () => {
+  test("records four external confirmations A-B-C-D in exact order without merging them", () => {
     const eventA =
       "Event A: the first external `确认`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.";
     const eventB =
@@ -484,6 +512,40 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     expect(new Set(FINAL_CLOSURE_PATHS).size).toBe(13);
     expect(plan).toContain(EXACT_FINAL_CONFIRMATION);
     expect(exception).toContain(EXACT_FINAL_CONFIRMATION);
+  });
+
+  test("covers every real exception path block in the parsed registry", () => {
+    expect(exactInitialTask1RegistryMatches(exception)).toBe(true);
+    const registeredBlocks = [
+      TASK1_PATHS,
+      ...EXCEPTION_STAGE_REGISTRY.flatMap(([_heading, blocks]) => blocks).filter(
+        (block) =>
+          block.every(
+            (line) =>
+              line.startsWith("docs/") || line.startsWith("tests/"),
+          ),
+      ),
+    ];
+    expect(registeredBlocks).toEqual(allPathBlocks(exception));
+  });
+
+  test("rejects every mutation of the real initial Task 1 path block", () => {
+    const serialized = TASK1_PATHS.join("\n");
+    const mutations = [
+      exception.replace(serialized, `${serialized}\ndocs/unauthorized.md`),
+      exception.replace(serialized, TASK1_PATHS.slice(1).join("\n")),
+      exception.replace(serialized, [...TASK1_PATHS].reverse().join("\n")),
+      exception.replace(
+        serialized,
+        ["docs/unauthorized.md", ...TASK1_PATHS.slice(1)].join("\n"),
+      ),
+    ];
+    for (const mutation of mutations) {
+      expect(exactInitialTask1RegistryMatches(mutation)).toBe(false);
+    }
+    expect(mutations[3]).toContain(
+      ["docs/unauthorized.md", ...TASK1_PATHS.slice(1)].join("\n"),
+    );
   });
 
   test("rejects extra, omission, and reorder mutations in every real path block", () => {
