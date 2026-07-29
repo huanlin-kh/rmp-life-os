@@ -9,6 +9,7 @@ const EXCEPTION_PATH =
 const POLICY_HEADING = "## CSA-V1-EX2 Frozen Lifecycle Consistency Correction";
 const ROADMAP_HEADING = "## CSA-V1-EX2 Frozen Lifecycle Consistency Correction";
 const EX3_HEADING = "## CSA-V1-EX3 Refreeze Governance Evidence Correction";
+const EX4_HEADING = "## CSA-V1-EX4 — EX3 Authorization Chain Remediation";
 const EX2_UNAUTHORIZED_FROZEN_HEADING =
   "## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen";
 
@@ -90,6 +91,44 @@ Frozen facts remain: EX2 closure \`284c2510cd1e6551b1ea99ff17ef0be0eb231473\`; r
 Before final confirmation, the canonical architecture, existing EX2 Review, original and EX2 correction Freeze Records, Dashboard, and unpreauthorized FreezePolicy section remain at their \`284c2510cd1e6551b1ea99ff17ef0be0eb231473\` blobs. The existing EX2 lifecycle test is pinned exactly by immutable AuthorizationBaselineV4; the V1, V2, and V3 checkpoints and compatibility blobs are historical evidence only and are not current authority. After confirmation, exactly the nine Task 5 paths authorized by \`docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md\` change in one atomic commit, all nine changes occur together, and \`Status: APPROVED\` transitions atomically to \`Status: APPROVED AND CLOSED\`. The canonical path is never authorized.
 
 This single pre-registered EX3 Roadmap section may only be updated in place after confirmation. The Roadmap byte-zero marker remains exactly unchanged, \`Growth Path AI (CBP4)\` remains the Dashboard's exact and only Allowed Next Step, Implementation Authority remains \`NONE\`, and no product or implementation work is authorized.`;
+
+const EX4_POLICY_BODY = `Status: APPROVED
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+Final Refreeze Confirmation: PENDING
+
+The user's external \`确认\` given before any EX4 file modification authorizes creation and execution of this prospective remediation only. It is not the final refreeze confirmation.
+
+EX3 AuthorizationBaseline V1–V4 and commits \`5bfc4e2d3138a0274056ed935bdfbc66f8e49bed\`, \`097851150137effdb1a1f777987cf98401cbf593\`, \`3547d65c7bfc951d6b4535ec6c2abdbdbf34cfd1\`, \`1c1fc4aa49fa806e59219cd04815a201bdbaea73\`, and \`65e8c8830e4fecc4b4fd76afa28f585827b97551\` are immutable historical evidence only. Their current authorization effect is \`NONE\`; no statement inside them supplies present authority.
+
+The unique Git first-add commit of the EX4 exception is the prospective initial authorization checkpoint. Its exact parent is \`65e8c8830e4fecc4b4fd76afa28f585827b97551\` and its exact diff is the seven Task 1 paths registered by the EX4 exception. The user's prior external confirmation is the authorization source; the commit does not authorize itself.
+
+After that first-add commit and before one final confirmed atomic closure, the complete EX4 exception and plan and this complete EX4 section are immutable. Proposal, independent review, and mechanical ReviewBaseline stages may change only their pre-authorized stage paths and the dedicated EX4 test. No V2, V3, V4, V5, replacement baseline, or self-expanding authorization record may be created. A defect in this authorization text requires stopping for new user authorization.
+
+EX4 preserves the four EX3 governance-evidence defects and the exact nine-path correction intent. It authorizes no correction application before the exact final confirmation. The canonical architecture, Dashboard, MDS, original Freeze Record, and EX2 Freeze Record remain unchanged; the Roadmap byte-zero marker remains immutable; \`Growth Path AI (CBP4)\` remains the only Allowed Next Step; Implementation Authority remains \`NONE\`.
+
+This is the only EX4 FreezePolicy section. It may change only in the final confirmed atomic closure; no second EX4 frozen section may be added.`;
+
+const EX4_ROADMAP_BODY = `Status: APPROVED
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+Final Refreeze Confirmation: PENDING
+
+\`CSA-V1-EX4\` prospectively replaces every current-authority claim made by EX3 AuthorizationBaseline V1–V4. Those records and their commits, including \`65e8c8830e4fecc4b4fd76afa28f585827b97551\`, remain immutable historical evidence with current authorization effect \`NONE\`.
+
+The unique first-add EX4 exception commit, with exact parent \`65e8c8830e4fecc4b4fd76afa28f585827b97551\` and exact seven-path Task 1 diff, is the initial authorization checkpoint backed by the user's external pre-modification confirmation. It cannot bootstrap or expand itself.
+
+The complete EX4 exception, plan, and this section are immutable after Task 1 until one final confirmed atomic closure. The only preconfirmation stages are the exact proposal, independent review, and mechanical ReviewBaseline commits registered in the exception. Any authorization defect stops work and requires new user authorization; no successor authorization baseline may be created.
+
+The four EX3 defects and exact nine-path correction intent remain pending. No correction is applied in Task 1. The canonical architecture, Dashboard, MDS, original Freeze Record, and EX2 Freeze Record remain unchanged. The Roadmap byte-zero marker remains exactly unchanged, \`Growth Path AI (CBP4)\` remains the exact and only Allowed Next Step, and Implementation Authority remains \`NONE\`.
+
+This is the only EX4 Roadmap section. It may change only in the final confirmed atomic closure; no second EX4 frozen section may be added.`;
 
 const APPROVED_STATE_PLAN_RULE =
   "While `Status: APPROVED`, assert that the canonical architecture and original `docs/ConceptualSystemArchitectureV1FreezeRecord.md` are byte-for-byte equal to, and resolve to the same Git blobs as, frozen baseline `282f02fccef0cb9541b10d14e83895c59a8f9302`; assert that `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md` does not exist; assert that confirmation remains pending and no closed-state metadata or correction-freeze authority is present.";
@@ -548,18 +587,23 @@ function exactHeadingCount(source: string, heading: string) {
 function ex3PolicyCompatibilityMatches(source: string) {
   if (
     exactHeadingCount(source, EX3_HEADING) !== 1 ||
+    exactHeadingCount(source, EX4_HEADING) !== 1 ||
     source.includes("## CSA-V1-EX3 Refreeze Governance Evidence Correction Frozen")
   ) {
     return false;
   }
   return (
     normalizeBody(section(source, EX3_HEADING)) === EX3_POLICY_BODY &&
+    normalizeBody(section(source, EX4_HEADING)) === EX4_POLICY_BODY &&
     removeSection(
       removeSection(
-        removeSection(source, POLICY_HEADING),
-        EX2_UNAUTHORIZED_FROZEN_HEADING,
+        removeSection(
+          removeSection(source, POLICY_HEADING),
+          EX2_UNAUTHORIZED_FROZEN_HEADING,
+        ),
+        EX3_HEADING,
       ),
-      EX3_HEADING,
+      EX4_HEADING,
     ) === baseline("docs/FreezePolicy.md")
   );
 }
@@ -567,13 +611,18 @@ function ex3PolicyCompatibilityMatches(source: string) {
 function ex3RoadmapCompatibilityMatches(source: string) {
   if (
     exactHeadingCount(source, EX3_HEADING) !== 1 ||
+    exactHeadingCount(source, EX4_HEADING) !== 1 ||
     source.includes("## CSA-V1-EX3 Refreeze Governance Evidence Correction Frozen")
   ) {
     return false;
   }
   return (
     normalizeBody(section(source, EX3_HEADING)) === EX3_ROADMAP_BODY &&
-    removeSection(removeSection(source, ROADMAP_HEADING), EX3_HEADING) ===
+    normalizeBody(section(source, EX4_HEADING)) === EX4_ROADMAP_BODY &&
+    removeSection(
+      removeSection(removeSection(source, ROADMAP_HEADING), EX3_HEADING),
+      EX4_HEADING,
+    ) ===
       baseline("docs/RMP-Roadmap.md")
   );
 }
@@ -896,7 +945,7 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     expect(exception).toContain("Implementation Authority: NONE");
   });
 
-  test("rejects any EX3 pre-registration mutation or unrelated governance section", () => {
+  test("rejects any EX3 or EX4 pre-registration mutation or unrelated governance section", () => {
     expect(ex3PolicyCompatibilityMatches(freezePolicy)).toBe(true);
     expect(ex3RoadmapCompatibilityMatches(roadmap)).toBe(true);
 
@@ -926,6 +975,30 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
     ).toBe(false);
     expect(
       ex3PolicyCompatibilityMatches(
+        freezePolicy.replace(EX4_HEADING, "## CSA-V1-EX4 Changed Heading"),
+      ),
+    ).toBe(false);
+    expect(
+      ex3PolicyCompatibilityMatches(
+        freezePolicy.replace(
+          EX4_POLICY_BODY,
+          EX4_POLICY_BODY.replace(
+            "Implementation Authority: NONE",
+            "Implementation Authority: GRANTED",
+          ),
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      ex3RoadmapCompatibilityMatches(
+        roadmap.replace(
+          EX4_ROADMAP_BODY,
+          `${EX4_ROADMAP_BODY}\n\nContradictory extra prose.`,
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      ex3PolicyCompatibilityMatches(
         freezePolicy.replace(
           "then the mechanical ReviewBaseline checkpoint",
           "then an unauthorized governance-correction application",
@@ -949,6 +1022,9 @@ describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
         matcher(
           `${source}\n## CSA-V1-EX3 Refreeze Governance Evidence Correction Frozen\n\nStatus: FROZEN\n`,
         ),
+      ).toBe(false);
+      expect(
+        matcher(`${source}\n${EX4_HEADING}\n\nStatus: FROZEN\n`),
       ).toBe(false);
       expect(
         matcher(`${source}\n## Unrelated Governance Section\n\nUnauthorized.\n`),

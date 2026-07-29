@@ -1,0 +1,120 @@
+# CSA-V1-EX4 EX3 Authorization Chain Remediation Plan
+
+**Goal:** Replace the retroactive/self-bootstrap EX3 V1–V4 authorization chain with one prospective, externally authorized, non-self-expanding chain, then independently review and—only after exact final confirmation—atomically apply the already intended nine-path governance-evidence correction.
+
+**Architecture Exception:** `CSA-V1-EX4`
+
+Implementation Authority: NONE
+
+## Frozen boundary
+
+- The user's pre-modification `确认` is the external source that authorizes creating and executing EX4. Its current authorization effect is prospective EX4 creation/execution only; it is not final refreeze confirmation.
+- The unique first-add EX4 exception commit must have parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and the exact seven Task 1 paths in the exception.
+- EX3 AuthorizationBaseline V1–V4, including commit `65e8c8830e4fecc4b4fd76afa28f585827b97551`, are immutable historical evidence with current authorization effect `NONE`.
+- After Task 1, the complete exception, this plan, and the exact EX4 Policy/Roadmap sections are immutable until one final confirmed atomic closure. This plan never changes again.
+- No successor authorization baseline or self-expanding checkpoint may be created. If this authorization is defective, stop and obtain new user authorization.
+- Canonical, Dashboard, MDS, original Freeze Record, EX2 Freeze Record, Roadmap byte zero, CBP4, and Implementation Authority `NONE` remain unchanged.
+- EX3 Task 2 remains prohibited during this Task 1.
+
+## Task 1 — Establish prospective authorization and regression boundary
+
+Exact paths:
+
+```text
+docs/Exceptions/CSA-V1-EX4-EX3-Authorization-Chain-Remediation.md
+docs/FreezePolicy.md
+docs/RMP-Roadmap.md
+docs/superpowers/plans/2026-07-29-csa-v1-ex4-ex3-authorization-chain-remediation.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts
+tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts
+```
+
+- Write the EX4 acceptance test first and observe meaningful RED.
+- Create the complete exception and plan, pre-register exactly one EX4 section in FreezePolicy and Roadmap, and make the minimal EX3-test compatibility adjustment that treats V1–V4 as historical while preserving all canonical/history invariants.
+- Narrowly update the EX2 lifecycle test to recognize only the complete exact EX4 Policy/Roadmap bodies by removing those sections before baseline comparison, and reject heading/body changes, duplicate EX4 sections, unrelated sections, and authority widening without weakening any existing invariant.
+- Do not create any proposal, review, ReviewBaseline, or Freeze Record and do not apply any of the four corrections.
+- Run the required targeted regressions, inspect the exact diff, verify hashes/byte zero/CBP4/IA, and commit once as `docs: authorize ex3 authorization chain remediation`.
+
+## Task 2 — Create the non-authoritative proposal
+
+Exact paths:
+
+```text
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationProposal.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+```
+
+Define the mechanical four-defect and exact nine-path correction. The proposal is non-authoritative and immutable after commit. Do not change any target evidence.
+
+## Task 3 — Independently review
+
+Exact paths:
+
+```text
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationReview.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+```
+
+Require independent PASS review with zero Critical/Important findings. Verify prospective authorization, exact paths, proposal applicability, no canonical or fact-authority change, CBP4, and Implementation Authority `NONE`. Stop for new user authorization if the Task 1 authorization is defective; never repair it under itself.
+
+## Task 4 — Create the mechanical ReviewBaseline
+
+Exact paths:
+
+```text
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationReviewBaseline.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+```
+
+First-add one immutable baseline after PASS review. Resolve it from Git unique first-add history. Record proposal/review SHA-256, PASS status, Architecture Exception PASS, and Implementation Authority NONE. Its commit must inherit all Task 1 protected blobs and becomes the only hard final-closure parent. No later record may redefine it.
+
+## Task 5 — Stop for exact final confirmation
+
+Present the full ReviewBaseline first-add SHA. No file changes are allowed. Ask exactly:
+
+```text
+是否确认应用 CSA-V1-EX4 已独立评审的 EX3 授权链修复与九路径治理证据纠正，并一次性原子关闭和重新冻结 CSA-V1-EX3 / CSA-V1-EX4？
+```
+
+The earlier `确认` is not an answer to this question.
+
+## Task 6 — One final confirmed atomic closure
+
+Preserve the exact nine-path correction intent:
+
+```text
+docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md
+tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts
+docs/FreezePolicy.md
+docs/RMP-Roadmap.md
+docs/CHANGELOG.md
+docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md
+tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts
+docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md
+docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md
+```
+
+Exact final atomic closure paths:
+
+```text
+docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md
+tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts
+docs/FreezePolicy.md
+docs/RMP-Roadmap.md
+docs/CHANGELOG.md
+docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md
+tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts
+docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md
+docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationReview.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+docs/Exceptions/CSA-V1-EX4-EX3-Authorization-Chain-Remediation.md
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationFreezeRecord.md
+```
+
+The unique ReviewBaseline first-add commit must be the exact immediate parent. Apply all thirteen changes together, close EX3/EX4, create both pre-authorized Freeze Records, update only existing Policy/Roadmap sections, and preserve canonical/Dashboard/old Freeze Records/byte zero/CBP4/IA invariants. No extra path or follow-up closure commit is allowed.
+
+## Verification
+
+At every stage run the dedicated EX4 test plus EX3, EX2 lifecycle, conceptual v1, technical v1.1, and PEI v3 regressions. Never run a gate that rewrites Dashboard during EX4. Do not install dependencies. Before every commit verify exact paths, `git diff --check`, canonical SHA-256, Dashboard identity, Roadmap byte zero, CBP4, and Implementation Authority `NONE`.

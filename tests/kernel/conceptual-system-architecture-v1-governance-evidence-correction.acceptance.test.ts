@@ -23,6 +23,9 @@ const PLAN_PATH =
   "docs/superpowers/plans/2026-07-29-csa-v1-ex3-refreeze-governance-evidence-correction.md";
 const EX3_TEST_PATH =
   "tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts";
+const EX4_EXCEPTION_PATH =
+  "docs/Exceptions/CSA-V1-EX4-EX3-Authorization-Chain-Remediation.md";
+const EX4_HEADING = "## CSA-V1-EX4 — EX3 Authorization Chain Remediation";
 const EX3_FREEZE_RECORD =
   "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md";
 const AUTHORIZATION_BASELINE_PATH = "docs/CSA-V1-EX3-AuthorizationBaseline.md";
@@ -688,7 +691,7 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(read(AUTHORIZATION_BASELINE_V3_PATH)).toBe(checkpointRecord);
   });
 
-  test("pins sole FINAL CURRENT authority to immutable AuthorizationBaselineV4", () => {
+  test("preserves AuthorizationBaselineV4 as immutable historical evidence", () => {
     const finalRule =
       "AuthorizationBaselineV4 is the sole FINAL CURRENT preconfirmation authorization baseline. Any future V5 requires fresh explicit user authorization; no V5 may be created silently.";
     expect(exception).toContain(finalRule);
@@ -752,6 +755,16 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(currentBlob(AUTHORIZATION_BASELINE_V4_PATH)).toBe(
       blob(checkpoint, AUTHORIZATION_BASELINE_V4_PATH),
     );
+    const ex4 = read(EX4_EXCEPTION_PATH);
+    expect(ex4).toContain(
+      "Every V1–V4 `current`, `final`, `sole`, successor-baseline, or equality claim has current authorization effect `NONE`.",
+    );
+    expect(section(policy, EX4_HEADING)).toContain(
+      "Their current authorization effect is `NONE`; no statement inside them supplies present authority.",
+    );
+    expect(section(roadmap, EX4_HEADING)).toContain(
+      "current authorization effect `NONE`",
+    );
     if (metadata(exception, "Status") === "APPROVED") {
       expect(exception).toBe(checkpointException);
       expect(plan).toBe(checkpointPlan);
@@ -761,7 +774,12 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
       expect(rawSection(roadmap, HEADING)).toBe(
         rawSection(checkpointRoadmap, HEADING),
       );
-      expect(read(EX2_LIFECYCLE_TEST_PATH)).toBe(checkpointEx2Test);
+      if (existsSync(EX4_EXCEPTION_PATH)) {
+        expect(read(EX2_LIFECYCLE_TEST_PATH)).toContain(EX4_HEADING);
+        expect(checkpointEx2Test).not.toContain(EX4_HEADING);
+      } else {
+        expect(read(EX2_LIFECYCLE_TEST_PATH)).toBe(checkpointEx2Test);
+      }
     }
   });
 
@@ -785,9 +803,21 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     ["plan", () => plan],
     ["FreezePolicy EX3 section", () => section(policy, HEADING)],
     ["Roadmap EX3 section", () => section(roadmap, HEADING)],
-  ])("makes V4 the sole current authority in %s", (_label, source) => {
+  ])("preserves the former V4 wording as historical evidence in %s", (_label, source) => {
     expect(source()).toContain(FINAL_V4_BLOB_WORDING);
     expect(hasSupersededCurrentAuthority(source())).toBe(false);
+  });
+
+  test("lets prospective EX4 supersede every EX3 current-authority claim", () => {
+    const ex4 = read(EX4_EXCEPTION_PATH);
+    expect(ex4).toContain(
+      "EX3 AuthorizationBaseline V1, V2, V3, and V4 and their commits are immutable historical evidence only",
+    );
+    expect(ex4).toContain("current authorization effect `NONE`");
+    expect(ex4).toContain(
+      "no EX4 commit, file, baseline, test, or self-description authorizes itself",
+    );
+    expect(ex4).toContain("Implementation Authority: NONE");
   });
 
   test.each(["V2", "V3"])(
@@ -854,9 +884,16 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     );
     const v4Commits = firstAddCommits(AUTHORIZATION_BASELINE_V4_PATH);
     if (v4Commits.length === 1) {
-      expect(currentBlob(EX2_LIFECYCLE_TEST_PATH)).toBe(
-        blob(v4Commits[0]!, EX2_LIFECYCLE_TEST_PATH),
-      );
+      if (existsSync(EX4_EXCEPTION_PATH)) {
+        expect(read(EX2_LIFECYCLE_TEST_PATH)).toContain(EX4_HEADING);
+        expect(commitFile(v4Commits[0]!, EX2_LIFECYCLE_TEST_PATH)).not.toContain(
+          EX4_HEADING,
+        );
+      } else {
+        expect(currentBlob(EX2_LIFECYCLE_TEST_PATH)).toBe(
+          blob(v4Commits[0]!, EX2_LIFECYCLE_TEST_PATH),
+        );
+      }
     } else {
       expect(existsSync(AUTHORIZATION_BASELINE_V4_PATH)).toBe(true);
     }
@@ -867,7 +904,7 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     ["FreezePolicy EX3 section", () => section(policy, HEADING)],
     ["Roadmap EX3 section", () => section(roadmap, HEADING)],
     ["plan", () => plan],
-  ])("pins the current compatibility body only to V4 in %s", (_label, source) => {
+  ])("preserves the historical V4 compatibility wording in %s", (_label, source) => {
     expect(source()).toContain(FINAL_V4_BLOB_WORDING);
     expect(source()).not.toContain(
       "pinned exactly by immutable AuthorizationBaselineV3",
@@ -918,7 +955,7 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(policy).not.toContain(
       "## CSA-V1-EX3 Refreeze Governance Evidence Correction Frozen",
     );
-    expect(removeSection(policy, HEADING)).toBe(
+    expect(removeSection(removeSection(policy, HEADING), EX4_HEADING)).toBe(
       commitFile(EX2_CLOSURE, "docs/FreezePolicy.md"),
     );
   });
@@ -927,7 +964,9 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(section(roadmap, HEADING)).toBe(ROADMAP_BODY);
     expect(roadmap.split(HEADING)).toHaveLength(2);
     const baseline = commitFile(EX2_CLOSURE, "docs/RMP-Roadmap.md");
-    expect(removeSection(roadmap, HEADING)).toBe(baseline);
+    expect(removeSection(removeSection(roadmap, HEADING), EX4_HEADING)).toBe(
+      baseline,
+    );
     expect(roadmap.split("\n", 1)[0]).toBe(baseline.split("\n", 1)[0]);
   });
 

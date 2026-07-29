@@ -1,0 +1,167 @@
+# CSA-V1-EX4 — EX3 Authorization Chain Remediation
+
+Status: APPROVED
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+Final Refreeze Confirmation: PENDING
+
+## 1. External Prospective Authorization
+
+The user's `确认` was given before any EX4 file modification. It is the external, prospective authorization to create and execute `CSA-V1-EX4`; no EX4 commit, file, baseline, test, or self-description authorizes itself.
+
+The user's earlier `确认` authorizes EX4 creation and execution only; it is not final refreeze confirmation.
+
+The unique Git first-add commit of this exception is the initial EX4 authorization checkpoint. It must have exact parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and exact Task 1 diff:
+
+```text
+docs/Exceptions/CSA-V1-EX4-EX3-Authorization-Chain-Remediation.md
+docs/FreezePolicy.md
+docs/RMP-Roadmap.md
+docs/superpowers/plans/2026-07-29-csa-v1-ex4-ex3-authorization-chain-remediation.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts
+tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts
+```
+
+The first-add commit is resolved uniquely from Git history. Its parent and diff are evidence of the already external authorization; its content cannot bootstrap or expand authority.
+
+The EX2 lifecycle test path is authorized only for narrow EX4 compatibility: it must require one complete exact EX4 FreezePolicy body and one complete exact EX4 Roadmap body, remove those exact sections before comparing to its pre-EX4 baseline, and reject heading/body changes, a second EX4 section, unrelated sections, and authority widening without weakening any EX2 closure, history, SHA-256, CHANGELOG, canonical, or existing EX3 invariant.
+
+## 2. Superseded EX3 Authorization Claims
+
+EX3 AuthorizationBaseline V1, V2, V3, and V4 and their commits are immutable historical evidence only:
+
+```text
+5bfc4e2d3138a0274056ed935bdfbc66f8e49bed
+097851150137effdb1a1f777987cf98401cbf593
+3547d65c7bfc951d6b4535ec6c2abdbdbf34cfd1
+1c1fc4aa49fa806e59219cd04815a201bdbaea73
+65e8c8830e4fecc4b4fd76afa28f585827b97551
+```
+
+Every V1–V4 `current`, `final`, `sole`, successor-baseline, or equality claim has current authorization effect `NONE`. Commit `65e8c8830e4fecc4b4fd76afa28f585827b97551` is also historical evidence and cannot supply present authority. No current file is commanded to equal V1–V4. These records remain byte-for-byte unchanged; EX4 does not rewrite or ratify them.
+
+## 3. Immutable Authorization Boundary
+
+After the initial EX4 authorization commit and before one final confirmed atomic closure:
+
+- the complete EX4 exception and plan are immutable;
+- the complete `CSA-V1-EX4 — EX3 Authorization Chain Remediation` sections in FreezePolicy and Roadmap are immutable;
+- proposal, independent review, and mechanical ReviewBaseline stages may modify only their exact pre-authorized stage artifact and the dedicated EX4 test;
+- no AuthorizationBaseline V2, V3, V4, V5, successor checkpoint, replacement authority record, additional policy/roadmap section, or self-expanding authorization artifact may be created;
+- no canonical or governance-evidence correction may be applied;
+- if review finds this authorization incomplete or defective, work stops and requires new external user authorization. The defect cannot be repaired in the same commit or under this exception.
+
+The EX4 plan remains immutable even in final closure. The exception and the already pre-registered Policy/Roadmap EX4 sections may change only once, together, in the final confirmed atomic closure described below.
+
+## 4. Preserved Defects and Frozen Facts
+
+EX4 preserves, without applying, the exact four EX3 defects:
+
+1. The EX2 Review contains post-closure contradictions: confirmed metadata coexists with pending, future, and not-applied prose.
+2. EX2 closure added the unpreauthorized second `## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen` FreezePolicy section; it must eventually be removed, not retroactively ratified.
+3. The EX2 lifecycle regression does not require closure commit `284c2510cd1e6551b1ea99ff17ef0be0eb231473` to have exact parent `7709b48f93173db7e6f9b04ab17d830acd223cbd`.
+4. The EX2 CHANGELOG regression does not isolate the exact lifecycle-correction entry and prove that removing only that entry leaves its parent byte-for-byte unchanged.
+
+Frozen facts:
+
+- canonical SHA-256 remains `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`;
+- `docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md` is forbidden;
+- Dashboard, MDS, `docs/ConceptualSystemArchitectureV1FreezeRecord.md`, and `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md` remain byte-for-byte unchanged;
+- Roadmap byte zero remains immutable;
+- `Growth Path AI (CBP4)` remains the exact and only Allowed Next Step;
+- Implementation Authority remains `NONE`.
+
+EX3 Task 2 and every correction-application stage remain prohibited until EX4 reaches the corresponding prospective stage and obtains the exact final confirmation.
+
+## 5. Exact Future Stage Authorization
+
+Stages must occur in this order. No stage may add paths or authority for a later stage.
+
+### Task 2 — Non-authoritative proposal
+
+Exact diff:
+
+```text
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationProposal.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+```
+
+The proposal must specify the mechanical treatment of all four defects and the exact nine-path correction, without changing any correction target. The proposal is non-authoritative and becomes immutable after its commit.
+
+### Task 3 — Independent review
+
+Exact diff:
+
+```text
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationReview.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+```
+
+The independent review must verify authorization provenance, every exact path/body, proposal applicability, canonical preservation, no new fact authority, Implementation Authority `NONE`, and zero Critical/Important findings. The review cannot repair authorization. It becomes immutable except for final-confirmation metadata in the final atomic closure.
+
+### Task 4 — Mechanical ReviewBaseline
+
+Exact diff:
+
+```text
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationReviewBaseline.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+```
+
+This record is first-added only after independent PASS review. Its unique Git first-add commit is the hard external closure-parent authority. It records proposal and final review SHA-256, `Review Status: PASS`, `Architecture Exception: PASS`, and `Implementation Authority: NONE`. The baseline is immutable forever and cannot authorize anything beyond this already pre-authorized stage.
+
+The ReviewBaseline commit must inherit the initial EX4 exception, plan, Policy/Roadmap EX4 sections, historical V1–V4 records, canonical, Dashboard, and both Freeze Records unchanged. While EX4 remains `APPROVED` after this commit, `HEAD` must equal this checkpoint.
+
+### Task 5 — Final user confirmation
+
+No file may change. Present the full forty-character unique ReviewBaseline first-add SHA and Ask exactly:
+
+```text
+是否确认应用 CSA-V1-EX4 已独立评审的 EX3 授权链修复与九路径治理证据纠正，并一次性原子关闭和重新冻结 CSA-V1-EX3 / CSA-V1-EX4？
+```
+
+`继续`, any earlier `确认`, EX3 authorization, EX4 creation authorization, proposal approval, or review approval is not affirmative evidence for this exact question.
+
+### Task 6 — Final confirmed atomic closure
+
+The preserved EX3 correction intent is exactly these nine paths, in this order:
+
+```text
+docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md
+tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts
+docs/FreezePolicy.md
+docs/RMP-Roadmap.md
+docs/CHANGELOG.md
+docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md
+tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts
+docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md
+docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md
+```
+
+The complete final atomic closure diff is exactly these thirteen unique paths:
+
+```text
+docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md
+tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts
+docs/FreezePolicy.md
+docs/RMP-Roadmap.md
+docs/CHANGELOG.md
+docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md
+tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts
+docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md
+docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationReview.md
+tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
+docs/Exceptions/CSA-V1-EX4-EX3-Authorization-Chain-Remediation.md
+docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationFreezeRecord.md
+```
+
+All thirteen changes must occur in one commit whose exact parent is resolved from the unique ReviewBaseline first-add history. Closure or FreezeRecord prose may cross-check but cannot define that parent. The closure must apply all nine EX3 correction paths together, confirm the two reviews, close EX3 and EX4, update the existing EX3 and EX4 Policy/Roadmap sections in place, add only the pre-authorized Freeze Records and CHANGELOG entry, and preserve canonical/Dashboard/FreezeRecord invariants. No subset, extra path, intervening commit, second EX4 section, or second closure commit is permitted.
+
+## 6. No Implementation or Fact Authority
+
+EX4 is governance authorization-chain remediation only. It creates no fact authority and grants no Product, Theory, Runtime, Kernel, Technical Architecture, Engine, source, dependency, schema, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, M7, CBP4 implementation, or other implementation authority.

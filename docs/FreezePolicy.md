@@ -505,3 +505,25 @@ The exact four defects are: stale contradictory post-closure EX2 Review prose; t
 Before final confirmation, the canonical architecture, existing EX2 Review, original and EX2 correction Freeze Records, Dashboard, and unpreauthorized FreezePolicy section remain at their `284c2510cd1e6551b1ea99ff17ef0be0eb231473` blobs. The existing EX2 lifecycle test is pinned exactly by immutable AuthorizationBaselineV4; the V1, V2, and V3 checkpoints and compatibility blobs are historical evidence only and are not current authority. After confirmation, exactly the nine Task 5 paths authorized by the exception change in one atomic commit, all nine changes occur together, and `Status: APPROVED` transitions atomically to `Status: APPROVED AND CLOSED`. The canonical path is never authorized.
 
 This is the only EX3 FreezePolicy section. It is pre-registered now and may only be updated in place after confirmation; no second EX3 frozen section may be added. Dashboard and MDS remain authoritative, the Roadmap byte-zero marker remains immutable, `Growth Path AI (CBP4)` remains the only Allowed Next Step, and no Product, Theory, Runtime, Kernel, Technical Architecture, source, dependency, schema, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, M7, CBP4 implementation, or other implementation authority is granted.
+
+## CSA-V1-EX4 — EX3 Authorization Chain Remediation
+
+Status: APPROVED
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+Final Refreeze Confirmation: PENDING
+
+The user's external `确认` given before any EX4 file modification authorizes creation and execution of this prospective remediation only. It is not the final refreeze confirmation.
+
+EX3 AuthorizationBaseline V1–V4 and commits `5bfc4e2d3138a0274056ed935bdfbc66f8e49bed`, `097851150137effdb1a1f777987cf98401cbf593`, `3547d65c7bfc951d6b4535ec6c2abdbdbf34cfd1`, `1c1fc4aa49fa806e59219cd04815a201bdbaea73`, and `65e8c8830e4fecc4b4fd76afa28f585827b97551` are immutable historical evidence only. Their current authorization effect is `NONE`; no statement inside them supplies present authority.
+
+The unique Git first-add commit of the EX4 exception is the prospective initial authorization checkpoint. Its exact parent is `65e8c8830e4fecc4b4fd76afa28f585827b97551` and its exact diff is the seven Task 1 paths registered by the EX4 exception. The user's prior external confirmation is the authorization source; the commit does not authorize itself.
+
+After that first-add commit and before one final confirmed atomic closure, the complete EX4 exception and plan and this complete EX4 section are immutable. Proposal, independent review, and mechanical ReviewBaseline stages may change only their pre-authorized stage paths and the dedicated EX4 test. No V2, V3, V4, V5, replacement baseline, or self-expanding authorization record may be created. A defect in this authorization text requires stopping for new user authorization.
+
+EX4 preserves the four EX3 governance-evidence defects and the exact nine-path correction intent. It authorizes no correction application before the exact final confirmation. The canonical architecture, Dashboard, MDS, original Freeze Record, and EX2 Freeze Record remain unchanged; the Roadmap byte-zero marker remains immutable; `Growth Path AI (CBP4)` remains the only Allowed Next Step; Implementation Authority remains `NONE`.
+
+This is the only EX4 FreezePolicy section. It may change only in the final confirmed atomic closure; no second EX4 frozen section may be added.
