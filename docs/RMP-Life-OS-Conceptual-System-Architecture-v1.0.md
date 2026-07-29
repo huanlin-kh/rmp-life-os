@@ -99,8 +99,9 @@ flowchart TB
     ACCEPTED_FEEDBACK["Accepted Feedback"]
     LEARNING["Learning / Memory Candidate"]
     GOVERNANCE["Human Governance<br/>Disposition Process"]
-    TARGET_CHANGE["Canonical Kernel Fact Change?"]
-    TARGET_UNCHANGED["Target-unchanged<br/>Disposition Audit / Receipt"]
+    ADMISSION["Admitted to Kernel Governance?"]
+    PROCESS_AUDIT["Pre-admission / Validation<br/>Process Audit / Receipt"]
+    GOVERNANCE_RESULT["Proposal Governance State<br/>Frozen Governance Event / Receipt"]
     MEMORY["Memory Capability<br/>候选、保留、检索与重评估"]
     ENV["Evolution Environment<br/>游戏化反馈与成长表现"]
     DATA["Data Infrastructure<br/>Repository、Event、Audit 与存储设施"]
@@ -117,9 +118,12 @@ flowchart TB
     ACCEPTED_OUTCOME --> FEEDBACK_PROPOSAL --> FEEDBACK_COMMAND --> CSE --> ACCEPTED_FEEDBACK
     ACCEPTED_FEEDBACK --> PROJECTION
     ACCEPTED_FEEDBACK --> LEARNING
-    LEARNING --> GOVERNANCE --> TARGET_CHANGE
-    TARGET_CHANGE -- "yes: authorized Kernel Command" --> CSE
-    TARGET_CHANGE -- "no" --> TARGET_UNCHANGED
+    LEARNING --> GOVERNANCE --> ADMISSION
+    ADMISSION -- "yes: Frozen target-specific Command" --> CSE
+    ADMISSION -- "no: pre-admission / validation" --> PROCESS_AUDIT
+    CSE --> GOVERNANCE_RESULT
+    GOVERNANCE_RESULT --> PROJECTION
+    PROCESS_AUDIT --> EXPERIENCE
     CSE --> DATA
     CSE --> MEMORY
     CSE --> ENV
@@ -177,6 +181,7 @@ AI、Memory、Game、Data 与 Projection 均不是事实权威。物理存储、
 | ID | Subject | Normative authority invariant |
 | --- | --- | --- |
 | AUTH-CSE | CSE | 唯一语义提交权威 |
+| AUTH-EVENT | Event | 记录 CSE 已接受的 canonical 变化或 Kernel governance decision；Reject / Defer / Withdraw 不改模型 Target/version，但必须产生 Frozen Governance Event |
 | AUTH-RUNTIME | Runtime | 不保存或直接修改规范事实 |
 | AUTH-ENGINE | Engine | 无状态；只输出 Candidate / Proposal / Patch / Explanation |
 | AUTH-AI | AI | 非事实权威；不得直接调用 CSE |
@@ -240,11 +245,11 @@ AI、Memory、Game、Data 与 Projection 均不是事实权威。物理存储、
 ↓
 25. Human Governance
 ↓
-26. Governance Disposition Process
+26. Governance Admission / Validation
 ↓
-27. Target-changing Kernel Command + CSE / Target-unchanged Audit
+27. Kernel-governed Proposal: Frozen target-specific Command + CSE / Pre-admission: Process Audit
 ↓
-28. Target Version / Kernel Event when changed / Disposition Audit / Receipt
+28. Target Version when changed / Proposal Governance State + Frozen Event / Receipt
 ↓
 29. Projection and Context Rebuild
 ↓
@@ -253,7 +258,7 @@ AI、Memory、Game、Data 与 Projection 均不是事实权威。物理存储、
 
 主链中每一步都必须保留 `Unknown`、`No Change`、`Conflict`、`Reject`、`Defer`、`Withdraw`、`Inconclusive` 和 `Needs More Evidence`。循环不以“一定产生模型更新”为成功条件；能够诚实返回 No-update 或需要更多证据同样是正确闭环。
 
-每次现实接触、行动、Outcome / Observation 与会改变 canonical Kernel fact 的 Feedback 必须保持 `Candidate / Intent → Application Validation → 已存在或未来另行授权的 target-specific Kernel Command → CSE → Accepted Version / Event / Receipt` 的边界。Human Governance 对不改变 Target entity 的处置则在 Application Process State 中形成可恢复的 audit / receipt，不虚构 Kernel 变化。Projection 与 Learning 只能消费已接受的事实、Entity Version 与 Kernel Event；未接受 Candidate、Proposal、AI 输出或 Event consumer 的推断不能进入下一轮理解。
+每次现实接触、行动、Outcome / Observation 与会改变 canonical Kernel fact 的 Feedback 必须保持 `Candidate / Intent → Application Validation → 已存在或未来另行授权的 target-specific Kernel Command → CSE → Accepted Version / Event / Receipt` 的边界。Human Governance 先判定是否已经形成 Kernel governance decision：pre-admission、纯校验失败和 No-update 只形成可恢复的 Application process audit / receipt；Model Update Proposal 一旦进入 Kernel governance，Accept、Reject、Defer 或 Withdraw 都必须通过 Frozen Kernel 已定义的 target-specific Command 与 CSE。后面三类不改变模型 Target/version，但会改变 Proposal governance state 并产生 Frozen Governance Event。Projection 与 Learning 只能消费已接受的事实、Entity Version 与 Kernel Event；未接受 Candidate、Proposal、AI 输出或 Event consumer 的推断不能进入下一轮理解。
 
 ## 6. Personal Intelligence Kernel 与 CSE
 
@@ -370,7 +375,7 @@ Personal Evolution Model 是 versioned projection，不是 Digital Twin Entity�
 | Command Contract | 请求改变规范事实 | actor、target、expected version、authority、evidence、intent、idempotency |
 | Query Contract | 读取规范事实或用途专属 Projection | purpose、permission、time、scope、Found / Empty / Unknown / Conflict / Stale / Forbidden |
 | Proposal Contract | AI、Runtime 或 Engine 提出候选变化 | proposer、target、current version、evidence、counter evidence、expiry、disposition |
-| Event Contract | 描述 CSE 已接受的 canonical 变化 | aggregate version、actor、authority、effective / recorded time、reason、evidence、correlation / causation |
+| Event Contract | 描述 CSE 已接受的 canonical 变化或 Kernel governance decision | aggregate version、actor、authority、effective / recorded time、reason、evidence、correlation / causation |
 | Projection Contract | 定义非事实读模型及失效规则 | purpose、source versions、policy version、freshness、Unknown / Conflict、rebuild rule |
 | Context Contract | 固定一次读取的用途、权限、来源和版本 | purpose、permission snapshot、included / omitted sources、fingerprint、expiry |
 | Experiment Contract | 绑定假设、预测、行动和成功信号 | hypothesis、competing explanation、resource、observation window、risk、reversibility、commitment boundary |
@@ -381,23 +386,25 @@ Personal Evolution Model 是 versioned projection，不是 Digital Twin Entity�
 
 ## 15. Human Governance 与 Event Consumer 边界
 
-Human Governance 对 Proposal 可以产生 `Accept`、`Reject`、`Defer`、`Withdraw`、`Needs More Evidence`、`No Change` 或 `Conflict` 处置。每一种处置都先由 Application / Human Governance process 校验 actor、权限、当前 Target version、Evidence、Counter Evidence、幂等键和确认等级，并记录可恢复的 process state、disposition audit 与 receipt；任何处置都不能由 UI、AI、Runtime 或 consumer 直接写入规范状态。
+Human Governance 对 Proposal 可以产生 `Accept`、`Reject`、`Defer`、`Withdraw`、`Needs More Evidence`、`No Change` 或 `Conflict` 处置意图。Application / Human Governance process 先校验 actor、权限、当前 Proposal / Target version、Evidence、Counter Evidence、幂等键和确认等级，再判定该意图是否已经进入 Frozen Kernel 的 Proposal governance state machine；UI、AI、Runtime 或 consumer 都不能直接写入 Proposal 或 Target 状态。
 
-| Governance disposition | 目标版本语义 | 闭环输出 |
+pre-admission、纯校验失败与 No-update 没有形成 Kernel governance decision，只保留可恢复的 Application process audit / receipt，不伪造 Kernel Event。Model Update Proposal 一旦进入 Kernel governance，Accept、Reject、Defer 与 Withdraw 都必须使用 Frozen Kernel 已定义的 target-specific Command 并经过 CSE。
+
+| Governance disposition | Pre-admission / validation | Admitted Kernel governance |
 | --- | --- | --- |
-| Accept | 若且仅若它改变 canonical Kernel fact，才进入 Kernel 变化路径 | Kernel 校验结果 + Target Version / Event（若提交）+ disposition audit / receipt |
-| Reject | Target version 不变 | target-unchanged disposition audit / receipt |
-| Defer | Target version 不变，并记录恢复条件或期限 | target-unchanged disposition audit / receipt |
-| Withdraw | Target version 不变，并终止当前 Proposal | target-unchanged disposition audit / receipt |
-| Needs More Evidence | Target version 不变，并记录证据缺口 | target-unchanged disposition audit / receipt |
-| No Change | Target version 不变，并显式确认本轮无需更新 | target-unchanged disposition audit / receipt |
-| Conflict | Target version 不变，保留允许保留的冲突来源并要求重新读取当前版本 | target-unchanged disposition audit / receipt |
+| Accept | 在 admission 前不能声称已接受；只记录校验结果 | `AcceptModelUpdateCommand → CSE`；Proposal → Accepted；模型 Target 形成新版本；`ProposalAcceptedEvent` + Frozen target-specific Event |
+| Reject | 尚未形成 Kernel decision 时只记录 process audit / receipt | `RejectModelUpdateCommand → CSE`；Proposal → Rejected；模型 Target/version 不变；`ProposalRejectedEvent` |
+| Defer | 尚未形成 Kernel decision 时只记录等待条件与 process audit / receipt | `DeferModelUpdateCommand → CSE`；Proposal → Deferred；模型 Target/version 不变；`ProposalDeferredEvent` |
+| Withdraw | admission 前可终止 Application candidate 并记录 process audit / receipt | Frozen 允许的 Proposal state 使用 `WithdrawModelUpdateCommand → CSE`；Proposal → Withdrawn；模型 Target/version 不变；`ProposalWithdrawnEvent` |
+| Needs More Evidence | admission 前记录证据缺口；不产生 Kernel Event | UnderReview 后按 Frozen Defer 路径处理，不自造新 disposition |
+| No Change | 作为 No-update 结论时只记录 Application process audit / receipt | 已 admission 的 Proposal 不能静默 No Change，必须选择 Frozen Accept / Reject / Defer / Withdraw 路径 |
+| Conflict | 纯版本或权限校验失败只返回可见 process receipt 并要求重新读取 | 未形成已接受 governance decision 时不产生 Kernel Event；后续必须重新提交合法 Frozen Command |
 
-只有改变 canonical Kernel fact 的 disposition 才可通过已存在或未来另行授权的 target-specific Kernel Command + CSE；CSE 是否提交以及形成何种 Version / Event 完全服从 Frozen Kernel。Reject、Defer、Withdraw、Needs More Evidence、No Change 与 Conflict 若不改变 Target entity，只更新 Application / Human Governance process state，并产生可审计、可恢复的 target-unchanged disposition audit / receipt，不得伪造 Kernel Event。过期 expected version 的处置只形成可见 Conflict receipt，并要求重新读取，不自行定义新的 Kernel Command。
+Reject / Defer / Withdraw 不改变模型 Target/version，却会改变 Proposal governance state，并分别产生 Frozen Kernel 已定义的 `ProposalRejectedEvent`、`ProposalDeferredEvent`、`ProposalWithdrawnEvent`；Accept 同时改变 Proposal 与模型 Target，并产生 `ProposalAcceptedEvent` 及目标专属 Event。它们都必须保留理由、证据、决定权、当前版本、Audit 与 Receipt。
 
 表中的“保留”表示在当前治理处置中不静默丢失因果关系，不构成永久保存个人 payload 的授权；后续合法 Deletion / Erasure 仍按 18.1 传播。
 
-具体 Contract / Event 类型留给未来 Dashboard-authorized 专项设计；本文只冻结概念义务，不创建下游类型。Kernel Event 只描述 CSE 已接受的 canonical 变化，不是治理流程日志。Event consumer 如需改变事实只能生成新的合法 Command，不得在 handler、projection rebuild、replay、retry 或 sync 流程中直接修改规范状态。
+以上 Command 与 Event 名称只是对 Frozen Kernel 既有类型的引用。具体新 Contract / Event 类型留给未来 Dashboard-authorized 专项设计；本文不创建下游类型。Kernel Event 描述 CSE 已接受的 canonical 变化或 governance decision，不是未入 Kernel 的流程日志。Event consumer 如需改变事实只能生成新的合法 Command；如需改变 Proposal governance state，也只能生成 Frozen Kernel 允许的合法 Command，不得在 handler、projection rebuild、replay、retry 或 sync 流程中直接修改规范状态。
 
 ## 16. Closed Beta Local-first 部署
 
@@ -495,7 +502,7 @@ Pending、Retry、Partial Failure 与 Completed 是 Data Governance process 的�
 | Projection 损坏 | 从规范 Version / Event 重建 | 用 Projection 反向修复 Entity |
 | Sync 冲突 | 保留 Conflict 和所有候选来源 | 在 Conflict Contract 冻结前自动选胜者 |
 | 来源撤回 | 标记依赖重评估，各 Aggregate 独立命令处理 | 自动接受相反结论或级联改写 |
-| 用户拒绝或撤回 | 在没有合法删除请求且保留策略允许时保留 disposition audit / receipt 与理由，Target 不变 | 惩罚、暗中重提、伪造 Kernel Event 或产生负面 Self Evidence |
+| 用户拒绝或撤回 | Pre-admission 保留 process audit / receipt；已进入 Kernel governance 则经 Frozen Command / CSE 改变 Proposal state、保留 Governance Event，模型 Target/version 不变 | 惩罚、暗中重提、跳过 Proposal governance 或产生负面 Self Evidence |
 
 恢复从最近合法 checkpoint、当前规范 Version、有效权限和未过期 Candidate 继续。重试不得重复创建 Action、Feedback、Experience、Proposal、Entity Version 或 Event。
 

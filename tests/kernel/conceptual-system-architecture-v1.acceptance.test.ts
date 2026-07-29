@@ -50,15 +50,20 @@ const MAIN_LOOP_SEQUENCE = [
   "23. Learning / Memory Candidate",
   "24. Model Update Proposal or No-update",
   "25. Human Governance",
-  "26. Governance Disposition Process",
-  "27. Target-changing Kernel Command + CSE / Target-unchanged Audit",
-  "28. Target Version / Kernel Event when changed / Disposition Audit / Receipt",
+  "26. Governance Admission / Validation",
+  "27. Kernel-governed Proposal: Frozen target-specific Command + CSE / Pre-admission: Process Audit",
+  "28. Target Version when changed / Proposal Governance State + Frozen Event / Receipt",
   "29. Projection and Context Rebuild",
   "30. Next Reality Interaction",
 ] as const;
 
 const EXPECTED_AUTHORITY_INVARIANTS = [
   ["AUTH-CSE", "CSE", "唯一语义提交权威"],
+  [
+    "AUTH-EVENT",
+    "Event",
+    "记录 CSE 已接受的 canonical 变化或 Kernel governance decision；Reject / Defer / Withdraw 不改模型 Target/version，但必须产生 Frozen Governance Event",
+  ],
   ["AUTH-RUNTIME", "Runtime", "不保存或直接修改规范事实"],
   [
     "AUTH-ENGINE",
@@ -90,7 +95,6 @@ const FORBIDDEN_CANDIDATE_TYPES = [
   "DeletionRetryScheduledEvent",
   "DeletionPartialFailureEvent",
   "DeletionCompletedEvent",
-  "Governance Event",
 ] as const;
 
 const REQUIRED_NORMATIVE_HEADINGS = [
@@ -108,12 +112,16 @@ const KNOWN_AFFIRMATIVE_AUTHORITY_VIOLATIONS = [
 
 const AUTHORITY_NEGATION_MARKERS = [
   "禁止",
+  "不要",
   "不得",
   "不能",
   "不是",
   "不拥有",
   "不可",
+  "勿",
 ] as const;
+
+const AUTHORITY_CLAUSE_SEPARATOR = /[；;。.!！?？,，\r\n]+/u;
 
 function read(path: string) {
   return readFileSync(path, "utf8");
@@ -172,12 +180,14 @@ function assertInOrder(source: string, markers: readonly string[]) {
 }
 
 function findKnownAffirmativeAuthorityViolations(source: string) {
-  return source.split(/\r?\n/).flatMap((line) => {
-    if (AUTHORITY_NEGATION_MARKERS.some((marker) => line.includes(marker))) {
+  return source.split(AUTHORITY_CLAUSE_SEPARATOR).flatMap((clause) => {
+    if (
+      AUTHORITY_NEGATION_MARKERS.some((marker) => clause.includes(marker))
+    ) {
       return [];
     }
     return KNOWN_AFFIRMATIVE_AUTHORITY_VIOLATIONS.filter(([, pattern]) =>
-      pattern.test(line),
+      pattern.test(clause),
     ).map(([id]) => id);
   });
 }
@@ -509,8 +519,9 @@ describe("Conceptual System Architecture v1 governance", () => {
     );
   });
 
-  test("separates target-changing governance from target-unchanged process dispositions", () => {
+  test("separates pre-admission audit from Frozen Kernel proposal governance", () => {
     const architecture = read(architecturePath);
+    const overview = section(architecture, "## 2. 总体概念架构");
     const governance = section(
       architecture,
       "## 15. Human Governance 与 Event Consumer 边界",
@@ -532,22 +543,49 @@ describe("Conceptual System Architecture v1 governance", () => {
       expect(governance).toContain(disposition);
     }
     expect(governance).toContain(
-      "只有改变 canonical Kernel fact 的 disposition",
+      "pre-admission、纯校验失败与 No-update",
     );
     expect(governance).toContain(
-      "已存在或未来另行授权的 target-specific Kernel Command + CSE",
+      "Application process audit / receipt",
     );
     expect(governance).toContain(
-      "target-unchanged disposition audit / receipt",
+      "Model Update Proposal 一旦进入 Kernel governance",
     );
-    expect(governance).toContain("不得伪造 Kernel Event");
     expect(governance).toContain(
-      "具体 Contract / Event 类型留给未来 Dashboard-authorized 专项设计",
+      "Accept、Reject、Defer 与 Withdraw 都必须使用 Frozen Kernel 已定义的 target-specific Command 并经过 CSE",
+    );
+    expect(governance).toContain(
+      "Reject / Defer / Withdraw 不改变模型 Target/version",
+    );
+    expect(governance).toContain("改变 Proposal governance state");
+    for (const frozenEvent of [
+      "ProposalAcceptedEvent",
+      "ProposalRejectedEvent",
+      "ProposalDeferredEvent",
+      "ProposalWithdrawnEvent",
+    ]) {
+      expect(governance).toContain(frozenEvent);
+    }
+    expect(overview).toContain(
+      'ADMISSION["Admitted to Kernel Governance?"]',
+    );
+    expect(overview).toContain("GOVERNANCE --> ADMISSION");
+    expect(overview).toContain(
+      'ADMISSION -- "yes: Frozen target-specific Command" --> CSE',
+    );
+    expect(overview).toContain(
+      'ADMISSION -- "no: pre-admission / validation" --> PROCESS_AUDIT',
+    );
+    expect(overview).toContain("CSE --> GOVERNANCE_RESULT");
+    expect(overview).toContain("PROCESS_AUDIT --> EXPERIENCE");
+    expect(overview).not.toContain("PROCESS_AUDIT --> PROJECTION");
+    expect(overview).not.toContain("Canonical Kernel Fact Change?");
+    expect(governance).toContain(
+      "具体新 Contract / Event 类型留给未来 Dashboard-authorized 专项设计",
     );
     expect(contracts).toContain(
-      "| Event Contract | 描述 CSE 已接受的 canonical 变化 |",
+      "| Event Contract | 描述 CSE 已接受的 canonical 变化或 Kernel governance decision |",
     );
-    expect(contracts).not.toContain("已接受变化或治理决定");
   });
 
   test("makes erasure orthogonal to correction and immutable event topology", () => {
@@ -623,7 +661,7 @@ describe("Conceptual System Architecture v1 governance", () => {
     );
   });
 
-  test("flags only targeted affirmative authority lines", () => {
+  test("flags targeted affirmative authority clauses", () => {
     expect(
       findKnownAffirmativeAuthorityViolations(
         "Runtime 可以直接保存规范事实",
@@ -632,8 +670,22 @@ describe("Conceptual System Architecture v1 governance", () => {
     expect(
       findKnownAffirmativeAuthorityViolations("AI 拥有规范事实权威"),
     ).toEqual(["AUTH-AI"]);
+  });
+
+  test("limits authority negation to its predicate clause", () => {
+    expect(
+      findKnownAffirmativeAuthorityViolations(
+        "Runtime 可以直接保存规范事实；AI 不是事实权威",
+      ),
+    ).toEqual(["AUTH-RUNTIME"]);
+  });
+
+  test("does not flag directive negations as affirmative authority", () => {
     expect(
       findKnownAffirmativeAuthorityViolations("禁止：AI 是事实权威"),
+    ).toEqual([]);
+    expect(
+      findKnownAffirmativeAuthorityViolations("不要声称 AI 是事实权威"),
     ).toEqual([]);
   });
 
@@ -754,6 +806,16 @@ describe("Conceptual System Architecture v1 governance", () => {
     ).toThrow(/known affirmative authority violation: AUTH-AI/);
     expect(() =>
       validateConceptualArchitecture(`${architecture}\n禁止：AI 是事实权威\n`),
+    ).not.toThrow();
+    expect(() =>
+      validateConceptualArchitecture(
+        `${architecture}\nRuntime 可以直接保存规范事实；AI 不是事实权威\n`,
+      ),
+    ).toThrow(/known affirmative authority violation: AUTH-RUNTIME/);
+    expect(() =>
+      validateConceptualArchitecture(
+        `${architecture}\n不要声称 AI 是事实权威\n`,
+      ),
     ).not.toThrow();
   });
 
