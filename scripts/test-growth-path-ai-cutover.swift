@@ -218,6 +218,7 @@ private actor EnvelopeGenerator: PlanningMockGenerating {
 private actor CountingRepository: PlanningAggregateRepository {
     private let base: PlanningFileRepository
     private var saves = 0
+    private var loads = 0
 
     init(root: URL) {
         base = PlanningFileRepository(
@@ -234,7 +235,8 @@ private actor CountingRepository: PlanningAggregateRepository {
     }
 
     func load(goalId: String) async throws -> PlanningLoadResult {
-        try await base.load(goalId: goalId)
+        loads += 1
+        return try await base.load(goalId: goalId)
     }
 
     func list() async throws -> [PlanningGoalSummary] { try await base.list() }
@@ -244,6 +246,7 @@ private actor CountingRepository: PlanningAggregateRepository {
     }
 
     func saveCount() -> Int { saves }
+    func loadCount() -> Int { loads }
 }
 
 private func audit(
@@ -369,6 +372,8 @@ private enum GrowthPathAICutoverTests {
         var generationObject: Any = NSNull()
         var productionGenerationObject: Any = NSNull()
         var providerRequestCount = 0
+        var productionLoadCount = 0
+        var productionLoadedMatchesMemory = false
         var validAggregate: PlanningContractAggregate?
         var productionChainPassed = false
         do {
@@ -683,13 +688,21 @@ private enum GrowthPathAICutoverTests {
             )
             await coordinator.send(submitCommand(scenario.goalInput, id: "submit-production-chain"))
             let productionSaveCount = await repository.saveCount()
+            guard let memoryAggregate = coordinator.aggregate else {
+                throw CutoverFailure(description: "production chain has no in-memory aggregate")
+            }
+            let loadedAggregate = try await repository.load(goalId: memoryAggregate.goal.id).aggregate
+            productionLoadCount = await repository.loadCount()
+            productionLoadedMatchesMemory = loadedAggregate == memoryAggregate
             try require(
                 productionSaveCount == 2,
-                "production chain did not atomically persist (saves=\(productionSaveCount), roadmaps=\(coordinator.aggregate?.roadmaps.count ?? -1), generations=\(coordinator.aggregate?.aiGenerations.count ?? -1))"
+                "production chain did not atomically persist (saves=\(productionSaveCount), roadmaps=\(loadedAggregate.roadmaps.count), generations=\(loadedAggregate.aiGenerations.count))"
             )
-            try require(coordinator.aggregate?.roadmaps.count == 1, "production chain did not install Roadmap")
-            try require(coordinator.aggregate?.aiGenerations.count == 1, "production chain did not append one generation")
-            guard let productionGeneration = coordinator.aggregate?.aiGenerations.first,
+            try require(productionLoadCount == 1, "production chain repository load count was \(productionLoadCount)")
+            try require(productionLoadedMatchesMemory, "production chain persisted aggregate differs from memory")
+            try require(loadedAggregate.roadmaps.count == 1, "production chain did not persist Roadmap")
+            try require(loadedAggregate.aiGenerations.count == 1, "production chain did not persist one generation")
+            guard let productionGeneration = loadedAggregate.aiGenerations.first,
                   case let .object(productionObject) = productionGeneration,
                   case let .string(model)? = productionObject["model"],
                   case let .string(providerRequestId)? = productionObject["providerRequestId"],
@@ -721,6 +734,8 @@ private enum GrowthPathAICutoverTests {
             "directInvalidSaveCounts": directInvalidSaveCounts,
             "generation": generationObject,
             "productionGeneration": productionGenerationObject,
+            "productionLoadCount": productionLoadCount,
+            "productionLoadedMatchesMemory": productionLoadedMatchesMemory,
             "providerRequestCount": providerRequestCount,
             "directAttackCount": directAttackCount,
             "productionChainPassed": productionChainPassed,

@@ -109,4 +109,14 @@ describe("Growth Path AI cutover contract", () => {
       expect(validateGrowthPathAICutoverCommit(attacked, expected), name).toEqual(expect.objectContaining({ ok: false }));
     }
   });
+  test("fails closed at the canonical snapshot depth limit", () => {
+    let nested: Record<string, unknown> = {};
+    for (let depth = 0; depth < 140; depth += 1) nested = { nested };
+    const attacked = { ...envelope, extra: nested };
+    expect(() => validateGrowthPathAICutoverCommit(attacked, expected)).not.toThrow();
+    expect(validateGrowthPathAICutoverCommit(attacked, expected)).toEqual({
+      ok: false,
+      issues: [expect.objectContaining({ code: "INVALID_ENVELOPE", message: expect.stringContaining("canonical JSON") })],
+    });
+  });
 });

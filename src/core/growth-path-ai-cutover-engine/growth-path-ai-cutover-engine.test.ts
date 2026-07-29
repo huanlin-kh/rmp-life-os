@@ -24,4 +24,54 @@ describe("Growth Path AI cutover engine", () => {
   test("does not mutate its request, response, or expected context", () => {
     const before = structuredClone({ request, response, expected }); runGrowthPathAICutoverEngine(request, response, expected); expect({ request, response, expected }).toEqual(before);
   });
+  test("uses only validated request and response snapshots after schema validation", () => {
+    const canonical = { ok: true, envelope: expect.objectContaining({
+      goalId: request.aggregateId,
+      expectedAggregateVersion: request.expectedAggregateVersion,
+      audit: expect.objectContaining({
+        modelIdentifier: response.audit.modelIdentifier,
+        rawResponse: response.audit.rawResponse,
+      }),
+    }) };
+    const cases: Array<[string, GrowthPathAIRequest, GrowthPathAIResponse]> = [
+      ["throwing aggregate read", new Proxy(request, {
+        get(target, key, receiver) {
+          if (key === "aggregateId") throw new Error("raw aggregateId reread");
+          return Reflect.get(target, key, receiver);
+        },
+      }), response],
+      ["substituted aggregate and version", new Proxy(request, {
+        get(target, key, receiver) {
+          if (key === "aggregateId") return "goal-forged-after-validation";
+          if (key === "expectedAggregateVersion") return 999;
+          return Reflect.get(target, key, receiver);
+        },
+      }), response],
+      ["throwing audit read", request, new Proxy(response, {
+        get(target, key, receiver) {
+          if (key === "audit") throw new Error("raw audit reread");
+          return Reflect.get(target, key, receiver);
+        },
+      })],
+      ["substituted audit", request, new Proxy(response, {
+        get(target, key, receiver) {
+          if (key === "audit") return { ...response.audit, modelIdentifier: "attacker-model", rawResponse: "forged raw" };
+          return Reflect.get(target, key, receiver);
+        },
+      })],
+    ];
+    for (const [name, hostileRequest, hostileResponse] of cases) {
+      let accepted: ReturnType<typeof runGrowthPathAICutoverEngine> | undefined;
+      expect(() => { accepted = runGrowthPathAICutoverEngine(hostileRequest, hostileResponse, expected); }, name).not.toThrow();
+      expect(accepted, name).toEqual(canonical);
+      const movedContext = { ...expected, aggregateVersion: expected.aggregateVersion + 1 };
+      let rejected: ReturnType<typeof runGrowthPathAICutoverEngine> | undefined;
+      expect(() => { rejected = runGrowthPathAICutoverEngine(hostileRequest, hostileResponse, movedContext); }, `${name} rejected`).not.toThrow();
+      expect(rejected, `${name} rejected`).toMatchObject({
+        ok: false,
+        reason: "cutover_contract_rejected",
+        issues: [expect.stringContaining("STALE_AGGREGATE_VERSION")],
+      });
+    }
+  });
 });

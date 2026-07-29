@@ -6,6 +6,7 @@ import type { GrowthPathAICutoverExpectedContext, GrowthPathAICutoverIssue, Grow
 const allowedFields = new Set<string>(GROWTH_PATH_AI_CUTOVER_COMMIT_FIELDS);
 const expectedContextFields = new Set(["goalId", "aggregateVersion", "generationId", "requestFingerprint"]);
 const auditStringFields = ["knowledgeVersion", "promptVersion", "outputSchemaVersion", "modelIdentifier", "startedAt", "completedAt", "rawResponse"] as const;
+const MAX_CANONICAL_SNAPSHOT_DEPTH = 128;
 
 export function validateGrowthPathAICutoverCommit(value: unknown, expected: GrowthPathAICutoverExpectedContext): GrowthPathAICutoverValidationResult {
   try {
@@ -68,7 +69,8 @@ function validatesAsCanonicalResponse(value: Record<string, unknown>): boolean {
   }).ok;
 }
 
-function canonicalJSONSnapshot(value: unknown, ancestors = new WeakSet<object>()): unknown {
+function canonicalJSONSnapshot(value: unknown, ancestors = new WeakSet<object>(), depth = 0): unknown {
+  if (depth > MAX_CANONICAL_SNAPSHOT_DEPTH) throw new TypeError("canonical JSON nesting is too deep");
   if (value === null || typeof value === "string" || typeof value === "boolean") return value;
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new TypeError("non-finite JSON number");
@@ -92,7 +94,7 @@ function canonicalJSONSnapshot(value: unknown, ancestors = new WeakSet<object>()
       for (let index = 0; index < length; index += 1) {
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
         if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) throw new TypeError("sparse or accessor array");
-        snapshot.push(canonicalJSONSnapshot(descriptor.value, ancestors));
+        snapshot.push(canonicalJSONSnapshot(descriptor.value, ancestors, depth + 1));
       }
       return snapshot;
     }
@@ -103,7 +105,7 @@ function canonicalJSONSnapshot(value: unknown, ancestors = new WeakSet<object>()
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) throw new TypeError("accessor or hidden property");
       Object.defineProperty(snapshot, key, {
-        value: canonicalJSONSnapshot(descriptor.value, ancestors),
+        value: canonicalJSONSnapshot(descriptor.value, ancestors, depth + 1),
         enumerable: true,
         configurable: true,
         writable: true,

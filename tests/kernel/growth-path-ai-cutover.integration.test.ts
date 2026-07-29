@@ -12,6 +12,8 @@ interface CutoverReport {
   passed: number;
   directAttackCount: number;
   productionChainPassed: boolean;
+  productionLoadCount: number;
+  productionLoadedMatchesMemory: boolean;
   providerRequestCount: number;
   invalidSaveCounts: Record<string, number>;
   directInvalidSaveCounts: Record<string, number>;
@@ -47,6 +49,8 @@ describe("Growth Path AI cutover integration", () => {
   });
   test("drives the real service, generator, Coordinator, and atomic persistence through local mock transport", () => {
     expect(cutoverReport.productionChainPassed).toBe(true);
+    expect(cutoverReport.productionLoadCount).toBe(1);
+    expect(cutoverReport.productionLoadedMatchesMemory).toBe(true);
     expect(cutoverReport.providerRequestCount).toBe(1);
   });
   test("persists the canonical 21-field AIGeneration with a valid complete candidate", () => {
