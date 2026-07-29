@@ -4,8 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 const EX4_PARENT = "65e8c8830e4fecc4b4fd76afa28f585827b97551";
-const INITIAL_EX4_CHECKPOINT =
-  "b8318acd47bf11cca7c2576c008f883063baa8ee";
+const INITIAL_EX4_CHECKPOINT = "b8318acd47bf11cca7c2576c008f883063baa8ee";
 const CORRECTED_AUTHORITY_MARKER =
   "Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION";
 const PROVENANCE_CORRECTION_CHECKPOINT =
@@ -109,6 +108,234 @@ Proposal Byte-Isolation Revision: CONFIRMED BEFORE REVISION
 
 Future Application Stage: CSA-V1-EX4 Task 6 ONLY`;
 
+const EXACT_REVIEW_TARGET_LINES = [
+  "# Conceptual System Architecture v1.0 Frozen Lifecycle Consistency Correction Independent Review",
+  "",
+  "Status: PASS",
+  "",
+  "Review Type: Independent frozen lifecycle consistency correction review",
+  "",
+  "Review Date: 2026-07-29",
+  "",
+  "Reviewed Proposal: docs/ConceptualSystemArchitectureV1LifecycleCorrectionProposal.md",
+  "",
+  "Reviewer Role: Independent Task 3 correction reviewer",
+  "",
+  "Review Separation: Proposal authored under csa_ex2_task2_impl; review executed under csa_ex2_task3_review",
+  "",
+  "Provenance Limitation: Git proves commit parentage, baselines, and content; the recorded task-role separation is transparent historical process provenance, not cryptographic identity evidence.",
+  "",
+  "Architecture Review Result: PASS",
+  "",
+  "Critical Findings: 0",
+  "",
+  "Important Findings: 0",
+  "",
+  "Implementation Authority: NONE",
+  "",
+  "User Correction Freeze Confirmation: CONFIRMED",
+  "",
+  "Canonical Mutation Authority: EXHAUSTED BY EX2 CLOSURE",
+  "",
+  "Proposal Baseline: 0db357b2d95873b016878c698c277fe4a4d70a9a",
+  "",
+  "Correction Review Baseline: 7709b48f93173db7e6f9b04ab17d830acd223cbd",
+  "",
+  "Original Reviewed Candidate Baseline: f347f070cdf0acccd67ec9565fc1fd35675a51d1",
+  "",
+  "Canonical Freeze Baseline: 282f02fccef0cb9541b10d14e83895c59a8f9302",
+  "",
+  "EX2 Closure Commit: 284c2510cd1e6551b1ea99ff17ef0be0eb231473",
+  "",
+  "EX2 Closure Parent: 7709b48f93173db7e6f9b04ab17d830acd223cbd",
+  "",
+  "Corrected Canonical SHA-256: 1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e",
+  "",
+  "Atomic Application Evidence: docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md",
+  "",
+  "Dashboard Allowed Next Step: Growth Path AI (CBP4)",
+  "",
+  "## 1. Review Scope and Authority Boundary",
+  "",
+  "This independent review evaluated the non-authoritative correction proposal at exact commit `0db357b2d95873b016878c698c277fe4a4d70a9a` under `CSA-V1-EX2` against the original reviewed candidate `f347f070cdf0acccd67ec9565fc1fd35675a51d1` and canonical freeze baseline `282f02fccef0cb9541b10d14e83895c59a8f9302`. The review occurred before the later user confirmation and before the atomic application.",
+  "",
+  "The review granted no canonical mutation, correction freeze, exception closure, product delivery, or implementation authority. The user later confirmed the exact correction, and closure commit `284c2510cd1e6551b1ea99ff17ef0be0eb231473`, with exact parent `7709b48f93173db7e6f9b04ab17d830acd223cbd`, applied the reviewed correction and exhausted the one-time canonical mutation authority. Dashboard and MDS remain authoritative, `Growth Path AI (CBP4)` remains the exact and only Allowed Next Step, and Implementation Authority remains `NONE`.",
+  "",
+  "## 2. Review Coverage",
+  "",
+  "The independent review covered all of the following dimensions, and its conclusions remain unchanged:",
+  "",
+  "1. Lifecycle accuracy and final-state truth of all thirteen ordered replacements.",
+  "2. Mechanical exact applicability with uniform occurrence semantics: every registered source occurred exactly once in the frozen canonical baseline.",
+  "3. All six ADR decisions, contexts, rationales, rejected alternatives, and consequences remained unchanged; only their lifecycle status changed from `Proposed for candidate review.` to `Accepted and frozen.`.",
+  "4. The exact ordered twenty architecture acceptance criteria remained unchanged.",
+  "5. The complete stale-current-state registry was removed by the application, and mutation protection rejects reintroduction, duplicate sources, generic ADR matching, criteria removal, criteria reordering, criteria mutation, a seventh ADR, and authority widening.",
+  "6. No architecture semantic, authority, invariant, diagram, capability, contract, implementation, source, dependency, Product, Theory, Runtime, Kernel, Technical Architecture, M1–M6, or M7 change was introduced.",
+  "7. The proposal and review remained non-authoritative; the later user confirmation and atomic closure supplied and exhausted the separate correction authority.",
+  "8. EX2 preserved durable unique first-add closure history, original Freeze Record immutability, corrected-canonical SHA-256 binding, the exact authorized nine-path set, CBP4, MDS, and Implementation Authority `NONE`.",
+  "9. Section 25 preserves the completed original freeze sequence and a durable change lifecycle requiring a Dashboard-authorized Exception Rule, independent Architecture Review, explicit user confirmation, and atomic freeze registration.",
+  "10. Section 26 is final-state accurate: both EX1 and EX2 are closed, EX2 is correction-only, and CBP4 remains the sole delivery gate.",
+  "",
+  "## 3. Findings",
+  "",
+  "- Critical Findings: 0",
+  "- Important Findings: 0",
+  "- Minor Findings: 0",
+  "",
+  "## 4. Evidence",
+  "",
+  "- Proposal commit `0db357b2d95873b016878c698c277fe4a4d70a9a` contains the reviewed proposal at `docs/ConceptualSystemArchitectureV1LifecycleCorrectionProposal.md`.",
+  "- Review baseline `7709b48f93173db7e6f9b04ab17d830acd223cbd` contains this independent review before confirmation.",
+  "- The registry contains exactly thirteen unique ordered replacements: six ADR statuses and seven lifecycle corrections across sections 23–28. Every `from` value occurred exactly once under the same occurrence rule.",
+  "- Closure commit `284c2510cd1e6551b1ea99ff17ef0be0eb231473` has exact parent `7709b48f93173db7e6f9b04ab17d830acd223cbd` and changed exactly the nine authorized EX2 closure paths.",
+  "- The closure removed all eleven registered stale current-state phrases, produced exactly six `Accepted and frozen.` statuses, preserved the exact ordered twenty acceptance criteria, and introduced every exact post-application lifecycle text.",
+  "- The corrected canonical SHA-256 is `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`; the original Freeze Record and Dashboard remain immutable.",
+  "- `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md` is the atomic application record; its metadata cross-checks but does not define the externally proven closure parent.",
+  "",
+  "## 5. Residual Risks",
+  "",
+  "1. Natural-language regression protection cannot prove every semantic interpretation; later changes continue to require the ordinary Dashboard-authorized exception, independent review, explicit confirmation, regression, and atomic freeze process.",
+  "2. Git proves commit parentage, baseline identity, and file content, but not runtime agent identity; the recorded role separation remains transparent process provenance only.",
+  "",
+  "## 6. Review Decision",
+  "",
+  "Independent frozen lifecycle consistency correction review result: PASS.",
+  "",
+  "Critical Findings are `0` and Important Findings are `0`. The original independent decision is preserved exactly as a historical review conclusion.",
+  "",
+  "The review itself did not apply the proposal, mutate the canonical architecture, freeze the correction, close `CSA-V1-EX2`, advance the Dashboard, or authorize implementation. The user subsequently confirmed the correction, and the exact atomic closure applied it. No implementation authority resulted.",
+] as const;
+
+const EXACT_SECTION_9_LINES = [
+  "Task 6 is a two-phase deterministic operation. Phase 1 reads Git evidence and current bytes, verifies every unique anchor, constructs all thirteen target blobs in memory, validates exact path order/set and every postcondition, and performs no write. Phase 2 writes all thirteen prepared blobs and creates one commit whose immediate parent is the unique EX4 ReviewBaseline first-add commit. No intermediate or follow-up commit is permitted.",
+  "",
+  "If every target already equals its prescribed result but the unique closure commit does not exist, the operation fails closed; it must not synthesize history or claim success. If the unique valid closure commit already exists and is an ancestor of `HEAD`, rerunning validation is a read-only no-op. Any partial current result, mixed baseline, ambiguity, duplicate heading, changed source, missing source, unexpected path, intervening commit, failed postcondition, or commit failure requires abort/rollback to the fully verified pre-write state. No placeholder, inferred source, fuzzy match, partial application, follow-up commit, or silent repair is permitted.",
+  "",
+  "Postconditions require: exact thirteen-path commit diff; all nine correction responsibilities complete; exact EX2 closure parent and CHANGELOG isolation; unauthorized policy heading absent; only existing EX3/EX4 Policy and Roadmap sections updated; canonical SHA-256 unchanged; Dashboard and MDS unchanged; original and EX2 Freeze Records unchanged; Roadmap byte zero unchanged; `Growth Path AI (CBP4)` still the only Allowed Next Step; both EX3/EX4 closed; both new FreezeRecords first-added exactly once; and Implementation Authority `NONE` everywhere.",
+] as const;
+
+const EXACT_SECTION_10_LINES = [
+  "Historical defective proposal checkpoint: this file was first-added in commit `a57228a70eae8b691b42c5aff9f41d0dbf3f8239`, whose exact parent is `a360613c1388b2f94668c140e9d60587c94fd827`, whose proposal SHA-256 is `5ba62fd9d8b9061fba8c536414dfa681d74cc7c0521270892accbc2e5535ee31`, and whose exact two-path diff is:",
+  "",
+  "```text",
+  "docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationProposal.md",
+  "tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts",
+  "```",
+  "",
+  "The external user confirmation immediately before this revision prospectively authorizes only correction of the byte-isolation defect and the two Important test-locking findings across the same exact two paths. The confirmation is not final refreeze confirmation. The exact marker `Proposal Byte-Isolation Revision: CONFIRMED BEFORE REVISION` identifies but does not self-authorize the revision.",
+  "",
+  "The revised proposal checkpoint is the unique first commit after `a57228a70eae8b691b42c5aff9f41d0dbf3f8239` that introduces that exact marker in this file. It must have exact parent `a57228a70eae8b691b42c5aff9f41d0dbf3f8239` and the same exact two-path diff above. The dedicated EX4 test must resolve it independently from Git `-S` history, compute the revised proposal SHA-256 from the committed bytes, and require the working-tree proposal to equal the revised checkpoint blob forever. The first-add blob remains immutable historical defective evidence; all future proposal immutability and review references point to the revised checkpoint bytes and SHA-256. Neither marker, commit, proposal, test, nor hash grants application, fact, closure, or implementation authority.",
+] as const;
+
+const EXACT_SECTION_REGISTRY_NONEMPTY_LINES = [
+  [
+    "This proposal is a machine-applicable specification for the future `CSA-V1-EX4` Task 6 confirmed atomic closure. It defines the mechanical treatment of the four preserved EX3 governance-evidence defects and the exact ordered nine-path correction intent. It does not apply any correction now and does not change any current target, fact, authority, or lifecycle state.",
+    "The proposal itself is evidence only. It cannot confirm the final refreeze, authorize its own application, supply a closure parent, ratify an unauthorized section, grant fact authority, or grant Product, Theory, Runtime, Kernel, Technical Architecture, Engine, source, dependency, schema, API, UI, Prompt, persistence, deployment, M1–M6, M7, CBP4 implementation, or any other implementation authority. `Growth Path AI (CBP4)` remains the exact and only Dashboard Allowed Next Step. Implementation Authority remains `NONE`.",
+    "Only a later exact affirmative response to the EX4 Task 5 question may permit Task 6. Until then, all four defects and all nine correction-path effects remain unapplied. The independent conclusions of the original EX2 Review—`Status: PASS`, `Architecture Review Result: PASS`, `Critical Findings: 0`, and `Important Findings: 0`—must not change.",
+  ],
+  [
+    "Task 6 must resolve and verify every precondition before constructing any write:",
+    "- Current evidence source commit: `a360613c1388b2f94668c140e9d60587c94fd827`.",
+    "- EX2 closure commit: `284c2510cd1e6551b1ea99ff17ef0be0eb231473`.",
+    "- EX2 closure external Git parent: `7709b48f93173db7e6f9b04ab17d830acd223cbd`.",
+    "- EX2 closure changed exactly nine paths, resolved from `git diff-tree`, not from FreezeRecord or closure prose.",
+    "- Corrected canonical SHA-256: `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`.",
+    "- Canonical Git blob at the current evidence source: `6cf5e36d7d23b0f6aaeb2ea391d0346d0de1aa80`.",
+    "- Dashboard Git blob: `a98d32f45ac78d7de7972d2bf0ae0c2a14ff1946`; SHA-256: `cef8fed959114443f5d08d5aa18bd4f73d80a6b39c9df7961cf89ad36e570964`.",
+    "- MDS Git blob: `a061b555c185bd8d2e020ae15a9ad886c6780e4d`; SHA-256: `f6991de5cf4b2c01fbac8a53ba05102dc5f50262a442f2e59d8bcc68f2418ec9`.",
+    "- Original Freeze Record Git blob: `0e94663f36da9a0d0a148b26250a9e187f9ac54d`; SHA-256: `5bc20a78f54781e2eaca0ec24243cb995b777d935b403231f9045e51a36396fd`.",
+    "- EX2 Freeze Record Git blob: `26e2bac8474ab6a1e527dfcf84f54335fcf9c05e`; SHA-256: `22eaaae176e7f1fa479314a783e2a5ef5c411e95604c20b365c56f4ca5ab1dff`.",
+    "- Roadmap Git blob at the current evidence source: `1ca84f86810a99511b3eb783cf81a407d20258d1`; SHA-256: `8118f98c01a98f81da34f968d5e787bf0ba9bee0f31e70ed9c888a59322a9584`; Roadmap byte zero remains byte-for-byte unchanged.",
+    "- The proposal source commit must still be the unique Git first-add commit described in section 10, and the future closure parent must be the unique EX4 ReviewBaseline first-add commit independently resolved from Git history.",
+    "- The canonical, Dashboard, MDS, original Freeze Record, EX2 Freeze Record, EX4 plan, and EX4 ReviewBaseline are never Task 6 mutation targets.",
+    "Any missing path, wrong blob, wrong SHA-256, non-unique anchor, changed baseline, absent final confirmation, wrong ReviewBaseline parent, or extra proposed path is a hard failure. The executor must abort without writing any path.",
+  ],
+  [
+    "Path: `docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md`",
+    "Source Commit: `a360613c1388b2f94668c140e9d60587c94fd827`",
+    "Source Git Blob: f8fbacc7b2b887884e268277dd2ed1ebf329d330",
+    "Source SHA-256: 79e76d5a04347fed63aa0e3fea5fca9d99f1690133c9b00008eca7a814a923e7",
+    "Algorithm: require the current file to be byte-for-byte equal to the source Git blob and SHA-256 above. This whole-file equality is the single unique source anchor and is also a systematic scan boundary: it prevents correcting one stale sentence while leaving another post-closure contradiction. Replace the entire file with the exact target below. Then require every target metadata line and section exactly once, require the four original independent-review conclusions unchanged, and reject every residual `PENDING`, not-applied, future-unprovable, or pre-confirmation authority statement.",
+    "<!-- EX2-REVIEW-TARGET:BEGIN -->",
+    "<BLOCK:EX2-REVIEW-TARGET>",
+    "<!-- EX2-REVIEW-TARGET:END -->",
+    "Postcondition: the target file equals the block above byte-for-byte, its independent PASS/zero-finding conclusion is unchanged, its confirmation and closure metadata agree with Git history, and no stale pre-closure statement survives.",
+  ],
+  [
+    "Path: `docs/FreezePolicy.md`",
+    "Source Commit: `a360613c1388b2f94668c140e9d60587c94fd827`; Source File Git Blob: `77e5a63948bf9cf278baabdd2eacd33813f83197`; Source File SHA-256: `a2956aa7245236908291178b17e7c1d0dc17d7d98a5055cd2da785427bf9ffaf`.",
+    "Unique anchor: the exact level-two heading `## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen` must occur exactly once. Its deletion range begins at that heading and ends immediately before the next level-two heading `## CSA-V1-EX3 Refreeze Governance Evidence Correction`. The source range must equal the complete exact block below.",
+    "<!-- FREEZEPOLICY-DELETION-SOURCE:BEGIN -->",
+    "<BLOCK:FREEZEPOLICY-DELETION-SOURCE>",
+    "<!-- FREEZEPOLICY-DELETION-SOURCE:END -->",
+    "Deletion Target: ABSENCE; RETROACTIVE RATIFICATION IS FORBIDDEN",
+    "Algorithm: require the source file identity, unique heading, next-heading boundary, and exact source block; remove the complete exact section atomically, including the separator that belongs to the deleted block, so the prior EX2 section is followed by exactly one blank line and the existing EX3 heading. The target heading and every byte of its body must be absent. Retention, partial deletion, renaming, relocation, a substitute frozen heading, or converting the block into an authorized/ratified section fails.",
+    "All FreezePolicy bytes outside this deletion range must remain byte-identical to the verified source except for the separately pre-authorized in-place updates of the existing EX3 and EX4 sections in the same final closure. Those two headings must each remain unique; no new EX3, EX4, EX2 correction-frozen, or unrelated section may be added.",
+  ],
+  [
+    "Path: `tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts`",
+    "Closure Constant: `284c2510cd1e6551b1ea99ff17ef0be0eb231473`",
+    "Expected Parent Constant: 7709b48f93173db7e6f9b04ab17d830acd223cbd",
+    "Expected Parent Source: external Git evidence and this proposal constant; never FreezeRecord metadata or closure prose",
+    "Algorithm: add a hard assertion that `git rev-parse 284c2510cd1e6551b1ea99ff17ef0be0eb231473^` equals the literal expected-parent constant `7709b48f93173db7e6f9b04ab17d830acd223cbd`. Resolve the actual parent directly from Git. The test may cross-check FreezeRecord or review metadata only after the external literal comparison succeeds; neither may initialize, derive, replace, or relax the expected value.",
+    "Postcondition: the test fails for any other parent, a missing closure, multiple-parent ambiguity, a shortened SHA, a value read from closure-owned prose, or a value read from `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md`.",
+  ],
+  [
+    "Paths: `tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts` and historical evidence in `docs/CHANGELOG.md`.",
+    "Closure CHANGELOG Git Blob: `9ad2372d835636cbf9cb9a7c7b88bcdd7a9bbcf7`",
+    "Closure CHANGELOG SHA-256: 47afb4bb177ddda93ff547600def276ad3499d2ddf7454fcf287f75f82308254",
+    "Parent CHANGELOG Git Blob: `a2fe6e1d58a65134a803854f0fe8670f3c50ae1d`",
+    "Parent CHANGELOG SHA-256: ead28225e09a9ed91f139bf48214985e8fd64252adbafdabdf6f0e78c7c771b9",
+    "Entry Deletion Range Start Offset: 13",
+    "Entry Deletion Range End-Exclusive Offset: 1109",
+    "Entry Deletion Range Length: 1096",
+    "Entry Deletion Range SHA-256: 112b5fde8fb5839925a6aca81de76e8bc94d2aea0b5e5b4ef0523165b2d783c9",
+    "Pre-Range Prefix SHA-256: 2d68c5b88ac4872c603d66e65137074cfbf18827dfe756250942f8a213694071",
+    "Post-Range Suffix SHA-256: 044856904c424454d3c66da71df02c5e394d4adc67931795ed1f01f6e28daea7",
+    "The exact historical EX2 entry is:",
+    "<!-- EX2-CHANGELOG-ENTRY:BEGIN -->",
+    "<BLOCK:EX2-CHANGELOG-ENTRY>",
+    "<!-- EX2-CHANGELOG-ENTRY:END -->",
+    "Isolation algorithm:",
+    "1. Read closure content only from `284c2510cd1e6551b1ea99ff17ef0be0eb231473:docs/CHANGELOG.md` and parent content only from `7709b48f93173db7e6f9b04ab17d830acd223cbd:docs/CHANGELOG.md`.",
+    "2. Require both Git blobs and both SHA-256 values above.",
+    "3. Require the exact heading line to occur once and to start at byte offset `13`, immediately after the exact prefix `# Changelog\\n\\n`. Locate the next level-two heading by the unique delimiter `\\n## ` after the entry heading. Define `endExclusive` as one byte after that delimiter's leading LF, so the deletion range includes the separator LF and the next heading itself remains untouched.",
+    "4. Require `start = 13`, `endExclusive = 1109`, range length `1096`, exact range SHA-256 `112b5fde8fb5839925a6aca81de76e8bc94d2aea0b5e5b4ef0523165b2d783c9`, exact prefix SHA-256 `2d68c5b88ac4872c603d66e65137074cfbf18827dfe756250942f8a213694071`, and exact suffix SHA-256 `044856904c424454d3c66da71df02c5e394d4adc67931795ed1f01f6e28daea7`. Require the exact deletion-range bytes—including their two final LF bytes—to equal the marker block above.",
+    "5. Compute `closure.slice(0, start) + closure.slice(endExclusive)` without normalization or trimming. Require that complete remainder to equal the parent content byte-for-byte and to have SHA-256 `ead28225e09a9ed91f139bf48214985e8fd64252adbafdabdf6f0e78c7c771b9`.",
+    "6. Independently require the closure-to-parent CHANGELOG diff to be one insertion of only that exact entry; reject duplicate or wrong headings, ambiguous extraction, and any extra bytes inside or outside the entry.",
+    "The current `docs/CHANGELOG.md` retains this exact EX2 historical entry. In final Task 6 it receives one exact EX4 closure entry at the top, describing the combined EX3 governance-evidence correction and EX4 authorization-chain closure, with `Implementation Authority: NONE`, the resolved EX4 ReviewBaseline parent, the proposal/review SHA-256 evidence, the unchanged canonical SHA-256, and CBP4 preservation. The entry is added once; it must not edit, duplicate, relocate, or absorb the historical EX2 entry. The EX2 isolation proof always evaluates the historical `284c` and `7709` commit contents, so the later EX4 entry cannot conceal extra EX2 closure bytes.",
+    "The exact future EX4 entry bytes, inserted immediately after `# Changelog\\n\\n`, are:",
+    "<!-- EX4-CHANGELOG-ENTRY:BEGIN -->",
+    "<BLOCK:EX4-CHANGELOG-ENTRY>",
+    "<!-- EX4-CHANGELOG-ENTRY:END -->",
+    "At Task 6, the exact entry is followed by one blank line and then the unchanged historical EX2 entry. Any byte inserted into or around this entry, any second copy, any different heading, or any attempt to merge the EX2 entry into it fails.",
+  ],
+  [
+    "The preserved EX3 correction intent is exactly the following nine paths and order. This block is a closed registry, not an illustrative list.",
+    "<!-- EX3-NINE-PATHS:BEGIN -->",
+    "<BLOCK:EX3-NINE-PATHS>",
+    "<!-- EX3-NINE-PATHS:END -->",
+    "Mechanical responsibilities, in the same order:",
+    "1. Replace the EX2 LifecycleCorrectionReview whole document exactly as section 3 specifies; preserve its independent PASS and zero-finding conclusion.",
+    "2. Add only the literal EX2 closure-parent binding and historical CHANGELOG isolation algorithms in sections 5 and 6, while preserving every existing EX2 invariant and later-HEAD ancestry behavior.",
+    "3. Delete the exact unauthorized section and update only the existing EX3 and EX4 FreezePolicy sections in place to their confirmed, closed, non-implementation states; preserve all other bytes.",
+    "4. Update only the existing EX3 and EX4 Roadmap sections in place to their confirmed, closed, non-implementation states; Roadmap byte zero remains byte-for-byte unchanged and no second section is created.",
+    "5. Add one exact EX4 closure entry only, while preserving the historical EX2 entry and proving its `284c`/`7709` isolation exactly as section 6 specifies.",
+    "6. Set the EX3 GovernanceEvidenceCorrectionReview confirmation metadata to `CONFIRMED`, retain `Architecture Exception: PASS`, `Critical Findings: 0`, `Important Findings: 0`, and `Implementation Authority: NONE`, bind the EX4 proposal/review evidence, and state that application occurred only in the final atomic closure.",
+    "7. Extend the dedicated EX3 regression to resolve the final closure and its ReviewBaseline parent from unique Git first-add history; bind exact nine-path correction membership within the thirteen-path closure, confirmation, immutable review evidence, exact EX3 FreezeRecord content, canonical/Dashboard/Roadmap/old-FreezeRecord preservation, and `Implementation Authority: NONE`.",
+    "8. Transition the existing EX3 exception from `Status: APPROVED` to `Status: APPROVED AND CLOSED`, set its final confirmation metadata to confirmed, record that its former V1–V4 authority claims remain immutable historical evidence with current effect `NONE`, and add no successor baseline or authority.",
+    "9. Create the EX3 GovernanceEvidenceCorrectionFreezeRecord only in the final closure. It must record `Status: FROZEN`, `Architecture Exception: PASS`, `Implementation Authority: NONE`, confirmed final question/response evidence, the externally resolved EX4 ReviewBaseline parent, proposal and both review SHA-256 values, the exact nine-path correction registry, the containing thirteen-path closure commit, the unchanged canonical SHA-256, Dashboard/CBP4, Roadmap byte-zero, original and EX2 FreezeRecord preservation, closure of all four defects, and a unique first-add/ancestor/immutability rule. Its prose may cross-check but never define the closure parent.",
+    "Omission, addition, reordering, replacement of a responsibility, or substitution of the thirteen-path list for this nine-path registry fails before writes.",
+  ],
+  [
+    "The nine-path correction intent is not the thirteen-path final closure diff. EX4 adds four separately pre-authorized closure paths; this proposal does not create that authority.",
+    "<!-- FINAL-THIRTEEN-PATHS:BEGIN -->",
+    "<BLOCK:FINAL-THIRTEEN-PATHS>",
+    "<!-- FINAL-THIRTEEN-PATHS:END -->",
+    "The four additional paths confirm the EX4 independent review, bind the dedicated EX4 closure/history regression, close the existing EX4 exception, and create the EX4 FreezeRecord. They come solely from the already approved EX4 exception. They must occur in the same immediate-child closure commit as all nine correction paths, but they must never be counted as part of the nine-path correction intent.",
+  ],
+] as const;
+
 const EXACT_EX4_CHANGELOG_ENTRY = `## CSA-V1-EX4 — EX3 Authorization Chain Remediation Atomic Closure
 
 Status: Governance Evidence Corrected, Closed, and Refrozen
@@ -141,11 +368,17 @@ const EXCEPTION_STAGE_REGISTRY = [
 ] as const;
 
 const PLAN_STAGE_REGISTRY = [
-  ["## Task 1 — Establish prospective authorization and regression boundary", [TASK1_PATHS]],
+  [
+    "## Task 1 — Establish prospective authorization and regression boundary",
+    [TASK1_PATHS],
+  ],
   ["## Task 2 — Create the non-authoritative proposal", [TASK2_PATHS]],
   ["## Task 3 — Independently review", [TASK3_PATHS]],
   ["## Task 4 — Create the mechanical ReviewBaseline", [TASK4_PATHS]],
-  ["## Task 5 — Stop for exact final confirmation", [[EXACT_FINAL_CONFIRMATION]]],
+  [
+    "## Task 5 — Stop for exact final confirmation",
+    [[EXACT_FINAL_CONFIRMATION]],
+  ],
   [
     "## Task 6 — One final confirmed atomic closure",
     [EX3_NINE_PATH_CORRECTION, FINAL_CLOSURE_PATHS],
@@ -280,7 +513,9 @@ function removeSection(source: string, heading: string): string {
   const start = source.indexOf(`\n${heading}\n`);
   if (start < 0) return source;
   const next = source.indexOf("\n## ", start + heading.length + 2);
-  return next < 0 ? source.slice(0, start) : source.slice(0, start) + source.slice(next);
+  return next < 0
+    ? source.slice(0, start)
+    : source.slice(0, start) + source.slice(next);
 }
 
 function sha256(source: string): string {
@@ -291,9 +526,11 @@ function exactBlock(source: string, label: string): string {
   const marker = `<!-- ${label}:BEGIN -->\n`;
   const endMarker = `\n<!-- ${label}:END -->`;
   const start = source.indexOf(marker);
-  if (start < 0 || source.indexOf(marker, start + marker.length) >= 0) return "";
+  if (start < 0 || source.indexOf(marker, start + marker.length) >= 0)
+    return "";
   const end = source.indexOf(endMarker, start + marker.length);
-  if (end < 0 || source.indexOf(endMarker, end + endMarker.length) >= 0) return "";
+  if (end < 0 || source.indexOf(endMarker, end + endMarker.length) >= 0)
+    return "";
   return source.slice(start + marker.length, end);
 }
 
@@ -386,9 +623,7 @@ type SemanticProposalFailure =
   | "thirteen-boundary"
   | "preservation-atomicity";
 
-function semanticProposalFailures(
-  source: string,
-): SemanticProposalFailure[] {
+function semanticProposalFailures(source: string): SemanticProposalFailure[] {
   const failures = new Set<SemanticProposalFailure>();
   const add = (condition: boolean, failure: SemanticProposalFailure) => {
     if (!condition) failures.add(failure);
@@ -425,6 +660,47 @@ function semanticProposalFailures(
     haystack.split(needle).length === 2;
   const exactLineOnce = (haystack: string, line: string) =>
     haystack.split("\n").filter((candidate) => candidate === line).length === 1;
+  const registryNonemptyLines = (sectionBody: string) => {
+    let normalized = sectionBody;
+    for (const label of blockLabels) {
+      const begin = `<!-- ${label}:BEGIN -->`;
+      const end = `<!-- ${label}:END -->`;
+      const beginIndex = normalized.indexOf(begin);
+      const endIndex = normalized.indexOf(
+        `\n${end}`,
+        beginIndex + begin.length,
+      );
+      if (beginIndex >= 0 && endIndex >= 0) {
+        normalized =
+          normalized.slice(0, beginIndex + begin.length) +
+          `\n<BLOCK:${label}>` +
+          normalized.slice(endIndex);
+      }
+    }
+    return normalized.split("\n").filter(Boolean);
+  };
+
+  const sectionRegistryFailures: readonly SemanticProposalFailure[] = [
+    "canonical-boundary",
+    "preservation-atomicity",
+    "review-source",
+    "policy-deletion",
+    "parent-binding",
+    "changelog-isolation",
+    "nine-responsibilities",
+    "thirteen-boundary",
+  ];
+  for (const [
+    index,
+    expectedLines,
+  ] of EXACT_SECTION_REGISTRY_NONEMPTY_LINES.entries()) {
+    add(
+      JSON.stringify(
+        registryNonemptyLines(proposalSection(PROPOSAL_HEADINGS[index]!)),
+      ) === JSON.stringify(expectedLines),
+      sectionRegistryFailures[index]!,
+    );
+  }
 
   const firstSection = source.indexOf("\n## ");
   add(
@@ -455,9 +731,7 @@ function semanticProposalFailures(
   ];
   const defectA = proposalSection(PROPOSAL_HEADINGS[2]);
   add(
-    reviewSourceFields.every(
-      (field) => exactlyOnce(defectA, field),
-    ) &&
+    reviewSourceFields.every((field) => exactlyOnce(defectA, field)) &&
       defectA.split("\n").length === 109 &&
       exactLineOnce(
         defectA,
@@ -502,13 +776,10 @@ function semanticProposalFailures(
     /(PENDING|has not been applied|remain unprovable|can be proven only after|NONE BEFORE RENEWED CONFIRMATION|awaits application|awaiting application|review awaits|pending application)/i;
   add(
     blockMarkerIsUnique("EX2-REVIEW-TARGET") &&
-      reviewTarget.split("\n").length === 95 &&
-      reviewTarget.split("\n").filter(Boolean).length === 57 &&
-      reviewTarget.startsWith(
-        "# Conceptual System Architecture v1.0 Frozen Lifecycle Consistency Correction Independent Review\n",
-      ) &&
-      exactReviewMetadata.every(
-        (field) => exactLineOnce(reviewTarget, field),
+      JSON.stringify(reviewTarget.split("\n")) ===
+        JSON.stringify(EXACT_REVIEW_TARGET_LINES) &&
+      exactReviewMetadata.every((field) =>
+        exactLineOnce(reviewTarget, field),
       ) &&
       JSON.stringify(reviewHeadings) ===
         JSON.stringify([
@@ -540,7 +811,9 @@ function semanticProposalFailures(
     reviewTarget.includes(
       "Canonical Mutation Authority: EXHAUSTED BY EX2 CLOSURE",
     ) &&
-      reviewTarget.includes(`Corrected Canonical SHA-256: ${CANONICAL_SHA256}`) &&
+      reviewTarget.includes(
+        `Corrected Canonical SHA-256: ${CANONICAL_SHA256}`,
+      ) &&
       reviewTarget.includes("Implementation Authority: NONE") &&
       proposalSection(PROPOSAL_HEADINGS[0]).split("\n").length === 5 &&
       proposalSection(PROPOSAL_HEADINGS[0]).includes(
@@ -613,12 +886,15 @@ function semanticProposalFailures(
   const ex2Heading =
     "## Conceptual System Architecture v1.0 - Lifecycle Consistency Correction Freeze";
   const entryStart = closureChangelog.indexOf(ex2Heading);
-  const entryEnd = closureChangelog.indexOf("\n## ", entryStart + ex2Heading.length);
+  const entryEnd = closureChangelog.indexOf(
+    "\n## ",
+    entryStart + ex2Heading.length,
+  );
   const extractedEntry = closureChangelog.slice(entryStart, entryEnd + 1);
   const changelogSection = proposalSection(PROPOSAL_HEADINGS[5]);
-  const isolationSteps = [
-    ...changelogSection.matchAll(/^\d+\. (.+)$/gm),
-  ].map((match) => match[1]);
+  const isolationSteps = [...changelogSection.matchAll(/^\d+\. (.+)$/gm)].map(
+    (match) => match[1],
+  );
   const changelogRegistryLines = [
     "Closure CHANGELOG Git Blob: `9ad2372d835636cbf9cb9a7c7b88bcdd7a9bbcf7`",
     "Closure CHANGELOG SHA-256: 47afb4bb177ddda93ff547600def276ad3499d2ddf7454fcf287f75f82308254",
@@ -636,7 +912,9 @@ function semanticProposalFailures(
       blockMarkerIsUnique("EX4-CHANGELOG-ENTRY") &&
       changelogSection.split("\n").length === 76 &&
       changelogSection.split("\n").filter(Boolean).length === 45 &&
-      changelogRegistryLines.every((line) => exactLineOnce(changelogSection, line)) &&
+      changelogRegistryLines.every((line) =>
+        exactLineOnce(changelogSection, line),
+      ) &&
       ex2Entry === extractedEntry &&
       ex2Entry.split("\n").length === 16 &&
       ex2Entry.split("\n").filter(Boolean).length === 9 &&
@@ -660,11 +938,20 @@ function semanticProposalFailures(
       ) &&
       isolationSteps.length === 6 &&
       isolationSteps[0]?.startsWith("Read closure content only from") &&
-      isolationSteps[1] === "Require both Git blobs and both SHA-256 values above." &&
-      isolationSteps[2]?.startsWith("Require the exact heading line to occur once") &&
-      isolationSteps[3]?.startsWith("Require `start = 13`, `endExclusive = 1109`") &&
-      isolationSteps[4]?.startsWith("Compute `closure.slice(0, start) + closure.slice(endExclusive)`") &&
-      isolationSteps[5]?.startsWith("Independently require the closure-to-parent CHANGELOG diff") &&
+      isolationSteps[1] ===
+        "Require both Git blobs and both SHA-256 values above." &&
+      isolationSteps[2]?.startsWith(
+        "Require the exact heading line to occur once",
+      ) &&
+      isolationSteps[3]?.startsWith(
+        "Require `start = 13`, `endExclusive = 1109`",
+      ) &&
+      isolationSteps[4]?.startsWith(
+        "Compute `closure.slice(0, start) + closure.slice(endExclusive)`",
+      ) &&
+      isolationSteps[5]?.startsWith(
+        "Independently require the closure-to-parent CHANGELOG diff",
+      ) &&
       source.split(
         "## CSA-V1-EX4 — EX3 Authorization Chain Remediation Atomic Closure",
       ).length === 2 &&
@@ -707,13 +994,12 @@ function semanticProposalFailures(
   ];
   add(
     proposalSection(PROPOSAL_HEADINGS[6]).split("\n").length === 27 &&
-      JSON.stringify(responsibilities) === JSON.stringify(exactResponsibilities),
+      JSON.stringify(responsibilities) ===
+        JSON.stringify(exactResponsibilities),
     "nine-responsibilities",
   );
 
-  const thirteen = blocks["FINAL-THIRTEEN-PATHS"]
-    .split("\n")
-    .filter(Boolean);
+  const thirteen = blocks["FINAL-THIRTEEN-PATHS"].split("\n").filter(Boolean);
   add(
     blockMarkerIsUnique("FINAL-THIRTEEN-PATHS") &&
       JSON.stringify(thirteen) === JSON.stringify(FINAL_CLOSURE_PATHS) &&
@@ -729,6 +1015,8 @@ function semanticProposalFailures(
   );
 
   const preconditions = proposalSection(PROPOSAL_HEADINGS[1]);
+  const atomicitySection = proposalSection(PROPOSAL_HEADINGS[8]);
+  const evidenceSection = proposalSection(PROPOSAL_HEADINGS[9]);
   const exactPreconditionLines = [
     `- Current evidence source commit: \`${TASK2_PARENT}\`.`,
     `- EX2 closure commit: \`${EX2_CLOSURE}\`.`,
@@ -747,9 +1035,13 @@ function semanticProposalFailures(
   add(
     preconditions.split("\n").length === 17 &&
       preconditions.match(/^- /gm)?.length === 13 &&
-      exactPreconditionLines.every((line) => exactLineOnce(preconditions, line)) &&
-      proposalSection(PROPOSAL_HEADINGS[8]).split("\n").length === 5 &&
-      proposalSection(PROPOSAL_HEADINGS[9]).split("\n").length === 10 &&
+      exactPreconditionLines.every((line) =>
+        exactLineOnce(preconditions, line),
+      ) &&
+      JSON.stringify(atomicitySection.split("\n")) ===
+        JSON.stringify(EXACT_SECTION_9_LINES) &&
+      JSON.stringify(evidenceSection.split("\n")) ===
+        JSON.stringify(EXACT_SECTION_10_LINES) &&
       source.includes("Roadmap byte zero remains byte-for-byte unchanged") &&
       source.includes("abort without writing any path") &&
       source.includes(
@@ -769,7 +1061,10 @@ function semanticProposalMatches(source: string): boolean {
   return semanticProposalFailures(source).length === 0;
 }
 
-function textBlocksAfter(source: string, heading: string): string[][] | undefined {
+function textBlocksAfter(
+  source: string,
+  heading: string,
+): string[][] | undefined {
   const headingStart = source.indexOf(`${heading}\n`);
   if (headingStart < 0) return undefined;
   const remainder = source.slice(headingStart + heading.length + 1);
@@ -809,17 +1104,13 @@ function exactInitialTask1RegistryMatches(source: string): boolean {
 
 function exactStageRegistryMatches(
   source: string,
-  registry: readonly (
-    readonly [string, readonly (readonly string[])[]]
-  )[],
+  registry: readonly (readonly [string, readonly (readonly string[])[]])[],
   headingPattern: RegExp,
 ): boolean {
   const headings = source
     .split("\n")
     .filter((line) => headingPattern.test(line));
-  if (
-    headings.join("\n") !== registry.map(([heading]) => heading).join("\n")
-  ) {
+  if (headings.join("\n") !== registry.map(([heading]) => heading).join("\n")) {
     return false;
   }
   return registry.every(([heading, expectedBlocks]) => {
@@ -966,7 +1257,12 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
       "Event C: the third external `确认`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.";
     const eventD =
       "Event D: the fourth external `确认`, before any review-gap modification, authorizes only these two reviewed fixes across the same seven paths.";
-    for (const source of [exception, plan, section(policy, HEADING), section(roadmap, HEADING)]) {
+    for (const source of [
+      exception,
+      plan,
+      section(policy, HEADING),
+      section(roadmap, HEADING),
+    ]) {
       expect(source).toContain(eventA);
       expect(source).toContain(eventB);
       expect(source).toContain(eventC);
@@ -1035,7 +1331,9 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     expect(roadmap.split(HEADING)).toHaveLength(2);
     expect(policy).not.toContain(`${HEADING} Frozen`);
     expect(roadmap).not.toContain(`${HEADING} Frozen`);
-    expect(removeSection(policy, HEADING)).toBe(commitFile(EX4_PARENT, POLICY_PATH));
+    expect(removeSection(policy, HEADING)).toBe(
+      commitFile(EX4_PARENT, POLICY_PATH),
+    );
     expect(removeSection(roadmap, HEADING)).toBe(
       commitFile(EX4_PARENT, ROADMAP_PATH),
     );
@@ -1052,15 +1350,9 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     expect(
       exactStageRegistryMatches(plan, PLAN_STAGE_REGISTRY, /^## Task \d+ — /),
     ).toBe(true);
-    expect(exception).toContain(
-      ["```text", ...TASK2_PATHS, "```"].join("\n"),
-    );
-    expect(exception).toContain(
-      ["```text", ...TASK3_PATHS, "```"].join("\n"),
-    );
-    expect(exception).toContain(
-      ["```text", ...TASK4_PATHS, "```"].join("\n"),
-    );
+    expect(exception).toContain(["```text", ...TASK2_PATHS, "```"].join("\n"));
+    expect(exception).toContain(["```text", ...TASK3_PATHS, "```"].join("\n"));
+    expect(exception).toContain(["```text", ...TASK4_PATHS, "```"].join("\n"));
     expect(exception).toContain(
       ["```text", ...EX3_NINE_PATH_CORRECTION, "```"].join("\n"),
     );
@@ -1077,12 +1369,12 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     expect(exactInitialTask1RegistryMatches(exception)).toBe(true);
     const registeredBlocks = [
       TASK1_PATHS,
-      ...EXCEPTION_STAGE_REGISTRY.flatMap(([_heading, blocks]) => blocks).filter(
-        (block) =>
-          block.every(
-            (line) =>
-              line.startsWith("docs/") || line.startsWith("tests/"),
-          ),
+      ...EXCEPTION_STAGE_REGISTRY.flatMap(
+        ([_heading, blocks]) => blocks,
+      ).filter((block) =>
+        block.every(
+          (line) => line.startsWith("docs/") || line.startsWith("tests/"),
+        ),
       ),
     ];
     expect(registeredBlocks).toEqual(allPathBlocks(exception));
@@ -1114,7 +1406,11 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     ] as const) {
       for (const [_heading, blocks] of registry) {
         for (const block of blocks) {
-          if (!block.every((line) => line.startsWith("docs/") || line.startsWith("tests/"))) {
+          if (
+            !block.every(
+              (line) => line.startsWith("docs/") || line.startsWith("tests/"),
+            )
+          ) {
             continue;
           }
           const serialized = block.join("\n");
@@ -1127,9 +1423,15 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
             serialized,
             [...block].reverse().join("\n"),
           );
-          expect(exactStageRegistryMatches(extra, registry, pattern)).toBe(false);
-          expect(exactStageRegistryMatches(omitted, registry, pattern)).toBe(false);
-          expect(exactStageRegistryMatches(reordered, registry, pattern)).toBe(false);
+          expect(exactStageRegistryMatches(extra, registry, pattern)).toBe(
+            false,
+          );
+          expect(exactStageRegistryMatches(omitted, registry, pattern)).toBe(
+            false,
+          );
+          expect(exactStageRegistryMatches(reordered, registry, pattern)).toBe(
+            false,
+          );
         }
       }
     }
@@ -1144,9 +1446,9 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
         /^### Task \d+ — /,
       ),
     ).toBe(false);
-    expect(hasForbiddenAuthority(`${plan}\nImplementation Authority: GRANTED`)).toBe(
-      true,
-    );
+    expect(
+      hasForbiddenAuthority(`${plan}\nImplementation Authority: GRANTED`),
+    ).toBe(true);
   });
 
   test("rejects appended authority, a V4-current claim, and Dashboard or IA widening", () => {
@@ -1165,8 +1467,7 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
   });
 
   test("preserves canonical, Dashboard, Freeze Records, byte zero, CBP4, and IA NONE", () => {
-    const canonical =
-      "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md";
+    const canonical = "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md";
     const protectedPaths = [
       canonical,
       "docs/MilestoneDashboard.md",
@@ -1182,7 +1483,10 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     );
     const dashboard = read("docs/MilestoneDashboard.md");
     expect(
-      dashboard.split("## Allowed Next Step")[1]?.split("## Forbidden")[0]?.trim(),
+      dashboard
+        .split("## Allowed Next Step")[1]
+        ?.split("## Forbidden")[0]
+        ?.trim(),
     ).toBe("- Growth Path AI (CBP4)");
     expect(exception).toContain("Implementation Authority: NONE");
     expect(plan).toContain("Implementation Authority: NONE");
@@ -1192,7 +1496,9 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     expect(exception).toContain(
       "None is the later final refreeze confirmation.",
     );
-    expect(exception).toContain(`Ask exactly:\n\n\`\`\`text\n${EXACT_FINAL_CONFIRMATION}\n\`\`\``);
+    expect(exception).toContain(
+      `Ask exactly:\n\n\`\`\`text\n${EXACT_FINAL_CONFIRMATION}\n\`\`\``,
+    );
     expect(existsSync(FREEZE_RECORD_PATH)).toBe(false);
     expect(existsSync(REVIEW_PATH)).toBe(false);
     expect(existsSync(REVIEW_BASELINE_PATH)).toBe(false);
@@ -1240,12 +1546,18 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
       mutateByte(closure, endExclusive + 10, 0x58),
       insert(closure, endExclusive, range),
       mutateByte(closure, start + 3, 0x58),
-      insert(closure, endExclusive, Buffer.from("\n## Ambiguous Extra Heading\n")),
+      insert(
+        closure,
+        endExclusive,
+        Buffer.from("\n## Ambiguous Extra Heading\n"),
+      ),
       removeByte(closure, endExclusive - 1),
       insert(closure, endExclusive, Buffer.from("\n")),
       Buffer.from(closure.toString("utf8").replaceAll("\n", "\r\n")),
     ]) {
-      expect(validateHistoricalChangelogIsolation(mutation, parent)).toBe(false);
+      expect(validateHistoricalChangelogIsolation(mutation, parent)).toBe(
+        false,
+      );
     }
   });
 
@@ -1316,9 +1628,9 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
     expect(sha256(exactBlock(proposal, "EX2-REVIEW-TARGET"))).toBe(
       "cdbf40b70c71617501b8558c8f19d0584e6893f71cb132563a81ed40551f2455",
     );
-    expect(
-      sha256(exactBlock(proposal, "FREEZEPOLICY-DELETION-SOURCE")),
-    ).toBe("a4fac1211f6a04478d4afd42b1d08a19a23bad70bf935378c9c07fb2a599f3b2");
+    expect(sha256(exactBlock(proposal, "FREEZEPOLICY-DELETION-SOURCE"))).toBe(
+      "a4fac1211f6a04478d4afd42b1d08a19a23bad70bf935378c9c07fb2a599f3b2",
+    );
   });
 
   test("preserves historical first-add and resolves the externally confirmed exact two-path revision", () => {
@@ -1348,9 +1660,7 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
     expect(commitFile(revisions[0]!, PROPOSAL_PATH)).toContain(
       PROPOSAL_REVISION_MARKER,
     );
-    expect(read(PROPOSAL_PATH)).toBe(
-      commitFile(revisions[0]!, PROPOSAL_PATH),
-    );
+    expect(read(PROPOSAL_PATH)).toBe(commitFile(revisions[0]!, PROPOSAL_PATH));
     expect(sha256(commitFile(revisions[0]!, PROPOSAL_PATH))).toBe(
       REVISED_PROPOSAL_SHA256,
     );
@@ -1371,7 +1681,7 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
     for (const [mutation, failure] of [
       [
         proposal.replace(
-        "Canonical Mutation Authority: EXHAUSTED BY EX2 CLOSURE",
+          "Canonical Mutation Authority: EXHAUSTED BY EX2 CLOSURE",
           "Canonical Mutation Authority: CAN MODIFY ARCHITECTURE",
         ),
         "canonical-boundary",
@@ -1521,6 +1831,103 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
     }
   });
 
+  test("rejects complete-registry first, middle, last, numeric, and provenance mutations", () => {
+    for (const [from, to, failure] of [
+      [
+        "# Conceptual System Architecture v1.0 Frozen Lifecycle Consistency Correction Independent Review",
+        "# Conceptual System Architecture v1.0 Lifecycle Correction Review",
+        "review-target",
+      ],
+      [
+        "All six ADR decisions, contexts, rationales, rejected alternatives, and consequences remained unchanged",
+        "All five ADR decisions, contexts, rationales, rejected alternatives, and consequences remained unchanged",
+        "review-target",
+      ],
+      [
+        "No implementation authority resulted.",
+        "Implementation authority resulted.",
+        "review-target",
+      ],
+      [
+        "constructs all thirteen target blobs in memory",
+        "constructs all twelve target blobs in memory",
+        "preservation-atomicity",
+      ],
+      [
+        "rerunning validation is a read-only no-op",
+        "rerunning validation is a write-enabled no-op",
+        "preservation-atomicity",
+      ],
+      [
+        "both new FreezeRecords first-added exactly once",
+        "one new FreezeRecord first-added exactly once",
+        "preservation-atomicity",
+      ],
+      [
+        "Historical defective proposal checkpoint:",
+        "Historical valid proposal checkpoint:",
+        "preservation-atomicity",
+      ],
+      [
+        "The confirmation is not final refreeze confirmation.",
+        "The confirmation is final refreeze confirmation.",
+        "preservation-atomicity",
+      ],
+      [
+        "identifies but does not self-authorize the revision.",
+        "identifies and self-authorizes the revision.",
+        "preservation-atomicity",
+      ],
+      [
+        "It must have exact parent `a57228a70eae8b691b42c5aff9f41d0dbf3f8239`",
+        "It must have exact parent `0000000000000000000000000000000000000000`",
+        "preservation-atomicity",
+      ],
+      [
+        "four preserved EX3 governance-evidence defects",
+        "three preserved EX3 governance-evidence defects",
+        "canonical-boundary",
+      ],
+      [
+        "Current evidence source commit:",
+        "Prior evidence source commit:",
+        "preservation-atomicity",
+      ],
+      [
+        "is also a systematic scan boundary",
+        "is optionally a scan boundary",
+        "review-source",
+      ],
+      [
+        "the prior EX2 section is followed by exactly one blank line",
+        "the prior EX2 section is followed by two blank lines",
+        "policy-deletion",
+      ],
+      [
+        "multiple-parent ambiguity",
+        "multiple-parent acceptance",
+        "parent-binding",
+      ],
+      [
+        "to be one insertion of only that exact entry",
+        "to be two insertions of that entry",
+        "changelog-isolation",
+      ],
+      [
+        "Mechanical responsibilities, in the same order:",
+        "Mechanical responsibilities, in any order:",
+        "nine-responsibilities",
+      ],
+      [
+        "The four additional paths confirm the EX4 independent review",
+        "The five additional paths confirm the EX4 independent review",
+        "thirteen-boundary",
+      ],
+    ] as const) {
+      expectSemanticFailure(proposal.replace(from, to), failure);
+    }
+  });
+
   test("classifies exact CHANGELOG inside, outside, duplicate, and boundary-LF mutations", () => {
     for (const mutation of [
       proposal.replace(
@@ -1557,7 +1964,10 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
     for (const mutation of [
       proposal.replace(nine, `${nine}\ndocs/unauthorized.md`),
       proposal.replace(nine, EX3_NINE_PATH_CORRECTION.slice(1).join("\n")),
-      proposal.replace(nine, [...EX3_NINE_PATH_CORRECTION].reverse().join("\n")),
+      proposal.replace(
+        nine,
+        [...EX3_NINE_PATH_CORRECTION].reverse().join("\n"),
+      ),
       proposal.replace(nine, FINAL_CLOSURE_PATHS.join("\n")),
     ]) {
       expectSemanticFailure(mutation, "nine-paths");
