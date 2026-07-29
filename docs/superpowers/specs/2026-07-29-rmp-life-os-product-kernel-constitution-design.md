@@ -2,9 +2,9 @@
 
 中文名：RMP Life OS 产品内核宪法 v1.0
 
-Status: REVIEW
+Status: FROZEN
 
-Authority: PRODUCT DESIGN CONSTITUTION; NON-CANONICAL FOR RUNTIME STATE
+Authority: FROZEN PRODUCT DESIGN CONSTITUTION; NON-CANONICAL FOR RUNTIME STATE
 
 Upstream Product Authority: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
 
@@ -15,6 +15,10 @@ Theory Authority: `docs/superpowers/specs/2026-07-27-personal-evolution-theory-d
 Theory Supplement: `docs/superpowers/specs/2026-07-28-personal-evolution-science-principles-design.md`
 
 Kernel Authority: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Specification-v2.0.md`
+
+Architecture Review: `docs/RMPLifeOSProductKernelConstitutionReview.md`
+
+Freeze Record: `docs/RMPLifeOSProductKernelConstitutionFreezeRecord.md`
 
 Implementation Authority: NONE
 
@@ -767,4 +771,3 @@ Closed Beta Preparation
 13. 产品增长与用户利益冲突时如何裁决？
 14. RMP 成功如何区别于任务量、使用时长和游戏等级？
 15. 当前文档是否严格保持非实施边界？
-
