@@ -4,6 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 const EX2_CLOSURE = "284c2510cd1e6551b1ea99ff17ef0be0eb231473";
+const AUTHORIZATION_COMMIT =
+  "5bfc4e2d3138a0274056ed935bdfbc66f8e49bed";
 const REQUIRED_EX2_PARENT = "7709b48f93173db7e6f9b04ab17d830acd223cbd";
 const ORIGINAL_CANONICAL_FREEZE =
   "282f02fccef0cb9541b10d14e83895c59a8f9302";
@@ -17,6 +19,15 @@ const EX3_TEST_PATH =
   "tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts";
 const EX3_FREEZE_RECORD =
   "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md";
+const AUTHORIZATION_BASELINE_PATH = "docs/CSA-V1-EX3-AuthorizationBaseline.md";
+const REVIEW_BASELINE_PATH =
+  "docs/ConceptualSystemArchitectureV1GovernanceEvidenceReviewBaseline.md";
+const PROPOSAL_PATH =
+  "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionProposal.md";
+const REVIEW_PATH =
+  "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md";
+const EX2_LIFECYCLE_TEST_PATH =
+  "tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts";
 const HEADING = "## CSA-V1-EX3 Refreeze Governance Evidence Correction";
 const UNAUTHORIZED_EX2_HEADING =
   "## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen";
@@ -29,10 +40,12 @@ const FOUR_DEFECTS = [
 ] as const;
 
 const AUTHORIZED_SCOPE = [
-  `\`${PLAN_PATH}\` — Task 1 execution plan only; immutable after the authorization commit.`,
+  `\`${PLAN_PATH}\` — EX3 execution plan; finalized and pinned by the authorization-baseline fix, then immutable.`,
   `\`${EXCEPTION_PATH}\` — narrow EX3 authorization and, only in the confirmed atomic correction, transition from \`APPROVED\` to \`APPROVED AND CLOSED\`.`,
-  "`docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionProposal.md` — exact non-authoritative correction proposal before final confirmation; immutable in the confirmed atomic correction.",
-  "`docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md` — independent EX3 review before final confirmation, then confirmation metadata only in the confirmed atomic correction.",
+  `\`${AUTHORIZATION_BASELINE_PATH}\` — immutable external checkpoint for the complete Task 1 authorization files and compatibility-test blob; first-added only in the exact four-path authorization-baseline fix commit.`,
+  `\`${PROPOSAL_PATH}\` — exact non-authoritative correction proposal before final confirmation; immutable in the confirmed atomic correction.`,
+  `\`${REVIEW_PATH}\` — independent EX3 review before final confirmation, then confirmation metadata only in the confirmed atomic correction.`,
+  `\`${REVIEW_BASELINE_PATH}\` — immutable external checkpoint first-added after independent review and spec/quality approval, before the user question; it is the hard closure-parent authority.`,
   `\`${EX3_FREEZE_RECORD}\` — new EX3 freeze evidence only after final confirmation and only in the confirmed atomic correction.`,
   `\`${EX3_TEST_PATH}\` — dedicated EX3 lifecycle protection; proposal/review protection before confirmation and exact closure protection in the confirmed atomic correction.`,
   "`docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md` — replace only the exact stale post-closure EX2 Review prose after final confirmation.",
@@ -40,6 +53,33 @@ const AUTHORIZED_SCOPE = [
   `\`docs/FreezePolicy.md\` — pre-register and later update only this \`${HEADING}\` section; after final confirmation remove the exact complete \`${UNAUTHORIZED_EX2_HEADING}\` section; no second EX3 frozen section.`,
   `\`docs/RMP-Roadmap.md\` — pre-register and later update only this \`${HEADING}\` section; byte-zero remains immutable.`,
   "`docs/CHANGELOG.md` — add one exact EX3 governance-evidence correction freeze entry only in the confirmed atomic correction.",
+] as const;
+
+const INITIAL_AUTHORIZATION_PATHS = [
+  EXCEPTION_PATH,
+  "docs/FreezePolicy.md",
+  "docs/RMP-Roadmap.md",
+  PLAN_PATH,
+  EX3_TEST_PATH,
+  EX2_LIFECYCLE_TEST_PATH,
+] as const;
+
+const AUTHORIZATION_FIX_PATHS = [
+  AUTHORIZATION_BASELINE_PATH,
+  EXCEPTION_PATH,
+  PLAN_PATH,
+  EX3_TEST_PATH,
+] as const;
+
+const REVIEW_CHECKPOINT_PATHS = [REVIEW_BASELINE_PATH, EX3_TEST_PATH] as const;
+
+const REQUIRED_PRECONFIRMATION_PROTECTION = [
+  `docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md@${EX2_CLOSURE}`,
+  `docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md@${EX2_CLOSURE}`,
+  `docs/ConceptualSystemArchitectureV1FreezeRecord.md@${EX2_CLOSURE}`,
+  `docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md@${EX2_CLOSURE}`,
+  `docs/MilestoneDashboard.md@${EX2_CLOSURE}`,
+  `${EX2_LIFECYCLE_TEST_PATH}@${AUTHORIZATION_COMMIT}`,
 ] as const;
 
 const TASK5_PATHS = [
@@ -141,15 +181,14 @@ function removeSection(source: string, heading: string): string {
 
 type HistoryCommit = { sha: string; parent?: string; addedPaths: readonly string[] };
 
-function resolveUniqueClosureCommit(
+function resolveUniqueFirstAdd(
   history: readonly HistoryCommit[],
   head: string,
+  path: string,
 ): string {
-  const firstAdds = history.filter((entry) =>
-    entry.addedPaths.includes(EX3_FREEZE_RECORD),
-  );
+  const firstAdds = history.filter((entry) => entry.addedPaths.includes(path));
   if (firstAdds.length !== 1) {
-    throw new Error("expected exactly one EX3 FreezeRecord first-add commit");
+    throw new Error(`expected exactly one first-add commit for ${path}`);
   }
   const bySha = new Map(history.map((entry) => [entry.sha, entry]));
   let cursor: string | undefined = head;
@@ -157,7 +196,101 @@ function resolveUniqueClosureCommit(
     if (cursor === firstAdds[0]!.sha) return cursor;
     cursor = bySha.get(cursor)?.parent;
   }
-  throw new Error("EX3 closure commit is not an ancestor of HEAD");
+  throw new Error(`${path} first-add commit is not an ancestor of HEAD`);
+}
+
+function firstAddCommits(path: string): string[] {
+  return execFileSync(
+    "git",
+    ["log", "--diff-filter=A", "--format=%H", "--", path],
+    { encoding: "utf8" },
+  )
+    .trim()
+    .split("\n")
+    .filter(Boolean);
+}
+
+function parentOf(commit: string): string {
+  return execFileSync("git", ["rev-parse", `${commit}^`], {
+    encoding: "utf8",
+  }).trim();
+}
+
+function changedPaths(parent: string, commit: string): string[] {
+  return execFileSync(
+    "git",
+    ["diff-tree", "--no-commit-id", "--name-only", "-r", parent, commit],
+    { encoding: "utf8" },
+  )
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .sort();
+}
+
+function authorizationRecordMatches(
+  record: string,
+  exception: string,
+  plan: string,
+): boolean {
+  return (
+    metadata(record, "Status") === "CHECKPOINTED" &&
+    metadata(record, "Architecture Exception") === "PASS" &&
+    metadata(record, "Implementation Authority") === "NONE" &&
+    metadata(record, "Initial Authorization Commit") === AUTHORIZATION_COMMIT &&
+    metadata(record, "Initial Authorization Parent") === EX2_CLOSURE &&
+    metadata(record, "EX3 Exception SHA-256") === sha256(exception) &&
+    metadata(record, "EX3 Plan SHA-256") === sha256(plan) &&
+    metadata(record, "EX2 Lifecycle Test Blob") ===
+      blob(AUTHORIZATION_COMMIT, EX2_LIFECYCLE_TEST_PATH) &&
+    section(record, "## Exact Initial Authorization Paths") ===
+      ["```text", ...INITIAL_AUTHORIZATION_PATHS, "```"].join("\n")
+  );
+}
+
+function fullApprovedCheckpointMatches(
+  currentException: string,
+  currentPlan: string,
+  currentRecord: string,
+  checkpointException: string,
+  checkpointPlan: string,
+  checkpointRecord: string,
+): boolean {
+  return (
+    currentException === checkpointException &&
+    currentPlan === checkpointPlan &&
+    currentRecord === checkpointRecord
+  );
+}
+
+function oldSelfDeclaredParentMatches(
+  actualParent: string,
+  freezeRecord: string,
+): boolean {
+  return actualParent === metadata(freezeRecord, "Final EX3 Review Baseline");
+}
+
+function externalReviewCheckpointParentMatches(
+  actualParent: string,
+  reviewCheckpoint: string,
+): boolean {
+  return actualParent === reviewCheckpoint;
+}
+
+function oldSelectedAuthorizationMatches(source: string): boolean {
+  return (
+    metadata(source, "Status") === "APPROVED" &&
+    metadata(source, "Architecture Exception") === "PASS" &&
+    metadata(source, "Implementation Authority") === "NONE" &&
+    section(source, "## 4. Exact Ordered Path Authorization") !== ""
+  );
+}
+
+function exactProtectedBaselineSetMatches(entries: readonly string[]): boolean {
+  return (
+    JSON.stringify([...entries].sort()) ===
+    JSON.stringify([...REQUIRED_PRECONFIRMATION_PROTECTION].sort())
+  );
 }
 
 describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
@@ -203,6 +336,83 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     );
   });
 
+  test("resolves the unique initial authorization commit and exact parent and paths", () => {
+    const commits = firstAddCommits(EXCEPTION_PATH);
+    expect(commits).toEqual([AUTHORIZATION_COMMIT]);
+    expect(parentOf(AUTHORIZATION_COMMIT)).toBe(EX2_CLOSURE);
+    expect(changedPaths(EX2_CLOSURE, AUTHORIZATION_COMMIT)).toEqual(
+      [...INITIAL_AUTHORIZATION_PATHS].sort(),
+    );
+    expect(() =>
+      execFileSync("git", [
+        "merge-base",
+        "--is-ancestor",
+        AUTHORIZATION_COMMIT,
+        "HEAD",
+      ]),
+    ).not.toThrow();
+  });
+
+  test("pins complete approved authorization files to an external checkpoint", () => {
+    const checkpointCommits = firstAddCommits(AUTHORIZATION_BASELINE_PATH);
+    if (checkpointCommits.length === 0) {
+      expect(existsSync(AUTHORIZATION_BASELINE_PATH)).toBe(true);
+      const record = read(AUTHORIZATION_BASELINE_PATH);
+      expect(authorizationRecordMatches(record, exception, plan)).toBe(true);
+      return;
+    }
+
+    expect(checkpointCommits).toHaveLength(1);
+    const checkpoint = checkpointCommits[0]!;
+    expect(parentOf(checkpoint)).toBe(AUTHORIZATION_COMMIT);
+    expect(changedPaths(AUTHORIZATION_COMMIT, checkpoint)).toEqual(
+      [...AUTHORIZATION_FIX_PATHS].sort(),
+    );
+    const checkpointException = commitFile(checkpoint, EXCEPTION_PATH);
+    const checkpointPlan = commitFile(checkpoint, PLAN_PATH);
+    const checkpointRecord = commitFile(checkpoint, AUTHORIZATION_BASELINE_PATH);
+    expect(
+      authorizationRecordMatches(
+        checkpointRecord,
+        checkpointException,
+        checkpointPlan,
+      ),
+    ).toBe(true);
+    expect(blob("HEAD", AUTHORIZATION_BASELINE_PATH)).toBe(
+      blob(checkpoint, AUTHORIZATION_BASELINE_PATH),
+    );
+    expect(read(AUTHORIZATION_BASELINE_PATH)).toBe(checkpointRecord);
+    expect(read(PLAN_PATH)).toBe(checkpointPlan);
+    expect(blob("HEAD", PLAN_PATH)).toBe(blob(checkpoint, PLAN_PATH));
+    if (metadata(exception, "Status") === "APPROVED") {
+      expect(
+        fullApprovedCheckpointMatches(
+          exception,
+          plan,
+          read(AUTHORIZATION_BASELINE_PATH),
+          checkpointException,
+          checkpointPlan,
+          checkpointRecord,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  test("rejects appended exception authority that the old selected-field check accepts", () => {
+    const appended = `${exception}\n\nImplementation Authority: GRANTED\n`;
+    expect(oldSelectedAuthorizationMatches(appended)).toBe(true);
+    expect(
+      fullApprovedCheckpointMatches(
+        appended,
+        plan,
+        "record",
+        exception,
+        plan,
+        "record",
+      ),
+    ).toBe(false);
+  });
+
   test("authorizes only the exact ordered path responsibilities", () => {
     const scope = section(exception, "## 4. Exact Ordered Path Authorization");
     expect(scope).toBe(
@@ -232,6 +442,25 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(section(policy, UNAUTHORIZED_EX2_HEADING)).toBe(
       section(commitFile(EX2_CLOSURE, "docs/FreezePolicy.md"), UNAUTHORIZED_EX2_HEADING),
     );
+    expect(read(EX2_LIFECYCLE_TEST_PATH)).toBe(
+      commitFile(AUTHORIZATION_COMMIT, EX2_LIFECYCLE_TEST_PATH),
+    );
+    expect(currentBlob(EX2_LIFECYCLE_TEST_PATH)).toBe(
+      blob(AUTHORIZATION_COMMIT, EX2_LIFECYCLE_TEST_PATH),
+    );
+  });
+
+  test("rejects omission of the final Task 1 EX2 lifecycle-test protection", () => {
+    expect(
+      exactProtectedBaselineSetMatches(REQUIRED_PRECONFIRMATION_PROTECTION),
+    ).toBe(true);
+    expect(
+      exactProtectedBaselineSetMatches(
+        REQUIRED_PRECONFIRMATION_PROTECTION.filter(
+          (entry) => !entry.startsWith(`${EX2_LIFECYCLE_TEST_PATH}@`),
+        ),
+      ),
+    ).toBe(false);
   });
 
   test("pre-registers exactly one full normalized FreezePolicy section", () => {
@@ -282,49 +511,96 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(exception).not.toContain("Implementation Authority: GRANTED");
   });
 
-  test("defines a durable unique first-add closure lookup that permits future HEAD", () => {
+  test("pre-registers a noncircular two-path independent-review checkpoint", () => {
+    expect(plan).toContain(
+      "After the independent review and explicit spec/quality approval, and before asking the user, create one mechanical checkpoint commit that first-adds the ReviewBaseline record and updates only the dedicated EX3 test.",
+    );
+    expect(plan).toContain(
+      ["```text", ...REVIEW_CHECKPOINT_PATHS, "```"].join("\n"),
+    );
+    expect(plan).toContain(
+      "The ReviewBaseline records the proposal SHA-256, final review SHA-256, `Review Status: PASS`, `Architecture Exception: PASS`, and `Implementation Authority: NONE`.",
+    );
+
+    const checkpoints = firstAddCommits(REVIEW_BASELINE_PATH);
+    if (checkpoints.length === 0) {
+      expect(existsSync(REVIEW_BASELINE_PATH)).toBe(false);
+      return;
+    }
+    expect(checkpoints).toHaveLength(1);
+    const checkpoint = checkpoints[0]!;
+    const parent = parentOf(checkpoint);
+    expect(changedPaths(parent, checkpoint)).toEqual(
+      [...REVIEW_CHECKPOINT_PATHS].sort(),
+    );
+    const record = commitFile(checkpoint, REVIEW_BASELINE_PATH);
+    expect(metadata(record, "Proposal SHA-256")).toBe(
+      sha256(commitFile(checkpoint, PROPOSAL_PATH)),
+    );
+    expect(metadata(record, "Final Review SHA-256")).toBe(
+      sha256(commitFile(checkpoint, REVIEW_PATH)),
+    );
+    expect(metadata(record, "Review Status")).toBe("PASS");
+    expect(metadata(record, "Architecture Exception")).toBe("PASS");
+    expect(metadata(record, "Implementation Authority")).toBe("NONE");
+    expect(blob("HEAD", REVIEW_BASELINE_PATH)).toBe(
+      blob(checkpoint, REVIEW_BASELINE_PATH),
+    );
+    expect(read(REVIEW_BASELINE_PATH)).toBe(record);
+    if (metadata(exception, "Status") === "APPROVED") {
+      expect(execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()).toBe(
+        checkpoint,
+      );
+    }
+  });
+
+  test("derives closure parent only from the external ReviewBaseline checkpoint", () => {
     const history: readonly HistoryCommit[] = [
-      { sha: "review-baseline", addedPaths: [] },
+      { sha: "review-baseline", addedPaths: [REVIEW_BASELINE_PATH] },
       { sha: "closure", parent: "review-baseline", addedPaths: [EX3_FREEZE_RECORD] },
       { sha: "future-head", parent: "closure", addedPaths: [] },
     ];
-    expect(resolveUniqueClosureCommit(history, "future-head")).toBe("closure");
+    const externalCheckpoint = resolveUniqueFirstAdd(
+      history,
+      "future-head",
+      REVIEW_BASELINE_PATH,
+    );
+    expect(externalCheckpoint).toBe("review-baseline");
+    expect(resolveUniqueFirstAdd(history, "future-head", EX3_FREEZE_RECORD)).toBe(
+      "closure",
+    );
     expect(() =>
-      resolveUniqueClosureCommit(
+      resolveUniqueFirstAdd(
         [...history, { sha: "duplicate", parent: "future-head", addedPaths: [EX3_FREEZE_RECORD] }],
         "duplicate",
+        EX3_FREEZE_RECORD,
       ),
-    ).toThrow("expected exactly one EX3 FreezeRecord first-add commit");
+    ).toThrow(`expected exactly one first-add commit for ${EX3_FREEZE_RECORD}`);
+    const forgedFreezeRecord = "Final EX3 Review Baseline: attacker-parent";
+    expect(oldSelfDeclaredParentMatches("attacker-parent", forgedFreezeRecord)).toBe(
+      true,
+    );
+    expect(
+      externalReviewCheckpointParentMatches("attacker-parent", externalCheckpoint),
+    ).toBe(false);
 
     if (metadata(exception, "Status") === "APPROVED AND CLOSED") {
-      const commits = execFileSync(
-        "git",
-        ["log", "--diff-filter=A", "--format=%H", "--", EX3_FREEZE_RECORD],
-        { encoding: "utf8" },
-      )
-        .trim()
-        .split("\n")
-        .filter(Boolean);
+      const reviewCheckpoints = firstAddCommits(REVIEW_BASELINE_PATH);
+      expect(reviewCheckpoints).toHaveLength(1);
+      const requiredParent = reviewCheckpoints[0]!;
+      const commits = firstAddCommits(EX3_FREEZE_RECORD);
       expect(commits).toHaveLength(1);
       const closure = commits[0]!;
       expect(() =>
         execFileSync("git", ["merge-base", "--is-ancestor", closure, "HEAD"]),
       ).not.toThrow();
-      const parent = execFileSync("git", ["rev-parse", `${closure}^`], {
-        encoding: "utf8",
-      }).trim();
+      const parent = parentOf(closure);
       const freezeRecord = commitFile(closure, EX3_FREEZE_RECORD);
-      expect(parent).toBe(metadata(freezeRecord, "Final EX3 Review Baseline"));
-      const changedPaths = execFileSync(
-        "git",
-        ["diff-tree", "--no-commit-id", "--name-only", "-r", parent, closure],
-        { encoding: "utf8" },
-      )
-        .trim()
-        .split("\n")
-        .filter(Boolean)
-        .sort();
-      expect(changedPaths).toEqual([...TASK5_PATHS].sort());
+      expect(parent).toBe(requiredParent);
+      expect(metadata(freezeRecord, "Final EX3 Review Baseline")).toBe(
+        requiredParent,
+      );
+      expect(changedPaths(parent, closure)).toEqual([...TASK5_PATHS].sort());
       expect(blob(closure, "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md")).toBe(
         blob(EX2_CLOSURE, "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md"),
       );

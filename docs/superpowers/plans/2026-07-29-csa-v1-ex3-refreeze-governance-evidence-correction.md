@@ -17,6 +17,8 @@
 - Corrected canonical SHA-256: `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`.
 - Proposal baseline: `0db357b2d95873b016878c698c277fe4a4d70a9a`.
 - Original canonical freeze commit: `282f02fccef0cb9541b10d14e83895c59a8f9302`.
+- Initial EX3 authorization commit: `5bfc4e2d3138a0274056ed935bdfbc66f8e49bed`; exact parent `284c2510cd1e6551b1ea99ff17ef0be0eb231473`.
+- Final Task 1 EX2 lifecycle-test blob: `d46faa6c7b0f073779e788dc850a4afc4bf5f60f` at the initial EX3 authorization commit, after compatibility recognition was added.
 - Original Freeze Record remains immutable.
 - Dashboard remains `Growth Path AI (CBP4)`; Implementation Authority remains `NONE`.
 
@@ -31,8 +33,10 @@
 
 - `docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md` — narrow authorization and closure.
 - `docs/superpowers/plans/2026-07-29-csa-v1-ex3-refreeze-governance-evidence-correction.md` — this plan.
+- `docs/CSA-V1-EX3-AuthorizationBaseline.md` — immutable external checkpoint for complete authorization files and the final Task 1 compatibility-test blob.
 - `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionProposal.md` — exact non-authoritative correction registry.
 - `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md` — independent EX3 review.
+- `docs/ConceptualSystemArchitectureV1GovernanceEvidenceReviewBaseline.md` — immutable external review checkpoint and hard closure-parent authority.
 - `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md` — post-confirmation evidence.
 - `tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts` — EX3 lifecycle protection.
 - `docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md` — exact post-closure truth correction after confirmation.
@@ -48,6 +52,7 @@
 - EX3 does not modify the EX2 proposal, EX2 correction Freeze Record, original Freeze Record, Product, Theory, Runtime, Kernel, Technical Architecture, Dashboard, MDS, source, dependencies, schema, API, UI, Prompt, persistence, deployment, M1–M6 or M7.
 - EX3 never authorizes CBP4 implementation or any product implementation.
 - The user's EX3 authorization is not the later governance-evidence correction freeze confirmation.
+- AuthorizationBaseline and ReviewBaseline are external Git-history checkpoints. Closure metadata may only cross-check them and cannot define the expected closure parent.
 - Final evidence correction, EX3 freeze record, confirmation and EX3 closure occur in one atomic commit.
 
 ### Task 1: Pre-authorize the exact EX3 correction scope
@@ -63,10 +68,27 @@
 - [ ] Write the dedicated test and verify RED because the EX3 record and named sections do not exist.
 - [ ] Register exactly one pre-existing `## CSA-V1-EX3 Refreeze Governance Evidence Correction` section in FreezePolicy and Roadmap with `Status: APPROVED`, `Implementation Authority: NONE`, exact four defects, exact future paths, and no authority for a second frozen section.
 - [ ] Narrowly update the existing EX2 lifecycle test to recognize only the exact pre-registered EX3 FreezePolicy/Roadmap sections, require their full exact bodies, and reject a changed heading/body, a second EX3 frozen section, an unrelated section, or widened authority without weakening any EX2 closure, history, SHA-256, CHANGELOG, or canonical invariant.
-- [ ] Require before final confirmation: canonical, EX2 Review, EX2 lifecycle test, both EX2 Freeze Records, Dashboard and the unpreauthorized FreezePolicy section remain unchanged.
+- [ ] Require before final confirmation: canonical, EX2 Review, both EX2 Freeze Records, Dashboard and the unpreauthorized FreezePolicy section remain unchanged from EX2 closure; require the EX2 lifecycle test unchanged from the final Task 1 authorization baseline after its compatibility update, not from the pre-Task-1 state.
 - [ ] Require after confirmation: only the exact Task 5 atomic paths may change and EX3 transitions to `APPROVED AND CLOSED`.
 - [ ] Run the new test plus four existing architecture files; verify all five files GREEN, Dashboard and Roadmap byte-zero unchanged, and exactly the six Task 1 paths changed.
 - [ ] Commit `docs: authorize refreeze governance evidence review`.
+
+#### Task 1 quality checkpoint: Pin complete authorization files externally
+
+**Exact files:**
+
+```text
+docs/CSA-V1-EX3-AuthorizationBaseline.md
+docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md
+docs/superpowers/plans/2026-07-29-csa-v1-ex3-refreeze-governance-evidence-correction.md
+tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts
+```
+
+- [ ] Resolve the unique first-add commit of the EX3 exception as exact initial authorization `5bfc4e2d3138a0274056ed935bdfbc66f8e49bed`; require parent `284c2510cd1e6551b1ea99ff17ef0be0eb231473` and exact six-path Task 1 diff.
+- [ ] First-add AuthorizationBaseline in its immediate child and change exactly the four paths above.
+- [ ] Record the initial authorization commit and six paths, final current exception SHA-256, final current plan SHA-256, and EX2 lifecycle-test blob `d46faa6c7b0f073779e788dc850a4afc4bf5f60f` from the final Task 1 authorization baseline.
+- [ ] While EX3 is `APPROVED`, require complete current exception, plan, and AuthorizationBaseline bytes/blobs to equal the checkpoint. Reject appended authority text; selected-section checks are insufficient.
+- [ ] Commit `test: pin ex3 authorization and review baselines`.
 
 ### Task 2: Create an exact non-authoritative evidence-correction proposal
 
@@ -97,7 +119,22 @@ Capture the full proposal baseline SHA.
 - [ ] Run the dedicated EX3 test plus the EX2 lifecycle, conceptual, technical v1.1 and PEI v3 tests.
 - [ ] Commit `docs: review refreeze governance evidence correction`.
 
+After the independent review and explicit spec/quality approval, and before asking the user, create one mechanical checkpoint commit that first-adds the ReviewBaseline record and updates only the dedicated EX3 test.
+
+```text
+docs/ConceptualSystemArchitectureV1GovernanceEvidenceReviewBaseline.md
+tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts
+```
+
+The ReviewBaseline records the proposal SHA-256, final review SHA-256, `Review Status: PASS`, `Architecture Exception: PASS`, and `Implementation Authority: NONE`.
+
+- [ ] Require the checkpoint parent to contain the final independently reviewed PASS record and approved proposal.
+- [ ] Resolve the unique ReviewBaseline first-add commit from Git history, require the exact two-path diff, and keep the ReviewBaseline blob immutable forever.
+- [ ] While EX3 remains `APPROVED` after this checkpoint, require `HEAD` to equal the checkpoint so closure can only be its immediate child.
+
 ### Task 4: Present evidence and stop for explicit confirmation
+
+Present the full forty-character SHA of the unique ReviewBaseline first-add checkpoint resolved from Git history. This external SHA, not review or FreezeRecord self-declaration, is the only authorized immediate parent for Task 5.
 
 Ask exactly:
 
@@ -109,7 +146,7 @@ Ask exactly:
 
 ### Task 5: Atomically apply and freeze EX3 after explicit confirmation
 
-**Prerequisite:** explicit affirmative answer to Task 4.
+**Prerequisite:** explicit affirmative answer to Task 4, with the presented unique ReviewBaseline checkpoint still at `HEAD`.
 
 **Exact files:**
 - Modify: `docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md`
@@ -125,10 +162,11 @@ Ask exactly:
 - [ ] Add post-closure tests first. Verify content RED before applying the proposal.
 - [ ] Apply the exact Review replacements, remove the exact unpreauthorized FreezePolicy section, bind EX2 closure parent to `7709b48...`, and prove exact CHANGELOG isolation.
 - [ ] Create the EX3 freeze record with exact proposal/review baselines, corrected evidence-file SHA-256 values, the unchanged canonical SHA-256, four closed findings, CBP4, no implementation authority and a unique first-add atomic-history rule.
+- [ ] Resolve the unique first-add ReviewBaseline commit directly from Git history and require the closure commit parent to equal it exactly. The FreezeRecord's review-baseline metadata is a cross-check only and must not define the expected parent.
 - [ ] Change EX3 review confirmation to CONFIRMED, close EX3, update only its already pre-registered FreezePolicy/Roadmap sections, and add one exact CHANGELOG entry.
 - [ ] Before commit, require every content assertion GREEN and exactly one expected RED for missing EX3 first-add history.
 - [ ] Commit all nine exact paths once with `docs: correct and freeze refreeze governance evidence`.
-- [ ] After commit, require all five architecture/governance test files GREEN; resolve the unique first-add EX3 Freeze Record commit, require its parent to equal the final EX3 review baseline, verify exact paths, ancestor relationship and all recorded SHA-256 values.
+- [ ] After commit, require all five architecture/governance test files GREEN; resolve the unique first-add EX3 Freeze Record commit and unique first-add ReviewBaseline commit independently, require the former's parent to equal the latter, verify exact paths, immediate-child and ancestor relationships, immutable ReviewBaseline blob, and all recorded SHA-256 values. Future `HEAD` may advance only after this closure.
 
 ### Task 6: Final verification and independent branch review
 
