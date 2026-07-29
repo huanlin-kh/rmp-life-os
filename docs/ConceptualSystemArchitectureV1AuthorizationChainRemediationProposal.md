@@ -10,6 +10,8 @@ Final Refreeze Confirmation: PENDING
 
 Current Evidence Baseline: a360613c1388b2f94668c140e9d60587c94fd827
 
+Proposal Byte-Isolation Revision: CONFIRMED BEFORE REVISION
+
 Future Application Stage: CSA-V1-EX4 Task 6 ONLY
 
 ## 1. Scope and Authority Boundary
@@ -229,6 +231,18 @@ Parent CHANGELOG Git Blob: `a2fe6e1d58a65134a803854f0fe8670f3c50ae1d`
 
 Parent CHANGELOG SHA-256: ead28225e09a9ed91f139bf48214985e8fd64252adbafdabdf6f0e78c7c771b9
 
+Entry Deletion Range Start Offset: 13
+
+Entry Deletion Range End-Exclusive Offset: 1109
+
+Entry Deletion Range Length: 1096
+
+Entry Deletion Range SHA-256: 112b5fde8fb5839925a6aca81de76e8bc94d2aea0b5e5b4ef0523165b2d783c9
+
+Pre-Range Prefix SHA-256: 2d68c5b88ac4872c603d66e65137074cfbf18827dfe756250942f8a213694071
+
+Post-Range Suffix SHA-256: 044856904c424454d3c66da71df02c5e394d4adc67931795ed1f01f6e28daea7
+
 The exact historical EX2 entry is:
 
 <!-- EX2-CHANGELOG-ENTRY:BEGIN -->
@@ -247,15 +261,16 @@ Notes:
 - This is an architecture-only lifecycle wording and acceptance-test protection correction. Architecture semantics and all twenty invariants are unchanged.
 - No product implementation, source, dependency, Database, API, Runtime, Kernel, Engine, AI, UI, Prompt, persistence, deployment, M7, or CBP4 implementation is authorized. `Growth Path AI (CBP4)` remains the only Allowed Next Step.
 
+
 <!-- EX2-CHANGELOG-ENTRY:END -->
 
 Isolation algorithm:
 
 1. Read closure content only from `284c2510cd1e6551b1ea99ff17ef0be0eb231473:docs/CHANGELOG.md` and parent content only from `7709b48f93173db7e6f9b04ab17d830acd223cbd:docs/CHANGELOG.md`.
 2. Require both Git blobs and both SHA-256 values above.
-3. Require the exact heading line to occur once, require it to be the first level-two entry after the exact prefix `# Changelog\n\n`, and require the extraction to end immediately before the next level-two heading.
-4. Require the extracted bytes, including the two trailing newline bytes before the next heading, to equal the exact block above.
-5. Remove exactly those entry bytes from the closure content. Require the complete remainder to equal the parent content byte-for-byte.
+3. Require the exact heading line to occur once and to start at byte offset `13`, immediately after the exact prefix `# Changelog\n\n`. Locate the next level-two heading by the unique delimiter `\n## ` after the entry heading. Define `endExclusive` as one byte after that delimiter's leading LF, so the deletion range includes the separator LF and the next heading itself remains untouched.
+4. Require `start = 13`, `endExclusive = 1109`, range length `1096`, exact range SHA-256 `112b5fde8fb5839925a6aca81de76e8bc94d2aea0b5e5b4ef0523165b2d783c9`, exact prefix SHA-256 `2d68c5b88ac4872c603d66e65137074cfbf18827dfe756250942f8a213694071`, and exact suffix SHA-256 `044856904c424454d3c66da71df02c5e394d4adc67931795ed1f01f6e28daea7`. Require the exact deletion-range bytes—including their two final LF bytes—to equal the marker block above.
+5. Compute `closure.slice(0, start) + closure.slice(endExclusive)` without normalization or trimming. Require that complete remainder to equal the parent content byte-for-byte and to have SHA-256 `ead28225e09a9ed91f139bf48214985e8fd64252adbafdabdf6f0e78c7c771b9`.
 6. Independently require the closure-to-parent CHANGELOG diff to be one insertion of only that exact entry; reject duplicate or wrong headings, ambiguous extraction, and any extra bytes inside or outside the entry.
 
 The current `docs/CHANGELOG.md` retains this exact EX2 historical entry. In final Task 6 it receives one exact EX4 closure entry at the top, describing the combined EX3 governance-evidence correction and EX4 authorization-chain closure, with `Implementation Authority: NONE`, the resolved EX4 ReviewBaseline parent, the proposal/review SHA-256 evidence, the unchanged canonical SHA-256, and CBP4 preservation. The entry is added once; it must not edit, duplicate, relocate, or absorb the historical EX2 entry. The EX2 isolation proof always evaluates the historical `284c` and `7709` commit contents, so the later EX4 entry cannot conceal extra EX2 closure bytes.
@@ -345,11 +360,13 @@ Postconditions require: exact thirteen-path commit diff; all nine correction res
 
 ## 10. Immutable Proposal Evidence
 
-This file may be first-added only in the Task 2 commit whose exact parent is `a360613c1388b2f94668c140e9d60587c94fd827` and whose exact two-path diff is:
+Historical defective proposal checkpoint: this file was first-added in commit `a57228a70eae8b691b42c5aff9f41d0dbf3f8239`, whose exact parent is `a360613c1388b2f94668c140e9d60587c94fd827`, whose proposal SHA-256 is `5ba62fd9d8b9061fba8c536414dfa681d74cc7c0521270892accbc2e5535ee31`, and whose exact two-path diff is:
 
 ```text
 docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationProposal.md
 tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts
 ```
 
-After commit, the dedicated EX4 test must resolve exactly one unique Git first-add commit for this proposal, require that exact parent and exact two-path diff, compute and report the SHA-256 of the committed proposal bytes, and require the working-tree proposal to equal the first-add blob forever. Later review and ReviewBaseline records may reference that SHA-256 but cannot redefine it. This immutability rule grants no application, fact, closure, or implementation authority.
+The external user confirmation immediately before this revision prospectively authorizes only correction of the byte-isolation defect and the two Important test-locking findings across the same exact two paths. The confirmation is not final refreeze confirmation. The exact marker `Proposal Byte-Isolation Revision: CONFIRMED BEFORE REVISION` identifies but does not self-authorize the revision.
+
+The revised proposal checkpoint is the unique first commit after `a57228a70eae8b691b42c5aff9f41d0dbf3f8239` that introduces that exact marker in this file. It must have exact parent `a57228a70eae8b691b42c5aff9f41d0dbf3f8239` and the same exact two-path diff above. The dedicated EX4 test must resolve it independently from Git `-S` history, compute the revised proposal SHA-256 from the committed bytes, and require the working-tree proposal to equal the revised checkpoint blob forever. The first-add blob remains immutable historical defective evidence; all future proposal immutability and review references point to the revised checkpoint bytes and SHA-256. Neither marker, commit, proposal, test, nor hash grants application, fact, closure, or implementation authority.
