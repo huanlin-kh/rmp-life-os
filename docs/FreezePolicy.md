@@ -206,6 +206,32 @@ The following areas must not be modified freely:
 
 CBP3 frozen artifacts may be modified only for a failed Planning Mock Flow regression, a failed Architecture Review, or a confirmed P0 planning-flow defect. Any change must preserve PlanningCoordinator as the unique entry, progressive generation, exactly one current Quest, request-fingerprint validation, immutable confirmed history, legal aggregate versions, Repository-only persistence, redacted public DTOs, and the no-network mock boundary.
 
+## CBP4 Frozen
+
+CBP4 Status: Frozen
+
+Growth Path AI is frozen.
+
+The following areas must not be modified freely:
+- Growth Path AI Knowledge Library
+- Growth Path AI Contract, exact JSON Schemas, validators, and fixtures
+- Pure Growth Path AI Engine
+- Growth Path AI unit, frozen-lifecycle integration, and Architecture tests
+- `PlanningGrowthPathAIGenerator` and its bundled resources
+- The `goal_analysis` production cutover and atomic internal generation audit frozen by `CBP4-CUTOVER-EX1`
+
+CBP4 frozen artifacts may be modified only for a failed Growth Path AI
+regression, a failed Architecture Review, or a confirmed P0 generation defect.
+Any change must preserve `PlanningCoordinator` as the unique entry, bounded
+exact-schema and active-request validation, minimal Patch authority, the legal
+Planning Command lifecycle, atomic candidate/audit persistence, public DTO
+redaction, progressive generation, and the explicit exclusion of Positioning,
+Quest, Milestone, Step, dynamic replanning, Personal Evolution Runtime, Human
+Governance, and Second Self.
+
+This Freeze does not authorize M7. M7 remains locked until a separate Dashboard
+and full MDS sequence explicitly authorizes it.
+
 ## CBP2-EX1 SwiftData Freeze Exception
 
 CBP2-EX1 Status: Frozen

@@ -443,7 +443,7 @@ Restrictions:
 
 ## CBP4: Growth Path AI
 
-Status: Current
+Status: Frozen
 
 Goal:
 
@@ -454,9 +454,9 @@ Rules:
 - Follow the Dashboard and full MDS sequence before implementation.
 - Do not start Engine or provider integration before the CBP4 Knowledge Library and Contract pass.
 - Do not implement positioning, Quest, Milestone, Step, or dynamic replanning AI as part of the CBP4 growth-path scope.
-- CBP4 is the normal route resumed after the Current CBP2-EX1 exception is Frozen; its roadmap status does not authorize implementation while the exception is Current.
-- While CBP2-EX1 is Current, the generated Dashboard authorizes only CBP2-EX1.
-- CBP4 remains registered so the generic gate reports an ordinary yellow result after the exception freezes; registration does not authorize early development.
+- The Frozen CBP2-EX1 and CBP4-CUTOVER-EX1 machine records remain independently enforceable.
+- Future CBP4 changes require the applicable Exception Rule and complete regression pipeline.
+- This CBP4 Freeze does not authorize M7; M7 remains Not Started and locked.
 
 ## M7: Feedback
 
