@@ -1,0 +1,151 @@
+# CSA v1 Refreeze Governance Evidence Correction Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Correct four governance-evidence defects found after the EX2 refreeze without changing the canonical architecture, its SHA-256, its semantics, or any implementation authority.
+
+**Architecture:** `CSA-V1-EX3` is a governance-evidence-only Architecture Exception. Before final confirmation it authorizes only an exact evidence-correction proposal and independent review; after confirmation it atomically corrects the EX2 Review, removes the unpreauthorized second FreezePolicy section, hardens closure-parent and CHANGELOG isolation checks, registers one EX3 freeze record, and closes the pre-registered EX3 sections.
+
+**Tech Stack:** Markdown governance records, Vitest acceptance tests, Git history and SHA-256 evidence.
+
+---
+
+## Frozen facts
+
+- Corrected canonical commit: `284c2510cd1e6551b1ea99ff17ef0be0eb231473`.
+- Required EX2 closure parent: `7709b48f93173db7e6f9b04ab17d830acd223cbd`.
+- Corrected canonical SHA-256: `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`.
+- Proposal baseline: `0db357b2d95873b016878c698c277fe4a4d70a9a`.
+- Original canonical freeze commit: `282f02fccef0cb9541b10d14e83895c59a8f9302`.
+- Original Freeze Record remains immutable.
+- Dashboard remains `Growth Path AI (CBP4)`; Implementation Authority remains `NONE`.
+
+## Exact defects
+
+1. `docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md` contains post-closure contradictions: confirmed metadata with pending/future/not-applied body text.
+2. EX2 closure commit added `## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen`, but its parent exception authorized only modification of the existing EX2 FreezePolicy section; the extra section must be removed, not retroactively ratified.
+3. EX2 atomic-history regression must require the closure parent to equal exact review baseline `7709b48f93173db7e6f9b04ab17d830acd223cbd`.
+4. CHANGELOG protection must prove the EX2 closure changed only the exact lifecycle correction entry and left the remainder byte-identical to its parent.
+
+## File map
+
+- `docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md` — narrow authorization and closure.
+- `docs/superpowers/plans/2026-07-29-csa-v1-ex3-refreeze-governance-evidence-correction.md` — this plan.
+- `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionProposal.md` — exact non-authoritative correction registry.
+- `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md` — independent EX3 review.
+- `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md` — post-confirmation evidence.
+- `tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts` — EX3 lifecycle protection.
+- `docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md` — exact post-closure truth correction after confirmation.
+- `tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts` — exact EX2 parent and CHANGELOG isolation after confirmation.
+- `docs/FreezePolicy.md` — pre-register then close only one EX3 section; remove the unpreauthorized EX2 second section after confirmation.
+- `docs/RMP-Roadmap.md` — pre-register then close only one EX3 section; byte-zero marker immutable.
+- `docs/CHANGELOG.md` — one exact EX3 governance-evidence correction freeze entry after confirmation.
+
+## Non-negotiable boundaries
+
+- `docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md` is outside EX3 and must remain byte-for-byte unchanged.
+- The corrected canonical SHA-256 remains exactly `1c2648d2...`.
+- EX3 does not modify the EX2 proposal, EX2 correction Freeze Record, original Freeze Record, Product, Theory, Runtime, Kernel, Technical Architecture, Dashboard, MDS, source, dependencies, schema, API, UI, Prompt, persistence, deployment, M1–M6 or M7.
+- EX3 never authorizes CBP4 implementation or any product implementation.
+- The user's EX3 authorization is not the later governance-evidence correction freeze confirmation.
+- Final evidence correction, EX3 freeze record, confirmation and EX3 closure occur in one atomic commit.
+
+### Task 1: Pre-authorize the exact EX3 correction scope
+
+**Files:**
+- Create: `docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md`
+- Create: `tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts`
+- Modify: `tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts`
+- Modify: `docs/FreezePolicy.md`
+- Modify: `docs/RMP-Roadmap.md`
+- Include: `docs/superpowers/plans/2026-07-29-csa-v1-ex3-refreeze-governance-evidence-correction.md`
+
+- [ ] Write the dedicated test and verify RED because the EX3 record and named sections do not exist.
+- [ ] Register exactly one pre-existing `## CSA-V1-EX3 Refreeze Governance Evidence Correction` section in FreezePolicy and Roadmap with `Status: APPROVED`, `Implementation Authority: NONE`, exact four defects, exact future paths, and no authority for a second frozen section.
+- [ ] Narrowly update the existing EX2 lifecycle test to recognize only the exact pre-registered EX3 FreezePolicy/Roadmap sections, require their full exact bodies, and reject a changed heading/body, a second EX3 frozen section, an unrelated section, or widened authority without weakening any EX2 closure, history, SHA-256, CHANGELOG, or canonical invariant.
+- [ ] Require before final confirmation: canonical, EX2 Review, EX2 lifecycle test, both EX2 Freeze Records, Dashboard and the unpreauthorized FreezePolicy section remain unchanged.
+- [ ] Require after confirmation: only the exact Task 5 atomic paths may change and EX3 transitions to `APPROVED AND CLOSED`.
+- [ ] Run the new test plus four existing architecture files; verify all five files GREEN, Dashboard and Roadmap byte-zero unchanged, and exactly the six Task 1 paths changed.
+- [ ] Commit `docs: authorize refreeze governance evidence review`.
+
+### Task 2: Create an exact non-authoritative evidence-correction proposal
+
+**Files:**
+- Create: `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionProposal.md`
+- Modify: `tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts`
+
+- [ ] Add exact proposal assertions and verify RED because the proposal is missing.
+- [ ] Define a machine-applicable registry with exact unique sources and targets for every stale EX2 Review paragraph/field, including post-closure scope, evidence, residual risks and decision text.
+- [ ] Define exact deletion of the complete unpreauthorized FreezePolicy section from its heading through the line before the next `##` heading; target is absence, not ratification.
+- [ ] Define exact EX2 lifecycle-test additions: closure parent equals `7709b48...`; CHANGELOG entry extraction is exact; removing that exact entry from closure content yields parent CHANGELOG byte-for-byte; extra text inside or outside the entry fails.
+- [ ] State no canonical mutation and no implementation authority.
+- [ ] Add mutations for one stale Review sentence, a retained unauthorized section, a different approved parent, extra CHANGELOG content and widened authority.
+- [ ] Run tests and commit `docs: propose refreeze governance evidence correction`.
+
+Capture the full proposal baseline SHA.
+
+### Task 3: Independently review EX3
+
+**Files:**
+- Create: `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md`
+- Modify: `tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts`
+
+- [ ] Independently verify all four defects, exact replacement/deletion applicability, no canonical change, exact parent binding, CHANGELOG isolation, pre-registered policy authority and atomic closure design.
+- [ ] If Critical or Important findings exist, stop and return to Task 2.
+- [ ] Add review assertions and verify RED because the record is missing.
+- [ ] Create a PASS record with zero Critical/Important, proposal baseline, `User Governance Evidence Freeze Confirmation: PENDING`, `Implementation Authority: NONE`, transparent provenance and residual risks.
+- [ ] Run the dedicated EX3 test plus the EX2 lifecycle, conceptual, technical v1.1 and PEI v3 tests.
+- [ ] Commit `docs: review refreeze governance evidence correction`.
+
+### Task 4: Present evidence and stop for explicit confirmation
+
+Ask exactly:
+
+```text
+是否确认应用 CSA-V1-EX3 已评审的重新冻结治理证据纠正，并将纠正后的治理证据重新冻结？
+```
+
+`继续`、此前的 `确认` 或 EX3 创建授权都不是本次冻结确认。
+
+### Task 5: Atomically apply and freeze EX3 after explicit confirmation
+
+**Prerequisite:** explicit affirmative answer to Task 4.
+
+**Exact files:**
+- Modify: `docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md`
+- Modify: `tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts`
+- Modify: `docs/FreezePolicy.md`
+- Modify: `docs/RMP-Roadmap.md`
+- Modify: `docs/CHANGELOG.md`
+- Modify: `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md`
+- Modify: `tests/kernel/conceptual-system-architecture-v1-governance-evidence-correction.acceptance.test.ts`
+- Modify: `docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md`
+- Create: `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md`
+
+- [ ] Add post-closure tests first. Verify content RED before applying the proposal.
+- [ ] Apply the exact Review replacements, remove the exact unpreauthorized FreezePolicy section, bind EX2 closure parent to `7709b48...`, and prove exact CHANGELOG isolation.
+- [ ] Create the EX3 freeze record with exact proposal/review baselines, corrected evidence-file SHA-256 values, the unchanged canonical SHA-256, four closed findings, CBP4, no implementation authority and a unique first-add atomic-history rule.
+- [ ] Change EX3 review confirmation to CONFIRMED, close EX3, update only its already pre-registered FreezePolicy/Roadmap sections, and add one exact CHANGELOG entry.
+- [ ] Before commit, require every content assertion GREEN and exactly one expected RED for missing EX3 first-add history.
+- [ ] Commit all nine exact paths once with `docs: correct and freeze refreeze governance evidence`.
+- [ ] After commit, require all five architecture/governance test files GREEN; resolve the unique first-add EX3 Freeze Record commit, require its parent to equal the final EX3 review baseline, verify exact paths, ancestor relationship and all recorded SHA-256 values.
+
+### Task 6: Final verification and independent branch review
+
+- [ ] Run `npm run lint`.
+- [ ] Run `npx tsc --noEmit` and `npx tsc --noEmit -p tsconfig.planning.json`.
+- [ ] Run the EX3, EX2 lifecycle, conceptual, technical v1.1 and PEI v3 tests.
+- [ ] Run `npm run gate:planning:swiftdata` and `npm run gate`, restoring Dashboard to committed state if the generated gate rewrites it.
+- [ ] Run `npm test` and the mandatory iOS Debug Build.
+- [ ] If the known shared AJV mismatch remains, report it as an external blocker; do not change dependencies under EX3.
+- [ ] Request final independent complete-branch review; require zero Critical and Important findings.
+- [ ] Verify clean status, unchanged canonical SHA-256, unchanged Dashboard/byte-zero/original Freeze Records, and no source/dependency changes.
+- [ ] Publication requires separate user authorization; never merge automatically.
+
+## Self-review result
+
+- Each of the four quality findings maps to an exact proposal and executable assertion.
+- The unpreauthorized section is removed rather than retroactively authorized.
+- EX3 pre-registers one mutable policy section before closure and forbids adding a second section.
+- The canonical architecture is explicitly outside scope.
+- No placeholder or unspecified implementation decision remains.

@@ -485,3 +485,23 @@ npx vitest run \
   tests/kernel/technical-architecture-v1.1.acceptance.test.ts \
   tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
 ```
+
+## CSA-V1-EX3 Refreeze Governance Evidence Correction
+
+Status: APPROVED
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+User Governance Evidence Freeze Confirmation: PENDING
+
+`CSA-V1-EX3` is a governance-evidence-only correction. The user's authorization to create and execute EX3 is not the later User Governance Evidence Freeze Confirmation. Before that final confirmation, only the exact non-authoritative proposal and independent EX3 review may proceed under the ordered path responsibilities in `docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md`.
+
+Frozen facts remain: EX2 closure `284c2510cd1e6551b1ea99ff17ef0be0eb231473`; required EX2 closure parent `7709b48f93173db7e6f9b04ab17d830acd223cbd`; corrected canonical SHA-256 `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`; original canonical freeze commit `282f02fccef0cb9541b10d14e83895c59a8f9302`. The canonical architecture path is forbidden and remains byte-for-byte and blob-identical to EX2 closure.
+
+The exact four defects are: stale contradictory post-closure EX2 Review prose; the unpreauthorized second `## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen` section; missing exact EX2 closure-parent binding; and missing exact CHANGELOG-entry isolation. The unpreauthorized section must remain unchanged before confirmation and be removed, not ratified, after confirmation.
+
+Before final confirmation, the canonical architecture, existing EX2 Review, original and EX2 correction Freeze Records, Dashboard, and unpreauthorized FreezePolicy section remain at their `284c2510cd1e6551b1ea99ff17ef0be0eb231473` blobs. The existing EX2 lifecycle test may differ only by exact Task 1 compatibility recognition of the complete pre-registered EX3 policy/roadmap bodies and is then immutable until confirmation. After confirmation, exactly the nine Task 5 paths authorized by the exception change in one atomic commit, all nine changes occur together, and `Status: APPROVED` transitions atomically to `Status: APPROVED AND CLOSED`. The canonical path is never authorized.
+
+This is the only EX3 FreezePolicy section. It is pre-registered now and may only be updated in place after confirmation; no second EX3 frozen section may be added. Dashboard and MDS remain authoritative, the Roadmap byte-zero marker remains immutable, `Growth Path AI (CBP4)` remains the only Allowed Next Step, and no Product, Theory, Runtime, Kernel, Technical Architecture, source, dependency, schema, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, M7, CBP4 implementation, or other implementation authority is granted.

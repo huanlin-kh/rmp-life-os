@@ -508,3 +508,21 @@ Frozen evidence binds proposal baseline `0db357b2d95873b016878c698c277fe4a4d70a9
 After renewed explicit user correction freeze confirmation, the corrected canonical architecture and tests, review confirmation, new correction Freeze Record, exception closure, and named governance entries must occur in one atomic commit, transitioning `Status: APPROVED` to `Status: APPROVED AND CLOSED`.
 
 The exact correction scope is lifecycle wording and test protection only; architecture semantics and the original twenty invariants are unchanged. The original Freeze Record remains immutable. The existing Conceptual System Architecture v1.0 freeze/change rule and all frozen authority boundaries remain in force. No Product, Theory, Runtime, Kernel, Technical Architecture, source, schema, dependency, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, or M7 change is authorized. Any future change requires a new Dashboard-authorized exception and full review, confirmation, regression, and atomic freeze lifecycle.
+
+## CSA-V1-EX3 Refreeze Governance Evidence Correction
+
+Status: APPROVED
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+User Governance Evidence Freeze Confirmation: PENDING
+
+`CSA-V1-EX3` corrects governance evidence only. The user's authorization to create and execute EX3 is not the later User Governance Evidence Freeze Confirmation. Before that final confirmation, only the exact non-authoritative proposal and independent EX3 review may proceed; the canonical architecture path is forbidden.
+
+Frozen facts remain: EX2 closure `284c2510cd1e6551b1ea99ff17ef0be0eb231473`; required EX2 closure parent `7709b48f93173db7e6f9b04ab17d830acd223cbd`; corrected canonical SHA-256 `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`; original canonical freeze commit `282f02fccef0cb9541b10d14e83895c59a8f9302`. The exact four defects are stale contradictory post-closure EX2 Review prose, the unpreauthorized second FreezePolicy section, missing exact EX2 closure-parent binding, and missing exact CHANGELOG-entry isolation.
+
+Before final confirmation, the canonical architecture, existing EX2 Review, original and EX2 correction Freeze Records, Dashboard, and unpreauthorized FreezePolicy section remain at their `284c2510cd1e6551b1ea99ff17ef0be0eb231473` blobs. The existing EX2 lifecycle test may differ only by exact Task 1 compatibility recognition of the complete pre-registered EX3 policy/roadmap bodies and is then immutable until confirmation. After confirmation, exactly the nine Task 5 paths authorized by `docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md` change in one atomic commit, all nine changes occur together, and `Status: APPROVED` transitions atomically to `Status: APPROVED AND CLOSED`. The canonical path is never authorized.
+
+This single pre-registered EX3 Roadmap section may only be updated in place after confirmation. The Roadmap byte-zero marker remains exactly unchanged, `Growth Path AI (CBP4)` remains the Dashboard's exact and only Allowed Next Step, Implementation Authority remains `NONE`, and no product or implementation work is authorized.
