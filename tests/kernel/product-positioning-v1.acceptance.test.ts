@@ -40,7 +40,7 @@ describe("RMP Life OS Product Positioning Specification v1.0 freeze", () => {
   test("protects user sovereignty and separates product feedback from real growth", () => {
     const positioning = read(positioningPath);
 
-    expect(positioning).toContain("用户拥有最终选择权");
+    expect(positioning).toContain("不能替用户定义意义或作出最终选择");
     expect(positioning).toContain(
       "游戏数值不定义真实能力、身份或人的价值",
     );
