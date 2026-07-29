@@ -26,6 +26,10 @@ const EX3_TEST_PATH =
 const EX4_EXCEPTION_PATH =
   "docs/Exceptions/CSA-V1-EX4-EX3-Authorization-Chain-Remediation.md";
 const EX4_HEADING = "## CSA-V1-EX4 — EX3 Authorization Chain Remediation";
+const EX4_INITIAL_CHECKPOINT =
+  "b8318acd47bf11cca7c2576c008f883063baa8ee";
+const EX4_CORRECTION_MARKER =
+  "Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION";
 const EX3_FREEZE_RECORD =
   "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md";
 const AUTHORIZATION_BASELINE_PATH = "docs/CSA-V1-EX3-AuthorizationBaseline.md";
@@ -815,9 +819,33 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     );
     expect(ex4).toContain("current authorization effect `NONE`");
     expect(ex4).toContain(
-      "no EX4 commit, file, baseline, test, or self-description authorizes itself",
+      "Event C, not the marker, document prose, test, or commit itself, authorizes that correction.",
     );
     expect(ex4).toContain("Implementation Authority: NONE");
+    expect(ex4).toContain(EX4_CORRECTION_MARKER);
+    const correctionOutput = execFileSync(
+      "git",
+      [
+        "log",
+        "--reverse",
+        "--format=%H",
+        `-S${EX4_CORRECTION_MARKER}`,
+        `${EX4_INITIAL_CHECKPOINT}..HEAD`,
+        "--",
+        EX4_EXCEPTION_PATH,
+      ],
+      { encoding: "utf8" },
+    ).trim();
+    if (correctionOutput === "") {
+      expect(execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()).toBe(
+        EX4_INITIAL_CHECKPOINT,
+      );
+    } else {
+      const corrections = correctionOutput.split("\n");
+      expect(corrections).toHaveLength(1);
+      expect(parentOf(corrections[0]!)).toBe(EX4_INITIAL_CHECKPOINT);
+      expect(commitFile(corrections[0]!, EX4_EXCEPTION_PATH)).toBe(ex4);
+    }
   });
 
   test.each(["V2", "V3"])(

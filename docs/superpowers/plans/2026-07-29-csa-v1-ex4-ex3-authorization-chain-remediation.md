@@ -6,13 +6,19 @@
 
 Implementation Authority: NONE
 
+Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION
+
 ## Frozen boundary
 
-- The user's pre-modification `确认` is the external source that authorizes creating and executing EX4. Its current authorization effect is prospective EX4 creation/execution only; it is not final refreeze confirmation.
-- The unique first-add EX4 exception commit must have parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and the exact seven Task 1 paths in the exception.
+- Event A: the first external `确认`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
+- Event B: after work stopped on discovering the necessary seventh path, the second external `确认`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
+- Event C: the third external `确认`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.
+- Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; Event C authorizes only this correction. None is final refreeze confirmation.
+- Historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee` has parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and the exact seven Task 1 paths. Its provenance wording has the reviewed defect and has no current authority effect.
+- Resolve the current prospective authority checkpoint from Git history as the unique first commit after `b8318acd47bf11cca7c2576c008f883063baa8ee` that introduces `Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION` in the EX4 exception, has exact parent `b8318acd47bf11cca7c2576c008f883063baa8ee`, and changes the same seven paths. Event C authorizes it; marker/prose/test/commit do not self-authorize.
 - EX3 AuthorizationBaseline V1–V4, including commit `65e8c8830e4fecc4b4fd76afa28f585827b97551`, are immutable historical evidence with current authorization effect `NONE`.
-- After Task 1, the complete exception, this plan, and the exact EX4 Policy/Roadmap sections are immutable until one final confirmed atomic closure. This plan never changes again.
-- No successor authorization baseline or self-expanding checkpoint may be created. If this authorization is defective, stop and obtain new user authorization.
+- After the one-time correction checkpoint, the complete exception, this plan, and exact EX4 Policy/Roadmap sections are immutable until one final confirmed atomic closure. This plan never changes again.
+- This correction opens no V2/V3/V4/V5, successor authorization baseline, second correction, or self-expanding checkpoint. If the corrected authorization is defective, stop and obtain new user authorization.
 - Canonical, Dashboard, MDS, original Freeze Record, EX2 Freeze Record, Roadmap byte zero, CBP4, and Implementation Authority `NONE` remain unchanged.
 - EX3 Task 2 remains prohibited during this Task 1.
 

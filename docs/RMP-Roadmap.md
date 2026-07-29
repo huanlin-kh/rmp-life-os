@@ -537,11 +537,21 @@ Implementation Authority: NONE
 
 Final Refreeze Confirmation: PENDING
 
+Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION
+
+Event A: the first external `确认`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
+
+Event B: after work stopped on discovering the necessary seventh path, the second external `确认`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
+
+Event C: the third external `确认`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.
+
+Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; Event C authorizes only this correction. None is final refreeze confirmation.
+
 `CSA-V1-EX4` prospectively replaces every current-authority claim made by EX3 AuthorizationBaseline V1–V4. Those records and their commits, including `65e8c8830e4fecc4b4fd76afa28f585827b97551`, remain immutable historical evidence with current authorization effect `NONE`.
 
-The unique first-add EX4 exception commit, with exact parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and exact seven-path Task 1 diff, is the initial authorization checkpoint backed by the user's external pre-modification confirmation. It cannot bootstrap or expand itself.
+Historical first-add checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee` has exact parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and exact seven-path Task 1 diff. Its provenance wording has the reviewed defect and it is not current authority. The current prospective authority checkpoint is the unique first commit after it that introduces the exact correction marker in the EX4 exception, has `b8318acd47bf11cca7c2576c008f883063baa8ee` as parent, and changes the same seven paths. Event C authorizes it; marker/prose/test/commit do not self-authorize.
 
-The complete EX4 exception, plan, and this section are immutable after Task 1 until one final confirmed atomic closure. The only preconfirmation stages are the exact proposal, independent review, and mechanical ReviewBaseline commits registered in the exception. Any authorization defect stops work and requires new user authorization; no successor authorization baseline may be created.
+The complete EX4 exception, plan, and this section are immutable after the one-time correction checkpoint until one final confirmed atomic closure. The only preconfirmation stages are the exact proposal, independent review, and mechanical ReviewBaseline commits registered in the exception. Any new authorization defect stops work and requires new user authorization. This correction opens no V2/V3/V4/V5, successor baseline, or second correction.
 
 The four EX3 defects and exact nine-path correction intent remain pending. No correction is applied in Task 1. The canonical architecture, Dashboard, MDS, original Freeze Record, and EX2 Freeze Record remain unchanged. The Roadmap byte-zero marker remains exactly unchanged, `Growth Path AI (CBP4)` remains the exact and only Allowed Next Step, and Implementation Authority remains `NONE`.
 
