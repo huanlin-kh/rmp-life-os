@@ -239,6 +239,8 @@ const STALE_CURRENT_STATE_PHRASES = [
   "候选概念系统架构必须同时满足以下 20 项：",
   "本候选文档不包含：",
   "本文当前只是 `PROPOSED / CANDIDATE` 架构。",
+  "它必须按以下顺序前进：",
+  "候选文档、Review 或未来 Freeze Record 都不会自动开放产品实现。任何下游专项架构或实现还必须：",
   SECTION_26_FROM,
   "本候选架构的任何未来修改必须：",
   "## 28. 候选结论",
@@ -819,8 +821,8 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
       "## Exact Stale Current-State Phrase Registry",
     );
     expect(staleRegistry).toEqual(STALE_CURRENT_STATE_PHRASES);
-    expect(staleRegistry).toHaveLength(9);
-    expect(new Set(staleRegistry).size).toBe(9);
+    expect(staleRegistry).toHaveLength(11);
+    expect(new Set(staleRegistry).size).toBe(11);
     expect(
       jsonRegistry<string[]>(
         proposal,
@@ -940,6 +942,8 @@ describe("CSA-V1-EX2 exact non-authoritative correction proposal", () => {
       "Proposed for candidate review.",
       "本候选文档不包含：",
       "## 28. 候选结论",
+      "它必须按以下顺序前进：",
+      "候选文档、Review 或未来 Freeze Record 都不会自动开放产品实现。任何下游专项架构或实现还必须：",
     ]) {
       expect(applicationResultMatches(`${applied}\n${staleText}`)).toBe(false);
     }

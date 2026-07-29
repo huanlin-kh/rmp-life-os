@@ -155,6 +155,8 @@ It grants no implementation authority and no canonical mutation authority before
   "候选概念系统架构必须同时满足以下 20 项：",
   "本候选文档不包含：",
   "本文当前只是 `PROPOSED / CANDIDATE` 架构。",
+  "它必须按以下顺序前进：",
+  "候选文档、Review 或未来 Freeze Record 都不会自动开放产品实现。任何下游专项架构或实现还必须：",
   "`CSA-V1-EX1` 只允许本候选架构和独立 Architecture Review；用户最终冻结确认前，不允许任何 Freeze Registration 变更。",
   "本候选架构的任何未来修改必须：",
   "## 28. 候选结论",
