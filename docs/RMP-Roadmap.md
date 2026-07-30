@@ -223,6 +223,27 @@ Goal:
 
 - Prepare the frozen M1-M6 RMP core loop for closed beta validation.
 
+## Product Positioning Specification v1.0
+
+Status: Frozen Strategic Positioning
+
+Scope:
+
+- Personal Evolution System category;
+- target user and Closed Beta user;
+- user problems, values, and differentiation;
+- strategic Personal Evolution Loop;
+- six systems and their product boundaries.
+
+Governance:
+
+- Implementation Authority: NONE;
+- M1–M6 remain Frozen;
+- M7 remains locked;
+- `Closed Beta Preparation` remains the Dashboard's Allowed Next Step.
+
+This strategic positioning freeze grants no implementation authorization.
+
 
 ## Technical Architecture v1.1
 

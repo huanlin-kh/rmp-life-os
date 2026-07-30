@@ -117,6 +117,46 @@ Changes to the frozen v3.0 scope require an Architecture Exception with rational
 npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
 ```
 
+## Product Positioning Specification v1.0 Frozen
+
+Status: FROZEN
+
+Freeze evidence:
+
+- `docs/RMP-Life-OS-Product-Positioning-Specification-v1.0.md`;
+- `docs/ProductPositioningV1Review.md`;
+- `docs/ProductPositioningV1FreezeRecord.md`;
+- `tests/kernel/product-positioning-v1.acceptance.test.ts`.
+
+Authority: STRATEGIC PRODUCT POSITIONING
+
+Implementation Authority: NONE
+
+The freeze protects:
+
+- the product category;
+- target users, including the Closed Beta user;
+- core problems, value, and differentiation;
+- the strategic Personal Evolution Loop;
+- the six product systems and their authority boundaries;
+- the eight product-design review questions.
+
+This freeze defines only the product category, target user, user value, and strategic positioning. It does not change Kernel, M7, or authorize implementation.
+
+Any change to this protected scope requires:
+
+- a new positioning review;
+- explicit user confirmation;
+- a versioned freeze record/update;
+- applicable Architecture Exception handling;
+- a passing acceptance test before merge:
+
+```bash
+npx vitest run tests/kernel/product-positioning-v1.acceptance.test.ts
+```
+
+The Dashboard and MDS cannot be bypassed.
+
 ## Technical Architecture Specification v1.1 Frozen
 
 `docs/RMP-Life-OS-Technical-Architecture-Specification-v1.1.md` is frozen as the canonical system-level technical architecture.
