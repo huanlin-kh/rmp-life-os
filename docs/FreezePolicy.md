@@ -160,6 +160,60 @@ The exception does not modify the Technical Architecture specification or author
 label to its generated next sub-milestone, Growth Path AI (CBP4). It does not change the frozen
 architecture or authorize implementation outside the Dashboard and MDS.
 
+## CSA-V1-EX1 Conceptual Architecture Documentation
+
+Implementation Authority: NONE
+
+`CSA-V1-EX1` is an architecture-only documentation exception. CBP4 remains the only Dashboard-authorized delivery milestone, with `Growth Path AI (CBP4)` as the exact Allowed Next Step. The exception grants no implementation authority, including no authority to implement CBP4 on this branch. Database Design, API Design, and M7 remain unauthorized.
+
+Only the named sections and entries listed in the exception scope may change; listing a shared governance file never grants whole-file authority:
+
+- `docs/FreezePolicy.md`: only this `CSA-V1-EX1 Conceptual Architecture Documentation` section and, after explicit user freeze confirmation, a `Conceptual System Architecture v1.0 Frozen` section;
+- `docs/RMP-Roadmap.md`: only its `Conceptual System Architecture v1.0` section; its byte-zero marker is immutable;
+- `docs/CHANGELOG.md`: only a `Conceptual System Architecture v1.0 - Canonical Freeze` entry after explicit user freeze confirmation;
+- the exception record, candidate architecture, independent review, freeze evidence, and dedicated test: only the file-specific responsibilities enumerated in `docs/Exceptions/CSA-V1-EX1-CBP4-Progression.md`.
+
+No Database, API, Runtime, Kernel, Engine, AI, UI, M7, or M1–M6 Frozen module work is authorized. The existing byte-zero `RMP-Freeze-Exception-V1` record must not be modified or supplemented. CSE, `PlanningCoordinator`, SwiftUI delivery, non-fact Projection, and stateless Engine invariants remain unchanged.
+
+Before explicit user freeze confirmation, `Status: APPROVED` authorizes only the candidate conceptual architecture and independent Architecture Review; it does not authorize any freeze-registration change.
+
+After explicit user freeze confirmation, authorization is limited to the precisely enumerated freeze-registration changes: candidate metadata, review confirmation, Freeze Record, exception closure, the named FreezePolicy, Roadmap, and CHANGELOG sections or entries, and the dedicated acceptance test.
+
+All freeze-registration changes and the Exception transition from `APPROVED` to `APPROVED AND CLOSED` must be completed in the same atomic commit; no intermediate open state is permitted, and Implementation Authority remains `NONE`.
+
+Every change in this exception scope must pass both:
+
+```bash
+npx vitest run tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts
+npm run gate
+```
+
+## Conceptual System Architecture v1.0 Frozen
+
+Status: FROZEN
+
+Authority: CANONICAL CONCEPTUAL SYSTEM ARCHITECTURE
+
+Implementation Authority: NONE
+
+Frozen scope:
+
+- the Personal Evolution OS system definition and authority hierarchy;
+- one Personal Intelligence Kernel and one CSE semantic commit authority;
+- the ten governed capability systems and the Reality-to-Learning main loop;
+- Runtime, AI, Action, Memory, Evolution Environment, Data Infrastructure, Projection, Contract, deployment, privacy, recovery and delivery-gate boundaries;
+- the twenty authority invariants registered in `docs/ConceptualSystemArchitectureV1FreezeRecord.md`.
+
+This architecture-only freeze does not authorize implementation, Database Design, API Design, Runtime, Kernel, Engine, AI, UI, Prompt, Provider, Persistence, Deployment, M7, or CBP4 work. Dashboard and MDS remain the highest execution rules, and `Growth Path AI (CBP4)` remains the only Allowed Next Step.
+
+Any change to the frozen scope requires a new Dashboard-authorized architecture exception, independent Architecture Review, explicit user confirmation, updated freeze evidence, and an atomic governance registration. No existing frozen lower authority may be weakened or silently redefined.
+
+Every proposed change to this frozen scope must pass:
+
+```bash
+npx vitest run tests/kernel/conceptual-system-architecture-v1.acceptance.test.ts
+```
+
 ## CBP1 Frozen
 
 CBP1 Status: Frozen
@@ -379,3 +433,75 @@ Before the exception is frozen, its dedicated gate and complete SwiftData/Planni
 ## Development Rule
 
 New modules must build on top of frozen milestones. Closed Beta Preparation must build on M6 Action. New feature work must not weaken ConversationState, engine contracts, Stage Retrieval guarantees, Position Evaluation guarantees, Blueprint Retrieval guarantees, Action Retrieval guarantees, Action Loop guarantees, result clarification integration, history, versioning, or state-transition guarantees.
+
+## CSA-V1-EX2 Frozen Lifecycle Consistency Correction
+
+Status: APPROVED AND CLOSED
+
+Implementation Authority: NONE
+
+User Correction Freeze Confirmation: CONFIRMED
+
+`CSA-V1-EX2` is closed after the renewed `CONFIRM` response applied the independently reviewed lifecycle-consistency correction, exact test protection, correction Freeze Record, review confirmation, exception closure, and named governance registrations in one atomic commit. The user's earlier `可以` authorized creation and execution of the exception but was not correction freeze confirmation.
+
+The existing Conceptual System Architecture v1.0 freeze and change rule remains in force and is not weakened or replaced. Architecture semantics, twenty acceptance criteria, twenty freeze invariants, ADR decisions, and all existing frozen upstream authority remain unchanged.
+
+After renewed explicit user correction freeze confirmation, the corrected canonical architecture and tests, review confirmation, new correction Freeze Record, exception closure, and named governance entries must occur in one atomic commit, transitioning `Status: APPROVED` to `Status: APPROVED AND CLOSED`.
+
+Only the exact paths and named responsibilities in `docs/Exceptions/CSA-V1-EX2-Frozen-Lifecycle-Correction.md` are authorized. No Product, Theory, Runtime, Kernel, Technical Architecture, source, schema, dependency, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, M7, or implementation change is authorized. Dashboard and MDS remain authoritative, and `Growth Path AI (CBP4)` remains the only Allowed Next Step.
+
+No work remains authorized under `CSA-V1-EX2`. Any future conceptual architecture change requires a new Dashboard-authorized exception, independent Architecture Review, explicit user confirmation, and atomic freeze registration.
+
+## CSA-V1-EX3 Refreeze Governance Evidence Correction
+
+Status: APPROVED AND CLOSED / FROZEN
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+User Governance Evidence Freeze Confirmation: CONFIRMED
+
+`CSA-V1-EX3` is closed and refrozen after the exact nine-path governance-evidence correction was applied inside the single CSA-V1-EX4 thirteen-path atomic closure. The four findings are closed: the EX2 Review is post-closure truthful; the unauthorized lifecycle-correction frozen section is absent rather than ratified; EX2 closure `284c2510cd1e6551b1ea99ff17ef0be0eb231473` is externally bound to parent `7709b48f93173db7e6f9b04ab17d830acd223cbd`; and the historical EX2 CHANGELOG entry is isolated byte-for-byte.
+
+Freeze Evidence: `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md`.
+
+Corrected canonical SHA-256 remains `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`. Dashboard, MDS, Roadmap byte zero, and the original and EX2 Freeze Records remain unchanged. EX3 AuthorizationBaseline V1–V4 remain immutable historical evidence with current effect `NONE`; no successor baseline or new authority exists.
+
+This is the only EX3 FreezePolicy section. `Growth Path AI (CBP4)` remains the exact and only Allowed Next Step. No Product, Theory, Runtime, Kernel, Technical Architecture, source, dependency, schema, API, UI, Prompt, persistence, deployment, M1–M6 Frozen module, M7, CBP4 implementation, fact, or other implementation authority is granted.
+
+## CSA-V1-EX4 — EX3 Authorization Chain Remediation
+
+Status: APPROVED AND CLOSED / FROZEN
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+Final Refreeze Confirmation: CONFIRMED
+
+Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION
+
+Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION
+
+Historical Event A: the first external `确认`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
+
+Historical Event B: after work stopped on discovering the necessary seventh path, the second external `确认`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
+
+Historical Event C: the third external `确认`, before any provenance-correction modification, authorized only the one-time correction across the same seven paths.
+
+Historical Event D: the fourth external `确认`, before any review-gap modification, authorized only the two reviewed fixes across the same seven paths.
+
+Historical preclosure evidence: Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; Event C authorized provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af`; Event D authorized only the review-gap closure. None was final refreeze confirmation.
+
+EX3 AuthorizationBaseline V1–V4 and commits `5bfc4e2d3138a0274056ed935bdfbc66f8e49bed`, `097851150137effdb1a1f777987cf98401cbf593`, `3547d65c7bfc951d6b4535ec6c2abdbdbf34cfd1`, `1c1fc4aa49fa806e59219cd04815a201bdbaea73`, and `65e8c8830e4fecc4b4fd76afa28f585827b97551` are immutable historical evidence only. Their current authorization effect is `NONE`; no statement inside them supplies present authority.
+
+Historical first-add checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee` has exact parent `65e8c8830e4fecc4b4fd76afa28f585827b97551` and exact seven-path diff. Provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af` has exact parent `b8318acd47bf11cca7c2576c008f883063baa8ee` and the same seven-path diff. At the Event D checkpoint, the prospective authority checkpoint was the unique first commit after `e14d911a90719bc73c3e7244c75d89779adaf2af` that introduced the exact review-gap marker, had `e14d911a90719bc73c3e7244c75d89779adaf2af` as parent, and changed those same seven paths. Its current authorization effect is `NONE`; markers, text, tests, and commits do not authorize themselves.
+
+The complete EX4 plan and ReviewBaseline remain immutable. The unique ReviewBaseline first-add commit is the external closure parent, and the containing closure first-adds both Freeze Records in the exact thirteen-path diff. Events A–D and AuthorizationBaseline V1–V4 remain immutable historical evidence with current effect `NONE`; no V5, successor, replacement, second correction, or self-expanding authority exists.
+
+All four findings and the exact nine-path correction are closed in the final atomic closure. The canonical architecture, Dashboard, MDS, original Freeze Record, EX2 Freeze Record, and Roadmap byte-zero marker remain unchanged; `Growth Path AI (CBP4)` remains the exact and only Allowed Next Step; Implementation Authority remains `NONE`.
+
+Freeze Evidence: `docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationFreezeRecord.md`.
+
+This is the only EX4 FreezePolicy section. No second EX4 frozen section may be added, and no Product, Theory, Runtime, Kernel, Technical Architecture, Engine, source, dependency, schema, API, UI, Prompt, persistence, deployment, M1–M6, M7, CBP4 implementation, fact, or implementation authority is granted.

@@ -1,5 +1,52 @@
 # Changelog
 
+## CSA-V1-EX4 — EX3 Authorization Chain Remediation Atomic Closure
+
+Status: Governance Evidence Corrected, Closed, and Refrozen
+
+Date: 2026-07-29
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+Notes:
+
+- Applied the exact nine-path EX3 governance-evidence correction and the four separately pre-authorized EX4 closure paths together in one thirteen-path atomic commit whose immediate parent is the unique EX4 ReviewBaseline first-add commit resolved from Git history.
+- Corrected the EX2 Review to post-closure truth, removed rather than ratified the unauthorized FreezePolicy section, bound EX2 closure `284c2510cd1e6551b1ea99ff17ef0be0eb231473` to parent `7709b48f93173db7e6f9b04ab17d830acd223cbd`, and proved exact historical EX2 CHANGELOG-entry isolation.
+- Preserved canonical SHA-256 `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`, Dashboard, MDS, Roadmap byte zero, and the original and EX2 Freeze Records unchanged.
+- Closed and refroze CSA-V1-EX3 and CSA-V1-EX4 without granting fact or implementation authority; `Growth Path AI (CBP4)` remains the exact and only Allowed Next Step.
+
+## Conceptual System Architecture v1.0 - Lifecycle Consistency Correction Freeze
+
+Status: Frozen Canonical Lifecycle Consistency Correction
+
+Date: 2026-07-29
+
+Implementation Authority: NONE
+
+Notes:
+
+- Applied and atomically froze the exact reviewed lifecycle-consistency correction from proposal baseline `0db357b2d95873b016878c698c277fe4a4d70a9a` and final correction review/evidence baseline `7709b48f93173db7e6f9b04ab17d830acd223cbd` after the renewed explicit `CONFIRM` response.
+- Bound corrected canonical SHA-256 `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`, preserved the original reviewed candidate and canonical freeze history, and kept the original Freeze Record immutable.
+- This is an architecture-only lifecycle wording and acceptance-test protection correction. Architecture semantics and all twenty invariants are unchanged.
+- No product implementation, source, dependency, Database, API, Runtime, Kernel, Engine, AI, UI, Prompt, persistence, deployment, M7, or CBP4 implementation is authorized. `Growth Path AI (CBP4)` remains the only Allowed Next Step.
+
+## Conceptual System Architecture v1.0 - Canonical Freeze
+
+Status: Frozen Canonical Conceptual System Architecture
+
+Date: 2026-07-29
+
+Implementation Authority: NONE
+
+Notes:
+
+- Froze the independently reviewed candidate baseline `f347f070cdf0acccd67ec9565fc1fd35675a51d1` as the canonical Conceptual System Architecture v1.0 after explicit user confirmation.
+- Preserved one Personal Intelligence Kernel, one CSE semantic commit authority, stateless Engines, non-authoritative AI, Memory, Game, Data and Projections, and the governed Reality-to-Learning loop.
+- This is an architecture-only freeze. It does not authorize code, Database Design, API Design, Runtime, Kernel, Engine, AI, UI, Prompt, Provider, Persistence, Deployment, M7, or CBP4 implementation.
+- Dashboard and MDS remain the highest delivery rules; `Growth Path AI (CBP4)` remains the only Allowed Next Step.
+
 ## Technical Architecture v1.1 - Canonical Freeze
 
 Status: Frozen Canonical Technical Architecture
