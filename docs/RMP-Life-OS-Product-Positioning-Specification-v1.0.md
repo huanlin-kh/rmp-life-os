@@ -3,7 +3,7 @@
 中文名：RMP Life OS 产品定位设计 v1.0  
 英文名：Personal Evolution System Positioning Specification
 
-Status: PROPOSED — READY FOR POSITIONING REVIEW  
+Status: FROZEN
 Authority: STRATEGIC PRODUCT POSITIONING  
 Implementation Authority: NONE
 
