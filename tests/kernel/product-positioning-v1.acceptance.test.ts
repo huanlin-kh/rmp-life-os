@@ -90,14 +90,52 @@ describe("RMP Life OS Product Positioning Specification v1.0 freeze", () => {
     const freezePolicy = read("docs/FreezePolicy.md");
     const roadmap = read("docs/RMP-Roadmap.md");
     const changelog = read("docs/CHANGELOG.md");
+    const freezePolicySection = section(
+      freezePolicy,
+      "## Product Positioning Specification v1.0 Frozen",
+    );
     const positioningSection = section(
       roadmap,
       "## Product Positioning Specification v1.0",
     );
 
-    expect(freezePolicy).toContain("## Product Positioning Specification v1.0 Frozen");
-    expect(freezePolicy).toContain(
+    expect(freezePolicy.indexOf("## Product Positioning Specification v1.0 Frozen")).toBeLessThan(
+      freezePolicy.indexOf("## Technical Architecture Specification v1.1 Frozen"),
+    );
+    expect(freezePolicySection).toContain(
       "tests/kernel/product-positioning-v1.acceptance.test.ts",
+    );
+    expect(freezePolicySection).toContain(
+      "Authority: STRATEGIC PRODUCT POSITIONING",
+    );
+    expect(freezePolicySection).toContain("Implementation Authority: NONE");
+    expect(freezePolicySection).toContain("product category");
+    expect(freezePolicySection).toContain(
+      "target users, including the Closed Beta user",
+    );
+    expect(freezePolicySection).toContain(
+      "core problems, value, and differentiation",
+    );
+    expect(freezePolicySection).toContain(
+      "strategic Personal Evolution Loop",
+    );
+    expect(freezePolicySection).toContain(
+      "six product systems and their authority boundaries",
+    );
+    expect(freezePolicySection).toContain(
+      "eight product-design review questions",
+    );
+    expect(freezePolicySection).toContain("new positioning review");
+    expect(freezePolicySection).toContain("explicit user confirmation");
+    expect(freezePolicySection).toContain("versioned freeze record/update");
+    expect(freezePolicySection).toContain(
+      "applicable Architecture Exception handling",
+    );
+    expect(freezePolicySection).toContain(
+      "Dashboard and MDS cannot be bypassed",
+    );
+    expect(freezePolicySection).toContain(
+      "npx vitest run tests/kernel/product-positioning-v1.acceptance.test.ts",
     );
     expect(positioningSection).toContain("Status: Frozen Strategic Positioning");
     expect(positioningSection).toContain("Implementation Authority: NONE");
