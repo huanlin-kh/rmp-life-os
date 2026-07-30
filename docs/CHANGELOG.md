@@ -1,5 +1,24 @@
 # Changelog
 
+## Product Positioning Specification v1.0 - Strategic Freeze
+
+Status: FROZEN
+
+Date: 2026-07-30
+
+Freeze evidence:
+
+- `docs/RMP-Life-OS-Product-Positioning-Specification-v1.0.md`;
+- `docs/ProductPositioningV1Review.md`;
+- `docs/ProductPositioningV1FreezeRecord.md`;
+- `tests/kernel/product-positioning-v1.acceptance.test.ts`.
+
+Notes:
+
+- Froze Personal Evolution System as the product category and strategic positioning.
+- Preserved Kernel / CSE authority, user sovereignty, and identity and gamification boundaries.
+- This strategic freeze makes no runtime or milestone scope change and grants no implementation authority.
+
 ## Technical Architecture v1.1 - Canonical Freeze
 
 Status: Frozen Canonical Technical Architecture

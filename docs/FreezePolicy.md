@@ -144,6 +144,23 @@ Changes to the frozen scope require an Architecture Exception, upstream compatib
 npx vitest run tests/kernel/technical-architecture-v1.1.acceptance.test.ts
 ```
 
+## Product Positioning Specification v1.0 Frozen
+
+Status: FROZEN
+
+Freeze evidence:
+
+- `docs/RMP-Life-OS-Product-Positioning-Specification-v1.0.md`;
+- `docs/ProductPositioningV1Review.md`;
+- `docs/ProductPositioningV1FreezeRecord.md`;
+- `tests/kernel/product-positioning-v1.acceptance.test.ts`.
+
+Authority: STRATEGIC PRODUCT POSITIONING
+
+Implementation Authority: NONE
+
+This freeze defines only the product category, target user, user value, and strategic positioning. It does not change Kernel, M7, or authorize implementation.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
