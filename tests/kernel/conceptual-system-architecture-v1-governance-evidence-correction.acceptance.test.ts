@@ -12,6 +12,8 @@ const AUTHORIZATION_V2_CHECKPOINT =
   "3547d65c7bfc951d6b4535ec6c2abdbdbf34cfd1";
 const AUTHORIZATION_V3_CHECKPOINT =
   "1c1fc4aa49fa806e59219cd04815a201bdbaea73";
+const AUTHORIZATION_V4_CHECKPOINT =
+  "65e8c8830e4fecc4b4fd76afa28f585827b97551";
 const REQUIRED_EX2_PARENT = "7709b48f93173db7e6f9b04ab17d830acd223cbd";
 const ORIGINAL_CANONICAL_FREEZE =
   "282f02fccef0cb9541b10d14e83895c59a8f9302";
@@ -34,6 +36,8 @@ const EX4_PROVENANCE_CORRECTION_CHECKPOINT =
   "e14d911a90719bc73c3e7244c75d89779adaf2af";
 const EX4_REVIEW_GAP_MARKER =
   "Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION";
+const EX4_CURRENT_AUTHORITY_CHECKPOINT =
+  "93c106f92b81ec4fb9b98e65e92e362ba3ec70f6";
 const EX3_FREEZE_RECORD =
   "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md";
 const AUTHORIZATION_BASELINE_PATH = "docs/CSA-V1-EX3-AuthorizationBaseline.md";
@@ -54,6 +58,10 @@ const EX2_LIFECYCLE_TEST_PATH =
 const HEADING = "## CSA-V1-EX3 Refreeze Governance Evidence Correction";
 const UNAUTHORIZED_EX2_HEADING =
   "## Conceptual System Architecture v1.0 Lifecycle Consistency Correction Frozen";
+const OPERATIVE_EX4_FINAL_QUESTION =
+  "是否确认应用 CSA-V1-EX4 已独立评审的 EX3 授权链修复与九路径治理证据纠正，并一次性原子关闭和重新冻结 CSA-V1-EX3 / CSA-V1-EX4？";
+const UNUSED_EX3_ONLY_DRAFT_QUESTION =
+  "是否确认应用 CSA-V1-EX3 已评审的重新冻结治理证据纠正，并将纠正后的治理证据重新冻结？";
 
 const FOUR_DEFECTS = [
   `1. The EX2 Review contains post-closure contradictions: confirmed metadata coexists with pending, future, and not-applied prose.`,
@@ -160,6 +168,49 @@ const TASK5_PATHS = [
   EXCEPTION_PATH,
   EX3_FREEZE_RECORD,
 ] as const;
+
+function finalEx3ExceptionSemanticFailures(source: string): string[] {
+  const failures: string[] = [];
+  const authorization = section(source, "## 1. Authorization Boundary");
+  const defects = section(source, "## 3. Historical Preclosure Four Defects");
+  const closure = section(source, "## 9. Confirmed Closure Evidence");
+  if (metadata(source, "Final Confirmation Question") !== OPERATIVE_EX4_FINAL_QUESTION)
+    failures.push("operative-question-metadata");
+  if (!authorization.includes("historical EX3-only draft question"))
+    failures.push("draft-question-history");
+  if (!authorization.includes("was superseded and was never asked"))
+    failures.push("draft-question-unused");
+  if (!authorization.includes(UNUSED_EX3_ONLY_DRAFT_QUESTION))
+    failures.push("draft-question-preservation");
+  if (authorization.includes("The later confirmation question is exact:"))
+    failures.push("draft-question-current");
+  for (const historicalFinding of [
+    "contained post-closure contradictions",
+    "had added the unpreauthorized second FreezePolicy section",
+    "did not require closure commit",
+    "did not isolate the exact lifecycle-correction entry",
+  ]) {
+    if (!defects.includes(historicalFinding))
+      failures.push(`historical-defect:${historicalFinding}`);
+  }
+  if (!defects.includes("All four historical preclosure defects are closed"))
+    failures.push("defects-current-closure");
+  if (defects.includes("The EX2 Review contains post-closure contradictions"))
+    failures.push("defects-current-tense");
+  if (!closure.includes(`The operative final question recorded in the document metadata — \`${OPERATIVE_EX4_FINAL_QUESTION}\` — received the exact response \`确认\`.`))
+    failures.push("operative-question-reference");
+  if (closure.includes("The exact final question above"))
+    failures.push("ambiguous-question-reference");
+  if (unqualifiedCurrentDefectLines(source).length > 0)
+    failures.push("unqualified-current-defects");
+  return failures;
+}
+
+function unqualifiedCurrentDefectLines(source: string): string[] {
+  const currentDefect =
+    /(The EX2 Review contains post-closure contradictions|EX2 closure added the unpreauthorized|must eventually be removed|lifecycle regression does not require closure commit|CHANGELOG regression does not isolate the exact)/i;
+  return source.split("\n").filter((line) => currentDefect.test(line));
+}
 
 const POLICY_BODY = `Status: APPROVED
 
@@ -506,10 +557,10 @@ function hasSupersededCurrentAuthority(source: string): boolean {
 }
 
 describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
-  const exception = readOptional(EXCEPTION_PATH);
-  const plan = read(PLAN_PATH);
-  const policy = read("docs/FreezePolicy.md");
-  const roadmap = read("docs/RMP-Roadmap.md");
+  const exception = commitFile(AUTHORIZATION_V4_CHECKPOINT, EXCEPTION_PATH);
+  const plan = commitFile(AUTHORIZATION_V4_CHECKPOINT, PLAN_PATH);
+  const policy = commitFile(AUTHORIZATION_V4_CHECKPOINT, "docs/FreezePolicy.md");
+  const roadmap = commitFile(AUTHORIZATION_V4_CHECKPOINT, "docs/RMP-Roadmap.md");
 
   test("registers exact approved governance-only metadata", () => {
     expect(metadata(exception, "Status")).toBe("APPROVED");
@@ -763,14 +814,24 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     expect(currentBlob(AUTHORIZATION_BASELINE_V4_PATH)).toBe(
       blob(checkpoint, AUTHORIZATION_BASELINE_V4_PATH),
     );
-    const ex4 = read(EX4_EXCEPTION_PATH);
+    const ex4 = commitFile(EX4_CURRENT_AUTHORITY_CHECKPOINT, EX4_EXCEPTION_PATH);
     expect(ex4).toContain(
       "Every V1–V4 `current`, `final`, `sole`, successor-baseline, or equality claim has current authorization effect `NONE`.",
     );
-    expect(section(policy, EX4_HEADING)).toContain(
+    expect(
+      section(
+        commitFile(EX4_CURRENT_AUTHORITY_CHECKPOINT, "docs/FreezePolicy.md"),
+        EX4_HEADING,
+      ),
+    ).toContain(
       "Their current authorization effect is `NONE`; no statement inside them supplies present authority.",
     );
-    expect(section(roadmap, EX4_HEADING)).toContain(
+    expect(
+      section(
+        commitFile(EX4_CURRENT_AUTHORITY_CHECKPOINT, "docs/RMP-Roadmap.md"),
+        EX4_HEADING,
+      ),
+    ).toContain(
       "current authorization effect `NONE`",
     );
     if (metadata(exception, "Status") === "APPROVED") {
@@ -817,7 +878,7 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
   });
 
   test("lets prospective EX4 supersede every EX3 current-authority claim", () => {
-    const ex4 = read(EX4_EXCEPTION_PATH);
+    const ex4 = commitFile(EX4_CURRENT_AUTHORITY_CHECKPOINT, EX4_EXCEPTION_PATH);
     expect(ex4).toContain(
       "EX3 AuthorizationBaseline V1, V2, V3, and V4 and their commits are immutable historical evidence only",
     );
@@ -934,8 +995,9 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
       "docs/MilestoneDashboard.md",
     ];
     for (const path of protectedPaths) {
-      expect(read(path)).toBe(commitFile(EX2_CLOSURE, path));
-      expect(currentBlob(path)).toBe(blob(EX2_CLOSURE, path));
+      expect(commitFile(AUTHORIZATION_V4_CHECKPOINT, path)).toBe(
+        commitFile(EX2_CLOSURE, path),
+      );
     }
     expect(sha256(read(protectedPaths[0]!))).toBe(CANONICAL_SHA256);
     expect(section(policy, UNAUTHORIZED_EX2_HEADING)).toBe(
@@ -944,7 +1006,9 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
     const v4Commits = firstAddCommits(AUTHORIZATION_BASELINE_V4_PATH);
     if (v4Commits.length === 1) {
       if (existsSync(EX4_EXCEPTION_PATH)) {
-        expect(read(EX2_LIFECYCLE_TEST_PATH)).toContain(EX4_HEADING);
+        expect(
+          commitFile(EX4_CURRENT_AUTHORITY_CHECKPOINT, EX2_LIFECYCLE_TEST_PATH),
+        ).toContain(EX4_HEADING);
         expect(commitFile(v4Commits[0]!, EX2_LIFECYCLE_TEST_PATH)).not.toContain(
           EX4_HEADING,
         );
@@ -1156,58 +1220,204 @@ describe("CSA-V1-EX3 refreeze governance-evidence authorization", () => {
       externalReviewCheckpointParentMatches("attacker-parent", externalCheckpoint),
     ).toBe(false);
 
-    if (metadata(exception, "Status") === "APPROVED AND CLOSED") {
-      const reviewCheckpoints = firstAddCommits(REVIEW_BASELINE_PATH);
-      expect(reviewCheckpoints).toHaveLength(1);
-      const requiredParent = reviewCheckpoints[0]!;
-      const commits = firstAddCommits(EX3_FREEZE_RECORD);
-      expect(commits).toHaveLength(1);
-      const closure = commits[0]!;
-      expect(() =>
-        execFileSync("git", ["merge-base", "--is-ancestor", closure, "HEAD"]),
-      ).not.toThrow();
-      const parent = parentOf(closure);
-      const freezeRecord = commitFile(closure, EX3_FREEZE_RECORD);
-      expect(parent).toBe(requiredParent);
-      expect(metadata(freezeRecord, "Final EX3 Review Baseline")).toBe(
-        requiredParent,
+    expect(metadata(exception, "Status")).toBe("APPROVED");
+    expect(() => commitFile(AUTHORIZATION_V4_CHECKPOINT, EX3_FREEZE_RECORD)).toThrow();
+  });
+});
+
+describe("CSA-V1-EX3 confirmed governance-evidence closure", () => {
+  const ex4ReviewBaseline =
+    "docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationReviewBaseline.md";
+  const ex4FreezeRecord =
+    "docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationFreezeRecord.md";
+  const finalThirteenPaths = [
+    ...TASK5_PATHS,
+    "docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationReview.md",
+    "tests/kernel/conceptual-system-architecture-v1-authorization-chain-remediation.acceptance.test.ts",
+    EX4_EXCEPTION_PATH,
+    ex4FreezeRecord,
+  ] as const;
+
+  const finalClosureRegistriesMatch = (
+    closurePaths: readonly string[],
+    correctionPaths: readonly string[],
+  ) =>
+    JSON.stringify(closurePaths) === JSON.stringify(finalThirteenPaths) &&
+    JSON.stringify(correctionPaths) === JSON.stringify(TASK5_PATHS) &&
+    new Set(closurePaths).size === 13 &&
+    new Set(correctionPaths).size === 9 &&
+    correctionPaths.every((path, index) => path === closurePaths[index]);
+
+  test("closes the exception and creates the final immutable evidence pair", () => {
+    expect(metadata(read(EXCEPTION_PATH), "Status")).toBe(
+      "APPROVED AND CLOSED",
+    );
+    expect(existsSync(REVIEW_PATH)).toBe(true);
+    expect(existsSync(EX3_FREEZE_RECORD)).toBe(true);
+    expect(metadata(read(EX3_FREEZE_RECORD), "Status")).toBe("FROZEN");
+    expect(metadata(read(EX3_FREEZE_RECORD), "Implementation Authority")).toBe(
+      "NONE",
+    );
+    expect(metadata(read(REVIEW_PATH), "Status")).toBe("PASS");
+    expect(metadata(read(REVIEW_PATH), "Critical Findings")).toBe("0");
+    expect(metadata(read(REVIEW_PATH), "Important Findings")).toBe("0");
+    expect(
+      metadata(read(REVIEW_PATH), "User Governance Evidence Freeze Confirmation"),
+    ).toBe("CONFIRMED");
+    expect(read(REVIEW_PATH)).toContain(
+      "Application occurred only after the exact Task 5 response `确认` and only in the final thirteen-path atomic closure.",
+    );
+  });
+
+  test("locks the exact nine-path correction and final evidence semantics", () => {
+    const record = read(EX3_FREEZE_RECORD);
+    expect(section(record, "## 1. Exact Nine-Path Correction Registry")).toContain(
+      ["```text", ...TASK5_PATHS, "```"].join("\n"),
+    );
+    expect(new Set(TASK5_PATHS).size).toBe(9);
+    for (const finding of [
+      "EX2 LifecycleCorrectionReview was replaced as a whole",
+      "complete unauthorized lifecycle-correction frozen FreezePolicy section was removed",
+      `EX2 closure \`${EX2_CLOSURE}\` to literal parent \`${REQUIRED_EX2_PARENT}\``,
+      "Raw-byte isolation proves",
+    ]) expect(record).toContain(finding);
+    expect(record).toContain(`Corrected Canonical SHA-256: ${CANONICAL_SHA256}`);
+    expect(record).toContain("Dashboard Allowed Next Step: Growth Path AI (CBP4)");
+    expect(record).toContain("Roadmap Byte Zero: PRESERVED");
+    expect(record).toContain("current authorization effect `NONE`");
+    expect(record).not.toContain("Implementation Authority: GRANTED");
+  });
+
+  test("treats the nine paths as the exact ordered subset of the exact thirteen-path closure diff", () => {
+    const durableRule = section(
+      read(EXCEPTION_PATH),
+      "## 7. Durable External Checkpoints and Closure Evidence Rule",
+    );
+    expect(durableRule).toContain(
+      "require its changed paths to equal the exact thirteen-path final closure set",
+    );
+    expect(durableRule).toContain(
+      "contain the exact ordered and unique nine-path EX3 correction registry as a responsibility subset",
+    );
+    expect(durableRule).not.toContain(
+      "require its changed paths to equal the exact nine-path Task 5 set",
+    );
+    expect(
+      finalClosureRegistriesMatch(finalThirteenPaths, TASK5_PATHS),
+    ).toBe(true);
+    for (const [closurePaths, correctionPaths] of [
+      [finalThirteenPaths.slice(1), TASK5_PATHS],
+      [[...finalThirteenPaths, "docs/unauthorized.md"], TASK5_PATHS],
+      [[...finalThirteenPaths].reverse(), TASK5_PATHS],
+      [finalThirteenPaths, TASK5_PATHS.slice(1)],
+      [finalThirteenPaths, [...TASK5_PATHS, "docs/unauthorized.md"]],
+      [finalThirteenPaths, [...TASK5_PATHS].reverse()],
+      [finalThirteenPaths, finalThirteenPaths],
+    ] as const) {
+      expect(finalClosureRegistriesMatch(closurePaths, correctionPaths)).toBe(
+        false,
       );
-      expect(changedPaths(parent, closure)).toEqual([...TASK5_PATHS].sort());
-      expect(blob(closure, "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md")).toBe(
-        blob(EX2_CLOSURE, "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md"),
-      );
-      expect(sha256(commitFile(closure, "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md"))).toBe(
-        CANONICAL_SHA256,
-      );
-      for (const protectedPath of [
-        "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
-        "docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md",
-        "docs/MilestoneDashboard.md",
-      ]) {
-        expect(blob(closure, protectedPath)).toBe(blob(EX2_CLOSURE, protectedPath));
-      }
-      const closurePolicy = commitFile(closure, "docs/FreezePolicy.md");
-      expect(closurePolicy.split(HEADING)).toHaveLength(2);
-      expect(closurePolicy).not.toContain(
-        "## CSA-V1-EX3 Refreeze Governance Evidence Correction Frozen",
-      );
-      expect(closurePolicy).not.toContain(UNAUTHORIZED_EX2_HEADING);
-      const closureRoadmap = commitFile(closure, "docs/RMP-Roadmap.md");
-      expect(closureRoadmap.split("\n", 1)[0]).toBe(
-        commitFile(EX2_CLOSURE, "docs/RMP-Roadmap.md").split("\n", 1)[0],
-      );
-      expect(metadata(commitFile(closure, EXCEPTION_PATH), "Implementation Authority")).toBe(
-        "NONE",
-      );
-      expect(
-        commitFile(closure, "docs/MilestoneDashboard.md")
-          .split("## Allowed Next Step")[1]
-          ?.split("## Forbidden")[0]
-          ?.trim(),
-      ).toBe("- Growth Path AI (CBP4)");
-    } else {
-      expect(metadata(exception, "Status")).toBe("APPROVED");
-      expect(existsSync(EX3_FREEZE_RECORD)).toBe(false);
     }
+  });
+
+  test("keeps the complete final EX3 exception truthful about the operative question and historical defects", () => {
+    const source = read(EXCEPTION_PATH);
+    expect(finalEx3ExceptionSemanticFailures(source)).toEqual([]);
+    for (const path of [EXCEPTION_PATH, EX4_EXCEPTION_PATH]) {
+      expect(unqualifiedCurrentDefectLines(read(path)), path).toEqual([]);
+    }
+    for (const mutation of [
+      source.replace(
+        "historical EX3-only draft question",
+        "later confirmation question",
+      ),
+      source.replace("was superseded and was never asked", "is exact"),
+      source.replace(
+        "contained post-closure contradictions",
+        "contains post-closure contradictions",
+      ),
+      source.replace(
+        "All four historical preclosure defects are closed",
+        "These are governance-evidence defects only",
+      ),
+      source.replace(
+        `The operative final question recorded in the document metadata — \`${OPERATIVE_EX4_FINAL_QUESTION}\` —`,
+        "The exact final question above",
+      ),
+      source.replace(
+        `Final Confirmation Question: ${OPERATIVE_EX4_FINAL_QUESTION}`,
+        `Final Confirmation Question: ${UNUSED_EX3_ONLY_DRAFT_QUESTION}`,
+      ),
+      `${source}\nThe EX2 Review contains post-closure contradictions.`,
+    ]) {
+      expect(finalEx3ExceptionSemanticFailures(mutation)).not.toEqual([]);
+      if (mutation.endsWith("The EX2 Review contains post-closure contradictions."))
+        expect(unqualifiedCurrentDefectLines(mutation)).not.toEqual([]);
+    }
+  });
+
+  test("resolves the shared closure only from unique Git first-add history", () => {
+    const baselineAdds = firstAddCommits(ex4ReviewBaseline);
+    expect(baselineAdds).toEqual([
+      "7df6f77ccdd8e5bd77677d487f25595b968b616b",
+    ]);
+    const ex3Adds = firstAddCommits(EX3_FREEZE_RECORD);
+    const ex4Adds = firstAddCommits(ex4FreezeRecord);
+    expect(ex3Adds).toHaveLength(1);
+    expect(ex4Adds).toHaveLength(1);
+    expect(ex3Adds[0]).toBe(ex4Adds[0]);
+    const closure = ex3Adds[0]!;
+    expect(parentOf(closure)).toBe(baselineAdds[0]);
+    expect(changedPaths(baselineAdds[0]!, closure)).toEqual(
+      [...finalThirteenPaths].sort(),
+    );
+    expect(() =>
+      execFileSync("git", ["merge-base", "--is-ancestor", closure, "HEAD"]),
+    ).not.toThrow();
+    expect(read(EX3_FREEZE_RECORD)).toBe(commitFile(closure, EX3_FREEZE_RECORD));
+    expect(read(ex4ReviewBaseline)).toBe(commitFile(baselineAdds[0]!, ex4ReviewBaseline));
+  });
+
+  test("preserves canonical, Dashboard, old records, Roadmap byte zero, and no extra target", () => {
+    for (const path of [
+      "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
+      "docs/MilestoneDashboard.md",
+      "docs/RMP-Module-Development-Standard.md",
+      "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
+      "docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md",
+    ]) expect(read(path)).toBe(commitFile(AUTHORIZATION_V4_CHECKPOINT, path));
+    expect(sha256(read("docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md"))).toBe(
+      CANONICAL_SHA256,
+    );
+    expect(read("docs/RMP-Roadmap.md").charCodeAt(0)).toBe(
+      commitFile(AUTHORIZATION_V4_CHECKPOINT, "docs/RMP-Roadmap.md").charCodeAt(0),
+    );
+    expect(read("docs/FreezePolicy.md")).not.toContain(UNAUTHORIZED_EX2_HEADING);
+    expect(read("docs/FreezePolicy.md").split(HEADING)).toHaveLength(2);
+    expect(read("docs/RMP-Roadmap.md").split(HEADING)).toHaveLength(2);
+  });
+
+  test("rejects non-vacuous final-record semantic mutations", () => {
+    const record = read(EX3_FREEZE_RECORD);
+    const valid = (source: string) =>
+      metadata(source, "Status") === "FROZEN" &&
+      metadata(source, "Architecture Exception") === "PASS" &&
+      metadata(source, "Implementation Authority") === "NONE" &&
+      metadata(source, "Final Confirmation Response") === "确认" &&
+      section(source, "## 1. Exact Nine-Path Correction Registry").includes(
+        ["```text", ...TASK5_PATHS, "```"].join("\n"),
+      ) &&
+      metadata(source, "Corrected Canonical SHA-256") === CANONICAL_SHA256 &&
+      source.split("current authorization effect `NONE`").length === 2;
+    expect(valid(record)).toBe(true);
+    for (const mutation of [
+      record.replace("Status: FROZEN", "Status: DRAFT"),
+      record.replace("Architecture Exception: PASS", "Architecture Exception: FAIL"),
+      record.replace("Implementation Authority: NONE", "Implementation Authority: GRANTED"),
+      record.replace("Final Confirmation Response: 确认", "Final Confirmation Response: PENDING"),
+      record.replace(TASK5_PATHS[4], "docs/unauthorized.md"),
+      record.replace(CANONICAL_SHA256, "0".repeat(64)),
+      record.replace("current authorization effect `NONE`", "current authorization effect `GRANTED`"),
+    ]) expect(valid(mutation)).toBe(false);
   });
 });

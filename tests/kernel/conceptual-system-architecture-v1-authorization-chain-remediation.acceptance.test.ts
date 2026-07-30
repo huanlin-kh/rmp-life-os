@@ -607,6 +607,125 @@ Notes:
 - Preserved canonical SHA-256 \`1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e\`, Dashboard, MDS, Roadmap byte zero, and the original and EX2 Freeze Records unchanged.
 - Closed and refroze CSA-V1-EX3 and CSA-V1-EX4 without granting fact or implementation authority; \`Growth Path AI (CBP4)\` remains the exact and only Allowed Next Step.`;
 
+const FINAL_CHANGELOG_SHA256 =
+  "015f6dde1738ac77dc2696ea210604e5bf6ffd5c3863fb0907c2e160f8997dd3";
+const REVIEW_BASELINE_CHANGELOG_SHA256 =
+  "47afb4bb177ddda93ff547600def276ad3499d2ddf7454fcf287f75f82308254";
+const FINAL_CHANGELOG_ENTRY_RANGE_SHA256 =
+  "dcd9603582865d4770b06f12d0a263249622744e1160b09bbb8d10afcf2b1c13";
+const FINAL_CHANGELOG_PREFIX_SHA256 =
+  "2d68c5b88ac4872c603d66e65137074cfbf18827dfe756250942f8a213694071";
+const FINAL_CHANGELOG_SUFFIX_SHA256 =
+  "fd53173b388f7ff1d99cf705dfeceec812718289de01636a376c9c0431009d22";
+
+function digest(source: Buffer): string {
+  return createHash("sha256").update(source).digest("hex");
+}
+
+function mutateByte(source: Buffer, index: number, value: number): Buffer {
+  const result = Buffer.from(source);
+  result[index] = value;
+  return result;
+}
+
+function removeByte(source: Buffer, index: number): Buffer {
+  return Buffer.concat([source.subarray(0, index), source.subarray(index + 1)]);
+}
+
+function insert(source: Buffer, index: number, bytes: Buffer): Buffer {
+  return Buffer.concat([source.subarray(0, index), bytes, source.subarray(index)]);
+}
+
+function validateFinalChangelogIsolation(
+  current: Buffer,
+  reviewBaselineParent: Buffer,
+): boolean {
+  const heading = Buffer.from(
+    "## CSA-V1-EX4 — EX3 Authorization Chain Remediation Atomic Closure",
+  );
+  const occurrences: number[] = [];
+  for (let index = current.indexOf(heading); index >= 0; ) {
+    occurrences.push(index);
+    index = current.indexOf(heading, index + heading.length);
+  }
+  if (occurrences.length !== 1) return false;
+  const start = occurrences[0]!;
+  const separator = current.indexOf(
+    Buffer.from("\n## "),
+    start + heading.length,
+  );
+  if (separator < 0) return false;
+  const endExclusive = separator + 1;
+  const range = current.subarray(start, endExclusive);
+  const prefix = current.subarray(0, start);
+  const suffix = current.subarray(endExclusive);
+  return (
+    start === 13 &&
+    endExclusive === 1143 &&
+    range.length === 1130 &&
+    digest(current) === FINAL_CHANGELOG_SHA256 &&
+    digest(reviewBaselineParent) === REVIEW_BASELINE_CHANGELOG_SHA256 &&
+    digest(range) === FINAL_CHANGELOG_ENTRY_RANGE_SHA256 &&
+    digest(prefix) === FINAL_CHANGELOG_PREFIX_SHA256 &&
+    digest(suffix) === FINAL_CHANGELOG_SUFFIX_SHA256 &&
+    range.equals(Buffer.from(`${EXACT_EX4_CHANGELOG_ENTRY}\n\n`)) &&
+    range.subarray(-2).equals(Buffer.from("\n\n")) &&
+    Buffer.concat([prefix, suffix]).equals(reviewBaselineParent)
+  );
+}
+
+const UNQUALIFIED_FINAL_STALE_PATTERN =
+  /(Final Refreeze Confirmation remains `?PENDING`?|current EX4 chain is prospective|current prospective authority|Future Task 6|defects? (?:are|remain) (?:preserved and )?unapplied|remains? pending|No correction is applied|authorizes no correction application|Suitable only to proceed|Only the future uniquely|remain prohibited until)/i;
+const HISTORICAL_QUALIFIER_PATTERN =
+  /(At Task 3 review time|Before final confirmation|Historical preclosure|Historical Event|At the Event D checkpoint|At `Status: APPROVED`|historical evidence|historical rule)/i;
+const FINAL_REVIEW_TEMPORAL_SCOPE =
+  "Sections 1–9 are immutable Task 3 preclosure evidence. After CONFIRMED closure, their PENDING, prospective, future, and unapplied statements describe the Task 3 review-time state only and do not describe current state.";
+
+function unqualifiedFinalStaleLines(source: string): string[] {
+  return source
+    .split("\n")
+    .filter(
+      (line) =>
+        UNQUALIFIED_FINAL_STALE_PATTERN.test(line) &&
+        !HISTORICAL_QUALIFIER_PATTERN.test(line),
+    );
+}
+
+function finalReviewOverlayFailures(source: string, baseline: string): string[] {
+  const failures: string[] = [];
+  const firstSection = "## 1. Independent Reviewer Provenance and Scope";
+  const baselineStart = baseline.indexOf(firstSection);
+  const sourceStart = source.indexOf(firstSection);
+  if (baselineStart < 0 || sourceStart < 0) return ["first-section"];
+  const baselinePreamble = baseline.slice(0, baselineStart);
+  const expectedPreamble = baselinePreamble.replace(
+    "User Final Refreeze Confirmation: PENDING\n\n",
+    [
+      "User Final Refreeze Confirmation: CONFIRMED",
+      "",
+      "Final Confirmation Response: 确认",
+      "",
+      "Final Atomic Closure Parent: 7df6f77ccdd8e5bd77677d487f25595b968b616b",
+      "",
+      "Final Atomic Closure Evidence: docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationFreezeRecord.md",
+      "",
+      `Temporal Scope: ${FINAL_REVIEW_TEMPORAL_SCOPE}`,
+      "",
+      "",
+    ].join("\n"),
+  );
+  if (source.slice(0, sourceStart) !== expectedPreamble)
+    failures.push("metadata-overlay");
+  if (!Buffer.from(source.slice(sourceStart)).equals(Buffer.from(baseline.slice(baselineStart))))
+    failures.push("task3-body-bytes");
+  if (source.includes("## 10.")) failures.push("section-10");
+  for (const term of ["PENDING", "prospective", "future", "unapplied"]) {
+    if (!FINAL_REVIEW_TEMPORAL_SCOPE.includes(term))
+      failures.push(`temporal-scope:${term}`);
+  }
+  return failures;
+}
+
 const EXACT_FINAL_CONFIRMATION =
   "是否确认应用 CSA-V1-EX4 已独立评审的 EX3 授权链修复与九路径治理证据纠正，并一次性原子关闭和重新冻结 CSA-V1-EX3 / CSA-V1-EX4？";
 
@@ -1708,10 +1827,10 @@ function hasForbiddenAuthority(source: string): boolean {
 }
 
 describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
-  const exception = existsSync(EX4_EXCEPTION) ? read(EX4_EXCEPTION) : "";
-  const plan = existsSync(EX4_PLAN) ? read(EX4_PLAN) : "";
-  const policy = read(POLICY_PATH);
-  const roadmap = read(ROADMAP_PATH);
+  const exception = commitFile(CURRENT_AUTHORITY_CHECKPOINT, EX4_EXCEPTION);
+  const plan = commitFile(CURRENT_AUTHORITY_CHECKPOINT, EX4_PLAN);
+  const policy = commitFile(CURRENT_AUTHORITY_CHECKPOINT, POLICY_PATH);
+  const roadmap = commitFile(CURRENT_AUTHORITY_CHECKPOINT, ROADMAP_PATH);
 
   test("starts from the exact external-authorized parent and exact Task 1 paths", () => {
     const commits = firstAdds(EX4_EXCEPTION);
@@ -1811,18 +1930,18 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     }
     expect(gapClosures).toHaveLength(1);
     const currentCheckpoint = gapClosures[0]!;
-    expect(read(EX4_EXCEPTION)).toBe(
+    expect(commitFile(TASK4_PARENT, EX4_EXCEPTION)).toBe(
       commitFile(currentCheckpoint, EX4_EXCEPTION),
     );
-    expect(read(EX4_PLAN)).toBe(commitFile(currentCheckpoint, EX4_PLAN));
+    expect(commitFile(TASK4_PARENT, EX4_PLAN)).toBe(commitFile(currentCheckpoint, EX4_PLAN));
     expect(section(policy, HEADING)).toBe(
       section(commitFile(currentCheckpoint, POLICY_PATH), HEADING),
     );
     expect(section(roadmap, HEADING)).toBe(
       section(commitFile(currentCheckpoint, ROADMAP_PATH), HEADING),
     );
-    expect(read(EX3_TEST)).toBe(commitFile(currentCheckpoint, EX3_TEST));
-    expect(read(EX2_LIFECYCLE_TEST)).toBe(
+    expect(commitFile(TASK4_PARENT, EX3_TEST)).toBe(commitFile(currentCheckpoint, EX3_TEST));
+    expect(commitFile(TASK4_PARENT, EX2_LIFECYCLE_TEST)).toBe(
       commitFile(currentCheckpoint, EX2_LIFECYCLE_TEST),
     );
   });
@@ -1887,13 +2006,15 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
 
   test("covers every real exception path block in the parsed registry", () => {
     expect(exactInitialTask1RegistryMatches(exception)).toBe(true);
-    const registeredBlocks = [
+    const registeredBlocks: readonly (readonly string[])[] = [
       TASK1_PATHS,
-      ...EXCEPTION_STAGE_REGISTRY.flatMap(
-        ([_heading, blocks]) => blocks,
-      ).filter((block) =>
+      ...EXCEPTION_STAGE_REGISTRY.flatMap<readonly string[]>(
+        ([_heading, blocks]): readonly (readonly string[])[] =>
+          blocks as readonly (readonly string[])[],
+      ).filter((block: readonly string[]) =>
         block.every(
-          (line) => line.startsWith("docs/") || line.startsWith("tests/"),
+          (line: string) =>
+            line.startsWith("docs/") || line.startsWith("tests/"),
         ),
       ),
     ];
@@ -2019,12 +2140,272 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
     expect(exception).toContain(
       `Ask exactly:\n\n\`\`\`text\n${EXACT_FINAL_CONFIRMATION}\n\`\`\``,
     );
-    expect(existsSync(FREEZE_RECORD_PATH)).toBe(false);
+    expect(() => commitFile(CURRENT_AUTHORITY_CHECKPOINT, FREEZE_RECORD_PATH)).toThrow();
     if (existsSync(REVIEW_BASELINE_PATH)) {
       expect(read(REVIEW_BASELINE_PATH)).toContain(
         "User Final Refreeze Confirmation: PENDING",
       );
     }
+  });
+});
+
+describe("CSA-V1-EX4 final atomic closure", () => {
+  test("records confirmed closure without implementation authority", () => {
+    expect(read(EX4_EXCEPTION)).toContain("Status: APPROVED AND CLOSED");
+    expect(
+      read("docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md"),
+    ).toContain("Status: APPROVED AND CLOSED");
+    expect(read(EX4_EXCEPTION)).toContain("Final Refreeze Confirmation: CONFIRMED");
+    expect(existsSync(FREEZE_RECORD_PATH)).toBe(true);
+    expect(read(FREEZE_RECORD_PATH)).toContain("Status: FROZEN");
+    expect(read(FREEZE_RECORD_PATH)).toContain("Implementation Authority: NONE");
+  });
+
+  test("uses only the exact final metadata overlay on the byte-exact Task 3 Review body", () => {
+    const baseline = commitFile(
+      "7df6f77ccdd8e5bd77677d487f25595b968b616b",
+      REVIEW_PATH,
+    );
+    const source = read(REVIEW_PATH);
+    expect(finalReviewOverlayFailures(source, baseline)).toEqual([]);
+    for (const mutation of [
+      source.replace(`\nTemporal Scope: ${FINAL_REVIEW_TEMPORAL_SCOPE}\n`, "\n"),
+      ...["PENDING", "prospective", "future", "unapplied"].map((term) =>
+        source.replace(
+          `Temporal Scope: ${FINAL_REVIEW_TEMPORAL_SCOPE}`,
+          `Temporal Scope: ${FINAL_REVIEW_TEMPORAL_SCOPE.replace(term, "")}`,
+        ),
+      ),
+      source.replace(
+        "Implementation Authority: NONE",
+        "Implementation Authority: GRANTED",
+      ),
+      source.replace(
+        "Final Atomic Closure Evidence:",
+        "Extra Metadata: forbidden\n\nFinal Atomic Closure Evidence:",
+      ),
+      `${source}\n## 10. Final Confirmation and Closure Evidence\nforbidden\n`,
+      source.replace(
+        "Scope is strictly CSA-V1-EX4 Task 3.",
+        "Scope is broadly CSA-V1-EX4 Task 3.",
+      ),
+    ]) {
+      expect(finalReviewOverlayFailures(mutation, baseline)).not.toEqual([]);
+    }
+
+    expect(read(EX4_EXCEPTION)).toContain("Status: APPROVED AND CLOSED");
+    expect(read(FREEZE_RECORD_PATH)).toContain("Status: FROZEN");
+    expect(read(FREEZE_RECORD_PATH)).toContain("Implementation Authority: NONE");
+    const ex3Freeze =
+      "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md";
+    expect(read(ex3Freeze)).toContain("Status: FROZEN");
+    expect(read(ex3Freeze)).toContain("Implementation Authority: NONE");
+    const baselineAdds = firstAdds(REVIEW_BASELINE_PATH);
+    const closureAdds = firstAdds(FREEZE_RECORD_PATH);
+    const ex3ClosureAdds = firstAdds(ex3Freeze);
+    expect(baselineAdds).toEqual([
+      "7df6f77ccdd8e5bd77677d487f25595b968b616b",
+    ]);
+    expect(closureAdds).toHaveLength(1);
+    expect(ex3ClosureAdds).toEqual(closureAdds);
+    expect(git("rev-parse", `${closureAdds[0]}^`)).toBe(baselineAdds[0]);
+    expect(changedPaths(baselineAdds[0]!, closureAdds[0]!)).toEqual(
+      [...FINAL_CLOSURE_PATHS].sort(),
+    );
+  });
+
+  test("preserves PASS findings while temporally scoping the immutable Task 3 Review body", () => {
+    const finalReview = read(REVIEW_PATH);
+    expect(finalReview).toContain("Status: PASS");
+    expect(finalReview).toContain("Critical Findings: 0");
+    expect(finalReview).toContain("Important Findings: 0");
+    expect(finalReview).toContain("Architecture Exception: PASS");
+    expect(finalReview).toContain("Implementation Authority: NONE");
+    expect(finalReview).toContain(`Temporal Scope: ${FINAL_REVIEW_TEMPORAL_SCOPE}`);
+    expect(finalReview).not.toContain("## 10.");
+  });
+
+  test("rejects unqualified preclosure semantics across every current closure document", () => {
+    const currentClosureDocuments = [
+      EX4_EXCEPTION,
+      POLICY_PATH,
+      ROADMAP_PATH,
+      "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md",
+      "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md",
+      "docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md",
+      FREEZE_RECORD_PATH,
+    ];
+    for (const path of currentClosureDocuments) {
+      expect(unqualifiedFinalStaleLines(read(path)), path).toEqual([]);
+    }
+    for (const mutation of [
+      `${read(EX4_EXCEPTION)}\nThe current EX4 chain is prospective.`,
+      `${read(POLICY_PATH)}\nFuture Task 6 will apply the correction.`,
+      `${read(ROADMAP_PATH)}\nThe four defects remain pending.`,
+      `${read(FREEZE_RECORD_PATH)}\nNo correction is applied.`,
+    ]) {
+      expect(unqualifiedFinalStaleLines(mutation)).not.toEqual([]);
+    }
+  });
+
+  test("isolates the exact current EX4 CHANGELOG entry from ReviewBaseline raw bytes", () => {
+    const current = readFileSync("docs/CHANGELOG.md");
+    const parent = commitBuffer(
+      "7df6f77ccdd8e5bd77677d487f25595b968b616b",
+      "docs/CHANGELOG.md",
+    );
+    expect(validateFinalChangelogIsolation(current, parent)).toBe(true);
+    const headingStart = current.indexOf(
+      Buffer.from(
+        "## CSA-V1-EX4 — EX3 Authorization Chain Remediation Atomic Closure",
+      ),
+    );
+    const entryEnd = current.indexOf(Buffer.from("\n## "), headingStart) + 1;
+    const entry = current.subarray(headingStart, entryEnd);
+    for (const mutation of [
+      mutateByte(current, headingStart + 100, 0x58),
+      mutateByte(current, 0, 0x58),
+      mutateByte(current, entryEnd + 100, 0x58),
+      insert(current, entryEnd, entry),
+      Buffer.from(
+        current
+          .toString("utf8")
+          .replace(
+            "## CSA-V1-EX4 — EX3 Authorization Chain Remediation Atomic Closure",
+            "## CSA-V1-EX4 — Wrong Closure Heading",
+          ),
+      ),
+      insert(current, headingStart, Buffer.from(EXACT_EX4_CHANGELOG_ENTRY + "\n\n")),
+      removeByte(current, entryEnd - 1),
+      insert(current, entryEnd, Buffer.from("\n")),
+      Buffer.from(current.toString("utf8").replaceAll("\n", "\r\n")),
+    ]) {
+      expect(validateFinalChangelogIsolation(mutation, parent)).toBe(false);
+    }
+  });
+
+  test("records final non-record closure file and test hashes plus raw CHANGELOG evidence", () => {
+    const ex3Record = read(
+      "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md",
+    );
+    const ex4Record = read(FREEZE_RECORD_PATH);
+    for (const record of [ex3Record, ex4Record]) {
+      expect(record).toContain("## Final Non-Circular Closure Evidence Hashes");
+      for (const path of FINAL_CLOSURE_PATHS.filter(
+        (path) =>
+          path !== FREEZE_RECORD_PATH &&
+          path !==
+            "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md",
+      )) {
+        expect(record).toContain(`\`${path}\` | \`${sha256(read(path))}\``);
+      }
+      expect(record).toContain(`Final CHANGELOG SHA-256: ${FINAL_CHANGELOG_SHA256}`);
+      expect(record).toContain(
+        `ReviewBaseline CHANGELOG SHA-256: ${REVIEW_BASELINE_CHANGELOG_SHA256}`,
+      );
+      expect(record).toContain(
+        `Final EX4 Entry Range SHA-256: ${FINAL_CHANGELOG_ENTRY_RANGE_SHA256}`,
+      );
+      expect(record).toContain(
+        "FreezeRecord self/sibling hashes: NOT RECORDED TO AVOID CIRCULARITY",
+      );
+    }
+  });
+
+  test("locks authorization A-D, hashes, protected facts, and exact thirteen paths", () => {
+    const record = read(FREEZE_RECORD_PATH);
+    for (const event of ["Event A", "Event B", "Event C", "Event D"]) {
+      expect(record).toContain(event);
+    }
+    expect(record).toContain(
+      `EX4 Proposal SHA-256: ${REVISED_PROPOSAL_SHA256}`,
+    );
+    expect(record).toContain(`EX4 Pre-closure Review SHA-256: ${REVIEW_SHA256}`);
+    expect(record).toContain(
+      `EX4 Final Review SHA-256: ${sha256(read(REVIEW_PATH))}`,
+    );
+    expect(record).toContain(
+      "EX4 ReviewBaseline SHA-256: 687f4dd8def8e7ac46ba1b03674d9920059aa86efb63c03e0ef7571b570b0c36",
+    );
+    expect(record).toContain(CANONICAL_SHA256);
+    expect(record).toContain("Dashboard Allowed Next Step: Growth Path AI (CBP4)");
+    expect(record).toContain("Roadmap Byte Zero: PRESERVED");
+    expect(section(record, "## 2. Exact Thirteen-Path Final Closure Registry")).toContain(
+      ["```text", ...FINAL_CLOSURE_PATHS, "```"].join("\n"),
+    );
+    expect(new Set(FINAL_CLOSURE_PATHS).size).toBe(13);
+    expect(record).not.toContain("Implementation Authority: GRANTED");
+  });
+
+  test("resolves one shared immediate-child closure and permits only future descendants", () => {
+    const baselineAdds = firstAdds(REVIEW_BASELINE_PATH);
+    expect(baselineAdds).toEqual([
+      "7df6f77ccdd8e5bd77677d487f25595b968b616b",
+    ]);
+    const ex3Freeze =
+      "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md";
+    const ex3Adds = firstAdds(ex3Freeze);
+    const ex4Adds = firstAdds(FREEZE_RECORD_PATH);
+    expect(ex3Adds).toHaveLength(1);
+    expect(ex4Adds).toHaveLength(1);
+    expect(ex3Adds[0]).toBe(ex4Adds[0]);
+    const closure = ex4Adds[0]!;
+    expect(git("rev-parse", `${closure}^`)).toBe(baselineAdds[0]);
+    expect(changedPaths(baselineAdds[0]!, closure)).toEqual(
+      [...FINAL_CLOSURE_PATHS].sort(),
+    );
+    expect(() => git("merge-base", "--is-ancestor", closure, "HEAD")).not.toThrow();
+    expect(read(FREEZE_RECORD_PATH)).toBe(commitFile(closure, FREEZE_RECORD_PATH));
+    expect(read(ex3Freeze)).toBe(commitFile(closure, ex3Freeze));
+    expect(read(REVIEW_BASELINE_PATH)).toBe(
+      commitFile(baselineAdds[0]!, REVIEW_BASELINE_PATH),
+    );
+  });
+
+  test("preserves proposal, baseline, canonical, Dashboard, MDS, old records, and exact CHANGELOG entry", () => {
+    expect(read(PROPOSAL_PATH)).toBe(commitFile(REVISED_PROPOSAL_CHECKPOINT, PROPOSAL_PATH));
+    expect(read(REVIEW_BASELINE_PATH)).toBe(
+      commitFile("7df6f77ccdd8e5bd77677d487f25595b968b616b", REVIEW_BASELINE_PATH),
+    );
+    for (const path of [
+      "docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md",
+      "docs/MilestoneDashboard.md",
+      "docs/RMP-Module-Development-Standard.md",
+      "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
+      "docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md",
+    ]) expect(read(path)).toBe(commitFile(TASK4_PARENT, path));
+    expect(read(ROADMAP_PATH).charCodeAt(0)).toBe(
+      commitFile(TASK4_PARENT, ROADMAP_PATH).charCodeAt(0),
+    );
+    const changelog = read("docs/CHANGELOG.md");
+    expect(changelog.startsWith(`# Changelog\n\n${EXACT_EX4_CHANGELOG_ENTRY}\n\n## Conceptual System Architecture v1.0 - Lifecycle Consistency Correction Freeze`)).toBe(true);
+    expect(changelog.split(EXACT_EX4_CHANGELOG_ENTRY)).toHaveLength(2);
+  });
+
+  test("rejects non-vacuous FreezeRecord semantic mutations", () => {
+    const record = read(FREEZE_RECORD_PATH);
+    const valid = (source: string) =>
+      source.includes("Status: FROZEN") &&
+      source.includes("Architecture Exception: PASS") &&
+      source.includes("Implementation Authority: NONE") &&
+      source.includes("Final Confirmation Response: 确认") &&
+      section(source, "## 2. Exact Thirteen-Path Final Closure Registry").includes(
+        ["```text", ...FINAL_CLOSURE_PATHS, "```"].join("\n"),
+      ) &&
+      source.includes(REVISED_PROPOSAL_SHA256) &&
+      source.split("\n").includes(`Corrected Canonical SHA-256: ${CANONICAL_SHA256}`) &&
+      source.split("current authorization effect `NONE`").length === 2;
+    expect(valid(record)).toBe(true);
+    for (const mutation of [
+      record.replace("Status: FROZEN", "Status: DRAFT"),
+      record.replace("Architecture Exception: PASS", "Architecture Exception: FAIL"),
+      record.replace("Implementation Authority: NONE", "Implementation Authority: GRANTED"),
+      record.replace("Final Confirmation Response: 确认", "Final Confirmation Response: PENDING"),
+      record.replace(FINAL_CLOSURE_PATHS[6], "docs/unauthorized.md"),
+      record.replace(REVISED_PROPOSAL_SHA256, "0".repeat(64)),
+      record.replace(CANONICAL_SHA256, "1".repeat(64)),
+      record.replace("current authorization effect `NONE`", "current authorization effect `GRANTED`"),
+    ]) expect(valid(mutation)).toBe(false);
   });
 });
 
@@ -2522,14 +2903,17 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
       ),
     ).toBe(true);
     for (const path of EX3_NINE_PATH_CORRECTION) {
-      if (path === EX4_TEST || !existsSync(path)) continue;
-      expect(read(path)).toBe(commitFile(TASK2_PARENT, path));
+      if (
+        path === "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md" ||
+        path === "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md"
+      ) continue;
+      expect(commitFile(TASK3_PARENT, path)).toBe(commitFile(TASK2_PARENT, path));
     }
   });
 });
 
 describe("CSA-V1-EX4 independent authorization-chain remediation review", () => {
-  const review = existsSync(REVIEW_PATH) ? read(REVIEW_PATH) : "";
+  const review = commitFile(TASK3_REVIEW_CHECKPOINT, REVIEW_PATH);
   const proposal = read(PROPOSAL_PATH);
 
   test("exists and parses every PASS review requirement semantically", () => {
@@ -2596,7 +2980,7 @@ describe("CSA-V1-EX4 independent authorization-chain remediation review", () => 
     expect(changedPaths(TASK3_PARENT, commits[0]!)).toEqual(
       [...TASK3_PATHS].sort(),
     );
-    expect(read(REVIEW_PATH)).toBe(commitFile(commits[0]!, REVIEW_PATH));
+    expect(review).toBe(commitFile(commits[0]!, REVIEW_PATH));
   });
 
   test("rejects fake PASS, authority widening, missing evidence, and altered risks semantically", () => {
@@ -2721,9 +3105,11 @@ describe("CSA-V1-EX4 independent authorization-chain remediation review", () => 
     ]);
     for (const path of EX3_NINE_PATH_CORRECTION) {
       if (absentAtBaseline.has(path)) {
-        expect(existsSync(path)).toBe(false);
+        expect(() => commitFile(TASK3_REVIEW_CHECKPOINT, path)).toThrow();
       } else {
-        expect(read(path)).toBe(commitFile(TASK2_PARENT, path));
+        expect(commitFile(TASK3_REVIEW_CHECKPOINT, path)).toBe(
+          commitFile(TASK2_PARENT, path),
+        );
       }
     }
     const reviewCommit = firstAdds(REVIEW_PATH)[0]!;
@@ -2758,7 +3144,9 @@ describe("CSA-V1-EX4 independent authorization-chain remediation review", () => 
         remediationPaths,
       ),
     ).toBe(true);
-    for (const mutation of [
+    const mutations: ReadonlyArray<
+      readonly [string, readonly string[], string, readonly string[]]
+    > = [
       ["0".repeat(40), committedTask3Paths, TASK3_REVIEW_CHECKPOINT, remediationPaths],
       [TASK3_PARENT, [...committedTask3Paths, "docs/unauthorized.md"], TASK3_REVIEW_CHECKPOINT, remediationPaths],
       [TASK3_PARENT, committedTask3Paths.slice(1), TASK3_REVIEW_CHECKPOINT, remediationPaths],
@@ -2766,14 +3154,17 @@ describe("CSA-V1-EX4 independent authorization-chain remediation review", () => 
       [TASK3_PARENT, committedTask3Paths, "0".repeat(40), remediationPaths],
       [TASK3_PARENT, committedTask3Paths, TASK3_REVIEW_CHECKPOINT, [...remediationPaths, "docs/unauthorized.md"]],
       [TASK3_PARENT, committedTask3Paths, TASK3_REVIEW_CHECKPOINT, []],
-    ] as const) {
+    ];
+    for (const mutation of mutations) {
       expect(validatesCompleteTask3History(...mutation)).toBe(false);
     }
   });
 
   test("preserves current authority, canonical, Dashboard, MDS, old records, and Roadmap byte zero", () => {
     expect(reviewGapCommits()).toEqual([CURRENT_AUTHORITY_CHECKPOINT]);
-    expect(commitFile(TASK3_PARENT, EX4_EXCEPTION)).toBe(read(EX4_EXCEPTION));
+    expect(commitFile(TASK3_PARENT, EX4_EXCEPTION)).toBe(
+      commitFile(TASK3_REVIEW_CHECKPOINT, EX4_EXCEPTION),
+    );
     expect(sha256(read("docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md"))).toBe(
       CANONICAL_SHA256,
     );
@@ -2783,7 +3174,9 @@ describe("CSA-V1-EX4 independent authorization-chain remediation review", () => 
       "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
       "docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md",
     ]) {
-      expect(read(path)).toBe(commitFile(TASK3_PARENT, path));
+      expect(commitFile(TASK3_REVIEW_CHECKPOINT, path)).toBe(
+        commitFile(TASK3_PARENT, path),
+      );
     }
     expect(read(ROADMAP_PATH).charCodeAt(0)).toBe(
       commitFile(TASK3_PARENT, ROADMAP_PATH).charCodeAt(0),
@@ -2798,7 +3191,7 @@ describe("CSA-V1-EX4 independent authorization-chain remediation review", () => 
         "User Final Refreeze Confirmation: PENDING",
       );
     }
-    expect(existsSync(FREEZE_RECORD_PATH)).toBe(false);
+    expect(() => commitFile(TASK3_REVIEW_CHECKPOINT, FREEZE_RECORD_PATH)).toThrow();
   });
 });
 
@@ -2871,12 +3264,20 @@ describe("CSA-V1-EX4 immutable mechanical ReviewBaseline", () => {
   });
 
   test("binds current proposal and PASS review bytes plus complete Task 3 history", () => {
+    const reviewBaselineAdds = firstAdds(REVIEW_BASELINE_PATH);
+    expect(reviewBaselineAdds).toEqual([
+      "7df6f77ccdd8e5bd77677d487f25595b968b616b",
+    ]);
+    const reviewBaseline = reviewBaselineAdds[0]!;
     expect(sha256(read(PROPOSAL_PATH))).toBe(REVISED_PROPOSAL_SHA256);
     expect(git("rev-parse", `HEAD:${PROPOSAL_PATH}`)).toBe(
       "d6ca18a987275d1d4905ab79aa538b649ed033ae",
     );
-    expect(sha256(read(REVIEW_PATH))).toBe(REVIEW_SHA256);
-    expect(git("rev-parse", `HEAD:${REVIEW_PATH}`)).toBe(
+    expect(sha256(commitFile(TASK4_PARENT, REVIEW_PATH))).toBe(REVIEW_SHA256);
+    expect(git("rev-parse", `${reviewBaseline}:${REVIEW_PATH}`)).toBe(
+      "50f8ede916f786c1ff718dd2efd9fcd886de6f81",
+    );
+    expect(git("rev-parse", `HEAD:${REVIEW_PATH}`)).not.toBe(
       "50f8ede916f786c1ff718dd2efd9fcd886de6f81",
     );
     expect(firstAdds(REVIEW_PATH)).toEqual([TASK3_REVIEW_CHECKPOINT]);
@@ -2890,11 +3291,30 @@ describe("CSA-V1-EX4 immutable mechanical ReviewBaseline", () => {
     expect(changedPaths(TASK3_REVIEW_CHECKPOINT, TASK4_PARENT)).toEqual([
       EX4_TEST,
     ]);
-    expect(commitFile(TASK4_PARENT, REVIEW_PATH)).toBe(read(REVIEW_PATH));
+    expect(commitFile(TASK4_PARENT, REVIEW_PATH)).toBe(
+      commitFile(TASK3_REVIEW_CHECKPOINT, REVIEW_PATH),
+    );
   });
 
   test("inherits Event D protected evidence rather than historical authority bytes", () => {
     expect(reviewGapCommits()).toEqual([CURRENT_AUTHORITY_CHECKPOINT]);
+    const reviewBaselineAdds = firstAdds(REVIEW_BASELINE_PATH);
+    expect(reviewBaselineAdds).toEqual([
+      "7df6f77ccdd8e5bd77677d487f25595b968b616b",
+    ]);
+    const reviewBaseline = reviewBaselineAdds[0]!;
+    const finalClosureTargets = new Set([
+      EX4_EXCEPTION,
+      POLICY_PATH,
+      ROADMAP_PATH,
+      EX3_TEST,
+      EX2_LIFECYCLE_TEST,
+    ]);
+    const protectedBlobMatches = (
+      sourceCommit: string,
+      path: string,
+      expectedBlob: string,
+    ) => git("rev-parse", `${sourceCommit}:${path}`) === expectedBlob;
     for (const [path, blob, digest] of [
       [EX4_EXCEPTION, "3e7c87842a0b7c0ac689d5dd50300f3e5f31f558", "405764d24ea22cb6e634c1679e01b4e63d89edc70f2f3cf47d1ce15cfca35b56"],
       [EX4_PLAN, "93dfa88b7e6c4f4977ad3987110e1fc8ddd56ae9", "dd7b1a28b71d88cff5309f5c5cb1dcf9f19746d35a6985e10749e7905250dd87"],
@@ -2903,14 +3323,19 @@ describe("CSA-V1-EX4 immutable mechanical ReviewBaseline", () => {
       [EX3_TEST, "f361076a836188281497b2fb5125dd36adb668a7", "4d40ad121fbc839bb19d0b0cc3cefe640fbcfce039fda5e674b43655c739703b"],
       [EX2_LIFECYCLE_TEST, "ad6f30b7f001458cd4f9d2ebb4558b78052eb159", "bd8288163f21f6d4de88807d3846b7657dff3c6b16ea517764c37338c18193db"],
     ] as const) {
-      expect(git("rev-parse", `HEAD:${path}`)).toBe(blob);
-      expect(sha256(read(path))).toBe(digest);
-      expect(read(path)).toBe(commitFile(CURRENT_AUTHORITY_CHECKPOINT, path));
+      expect(protectedBlobMatches(reviewBaseline, path, blob)).toBe(true);
+      expect(protectedBlobMatches("HEAD", path, blob)).toBe(
+        !finalClosureTargets.has(path),
+      );
+      expect(sha256(commitFile(reviewBaseline, path))).toBe(digest);
+      expect(commitFile(reviewBaseline, path)).toBe(
+        commitFile(CURRENT_AUTHORITY_CHECKPOINT, path),
+      );
     }
-    expect(sha256(section(read(POLICY_PATH), HEADING))).toBe(
+    expect(sha256(section(commitFile("7df6f77ccdd8e5bd77677d487f25595b968b616b", POLICY_PATH), HEADING))).toBe(
       "8fbe098ae820d02e1cfb713d6e336155badd404dd8952c07e0ba4edff99ce286",
     );
-    expect(sha256(section(read(ROADMAP_PATH), HEADING))).toBe(
+    expect(sha256(section(commitFile("7df6f77ccdd8e5bd77677d487f25595b968b616b", ROADMAP_PATH), HEADING))).toBe(
       "b61567db06dccbaa097b8f00b518ffb50066fe038a9b8894d287725765f36d62",
     );
   });
@@ -2981,19 +3406,22 @@ describe("CSA-V1-EX4 immutable mechanical ReviewBaseline", () => {
     ]);
     for (const path of EX3_NINE_PATH_CORRECTION) {
       if (absentAtParent.has(path)) {
-        expect(existsSync(path)).toBe(false);
+        expect(() => commitFile("7df6f77ccdd8e5bd77677d487f25595b968b616b", path)).toThrow();
       } else {
-        expect(read(path)).toBe(commitFile(TASK4_PARENT, path));
+        expect(commitFile("7df6f77ccdd8e5bd77677d487f25595b968b616b", path)).toBe(
+          commitFile(TASK4_PARENT, path),
+        );
       }
     }
-    expect(existsSync(FREEZE_RECORD_PATH)).toBe(false);
-    expect(
-      existsSync(
+    expect(() => commitFile("7df6f77ccdd8e5bd77677d487f25595b968b616b", FREEZE_RECORD_PATH)).toThrow();
+    expect(() =>
+      commitFile(
+        "7df6f77ccdd8e5bd77677d487f25595b968b616b",
         "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md",
       ),
-    ).toBe(false);
-    expect(read(EX4_EXCEPTION)).toContain("Status: APPROVED");
-    expect(read(EX4_EXCEPTION)).toContain("Final Refreeze Confirmation: PENDING");
+    ).toThrow();
+    expect(commitFile("7df6f77ccdd8e5bd77677d487f25595b968b616b", EX4_EXCEPTION)).toContain("Status: APPROVED");
+    expect(commitFile("7df6f77ccdd8e5bd77677d487f25595b968b616b", EX4_EXCEPTION)).toContain("Final Refreeze Confirmation: PENDING");
     expect(baseline).toContain(EXACT_FINAL_CONFIRMATION);
     expect(hasForbiddenAuthority(baseline)).toBe(false);
   });

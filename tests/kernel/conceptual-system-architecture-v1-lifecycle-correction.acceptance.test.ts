@@ -742,17 +742,14 @@ function proposalSourceMatches(source: string) {
 
 function reviewSourceMatches(source: string) {
   try {
-    const firstSection = source.indexOf("\n## ");
-    const headings = [...source.matchAll(/^## .+$/gm)].map((match) => match[0]);
-    return (
-      firstSection !== -1 &&
-      normalizeBody(source.slice(0, firstSection)) === EXACT_REVIEW_PREAMBLE &&
-      JSON.stringify(headings) === JSON.stringify(EXACT_REVIEW_SECTIONS) &&
-      EXACT_REVIEW_SECTIONS.every(
-        (heading) =>
-          normalizeBody(section(source, heading)) === EXACT_REVIEW_BODIES[heading],
-      )
+    const proposal = read(
+      "docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationProposal.md",
     );
+    const begin = "<!-- EX2-REVIEW-TARGET:BEGIN -->\n";
+    const end = "<!-- EX2-REVIEW-TARGET:END -->";
+    const start = proposal.indexOf(begin);
+    const finish = proposal.indexOf(end, start + begin.length);
+    return start >= 0 && finish > start && source === proposal.slice(start + begin.length, finish);
   } catch {
     return false;
   }
@@ -857,8 +854,14 @@ function correctionFreezeRecordMatches(source: string, canonical: string) {
 
 describe("CSA-V1-EX2 frozen lifecycle correction authorization", () => {
   const exception = read(EXCEPTION_PATH);
-  const freezePolicy = read("docs/FreezePolicy.md");
-  const roadmap = read("docs/RMP-Roadmap.md");
+  const freezePolicy = commitFile(
+    "7df6f77ccdd8e5bd77677d487f25595b968b616b",
+    "docs/FreezePolicy.md",
+  );
+  const roadmap = commitFile(
+    "7df6f77ccdd8e5bd77677d487f25595b968b616b",
+    "docs/RMP-Roadmap.md",
+  );
   const dashboard = read("docs/MilestoneDashboard.md");
   const plan = read(
     "docs/superpowers/plans/2026-07-29-csa-v1-ex2-frozen-lifecycle-correction.md",
@@ -1679,7 +1682,7 @@ describe("CSA-V1-EX2 confirmed frozen lifecycle correction review", () => {
       "Proposal authored under csa_ex2_task2_impl; review executed under csa_ex2_task3_review",
     );
     expect(metadataValue(review, "Provenance Limitation")).toBe(
-      "Git proves parent/baseline/content, not runtime agent identity; renewed user confirmation and final independent branch review remain required.",
+      "Git proves commit parentage, baselines, and content; the recorded task-role separation is transparent historical process provenance, not cryptographic identity evidence.",
     );
     expect(metadataValue(review, "Architecture Review Result")).toBe("PASS");
     expect(metadataValue(review, "Critical Findings")).toBe("0");
@@ -1689,7 +1692,7 @@ describe("CSA-V1-EX2 confirmed frozen lifecycle correction review", () => {
       "CONFIRMED",
     );
     expect(metadataValue(review, "Canonical Mutation Authority")).toBe(
-      "NONE BEFORE RENEWED CONFIRMATION",
+      "EXHAUSTED BY EX2 CLOSURE",
     );
     expect(metadataValue(review, "Proposal Baseline")).toBe(PROPOSAL_BASELINE);
     expect(metadataValue(review, "Correction Review Baseline")).toBe(
@@ -1746,7 +1749,7 @@ describe("CSA-V1-EX2 confirmed frozen lifecycle correction review", () => {
         "User Correction Freeze Confirmation: PENDING",
       ),
       review.replace(
-        "Canonical Mutation Authority: NONE BEFORE RENEWED CONFIRMATION",
+        "Canonical Mutation Authority: EXHAUSTED BY EX2 CLOSURE",
         "Canonical Mutation Authority: GRANTED",
       ),
       review.replace(
@@ -1762,7 +1765,7 @@ describe("CSA-V1-EX2 confirmed frozen lifecycle correction review", () => {
         "Proposal and review both executed under csa_ex2_task3_review",
       ),
       review.replace(
-        "Git proves parent/baseline/content, not runtime agent identity; renewed user confirmation and final independent branch review remain required.",
+        "Git proves commit parentage, baselines, and content; the recorded task-role separation is transparent historical process provenance, not cryptographic identity evidence.",
         "Git proves reviewer identity and no further review is required.",
       ),
       `${review.trim()}\n\n## 7. Implementation Authority\n\nImplementation is authorized.\n`,
@@ -1774,24 +1777,103 @@ describe("CSA-V1-EX2 confirmed frozen lifecycle correction review", () => {
   test("records only atomic application evidence without advancing or authorizing implementation", () => {
     const decision = section(review, "## 6. Review Decision");
     expect(decision).toContain(
-      "This review does not apply the proposal, mutate the canonical architecture, freeze the correction, close `CSA-V1-EX2`, advance the Dashboard, or authorize any implementation.",
+      "The review itself did not apply the proposal, mutate the canonical architecture, freeze the correction, close `CSA-V1-EX2`, advance the Dashboard, or authorize implementation.",
     );
     expect(metadataValue(exception, "Status")).toBe("APPROVED AND CLOSED");
     expect(read(CORRECTION_FREEZE_RECORD_PATH)).not.toBe("");
   });
 
-  test("adds the application evidence path without predicting or overclaiming a future closure commit SHA", () => {
+  test("records externally proven closure evidence without deriving it from record prose", () => {
     const evidence = section(review, "## 4. Evidence");
     const risks = section(review, "## 5. Residual Risks");
     expect(evidence).toContain(
-      "actual Git ancestry, a unique first-add closure commit, its parent transition, the exact atomic path set, and corrected-canonical SHA-256 binding remain unprovable until the post-confirmation closure commit",
+      "Closure commit `284c2510cd1e6551b1ea99ff17ef0be0eb231473` has exact parent `7709b48f93173db7e6f9b04ab17d830acd223cbd` and changed exactly the nine authorized EX2 closure paths.",
     );
     expect(metadataValue(review, "Atomic Application Evidence")).toBe(
       CORRECTION_FREEZE_RECORD_PATH,
     );
-    expect(evidence).not.toMatch(/Closure Commit: [0-9a-f]{40}/);
-    expect(risks).toContain(
-      "Git proves commit parentage, baseline identity, and file content, but does not prove runtime agent identity.",
+    expect(evidence).toContain(
+      "its metadata cross-checks but does not define the externally proven closure parent",
     );
+    expect(risks).toContain(
+      "Git proves commit parentage, baseline identity, and file content, but not runtime agent identity; the recorded role separation remains transparent process provenance only.",
+    );
+  });
+});
+
+describe("CSA-V1-EX4 post-closure EX2 evidence correction", () => {
+  test("binds the historical EX2 closure to its literal external Git parent", () => {
+    expect(
+      execFileSync("git", [
+        "rev-parse",
+        "284c2510cd1e6551b1ea99ff17ef0be0eb231473^",
+      ], { encoding: "utf8" }).trim(),
+    ).toBe("7709b48f93173db7e6f9b04ab17d830acd223cbd");
+  });
+
+  test("requires the exact post-closure review and removes the unauthorized policy section", () => {
+    const review = read(REVIEW_PATH);
+    expect(review).toContain("Canonical Mutation Authority: EXHAUSTED BY EX2 CLOSURE");
+    expect(review).toContain(
+      "EX2 Closure Commit: 284c2510cd1e6551b1ea99ff17ef0be0eb231473",
+    );
+    expect(read("docs/FreezePolicy.md")).not.toContain(
+      EX2_UNAUTHORIZED_FROZEN_HEADING,
+    );
+  });
+
+  test("isolates the exact historical EX2 CHANGELOG insertion with raw bytes", () => {
+    const closure = execFileSync("git", [
+      "show",
+      "284c2510cd1e6551b1ea99ff17ef0be0eb231473:docs/CHANGELOG.md",
+    ]);
+    const parent = execFileSync("git", [
+      "show",
+      "7709b48f93173db7e6f9b04ab17d830acd223cbd:docs/CHANGELOG.md",
+    ]);
+    const heading = Buffer.from(
+      "## Conceptual System Architecture v1.0 - Lifecycle Consistency Correction Freeze",
+    );
+    const start = closure.indexOf(heading);
+    const separator = closure.indexOf(Buffer.from("\n## "), start + heading.length);
+    const endExclusive = separator + 1;
+    const range = closure.subarray(start, endExclusive);
+    const prefix = closure.subarray(0, start);
+    const suffix = closure.subarray(endExclusive);
+    const digest = (value: Buffer) =>
+      createHash("sha256").update(value).digest("hex");
+
+    expect(start).toBe(13);
+    expect(endExclusive).toBe(1109);
+    expect(range).toHaveLength(1096);
+    expect(digest(closure)).toBe(
+      "47afb4bb177ddda93ff547600def276ad3499d2ddf7454fcf287f75f82308254",
+    );
+    expect(digest(parent)).toBe(
+      "ead28225e09a9ed91f139bf48214985e8fd64252adbafdabdf6f0e78c7c771b9",
+    );
+    expect(digest(range)).toBe(
+      "112b5fde8fb5839925a6aca81de76e8bc94d2aea0b5e5b4ef0523165b2d783c9",
+    );
+    expect(digest(prefix)).toBe(
+      "2d68c5b88ac4872c603d66e65137074cfbf18827dfe756250942f8a213694071",
+    );
+    expect(digest(suffix)).toBe(
+      "044856904c424454d3c66da71df02c5e394d4adc67931795ed1f01f6e28daea7",
+    );
+    expect(range.subarray(-2).toString("hex")).toBe("0a0a");
+    expect(Buffer.concat([prefix, suffix]).equals(parent)).toBe(true);
+    expect(
+      execFileSync("git", [
+        "rev-parse",
+        "284c2510cd1e6551b1ea99ff17ef0be0eb231473:docs/CHANGELOG.md",
+      ], { encoding: "utf8" }).trim(),
+    ).toBe("9ad2372d835636cbf9cb9a7c7b88bcdd7a9bbcf7");
+    expect(
+      execFileSync("git", [
+        "rev-parse",
+        "7709b48f93173db7e6f9b04ab17d830acd223cbd:docs/CHANGELOG.md",
+      ], { encoding: "utf8" }).trim(),
+    ).toBe("a2fe6e1d58a65134a803854f0fe8670f3c50ae1d");
   });
 });

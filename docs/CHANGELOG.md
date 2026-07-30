@@ -1,5 +1,22 @@
 # Changelog
 
+## CSA-V1-EX4 — EX3 Authorization Chain Remediation Atomic Closure
+
+Status: Governance Evidence Corrected, Closed, and Refrozen
+
+Date: 2026-07-29
+
+Architecture Exception: PASS
+
+Implementation Authority: NONE
+
+Notes:
+
+- Applied the exact nine-path EX3 governance-evidence correction and the four separately pre-authorized EX4 closure paths together in one thirteen-path atomic commit whose immediate parent is the unique EX4 ReviewBaseline first-add commit resolved from Git history.
+- Corrected the EX2 Review to post-closure truth, removed rather than ratified the unauthorized FreezePolicy section, bound EX2 closure `284c2510cd1e6551b1ea99ff17ef0be0eb231473` to parent `7709b48f93173db7e6f9b04ab17d830acd223cbd`, and proved exact historical EX2 CHANGELOG-entry isolation.
+- Preserved canonical SHA-256 `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`, Dashboard, MDS, Roadmap byte zero, and the original and EX2 Freeze Records unchanged.
+- Closed and refroze CSA-V1-EX3 and CSA-V1-EX4 without granting fact or implementation authority; `Growth Path AI (CBP4)` remains the exact and only Allowed Next Step.
+
 ## Conceptual System Architecture v1.0 - Lifecycle Consistency Correction Freeze
 
 Status: Frozen Canonical Lifecycle Consistency Correction

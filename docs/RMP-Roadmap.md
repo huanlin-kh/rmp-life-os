@@ -511,52 +511,52 @@ The exact correction scope is lifecycle wording and test protection only; archit
 
 ## CSA-V1-EX3 Refreeze Governance Evidence Correction
 
-Status: APPROVED
+Status: APPROVED AND CLOSED / FROZEN
 
 Architecture Exception: PASS
 
 Implementation Authority: NONE
 
-User Governance Evidence Freeze Confirmation: PENDING
+User Governance Evidence Freeze Confirmation: CONFIRMED
 
-`CSA-V1-EX3` corrects governance evidence only. The user's authorization to create and execute EX3 is not the later User Governance Evidence Freeze Confirmation. Before final confirmation, EX3 permits exactly these three stages in order: the non-authoritative proposal, the independent EX3 review, then the mechanical ReviewBaseline checkpoint; the dedicated EX3 test may change only to lock those three stages. No canonical or governance correction may be applied before final confirmation.
+`CSA-V1-EX3` is closed and refrozen after the exact nine-path governance-evidence correction was applied inside the single CSA-V1-EX4 thirteen-path atomic closure. All four defects are closed without ratifying the unauthorized FreezePolicy section or granting implementation authority.
 
 Frozen facts remain: EX2 closure `284c2510cd1e6551b1ea99ff17ef0be0eb231473`; required EX2 closure parent `7709b48f93173db7e6f9b04ab17d830acd223cbd`; corrected canonical SHA-256 `1c2648d2d44a1367f1672e6bf27e600608be93e0a9c519d970682b8564be7c4e`; original canonical freeze commit `282f02fccef0cb9541b10d14e83895c59a8f9302`. The exact four defects are stale contradictory post-closure EX2 Review prose, the unpreauthorized second FreezePolicy section, missing exact EX2 closure-parent binding, and missing exact CHANGELOG-entry isolation.
 
-Before final confirmation, the canonical architecture, existing EX2 Review, original and EX2 correction Freeze Records, Dashboard, and unpreauthorized FreezePolicy section remain at their `284c2510cd1e6551b1ea99ff17ef0be0eb231473` blobs. The existing EX2 lifecycle test is pinned exactly by immutable AuthorizationBaselineV4; the V1, V2, and V3 checkpoints and compatibility blobs are historical evidence only and are not current authority. After confirmation, exactly the nine Task 5 paths authorized by `docs/Exceptions/CSA-V1-EX3-Refreeze-Governance-Evidence-Correction.md` change in one atomic commit, all nine changes occur together, and `Status: APPROVED` transitions atomically to `Status: APPROVED AND CLOSED`. The canonical path is never authorized.
+EX3 AuthorizationBaseline V1–V4 remain immutable historical evidence with current effect `NONE`; no successor baseline exists. Freeze evidence is `docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md`.
 
-This single pre-registered EX3 Roadmap section may only be updated in place after confirmation. The Roadmap byte-zero marker remains exactly unchanged, `Growth Path AI (CBP4)` remains the Dashboard's exact and only Allowed Next Step, Implementation Authority remains `NONE`, and no product or implementation work is authorized.
+This remains the single EX3 Roadmap section. The Roadmap byte-zero marker remains exactly unchanged, `Growth Path AI (CBP4)` remains the Dashboard's exact and only Allowed Next Step, Implementation Authority remains `NONE`, and no product, fact, or implementation work is authorized.
 
 ## CSA-V1-EX4 — EX3 Authorization Chain Remediation
 
-Status: APPROVED
+Status: APPROVED AND CLOSED / FROZEN
 
 Architecture Exception: PASS
 
 Implementation Authority: NONE
 
-Final Refreeze Confirmation: PENDING
+Final Refreeze Confirmation: CONFIRMED
 
 Authorization Provenance Correction: CONFIRMED BEFORE CORRECTION
 
 Authorization Review Gap Closure: CONFIRMED BEFORE CORRECTION
 
-Event A: the first external `确认`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
+Historical Event A: the first external `确认`, before any EX4 file modification, authorized EX4 creation/execution and the then-six-path initial draft.
 
-Event B: after work stopped on discovering the necessary seventh path, the second external `确认`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
+Historical Event B: after work stopped on discovering the necessary seventh path, the second external `确认`, before that path changed, prospectively added the EX2 lifecycle test to form the seven-path initial commit.
 
-Event C: the third external `确认`, before any provenance-correction modification, authorizes only this one-time correction across the same seven paths.
+Historical Event C: the third external `确认`, before any provenance-correction modification, authorized only the one-time correction across the same seven paths.
 
-Event D: the fourth external `确认`, before any review-gap modification, authorizes only these two reviewed fixes across the same seven paths.
+Historical Event D: the fourth external `确认`, before any review-gap modification, authorized only the two reviewed fixes across the same seven paths.
 
-Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; Event C authorized provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af`; Event D authorizes only this review-gap closure. None is final refreeze confirmation.
+Historical preclosure evidence: Event A did not alone authorize the final seven paths. Events A and B together authorized historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; Event C authorized provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af`; Event D authorized only the review-gap closure. None was final refreeze confirmation.
 
-`CSA-V1-EX4` prospectively replaces every current-authority claim made by EX3 AuthorizationBaseline V1–V4. Those records and their commits, including `65e8c8830e4fecc4b4fd76afa28f585827b97551`, remain immutable historical evidence with current authorization effect `NONE`.
+At the Event D checkpoint, `CSA-V1-EX4` prospectively replaced every current-authority claim made by EX3 AuthorizationBaseline V1–V4. Those records and their commits, including `65e8c8830e4fecc4b4fd76afa28f585827b97551`, remain immutable historical evidence with current authorization effect `NONE`.
 
-Historical first-add checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee` and provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af` retain their exact parent/diff evidence but are not final current bytes. The current prospective authority checkpoint is the unique first commit after `e14d911a90719bc73c3e7244c75d89779adaf2af` that introduces the exact review-gap marker in the EX4 exception, has `e14d911a90719bc73c3e7244c75d89779adaf2af` as parent, and changes the same seven paths. Event D authorizes it; markers/prose/tests/commits do not self-authorize.
+Historical first-add checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee` and provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af` retain their exact parent/diff evidence but are not final current bytes. At the Event D checkpoint, the prospective authority checkpoint was the unique first commit after `e14d911a90719bc73c3e7244c75d89779adaf2af` that introduced the exact review-gap marker, had `e14d911a90719bc73c3e7244c75d89779adaf2af` as parent, and changed the same seven paths. Its current authorization effect is `NONE`; markers/prose/tests/commits do not self-authorize.
 
-The complete EX4 exception, plan, and this section are immutable after the one-time review-gap closure checkpoint until one final confirmed atomic closure. The only preconfirmation stages are the exact proposal, independent review, and mechanical ReviewBaseline commits registered in the exception. Any new authorization defect stops work and requires new user authorization. This closure opens no V2/V3/V4/V5, successor baseline, or second correction.
+The EX4 plan and ReviewBaseline remain immutable. The unique ReviewBaseline first-add commit is the external closure parent, and the containing closure first-adds both Freeze Records with exactly thirteen changed paths. Events A–D and AuthorizationBaseline V1–V4 remain immutable historical evidence with current effect `NONE`; no V5, successor baseline, second correction, or self-expanding authority exists.
 
-The four EX3 defects and exact nine-path correction intent remain pending. No correction is applied in Task 1. The canonical architecture, Dashboard, MDS, original Freeze Record, and EX2 Freeze Record remain unchanged. The Roadmap byte-zero marker remains exactly unchanged, `Growth Path AI (CBP4)` remains the exact and only Allowed Next Step, and Implementation Authority remains `NONE`.
+The four EX3 defects and exact nine-path correction are closed. Freeze evidence is `docs/ConceptualSystemArchitectureV1AuthorizationChainRemediationFreezeRecord.md`. The canonical architecture, Dashboard, MDS, original Freeze Record, and EX2 Freeze Record remain unchanged. The Roadmap byte-zero marker remains exactly unchanged, `Growth Path AI (CBP4)` remains the exact and only Allowed Next Step, and Implementation Authority remains `NONE`.
 
-This is the only EX4 Roadmap section. It may change only in the final confirmed atomic closure; no second EX4 frozen section may be added.
+This is the only EX4 Roadmap section; no second EX4 frozen section may be added, and no product, fact, or implementation work is authorized.
