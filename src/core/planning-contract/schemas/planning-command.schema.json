@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life-os/schemas/planning/planning-command.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["commandId", "aggregateId", "expectedAggregateVersion", "actor", "occurredAt", "type", "payload"],
+  "properties": {
+    "commandId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "aggregateId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "expectedAggregateVersion": { "type": "integer", "minimum": 0 },
+    "actor": { "enum": ["user", "system"] },
+    "occurredAt": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "type": { "enum": ["create_goal", "start_goal_analysis", "accept_goal_analysis_candidate", "start_positioning", "record_positioning_selection", "record_positioning_answer", "resolve_positioning", "request_current_quest", "accept_current_quest_candidate", "activate_quest", "request_milestones", "accept_milestone_candidate", "activate_milestone", "request_steps", "accept_step_candidate", "link_today_action", "record_verified_completion", "pause_goal", "resume_goal", "transition_generation"] },
+    "payload": { "type": "object" }
+  }
+}

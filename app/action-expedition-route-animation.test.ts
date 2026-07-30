@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const layoutSource = readFileSync("mylifeos/mylifeos/Views/ActionPageLayout.swift", "utf8");
 const routeSource = readFileSync("mylifeos/mylifeos/Views/ActionExpeditionHomeReplica.swift", "utf8");
+const deepFocusSource = readFileSync("mylifeos/mylifeos/DeepFocus/Views/DeepFocusFlowView.swift", "utf8");
 const containerSource = readFileSync("mylifeos/mylifeos/Views/GamePageContainer.swift", "utf8");
 const crystalRewardSfxSource = readFileSync("mylifeos/mylifeos/Support/ActionCrystalRewardSFX.swift", "utf8");
 const projectSource = readFileSync("mylifeos/mylifeos.xcodeproj/project.pbxproj", "utf8");
@@ -103,10 +104,10 @@ describe("expedition route completion animation", () => {
     expect(promoteBody.indexOf("gameState.dismissPromotionRequirementsGuidanceAlert()")).toBeLessThan(
       promoteBody.indexOf("gameState.competitiveScore = targetScore")
     );
-    expect(promoteBody).toContain("showDebugRankPromotionResult = true");
+    expect(promoteBody).toContain("rankPromotionCelebrationContext = ActionRankPromotionCelebrationContext(");
     expect(promoteBody).not.toContain("flow = .promotionCelebrate");
     expect(promoteBody.indexOf("gameState.rankIndex = targetRankIndex")).toBeLessThan(
-      promoteBody.indexOf("showDebugRankPromotionResult = true")
+      promoteBody.indexOf("rankPromotionCelebrationContext = ActionRankPromotionCelebrationContext(")
     );
     expect(routeSource).toContain(".id(model.rankIndex)");
   });
@@ -128,10 +129,10 @@ describe("expedition route completion animation", () => {
   it("passes the captured promotion target index into celebration pages instead of rereading global rank state", () => {
     expect(layoutSource).toContain("@State private var promotedToRankIndex: Int = 0");
 
-    const debugCoverStart = layoutSource.indexOf(".fullScreenCover(isPresented: $showDebugRankPromotionResult");
+    const debugCoverStart = layoutSource.indexOf(".fullScreenCover(item: $rankPromotionCelebrationContext");
     expect(debugCoverStart).toBeGreaterThanOrEqual(0);
     const debugCoverBody = layoutSource.slice(debugCoverStart, debugCoverStart + 1500);
-    expect(debugCoverBody).toContain("promotedToRankIndex: promotedToRankIndex");
+    expect(debugCoverBody).toContain("promotedToRankIndex: promotion.toRankIndex");
     expect(debugCoverBody).not.toContain("promotedToRankIndex: gameState.rankIndex");
 
     const promotionCelebrateStart = layoutSource.indexOf("} else if flow == .promotionCelebrate {");
@@ -251,15 +252,16 @@ describe("expedition route completion animation", () => {
   it("uses an explicit completion token so the route animation survives victory-page remounts", () => {
     expect(layoutSource).toContain("@State private var expeditionRouteAdvanceToken = 0");
     expect(layoutSource).toContain("@State private var expeditionRouteAdvanceStartRounds: Int?");
-    expect(layoutSource).toContain("@State private var expeditionRouteProgressStep = 0");
-    expect(layoutSource).toContain("routeAdvanceToken: expeditionRouteAdvanceToken");
-    expect(layoutSource).toContain("routeAdvanceStartRounds: expeditionRouteAdvanceStartRounds");
-    expect(layoutSource).toContain("routeProgressStep: expeditionRouteProgressStep");
+    expect(layoutSource).toContain('@AppStorage("expedition_route_progress_step_v1") private var expeditionRouteProgressStep = 0');
+    expect(layoutSource).toContain("routeAdvanceToken: 0");
+    expect(layoutSource).toContain("routeAdvanceStartRounds: nil");
+    expect(layoutSource).toContain("routeProgressStep: stableRouteProgressStep");
     expect(layoutSource).toContain("triggerExpeditionRouteAdvance(fromRounds:");
     expect(layoutSource).toContain("consumeExpeditionRouteAdvance()");
     expect(routeSource).toContain("let routeAdvanceToken: Int");
     expect(routeSource).toContain("let routeAdvanceStartRounds: Int?");
     expect(routeSource).toContain("let routeProgressStep: Int");
+    expect(routeSource).toContain("let failedRouteNodeIndices: Set<Int>");
     expect(routeSource).toContain("let onRouteAdvanceAnimationHandled: () -> Void");
     expect(routeSource).toContain(".onChange(of: routeAdvanceToken)");
     expect(routeSource).toContain("handleExplicitRouteAdvanceIfNeeded()");
@@ -361,10 +363,12 @@ describe("expedition route completion animation", () => {
     const replicaMountArgs = layoutSource.slice(replicaCallStart, replicaCallEnd);
 
     expect(layoutSource).toContain("let stableRouteProgressStep = expeditionCompletedRoundCount(taskRows: taskRows)");
+    expect(layoutSource).toContain("let displayRouteProgressStep = max(stableRouteProgressStep, expeditionRouteProgressStep)");
     expect(replicaMountArgs).toContain("safeAreaTop: 54");
     expect(replicaMountArgs).toContain("routeAdvanceToken: 0");
     expect(replicaMountArgs).toContain("routeAdvanceStartRounds: nil");
     expect(replicaMountArgs).toContain("routeProgressStep: stableRouteProgressStep");
+    expect(replicaMountArgs).toContain("failedRouteNodeIndices: expeditionFailedRouteNodeIndices");
     expect(replicaMountArgs).not.toContain("routeAdvanceToken: expeditionRouteAdvanceToken");
     expect(replicaMountArgs).not.toContain("safeAreaTop: AppSafeAreaInset.keyWindowTop()");
   });
@@ -394,7 +398,7 @@ describe("expedition route completion animation", () => {
     expect(planItemsBody).toContain("let safeTotalSteps = min(max(context.totalSteps, 0), 9)");
     expect(planItemsBody).toContain("guard safeTotalSteps > 0 else { return [] }");
     expect(planItemsBody).toContain("return (0..<safeTotalSteps).map");
-    expect(activeNodeCountBody).toContain("min(pathCrystalSpots.count, max(1, displayPlanItems.count))");
+    expect(activeNodeCountBody).toContain("pathCrystalSpots.count");
   });
 
   it("type-erases the expedition home replica boundary so SwiftUI does not resolve the whole route page as one generic tree", () => {
@@ -439,8 +443,8 @@ describe("expedition route completion animation", () => {
 
     expect(normalizedBody).toContain("loopingRouteStepIndex(for: rounds)");
     expect(roundChangeBody).toContain("collectedCrystalIndex(for: newValue)");
-    expect(roundChangeBody).toContain("hiddenCrystalIndices.removeAll()");
-    expect(roundChangeBody).not.toContain("hiddenCrystalIndices.insert(collectedIndex)");
+    expect(roundChangeBody).toContain("hiddenCrystalIndices.insert(collectedIndex)");
+    expect(roundChangeBody).not.toContain("hiddenCrystalIndices.removeAll()");
     expect(roundChangeBody).toContain("flyingCrystalIndex = collectedIndex");
   });
 
@@ -470,7 +474,7 @@ describe("expedition route completion animation", () => {
     expect(routeSource).not.toContain("min(max(rounds - 1, 0), pathCrystalSpots.count - 1)");
   });
 
-  it("keeps collected route crystals visible when the home route remounts", () => {
+  it("hides collected route crystals on remount and leaves no outcome marker after pickup", () => {
     const syncBody = swiftFunctionBody(
       routeSource,
       "private func syncHiddenCrystalsWithRouteProgress(rounds: Int)"
@@ -483,20 +487,50 @@ describe("expedition route completion animation", () => {
       routeSource,
       "private func handleRouteRoundChange(oldValue: Int, newValue: Int)"
     );
+    const outcomeBody = swiftFunctionBody(
+      routeSource,
+      "private func routeNodeOutcome(for index: Int) -> RouteNodeOutcome"
+    );
+    const markerBody = swiftFunctionBody(
+      routeSource,
+      "private func routeStepMarker("
+    );
 
     expect(routeSource).toContain("syncHiddenCrystalsWithRouteProgress(rounds: routeProgressStep)");
     expect(routeSource).toContain("let startRounds = routeAdvanceStartRounds ?? max(0, routeProgressStep - 1)");
     expect(routeSource).toContain("syncHiddenCrystalsWithRouteProgress(rounds: startRounds)");
-    expect(syncBody).toContain("hiddenCrystalIndices.removeAll()");
+    expect(syncBody).toContain("hiddenCrystalIndices = collectedCrystalIndices(for: rounds)");
     expect(collectedSetBody).toContain("let completedInLoop = rounds % activeRouteNodeSpots.count");
     expect(collectedSetBody).toContain("Set(0..<completedInLoop)");
-    expect(roundChangeBody).not.toContain("hiddenCrystalIndices.insert(collectedIndex)");
+    expect(roundChangeBody).toContain("hiddenCrystalIndices.insert(collectedIndex)");
+    expect(outcomeBody).toContain("return .succeeded");
+    expect(outcomeBody).toContain("return .failed");
+    expect(markerBody).toContain("case .succeeded, .failed:");
+    expect(markerBody).toContain("EmptyView()");
+    expect(markerBody).not.toContain("AEHR.routeSuccess");
+    expect(markerBody).not.toContain("AEHR.routeFail");
+    expect(markerBody).not.toContain("AEHR.check");
+    expect(routeSource).not.toContain("routeSuccessMark");
+    expect(routeSource).not.toContain("routeFailMark");
+    expect(routeSource).toContain("ActionExpeditionHomeAssets.completionMark");
+    expect(routeSource).toContain("static let completionMark = ActionExpeditionHomeAssets.completionMark");
+    expect(markerBody).not.toContain("checkmark.circle.fill");
+    expect(markerBody).not.toContain("xmark.circle.fill");
+  });
+
+  it("marks a failed route node when focus exits incomplete and advances on deep-focus success", () => {
+    expect(layoutSource).toContain("markExpeditionRouteNodeFailed()");
+    expect(layoutSource).toContain("handleDeepFocusSessionSettled(completed:");
+    expect(layoutSource).toContain("private func markExpeditionRouteNodeFailed()");
+    expect(layoutSource).toContain("@AppStorage(\"expedition_route_failed_indices_v1\")");
+    expect(layoutSource).toContain("onSessionSettled:");
+    expect(deepFocusSource).toContain("onSessionSettled");
   });
 
   it("settles a manually completed task with a positive elapsed second so completion is not logged as failed", () => {
     const settlementBody = swiftFunctionBody(
       layoutSource,
-      "private func finalizeTaskSettlement(focusStepVictoryTitle: String? = nil)"
+      "private func finalizeTaskSettlement("
     );
 
     expect(settlementBody).toContain("let settlementElapsedSeconds = positiveSettlementElapsedSeconds");
@@ -559,7 +593,7 @@ describe("expedition route completion animation", () => {
   it("keeps beginner-expedition settlement on the starter page instead of playing the generic route home animation", () => {
     const finalizeBody = swiftFunctionBody(
       layoutSource,
-      "private func finalizeTaskSettlement(focusStepVictoryTitle: String? = nil)"
+      "private func finalizeTaskSettlement("
     );
     const dismissBody = swiftFunctionBody(
       layoutSource,
@@ -577,33 +611,26 @@ describe("expedition route completion animation", () => {
     expect(layoutSource).toContain("name: .starterGuideBeginnerExpeditionRewardRequested");
   });
 
-  it("binds displayed route crystal totals to the persisted crystal balance", () => {
-    expect(routeSource).toContain("@AppStorage(\"game_total_coins_v1\") private var liveRouteCrystalBalance: Int = 0");
+  it("binds displayed route crystals to the parent-owned persisted balance snapshot", () => {
+    expect(layoutSource).toContain("@AppStorage(\"game_total_coins_v1\") private var totalCoins: Int = 0");
+    expect(layoutSource).toContain("actionCrystals: totalCoins");
+    expect(layoutSource).toContain("totalCrystals: max(0, totalCoins)");
+    expect(routeSource).not.toContain("@AppStorage(\"game_total_coins_v1\")");
     expect(routeSource).toContain("private var displayedActionCrystals: Int");
-    expect(routeSource).toContain("private var displayedTotalCrystals: Int");
-    expect(routeSource).toContain("max(model.actionCrystals, liveRouteCrystalBalance)");
-    expect(routeSource).toContain("max(model.totalCrystals, liveRouteCrystalBalance)");
+    expect(routeSource).toContain("max(0, model.actionCrystals)");
     expect(routeSource).toContain("value: displayedActionCrystals");
-    expect(routeSource).toContain("value: \"\\(displayedTotalCrystals)\"");
   });
 
-  it("renders the top-left plan card as the main goal card without changing the surrounding route page", () => {
+  it("renders the top-left card as today's compact plan", () => {
     const planCardBody = swiftFunctionBody(
       routeSource,
       "private var todayPlanCard: some View"
     );
 
-    expect(planCardBody).toContain("Text(\"主线目标\")");
-    expect(planCardBody).toContain("Button(action: onEditMainGoal)");
-    expect(planCardBody).toContain("Text(model.mainGoalTitle)");
-    expect(planCardBody).toContain("Text(model.mainGoalDeadline)");
-    expect(planCardBody).toContain("Text(\"总进度\")");
-    expect(planCardBody).toContain("Text(\"\\(model.mainGoalProgressPercent)%\")");
-    expect(planCardBody).toContain("Text(\"还需 \\(model.crystalsRemaining) 枚晶石\")");
-    expect(planCardBody).toContain("mainGoalProgressBar");
-    expect(planCardBody).not.toContain("Text(\"今日计划\")");
-    expect(planCardBody).not.toContain("displayPlanItems");
-    expect(planCardBody).not.toContain("onOpenDailyReview");
+    expect(planCardBody).toContain("Text(\"今日计划\")");
+    expect(planCardBody).toContain("restoredTodayPlanItems.prefix(3)");
+    expect(planCardBody).toContain("Button(action: onOpenDailyReview)");
+    expect(planCardBody).toContain("Text(\"查看今日复盘\")");
     expect(routeSource).toContain("private var lifeRouteHeader: some View");
     expect(routeSource).toContain("todayPlanCard");
   });
@@ -611,7 +638,7 @@ describe("expedition route completion animation", () => {
   it("toggles an immersive route mode while keeping route crystals visible", () => {
     const body = swiftFunctionBody(
       routeSource,
-      "var body: some View"
+      "private var routeHomeContent: some View"
     );
     const backgroundBody = swiftFunctionBody(
       routeSource,
@@ -664,13 +691,13 @@ describe("expedition route completion animation", () => {
     expect(routeSource).toContain('static let routeCrystalLit = "97e8"');
     expect(routeSource).toContain('static let routeCrystalDark = "97e8"');
     expect(routeSource).toContain("private var activeRouteNodeCount: Int");
-    expect(routeSource).toContain("max(pathCrystalSpots.count, displayPlanItems.count)");
+    expect(routeSource).toContain("pathCrystalSpots.count");
     expect(routeSource).toContain("private func routeNodeAsset(index: Int, isCompleted: Bool) -> String");
     expect(routeSource).toContain("return AEHR.routeCrystalLit");
     expect(routeSource).not.toContain("return isCompleted ? AEHR.routePlateLit : AEHR.routePlateDark");
     expect(decorationsBody).not.toContain("routeTrack(viewHeight: viewHeight)");
     expect(routeSource).toContain("ForEach(Array(activeRouteNodeSpots.enumerated()), id: \\.offset)");
-    expect(routeSource).toContain("routeStepMarker(index: index, spot: spot, isCompleted: isCompleted, isHighlighted: isHighlighted)");
+    expect(routeSource).toContain("routeStepMarker(index: index, spot: spot, outcome: outcome, isHighlighted: isHighlighted)");
     expect(routeSource).toContain("activeRouteNodeSpots");
     expect(routeSource).not.toContain("pathCrystalSpots.enumerated()");
   });
@@ -719,14 +746,18 @@ describe("expedition route completion animation", () => {
     expect(spotsBody).not.toContain("return [(0.50, 0.845, 76, 88)]");
   });
 
-  it("opens a first-step action card dialog from the route character and action-card button", () => {
+  it("opens character information from the route character while preserving first-step entries", () => {
+    expect(routeSource).toContain("@State private var showCharacterInfoModal = false");
+    expect(routeSource).toContain("private func presentCharacterInfoModal()");
+    expect(routeSource).toContain("performanceModel: livePerformanceRecordModel");
+    expect(routeSource).toContain("onClose: dismissCharacterInfoModal");
     expect(routeSource).toContain("@State private var showFirstStepActionDialog = false");
     expect(routeSource).toContain("private func presentFirstStepActionDialog(source: String = \"unknown\")");
     expect(routeSource).toContain("private func startFirstStepActionFromDialog()");
     expect(routeSource).toContain("print(\"[ActionExpeditionHomeReplica] presentFirstStepActionDialog source=\\(source)\")");
-    expect(routeSource).toContain("presentFirstStepActionDialog(source: \"route_character\")");
+    expect(routeSource).not.toContain("presentFirstStepActionDialog(source: \"route_character\")");
     expect(routeSource).toContain("presentFirstStepActionDialog(source: \"first_step_hint\")");
-    expect(routeSource).toContain("presentFirstStepActionDialog(source: \"action_card_tool\")");
+    expect(routeSource).not.toContain("presentFirstStepActionDialog(source: \"action_card_tool\")");
     expect(routeSource).toContain(".onReceive(NotificationCenter.default.publisher(for: .actionRequestOpenFirstStepDialog))");
     expect(routeSource).toContain("presentFirstStepActionDialog(source: source)");
     expect(routeSource).toContain("routeCharacterTapTargets(viewHeight: mapH)");
@@ -734,12 +765,12 @@ describe("expedition route completion animation", () => {
     expect(routeSource).toContain("backgroundTapSurface");
     expect(routeSource).toContain("private var backgroundTapSurface: some View");
     expect(routeSource).toContain(".allowsHitTesting(true)");
-    expect(routeSource).toContain("Button(action: { presentFirstStepActionDialog(source: \"route_character\") })");
+    expect(routeSource).toContain("Button(action: presentCharacterInfoModal)");
     expect(routeSource).toContain("return Button(action: { presentFirstStepActionDialog(source: \"first_step_hint\") }) {\n            HStack");
-    expect(routeSource).toContain("toolButton(asset: AEHR.actionCard, label: \"行动卡\", showsDot: true, action: { presentFirstStepActionDialog(source: \"action_card_tool\") })");
+    expect(routeSource).toContain("toolButton(asset: AEHR.actionCard, label: \"主线任务\", showsDot: true, action: onOpenActionCard)");
     expect(routeSource).toContain(".frame(width: max(glowSize, characterW, AEHR.sp(96, width: screenWidth)), height: max(glowSize, characterH, AEHR.sp(96, width: screenWidth)))");
     expect(routeSource).toContain(".contentShape(Rectangle())");
-    expect(routeSource).toContain(".zIndex(12)");
+    expect(routeSource).toContain(".zIndex(14)");
     expect(routeSource).toContain(".zIndex(13)");
     const routeTargetsBody = swiftFunctionBody(
       routeSource,
@@ -753,10 +784,10 @@ describe("expedition route completion animation", () => {
     );
     expect(layoutSource).not.toContain("expeditionRouteCharacterTapProxy");
     expect(layoutSource).not.toContain("parent_route_character_proxy");
-    expect(layoutSource).toContain("@State private var suppressExpeditionRouteCharacterTapProxy = false");
+    expect(layoutSource).not.toContain("suppressExpeditionRouteCharacterTapProxy");
     expect(routeSource).toContain("let onFirstStepDialogOverlayActiveChanged: (Bool) -> Void");
     expect(layoutSource).toContain("onFirstStepDialogOverlayActiveChanged: { active in");
-    expect(layoutSource).toContain("if suppressExpeditionRouteCharacterTapProxy != active");
+    expect(layoutSource).toContain("NotificationCenter.default.post(name: .gameContainerHideCompanionOrb, object: active)");
     expect(layoutSource).not.toContain(".onReceive(NotificationCenter.default.publisher(for: .actionFirstStepDialogOverlayActiveChanged))");
     expect(routeSource).toContain("if showFirstStepActionDialog");
     expect(routeSource).toContain("firstStepActionDialog");
@@ -769,7 +800,7 @@ describe("expedition route completion animation", () => {
     expect(routeSource).toContain("asset: AEHR.firstStepFlag");
     expect(routeSource).toContain("asset: AEHR.firstStepReward");
     expect(routeSource).toContain("Text(\"今日第一步\")");
-    expect(routeSource).toContain("Text(\"修复 1 条 AI 测试案例\")");
+    expect(routeSource).toContain("Text(dialogTaskTitle)");
     expect(routeSource).toContain("Text(\"开始这一局\")");
     expect(routeSource).toContain("@State private var showFirstStepAIBreakdownDialog = false");
     expect(routeSource).toContain("private func postFirstStepDialogOverlayActive(_ isActive: Bool)");
@@ -830,9 +861,34 @@ describe("expedition route completion animation", () => {
     const onOpenActionCardStart = layoutSource.indexOf("onOpenActionCard:", onStartFocusStart);
     const onStartFocusClosure = layoutSource.slice(onStartFocusStart, onOpenActionCardStart);
 
-    expect(onStartFocusClosure).toContain("showExpeditionTaskListPage = false");
-    expect(onStartFocusClosure).toContain("startExpeditionFocusFromHome()");
-    expect(onStartFocusClosure).not.toContain("showExpeditionTaskListPage = true");
+    expect(onStartFocusClosure).toContain(
+      "startFirstStepFocusFromDialog(engageAbyss: engageAbyss, focusMinutes: focusMinutes)"
+    );
+    expect(onStartFocusClosure).not.toContain("presentDeepFocusFlow(");
+    expect(onStartFocusClosure).not.toContain("startExpeditionFocusFromHome()");
+  });
+
+  it("routes first-step dialog start to normal focus by default and only uses abyss countdown when opted in", () => {
+    const startDialogBody = swiftFunctionBody(
+      layoutSource,
+      "private func startFirstStepFocusFromDialog(engageAbyss: Bool, focusMinutes: Int)"
+    );
+    expect(startDialogBody).toContain("presentFocusStepEntrySurface(for: task, engageAbyss: false");
+    expect(startDialogBody).toContain("crystalMode: .abyss");
+    expect(startDialogBody).toContain("gameState.abyssModeEnabled = false");
+    expect(startDialogBody).toContain("gameState.abyssModeEnabled = true");
+    expect(startDialogBody).toContain("syncTaskEstimatedMinutesForFocusEntry");
+
+    const dialogBody = swiftFunctionBody(routeSource, "private var firstStepActionDialog: some View");
+    const toggleBody = swiftFunctionBody(routeSource, "private var firstStepAbyssModeToggle: some View");
+    expect(toggleBody).toContain("开启深渊模式");
+    expect(dialogBody).toContain("firstStepAbyssModeToggle");
+
+    const startFromDialogBody = swiftFunctionBody(
+      routeSource,
+      "private func startFirstStepActionFromDialog()"
+    );
+    expect(startFromDialogBody).toContain("onStartFocus(engageAbyss, max(1, dialogFocusMinutes))");
   });
 
   it("keeps the global companion pet visible on the action home while hiding only the old bottom bar", () => {

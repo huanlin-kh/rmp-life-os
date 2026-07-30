@@ -127,6 +127,7 @@ export function applyEnginePatch(
           ...activeGoal.activeCandidateSet,
           status: "consumed" as const,
           consumed: true,
+          createdAt: activeGoal.activeCandidateSet.createdAt ?? now,
         }
       : undefined;
   const updatedGoal: Goal = {

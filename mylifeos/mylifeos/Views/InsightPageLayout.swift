@@ -87,6 +87,7 @@ struct InsightPageContent: View {
         case generateActionCard
         case goalSetting
         case goalPlanResult
+        case planningGoalEntry
     }
 
     @StateObject private var cognition = CognitionViewModel()
@@ -115,6 +116,10 @@ struct InsightPageContent: View {
     @State private var battleArchiveReturnFlow: FlowState = .main
     @State private var generateActionCardMonsterId: String?
     @State private var goalSettingForm: GoalSettingFormData = .empty
+    @State private var planningGoalCoordinator: PlanningCoordinator?
+    @State private var planningGoalEntryRequestState = InsightPlanningGoalEntryRequestState()
+    @State private var planningGoalHasExistingMainline = false
+    @State private var planningGoalRecoveryUnavailable = false
     /// 三步转念页绑定的烦恼 id（认知首页「一键转念」或聊天跳转）
     @State private var reframeMonsterId: String?
 
@@ -278,6 +283,8 @@ struct InsightPageContent: View {
             goalSettingScreen(scale: s)
         case .goalPlanResult:
             goalPlanResultScreen(scale: s)
+        case .planningGoalEntry:
+            planningGoalEntryScreen(scale: s)
         case .blockageHub:
             blockageHubScreen(scale: s)
         case .main, .chat:
@@ -625,21 +632,130 @@ struct InsightPageContent: View {
                 flowState = .main
             },
             onOpenBlueprintMap: { destination in
-                let payload = InsightGoalBlueprintBridge.openNavigationPayload(
+                let decision = InsightGoalBlueprintBridge.openDecision(
                     for: destination,
                     goalText: goalSettingForm.goalText,
                     expectedGoal: goalSettingForm.expectedGoalText
                 )
-                NotificationCenter.default.post(
-                    name: .insightRequestOpenGoalBlueprintMap,
-                    object: payload
-                )
-                flowState = .main
+                switch decision {
+                case .openCoordinator:
+                    openPlanningGoalEntry()
+                case .openLegacyBlueprint(let payload):
+                    NotificationCenter.default.post(
+                        name: .insightRequestOpenGoalBlueprintMap,
+                        object: payload
+                    )
+                    flowState = .main
+                }
             }
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             postInsightOverlayChrome(for: .goalPlanResult)
+        }
+    }
+
+    @ViewBuilder
+    private func planningGoalEntryScreen(scale s: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12 * s) {
+                Button {
+                    planningGoalCoordinator = nil
+                    planningGoalEntryRequestState.clear()
+                    planningGoalHasExistingMainline = false
+                    planningGoalRecoveryUnavailable = false
+                    flowState = .goalPlanResult
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .foregroundStyle(IP.textDark)
+                        .frame(width: 36 * s, height: 36 * s)
+                }
+                .buttonStyle(InsightPressButtonStyle())
+
+                VStack(alignment: .leading, spacing: 2 * s) {
+                    Text("继续你的成长主线")
+                        .gameFont(.section, scale: s)
+                        .foregroundStyle(IP.textDark)
+                    Text("没有主线时从目标输入开始；已有主线时继续当前进度。")
+                        .gameFont(.caption, scale: s)
+                        .foregroundStyle(IP.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16 * s)
+            .padding(.vertical, 10 * s)
+            .background(Color.white.opacity(0.96))
+
+            if planningGoalRecoveryUnavailable {
+                VStack(spacing: 12 * s) {
+                    Image(systemName: "exclamationmark.shield")
+                        .font(.system(size: 34 * s, weight: .semibold))
+                        .foregroundStyle(Color.orange)
+                    Text("暂时无法确认当前成长主线")
+                        .gameFont(.section, scale: s)
+                        .foregroundStyle(IP.textDark)
+                    Text("为保护已经确认的目标，这里不会开放新目标提交。请稍后返回重试。")
+                        .gameFont(.body, scale: s)
+                        .foregroundStyle(IP.muted)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(28 * s)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if planningGoalHasExistingMainline {
+                VStack(spacing: 12 * s) {
+                    Image(systemName: "lock.shield")
+                        .font(.system(size: 34 * s, weight: .semibold))
+                        .foregroundStyle(IP.blue)
+                    Text("当前成长主线由规划系统管理")
+                        .gameFont(.section, scale: s)
+                        .foregroundStyle(IP.textDark)
+                    Text("认知页不会替换已经确认的目标。请返回并从当前主线继续查看或推进。")
+                        .gameFont(.body, scale: s)
+                        .foregroundStyle(IP.muted)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(28 * s)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let planningGoalCoordinator {
+                PlanningMockFlowContainer(
+                    coordinator: planningGoalCoordinator,
+                    resumeLatestOnAppear: false,
+                    onTodayActionConfirmed: { flowState = .main }
+                )
+            } else {
+                ProgressView("正在检查当前成长主线…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func openPlanningGoalEntry() {
+        planningGoalCoordinator = nil
+        planningGoalHasExistingMainline = false
+        planningGoalRecoveryUnavailable = false
+        flowState = .planningGoalEntry
+        let requestID = UUID()
+        let coordinator = PlanningCoordinator.makeDefaultMockFlow()
+        planningGoalEntryRequestState.open(requestID: requestID, coordinator: coordinator)
+        Task {
+            let resolution = await coordinator.resumeLatest()
+            guard case .planningGoalEntry = flowState,
+                  planningGoalEntryRequestState.accepts(
+                      requestID: requestID,
+                      coordinator: coordinator
+                  )
+            else { return }
+            planningGoalEntryRequestState.clear()
+            switch resolution {
+            case .noMainline:
+                planningGoalCoordinator = coordinator
+            case .resumed:
+                planningGoalHasExistingMainline = true
+            case .unavailable:
+                planningGoalRecoveryUnavailable = true
+            }
         }
     }
 

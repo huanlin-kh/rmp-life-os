@@ -46,16 +46,31 @@ describe("character pants live switching", () => {
   });
 
   it("keeps 49b fixed while top pants and shoes remain independent layers", () => {
-    expect(rigSource).toContain('static let baseAssetName = "49b"');
+    expect(rigSource).toContain(
+      'static let sourceBodyAssetName = "4391"',
+    );
+    expect(rigSource).toContain(
+      'static let baseAssetName = "character_wardrobe_base_4391"',
+    );
     expect(rigSource).toMatch(
-      /\.back,\s*\.base,\s*\.top,\s*\.pants,\s*\.shoes,\s*\.accessory,\s*\.hair,/,
+      /\.base,\s*\.pants,\s*\.top,\s*\.shoes,\s*\.accessory,\s*\.hair,\s*\.back,/,
     );
     expect(catalogSource).toContain("Image(CharacterWardrobeRig.baseAssetName)");
     expect(catalogSource).not.toContain("Image(selection.shoes)");
     for (const category of ["top", "pants", "shoes"]) {
       expect(catalogSource).toContain(`wearableImage(for: .${category})`);
     }
-    expect(rigSource).toContain("static let legacyPantsOffsetY: CGFloat = 170");
+    expect(rigSource).toContain("static let legacyPantsScaleY: CGFloat = 1.0");
+    expect(rigSource).toContain("static let legacyPantsOffsetY: CGFloat = 24");
+  });
+
+  it("nudges only the plaid and amethyst pants right to cover the leg edge", () => {
+    expect(rigSource).toMatch(
+      /static func pantsOffsetX\(for assetName: String\) -> CGFloat \{[\s\S]*?case "96a6", "262b": 6[\s\S]*?default: 0[\s\S]*?\}/,
+    );
+    expect(catalogSource).toContain(
+      ".offset(\n                    x: CharacterWardrobeRig.pantsOffsetX(for: selection.pants),\n                    y: CharacterWardrobeRig.legacyPantsOffsetY\n                )",
+    );
   });
 
   it("ships six transparent fixed-canvas pants-only layers", async () => {

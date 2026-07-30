@@ -224,7 +224,7 @@ private enum FSE {
     static let coinIcon = "628"
     static let routeWalker = "587f"
     static let routeStone = "494"
-    static let routeCompleteFlag = "6b7"
+    static let routeCompleteFlag = "f1c87"
     static let routeCrystal = "2b05"
 
     static let navColumnOrigin = CGPoint(x: 28, y: 66)
@@ -246,7 +246,7 @@ private enum FSE {
     static let routeProgressHeight: CGFloat = 8
     static let routeNodeSize: CGFloat = 78
     static let routeCrystalSize: CGFloat = 92
-    static let focusCountdownSeconds: Int = 15 * 60
+    static let bottomActionBarCenter = CGPoint(x: 236.5, y: 934)
     static let chromeScale: CGFloat = 1.38
 
     static let coinsPerStep = 10
@@ -372,17 +372,30 @@ private enum FocusStepSFX {
 
 struct ActionFocusStepPage: View {
     @Environment(\.scenePhase) private var scenePhase
+    @EnvironmentObject private var gameState: GameState
 
     let scale: CGFloat
     let context: ActionFocusStepDisplayContext
     let mapContext: ActionFocusStepMapDisplayContext
     /// 各步插旗领币记录（与持久化 `.done` 解耦，避免 UI 已全亮但结算按钮不出现）。
     let creditedStepIndices: Set<Int>
+    /// 整场任务预计时长（分钟），用于顶栏倒计时与「完成步骤」解锁。
+    let taskEstimatedMinutes: Int
+    /// 深渊 Deep Focus 已启动时，用契约起止时间与 DeviceActivity 对齐（含授权/选 App 耗时）。
+    let plannedSessionStartDate: Date?
+    let plannedSessionEndDate: Date?
+    /// 深渊会话由 `ActionPageLayout` + `FocusEngine` 负责三次警告 / 多重失败；本页不再本地弹切屏警告。
+    var abyssSessionActive: Bool = false
+    /// 由父级注入切屏监控（沙滩页须在 cover 内闭环 scenePhase）。
+    var onFocusScenePhaseChange: ((ScenePhase) -> Void)? = nil
     let onCompleteStep: (Int, Int) -> Void
     let onNeedHelp: (Int) -> Void
     let onEnterSettlement: (Int) -> Void
 
     @State private var sheetStepIndex: Int?
+    @State private var showProofSheet = false
+    @State private var currentStepProofUploaded = false
+    @State private var currentStepProofToken = ""
     @State private var pulsingRouteNodeIndex: Int?
     @State private var showChecklistPage = false
     @State private var showMapPage = false
@@ -403,6 +416,8 @@ struct ActionFocusStepPage: View {
     @State private var crystalCollected = false
     @State private var pendingScreenSwitchWarning = false
     @State private var showScreenSwitchWarning = false
+    /// DEBUG：跳过整场专注等待，立刻解锁「完成步骤 / 进入结算」。
+    @State private var debugForceFocusComplete = false
 
     private let sessionTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -471,8 +486,53 @@ struct ActionFocusStepPage: View {
         routeStepNodeCount + 1
     }
 
+    private var usesWallClockFocusWindow: Bool {
+        plannedSessionStartDate != nil && plannedSessionEndDate != nil
+    }
+
+    private var requiredFocusSeconds: Int {
+        if usesWallClockFocusWindow,
+           let start = plannedSessionStartDate,
+           let end = plannedSessionEndDate
+        {
+            return max(1, Int(end.timeIntervalSince(start)))
+        }
+        return max(1, taskEstimatedMinutes) * 60
+    }
+
     private var remainingFocusSeconds: Int {
-        max(0, FSE.focusCountdownSeconds - elapsedSeconds)
+        if debugForceFocusComplete { return 0 }
+        if usesWallClockFocusWindow, let end = plannedSessionEndDate {
+            return max(0, Int(ceil(end.timeIntervalSinceNow)))
+        }
+        return max(0, requiredFocusSeconds - elapsedSeconds)
+    }
+
+    private func syncElapsedFromFocusWindow(now: Date = Date()) {
+        if debugForceFocusComplete {
+            elapsedSeconds = requiredFocusSeconds
+            return
+        }
+        if usesWallClockFocusWindow, let end = plannedSessionEndDate {
+            let remaining = max(0, Int(ceil(end.timeIntervalSince(now))))
+            elapsedSeconds = max(0, requiredFocusSeconds - remaining)
+            return
+        }
+        elapsedSeconds = max(0, Int(now.timeIntervalSince(sessionStart)))
+    }
+
+    /// 时间到，或当前步已提交防伪凭证，可完成步骤（深渊会话必须等满整场时长）。
+    private var canCompleteStep: Bool {
+        if debugForceFocusComplete { return true }
+        if elapsedSeconds >= requiredFocusSeconds { return true }
+        if abyssSessionActive { return false }
+        return currentStepProofUploaded
+    }
+
+    /// 整场专注时长满足后，才允许进入结算。
+    private var canEnterSettlement: Bool {
+        if debugForceFocusComplete { return true }
+        return elapsedSeconds >= requiredFocusSeconds
     }
 
     private func syncCompletedStepIndicesFromExternalSources() {
@@ -484,8 +544,9 @@ struct ActionFocusStepPage: View {
         completedStepIndices = merged
     }
 
-    private func presentStepSheet(stepIndex idx: Int) {
+    private func presentHelpSheet(stepIndex idx: Int) {
         if allStepsComplete {
+            guard canEnterSettlement else { return }
             onEnterSettlement(elapsedSeconds)
             return
         }
@@ -495,6 +556,27 @@ struct ActionFocusStepPage: View {
         withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
             sheetStepIndex = idx
         }
+    }
+
+    private func completeCurrentStep() {
+        guard canCompleteStep else { return }
+        let idx = currentStepIndex
+        guard idx >= 0, idx < context.totalSteps else { return }
+        guard !isStepComplete(at: idx) else { return }
+
+        completedStepIndices.insert(idx)
+        pulsingRouteNodeIndex = idx
+        FocusStepSFX.completeRouteNode()
+        let sessionSecs = max(0, elapsedSeconds)
+        onCompleteStep(idx, sessionSecs)
+        // 深渊整场契约：计时连续累计，不因单步完成而重置。
+        if !abyssSessionActive {
+            sessionStart = Date()
+            elapsedSeconds = 0
+        }
+        currentStepProofUploaded = false
+        currentStepProofToken = ""
+        revealChromeIfAllStepsComplete()
     }
 
     private func presentChecklistPage() {
@@ -528,7 +610,7 @@ struct ActionFocusStepPage: View {
     }
 
     private func toggleChromeFromBlankTap() {
-        guard sheetStepIndex == nil, !showChecklistPage, !showMapPage else { return }
+        guard sheetStepIndex == nil, !showProofSheet, !showChecklistPage, !showMapPage else { return }
         withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
             showChrome.toggle()
         }
@@ -541,7 +623,24 @@ struct ActionFocusStepPage: View {
         }
     }
 
+#if DEBUG
+    private func skipFocusWaitForTesting() {
+        debugForceFocusComplete = true
+        elapsedSeconds = requiredFocusSeconds
+        sessionStart = Date().addingTimeInterval(TimeInterval(-requiredFocusSeconds))
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+            showChrome = true
+        }
+    }
+#endif
+
     private func handleScreenSwitchScenePhase(_ phase: ScenePhase) {
+        if let onFocusScenePhaseChange {
+            onFocusScenePhaseChange(phase)
+            return
+        }
+        // 非监控会话：保留轻量切屏提示（非失败）。
+        guard !abyssSessionActive else { return }
         switch phase {
         case .inactive, .background:
             pendingScreenSwitchWarning = true
@@ -571,18 +670,25 @@ struct ActionFocusStepPage: View {
                     coinBadge(fillScale: fillScale, enlarged: true)
                         .zIndex(8)
 
-                    if showChrome {
-                        navButtons(fillScale: fillScale, enlarged: true)
-                            .zIndex(12)
-                        sessionTimerBadge(fillScale: fillScale)
-                            .zIndex(12)
-                    }
+                    navButtons(fillScale: fillScale, enlarged: true)
+                        .opacity(showChrome ? 1 : 0.001)
+                        .allowsHitTesting(showChrome)
+                        .zIndex(12)
+                    sessionTimerBadge(fillScale: fillScale)
+                        .zIndex(12)
+#if DEBUG
+                    debugSkipFocusWaitButton(fillScale: fillScale)
+                        .zIndex(40)
+#endif
 
                     stepCard(fillScale: fillScale)
                         .zIndex(allStepsComplete ? 14 : 15)
                     if allStepsComplete {
-                        settlementEntryButton(fillScale: fillScale)
+                        sessionCompleteButton(fillScale: fillScale)
                             .zIndex(30)
+                    } else {
+                        bottomStepActionBar(fillScale: fillScale)
+                            .zIndex(18)
                     }
                     focusRouteLayer(fillScale: fillScale)
                         .zIndex(6)
@@ -595,9 +701,15 @@ struct ActionFocusStepPage: View {
                 .onPreferenceChange(FocusCoinBadgeAnchorKey.self) { coinBadgeCenter = $0 }
 
                 if let idx = sheetStepIndex {
-                    stepActionSheet(stepIndex: idx, fillScale: fillScale)
+                    stepHelpSheet(stepIndex: idx, fillScale: fillScale)
                         .frame(width: geo.size.width, height: geo.size.height)
                         .zIndex(100)
+                }
+
+                if showProofSheet {
+                    stepProofSheet(fillScale: fillScale)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .zIndex(110)
                 }
 
                 if showMapPage {
@@ -643,14 +755,23 @@ struct ActionFocusStepPage: View {
         .onAppear {
             sessionStart = Date()
             elapsedSeconds = 0
+            syncElapsedFromFocusWindow()
             syncCompletedStepIndicesFromExternalSources()
             revealChromeIfAllStepsComplete()
             if allStepsComplete {
                 crystalCollected = true
             }
         }
+        .onChange(of: taskEstimatedMinutes) { _, _ in
+            sessionStart = Date()
+            elapsedSeconds = 0
+            syncElapsedFromFocusWindow()
+        }
+        .onChange(of: plannedSessionEndDate) { _, _ in
+            syncElapsedFromFocusWindow()
+        }
         .onReceive(sessionTimer) { _ in
-            elapsedSeconds = max(0, Int(Date().timeIntervalSince(sessionStart)))
+            syncElapsedFromFocusWindow()
         }
         .onChange(of: context.stepStatuses) { _, _ in
             syncCompletedStepIndicesFromExternalSources()
@@ -834,6 +955,30 @@ struct ActionFocusStepPage: View {
         .transition(.opacity.combined(with: .scale(scale: 0.9)))
     }
 
+#if DEBUG
+    private func debugSkipFocusWaitButton(fillScale fs: CGFloat) -> some View {
+        let btnW = FSE.pt(132, scale: fs)
+        let btnH = FSE.pt(34, scale: fs)
+        return Button(action: skipFocusWaitForTesting) {
+            Text("测试：跳过专注")
+                .font(FSE.font(13, scale: fs, weight: .bold))
+                .foregroundStyle(.white.opacity(0.92))
+                .frame(width: btnW, height: btnH)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(Color.black.opacity(0.46))
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.34), lineWidth: 1)
+                        )
+                )
+        }
+        .buttonStyle(FocusStepPressButtonStyle())
+        .accessibilityLabel("测试：跳过专注")
+        .position(x: FSE.pt(236.5, scale: fs), y: FSE.pt(162, scale: fs))
+    }
+#endif
+
     // MARK: - Step card（点击当前步骤弹出操作弹窗）
 
     private func stepCard(fillScale fs: CGFloat) -> some View {
@@ -845,9 +990,10 @@ struct ActionFocusStepPage: View {
 
         return Button {
             if allStepsComplete {
+                guard canEnterSettlement else { return }
                 onEnterSettlement(elapsedSeconds)
             } else {
-                presentStepSheet(stepIndex: stepIdx)
+                presentHelpSheet(stepIndex: stepIdx)
             }
         } label: {
             if allStepsComplete {
@@ -860,7 +1006,7 @@ struct ActionFocusStepPage: View {
         }
         .buttonStyle(FocusStepPressButtonStyle())
         .accessibilityLabel("当前步骤：\(displayTitle)，步骤 \(displayStepNumber) 共 \(context.totalSteps)")
-        .accessibilityHint(allStepsComplete ? "点按进入结算" : "点按打开步骤操作")
+        .accessibilityHint(allStepsComplete ? "点按进入结算" : "点按打开帮助")
         .frame(width: w, height: h)
         .offset(x: cx - w / 2, y: cy - h / 2)
         .zIndex(15)
@@ -929,19 +1075,20 @@ struct ActionFocusStepPage: View {
         VStack(spacing: FSE.pt(12, scale: fs)) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: FSE.pt(44, scale: fs), weight: .bold))
-                .foregroundStyle(FSE.focusBlue)
+                .foregroundStyle(canEnterSettlement ? FSE.focusBlue : FSE.stepMuted)
             Text("全部步骤已完成")
                 .font(FSE.font(20, scale: fs, weight: .heavy))
                 .foregroundStyle(FSE.deepInk)
-            Text("点按进入结算")
+            Text(canEnterSettlement ? "点按完成并进入结算" : "专注剩余 \(formattedCountdown(remainingFocusSeconds))")
                 .font(FSE.font(15, scale: fs, weight: .semibold))
-                .foregroundStyle(FSE.focusBlue)
+                .foregroundStyle(canEnterSettlement ? FSE.focusBlue : FSE.stepMuted)
         }
         .padding(.horizontal, FSE.pt(22, scale: fs))
         .padding(.vertical, FSE.pt(24, scale: fs))
         .frame(width: w, height: h, alignment: .center)
         .background(stepCardBackground(fillScale: fs))
         .overlay(stepCardBorder(fillScale: fs))
+        .opacity(canEnterSettlement ? 1 : 0.88)
     }
 
     private func stepCardBackground(fillScale fs: CGFloat) -> some View {
@@ -1004,7 +1151,7 @@ struct ActionFocusStepPage: View {
             if allStepsComplete {
                 onEnterSettlement(elapsedSeconds)
             } else {
-                presentStepSheet(stepIndex: currentStepIndex)
+                presentHelpSheet(stepIndex: currentStepIndex)
             }
         } label: {
             ZStack {
@@ -1102,28 +1249,13 @@ struct ActionFocusStepPage: View {
                     .shadow(color: .black.opacity(0.28), radius: FSE.pt(4, scale: fs), y: FSE.pt(2, scale: fs))
 
                 if isCompleted {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.44, green: 0.96, blue: 0.36),
-                                    Color(red: 0.10, green: 0.72, blue: 0.22)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: nodeSize * 0.62, height: nodeSize * 0.62)
-                        .overlay(
-                            Image(systemName: "checkmark")
-                                .font(.system(size: nodeSize * 0.34, weight: .black))
-                                .foregroundStyle(.white)
-                        )
-                        .overlay(
-                            Circle()
-                                .stroke(Color.white.opacity(0.82), lineWidth: FSE.pt(2, scale: fs))
-                        )
-                        .shadow(color: Color(red: 0.52, green: 1.0, blue: 0.36).opacity(0.72), radius: FSE.pt(8, scale: fs))
+                    Image(FSE.routeCompleteFlag)
+                        .resizable()
+                        .renderingMode(.original)
+                        .interpolation(.high)
+                        .scaledToFit()
+                        .frame(width: nodeSize * 0.92, height: nodeSize * 0.92)
+                        .shadow(color: Color(red: 0.2, green: 0.9, blue: 0.55).opacity(0.55), radius: FSE.pt(6, scale: fs))
                         .offset(y: -nodeSize * 0.34)
                 }
             }
@@ -1142,7 +1274,7 @@ struct ActionFocusStepPage: View {
             if allStepsComplete {
                 onEnterSettlement(elapsedSeconds)
             } else {
-                presentStepSheet(stepIndex: currentStepIndex)
+                presentHelpSheet(stepIndex: currentStepIndex)
             }
         } label: {
             Group {
@@ -1207,9 +1339,90 @@ struct ActionFocusStepPage: View {
         }
     }
 
-    // MARK: - Step action sheet
+    // MARK: - Bottom step actions
 
-    private func stepActionSheet(stepIndex idx: Int, fillScale fs: CGFloat) -> some View {
+    private func bottomStepActionBar(fillScale fs: CGFloat) -> some View {
+        let cx = FSE.pt(FSE.bottomActionBarCenter.x, scale: fs)
+        let cy = FSE.pt(FSE.bottomActionBarCenter.y, scale: fs)
+        let proofW = FSE.pt(148, scale: fs)
+        let completeW = FSE.pt(188, scale: fs)
+        let btnH = FSE.pt(52, scale: fs)
+        let spacing = FSE.pt(12, scale: fs)
+        let totalW = proofW + spacing + completeW
+
+        return HStack(spacing: spacing) {
+            Button {
+                FocusStepSFX.sheetOpen()
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                    showProofSheet = true
+                }
+            } label: {
+                HStack(spacing: FSE.pt(6, scale: fs)) {
+                    Image(systemName: currentStepProofUploaded ? "checkmark.seal.fill" : "camera.fill")
+                        .font(.system(size: FSE.pt(14, scale: fs), weight: .bold))
+                    Text(currentStepProofUploaded ? "已提交凭证" : "提交凭证")
+                        .font(FSE.font(15, scale: fs, weight: .heavy))
+                }
+                .foregroundStyle(currentStepProofUploaded ? Color(red: 0.12, green: 0.58, blue: 0.28) : FSE.focusBlue)
+                .frame(width: proofW, height: btnH)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(Color.white.opacity(0.96))
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .stroke(
+                            currentStepProofUploaded
+                                ? Color(red: 0.12, green: 0.58, blue: 0.28).opacity(0.55)
+                                : FSE.focusBlue.opacity(0.55),
+                            lineWidth: FSE.pt(1.4, scale: fs)
+                        )
+                )
+                .shadow(color: .black.opacity(0.16), radius: FSE.pt(4, scale: fs), y: FSE.pt(2, scale: fs))
+            }
+            .buttonStyle(.plain)
+            .disabled(currentStepProofUploaded)
+
+            Button(action: completeCurrentStep) {
+                Text("完成步骤")
+                    .font(FSE.font(16, scale: fs, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: completeW, height: btnH)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(
+                                canCompleteStep
+                                    ? LinearGradient(
+                                        colors: [
+                                            Color(red: 0.34, green: 0.68, blue: 0.98),
+                                            Color(red: 0.16, green: 0.46, blue: 0.92)
+                                        ],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                    : LinearGradient(
+                                        colors: [
+                                            Color(red: 0.55, green: 0.58, blue: 0.64),
+                                            Color(red: 0.38, green: 0.40, blue: 0.46)
+                                        ],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                            )
+                    )
+                    .shadow(color: FSE.focusBlue.opacity(canCompleteStep ? 0.38 : 0.10), radius: FSE.pt(6, scale: fs), y: FSE.pt(3, scale: fs))
+            }
+            .buttonStyle(FocusStepPressButtonStyle())
+            .opacity(canCompleteStep ? 1 : 0.58)
+            .disabled(!canCompleteStep)
+        }
+        .frame(width: totalW, height: btnH)
+        .position(x: cx, y: cy)
+    }
+
+    // MARK: - Step help sheet
+
+    private func stepHelpSheet(stepIndex idx: Int, fillScale fs: CGFloat) -> some View {
         let stepLabel: String = {
             if let title = stepTitle(at: idx) {
                 return FSE.cardTitle(title)
@@ -1242,40 +1455,6 @@ struct ActionFocusStepPage: View {
                     withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
                         sheetStepIndex = nil
                     }
-                    completedStepIndices.insert(idx)
-                    pulsingRouteNodeIndex = idx
-                    FocusStepSFX.completeRouteNode()
-                    let sessionSecs = max(0, elapsedSeconds)
-                    onCompleteStep(idx, sessionSecs)
-                    sessionStart = Date()
-                    elapsedSeconds = 0
-                    revealChromeIfAllStepsComplete()
-                } label: {
-                    Text("已经完成")
-                        .font(FSE.font(17, scale: fs, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, FSE.pt(14, scale: fs))
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            Color(red: 0.34, green: 0.68, blue: 0.98),
-                                            Color(red: 0.16, green: 0.46, blue: 0.92)
-                                        ],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                        )
-                }
-                .buttonStyle(FocusStepPressButtonStyle())
-
-                Button {
-                    withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
-                        sheetStepIndex = nil
-                    }
                     onNeedHelp(idx)
                 } label: {
                     Text("需要帮助")
@@ -1303,10 +1482,125 @@ struct ActionFocusStepPage: View {
         .zIndex(20)
     }
 
+    private func stepProofSheet(fillScale fs: CGFloat) -> some View {
+        ZStack {
+            Color.black.opacity(0.42)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+                        showProofSheet = false
+                    }
+                }
+
+            VStack(spacing: FSE.pt(14, scale: fs)) {
+                Text("提交步骤凭证")
+                    .font(FSE.font(20, scale: fs, weight: .heavy))
+                    .foregroundStyle(FSE.deepInk)
+
+                Text("提前完成需拍摄防伪凭证。仅用相机实拍，禁止相册导入。")
+                    .font(FSE.font(14, scale: fs, weight: .semibold))
+                    .foregroundStyle(FSE.stepMuted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                AntiCheatProofCaptureControls(
+                    scale: fs,
+                    proofUploaded: $currentStepProofUploaded,
+                    proofToken: $currentStepProofToken,
+                    competitiveScore: gameState.competitiveScore,
+                    idleTitle: "点击拍摄步骤凭证",
+                    doneTitle: "已提交步骤凭证"
+                )
+
+                Button {
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+                        showProofSheet = false
+                    }
+                } label: {
+                    Text(currentStepProofUploaded ? "完成" : "稍后再拍")
+                        .font(FSE.font(16, scale: fs, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, FSE.pt(12, scale: fs))
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(FSE.focusBlue)
+                        )
+                }
+                .buttonStyle(FocusStepPressButtonStyle())
+            }
+            .padding(FSE.pt(22, scale: fs))
+            .frame(maxWidth: FSE.pt(340, scale: fs))
+            .background(
+                RoundedRectangle(cornerRadius: FSE.pt(20, scale: fs), style: .continuous)
+                    .fill(Color.white)
+                    .shadow(color: .black.opacity(0.18), radius: FSE.pt(18, scale: fs), y: FSE.pt(8, scale: fs))
+            )
+            .padding(.horizontal, FSE.pt(24, scale: fs))
+        }
+        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+        .zIndex(20)
+    }
+
     private func stepTitle(at index: Int) -> String? {
         guard index >= 0, index < context.stepTitles.count else { return nil }
         let raw = context.stepTitles[index].trimmingCharacters(in: .whitespacesAndNewlines)
         return raw.isEmpty ? nil : raw
+    }
+
+    private func sessionCompleteButton(fillScale fs: CGFloat) -> some View {
+        let btnW = FSE.pt(280, scale: fs)
+        let btnH = FSE.pt(68, scale: fs)
+        let cx = FSE.pt(FSE.refW / 2, scale: fs)
+        let cy = FSE.pt(920, scale: fs)
+        let enabled = canEnterSettlement
+
+        return Button {
+            guard enabled else { return }
+            onEnterSettlement(elapsedSeconds)
+        } label: {
+            VStack(spacing: FSE.pt(4, scale: fs)) {
+                Text("完成")
+                    .font(FSE.font(18, scale: fs, weight: .heavy))
+                    .foregroundStyle(.white)
+                Text(enabled ? "进入结算" : "还剩 \(formattedCountdown(remainingFocusSeconds))")
+                    .font(FSE.font(13, scale: fs, weight: .semibold))
+                    .foregroundStyle(.white.opacity(enabled ? 0.92 : 0.72))
+            }
+            .frame(maxWidth: btnW)
+            .padding(.vertical, FSE.pt(14, scale: fs))
+            .background(
+                Capsule(style: .continuous)
+                    .fill(
+                        enabled
+                            ? LinearGradient(
+                                colors: [
+                                    Color(red: 0.34, green: 0.68, blue: 0.98),
+                                    Color(red: 0.16, green: 0.46, blue: 0.92)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                            : LinearGradient(
+                                colors: [
+                                    Color(red: 0.55, green: 0.58, blue: 0.64),
+                                    Color(red: 0.38, green: 0.40, blue: 0.46)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                    )
+                    .shadow(color: FSE.focusBlue.opacity(enabled ? 0.38 : 0.10), radius: FSE.pt(10, scale: fs), y: FSE.pt(4, scale: fs))
+            )
+        }
+        .buttonStyle(FocusStepPressButtonStyle())
+        .contentShape(Capsule(style: .continuous))
+        .frame(width: btnW, height: btnH)
+        .offset(x: cx - btnW / 2, y: cy - btnH / 2)
+        .opacity(enabled ? 1 : 0.58)
+        .disabled(!enabled)
+        .zIndex(30)
+        .allowsHitTesting(true)
     }
 
     private func settlementEntryButton(fillScale fs: CGFloat) -> some View {

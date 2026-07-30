@@ -51,21 +51,21 @@ describe("Action focus step settlement entry", () => {
   });
 
   it("keeps both completed-state CTAs wired to settlement", () => {
-    expect(focusStepSource).toContain("Text(\"点按进入结算\")");
-    expect(focusStepSource).toContain("private func settlementEntryButton");
+    expect(focusStepSource).toContain("点按完成并进入结算");
+    expect(focusStepSource).toContain("private func sessionCompleteButton");
+    expect(focusStepSource).toContain("private var canEnterSettlement: Bool");
     expect(focusStepSource).toMatch(
-      /if allStepsComplete \{\s+onEnterSettlement\(elapsedSeconds\)\s+\} else \{/,
+      /if allStepsComplete \{\s+guard canEnterSettlement else \{ return \}\s+onEnterSettlement\(elapsedSeconds\)\s+\} else \{/,
     );
     expect(focusStepSource).toMatch(
-      /private func settlementEntryButton[\s\S]*?return Button \{\s+onEnterSettlement\(elapsedSeconds\)\s+\} label: \{/,
+      /private func sessionCompleteButton[\s\S]*?return Button \{\s+guard enabled else \{ return \}\s+onEnterSettlement\(elapsedSeconds\)\s+\} label: \{/,
     );
 
-    const settlementButton = focusStepSource.match(
-      /private func settlementEntryButton[\s\S]*?\n    \}/,
+    const completeButton = focusStepSource.match(
+      /private func sessionCompleteButton[\s\S]*?\n    \}/,
     )?.[0];
-    expect(settlementButton).toBeDefined();
-    expect(settlementButton).not.toContain(".disabled(");
-    expect(settlementButton).not.toContain(".allowsHitTesting(false)");
+    expect(completeButton).toBeDefined();
+    expect(completeButton).toContain(".disabled(!enabled)");
   });
 
   it("prepares victory settlement before dismissing the focus cover to prevent tap-through", () => {
@@ -148,6 +148,34 @@ describe("Action focus step settlement entry", () => {
     expect(completedChecklistGuard).toBeDefined();
     expect(completedChecklistGuard).toContain("return");
     expect(completedChecklistGuard).not.toContain("exitFocusStepEntry(returningToMain: true)");
+  });
+
+  it("auto-settles success when leaving focus after all checklist steps are done", () => {
+    const exitFn = actionPageSource.match(
+      /private func exitFocusStepEntry\(returningToMain: Bool\) \{[\s\S]*?\n    private func /,
+    )?.[0];
+
+    expect(exitFn).toBeDefined();
+    expect(exitFn).toContain("focusSessionReadyForSuccessSettlement(");
+    expect(exitFn).toContain("finalizeFocusStepEntrySessionComplete(");
+    expect(exitFn).toContain(
+      "focusSessionReadyForSuccessSettlement(taskId: resolvedTaskId)",
+    );
+    // 全清单完成回主页绝不能再记失败，否则连续行动 / 成长值被冲成 0。
+    expect(exitFn!.indexOf("focusSessionReadyForSuccessSettlement")).toBeLessThan(
+      exitFn!.indexOf("recordFocusRoundSettlementOutcome(succeeded: false)"),
+    );
+  });
+
+  it("only records growth/round settlement when a formal focus session was started", () => {
+    const record = actionPageSource.match(
+      /private func recordFocusRoundSettlementOutcome\(succeeded: Bool\) \{[\s\S]*?\n    \}/,
+    )?.[0];
+
+    expect(record).toBeDefined();
+    expect(record).toContain("guard focusRoundStartRecordedForSession");
+    expect(record).toContain("FocusRoundStatsStore.hasOpenSession()");
+    expect(record).toContain("reconcileGrowthValueFromFocusRoundEvents()");
   });
 
   it("prepares victory content when an already-completed checklist enters settlement again", () => {
@@ -241,6 +269,26 @@ describe("Action focus step settlement entry", () => {
 
     expect(stepRow).toBeDefined();
     expect(stepRow).toContain(".fill(Color.white.opacity(0.96))");
+  });
+
+  it("gates step completion behind task duration or proof and renders bottom action buttons", () => {
+    expect(focusStepSource).toContain("let taskEstimatedMinutes: Int");
+    expect(focusStepSource).toContain("private var requiredFocusSeconds: Int");
+    expect(focusStepSource).toContain("max(1, taskEstimatedMinutes) * 60");
+    expect(focusStepSource).toContain("private var canCompleteStep: Bool");
+    expect(focusStepSource).toContain("elapsedSeconds >= requiredFocusSeconds");
+    expect(focusStepSource).toContain("currentStepProofUploaded");
+    expect(focusStepSource).toContain('Text("完成步骤")');
+    expect(focusStepSource).toContain('"提交凭证"');
+    expect(focusStepSource).toContain("private func bottomStepActionBar(fillScale fs: CGFloat)");
+    expect(focusStepSource).toContain("AntiCheatProofCaptureControls(");
+    expect(focusStepSource).not.toContain("static let focusCountdownSeconds: Int = 15 * 60");
+    expect(focusStepSource).not.toContain('Text("已经完成")');
+
+    expect(actionPageSource).toContain("taskEstimatedMinutes: planMinutes");
+    expect(focusStepSource).toContain("private var canEnterSettlement: Bool");
+    expect(focusStepSource).toContain("private func sessionCompleteButton(fillScale fs: CGFloat)");
+    expect(focusStepSource).toContain('Text("完成")');
   });
 
   it("warns in red when the beach focus-step page is left and reopened", () => {

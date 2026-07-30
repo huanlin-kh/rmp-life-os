@@ -1,0 +1,31 @@
+{
+  "fixtureVersion": "1.0.0",
+  "caseId": "completed-migration-source-conflict",
+  "expected": { "valid": true, "reasonCode": null },
+  "payload": {
+    "contractType": "migrationLedger",
+    "schemaVersion": "1.0.0",
+    "migrationId": "migration-file-goal-a",
+    "status": "conflict",
+    "sourceFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "destinationFingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "selectedGoalId": "goal-a",
+    "candidateSetFingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "ownedRecordIds": ["goal-a", "event-8"],
+    "preparedAt": "2026-07-22T00:00:00.000Z",
+    "verifiedAt": "2026-07-22T00:01:00.000Z",
+    "completedAt": "2026-07-22T00:02:00.000Z",
+    "failure": null,
+    "conflict": {
+      "migrationId": "migration-file-goal-a",
+      "selectedGoalId": "goal-a",
+      "completedAt": "2026-07-22T00:02:00.000Z",
+      "completedSourceFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "observedSourceFingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "candidateSetFingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "blocking": true,
+      "readOnly": true,
+      "overwriteAllowed": false
+    }
+  }
+}

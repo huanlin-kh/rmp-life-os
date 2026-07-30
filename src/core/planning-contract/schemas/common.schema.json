@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life-os/schemas/planning/common.schema.json",
+  "$defs": {
+    "nonEmptyString": { "type": "string", "minLength": 1 },
+    "entityBase": {
+      "type": "object",
+      "required": ["id", "schemaVersion", "entityVersion", "createdAt", "updatedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "schemaVersion": { "$ref": "#/$defs/nonEmptyString" },
+        "entityVersion": { "type": "integer", "minimum": 1 },
+        "createdAt": { "$ref": "#/$defs/nonEmptyString" },
+        "updatedAt": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    },
+    "pathType": {
+      "enum": ["linear", "parallel", "iterative", "exploratory", "maintenance", "hybrid"]
+    },
+    "goalStatus": {
+      "enum": ["draft", "analyzing", "ready_for_positioning", "active", "paused", "completed"]
+    },
+    "roadmapStatus": {
+      "enum": ["generating", "ready", "active", "replanning", "failed", "archived"]
+    },
+    "stageStatus": { "enum": ["upcoming", "current", "completed", "skipped"] },
+    "questStatus": { "enum": ["generating", "ready", "active", "blocked", "completed", "replaced"] },
+    "milestoneStatus": { "enum": ["locked", "ready", "active", "completed", "skipped"] },
+    "stepStatus": { "enum": ["pending", "today", "in_progress", "completed", "blocked"] },
+    "positioningStatus": { "enum": ["collecting", "needs_follow_up", "resolved", "failed", "cancelled"] },
+    "generationStatus": { "enum": ["queued", "running", "succeeded", "invalid", "retrying", "failed", "cancelled", "stale"] },
+    "stringArray": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "fixtureVersion": 1, "caseId": "invalid-goal-mismatch", "scenario": "goal_mismatch", "expected": { "valid": false, "code": "AGGREGATE_INVALID" },
+  "documents": {
+    "head": { "storageFormatVersion": 1, "goalId": "goal-a", "aggregateVersion": 1, "commitDirectory": "v00000001", "commitHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+    "metadata": { "storageFormatVersion": 1, "schemaVersion": "1.0.0", "goalId": "goal-b", "aggregateVersion": 1, "parentAggregateVersion": null, "parentCommitHash": null, "aggregateHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "eventDeltaHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "eventVersionStart": 1, "eventVersionEnd": 1, "normalizedText": "Goal B", "goalStatus": "active", "updatedAt": "2026-07-13T01:00:00.000Z", "committedAt": "2026-07-13T01:00:01.000Z", "commitHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }
+  },
+  "evidence": { "storedVersion": null, "eventVersions": [1], "recoverySelectedVersion": null, "createdEmptyReplacement": false }
+}

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 const servicePath = "mylifeos/mylifeos/Models/StartingPointAIService.swift";
 const serviceSource = existsSync(servicePath) ? readFileSync(servicePath, "utf8") : "";
 const homeSource = readFileSync("mylifeos/mylifeos/Views/HomeView.swift", "utf8");
+const starterSource = readFileSync("mylifeos/mylifeos/Views/StarterGuidePage.swift", "utf8");
 const blueprintSource = readFileSync("mylifeos/mylifeos/Views/BlueprintPageLayout.swift", "utf8");
 const storeSource = readFileSync("mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift", "utf8");
 
@@ -52,46 +53,33 @@ describe("starter guide starting point AI", () => {
     expect(serviceSource).toContain("GoalDecompositionAIInput");
   });
 
-  it("starts the AI question popup after route generation instead of jumping straight to the locate-position page", () => {
-    expect(homeSource).toContain("@State private var startingPointTurn: StartingPointTurn?");
-    expect(homeSource).toContain("@State private var startingPointAnswers: [StartingPointAnswer] = []");
-    expect(homeSource).toContain("if startingPointTurn != nil || isStartingPointLoading");
-    expect(homeSource).toContain("startingPointQuestionDialog(width: proxy.size.width, height: proxy.size.height)");
+  it("routes active positioning through the Coordinator-backed planning flow", () => {
+    const activeStarter = starterSource.slice(0, starterSource.indexOf("struct LegacyStarterGuidePage"));
+    expect(activeStarter).toContain("PlanningMockFlowContainer(onTodayActionConfirmed: onRouteGenerated)");
+    expect(homeSource).not.toContain("@State private var startingPointTurn: StartingPointTurn?");
+    expect(homeSource).not.toContain("@State private var startingPointAnswers: [StartingPointAnswer] = []");
+    expect(homeSource).not.toContain("startingPointQuestionDialog(width:");
 
     const completionBody = swiftFunctionBody(homeSource, "private func completeStarterGuideRouteGeneration()");
-    expect(completionBody).toContain("startStarterGuideStartingPointAI()");
+    expect(completionBody).toContain('openSecondaryPage(.blueprint, source: "starter_guide_completed")');
+    expect(completionBody).not.toContain("startStarterGuideStartingPointAI()");
     expect(completionBody).not.toContain("starterGuidePositionEntryID = UUID()");
-    expect(completionBody).not.toContain('openSecondaryPage(.blueprint, source: "starter_guide_position_entry")');
-
-    const startBody = swiftFunctionBody(homeSource, "private func startStarterGuideStartingPointAI()");
-    expect(startBody).toContain("ExpeditionBlueprintStore.shared.snapshot(for: .expedition)");
-    expect(startBody).toContain("snapshot.goalDecomposition");
-    expect(startBody).toContain("StartingPointAIService().start(");
-    expect(startBody).toContain("completionTime: snapshot.dailyTimeInvestment ?? \"\"");
+    expect(completionBody).not.toContain("ExpeditionBlueprintStore.shared");
   });
 
-  it("renders selectable options and sends the selected title plus evidence back to the Starting Point AI", () => {
-    const dialogBody = swiftFunctionBody(homeSource, "private func startingPointQuestionDialog(width: CGFloat, height: CGFloat) -> some View");
-    expect(dialogBody).toContain("turn.question");
-    expect(dialogBody).toContain("ForEach(Array(turn.options.enumerated())");
-    expect(dialogBody).toContain("Text(option.title)");
-    expect(dialogBody).toContain("Text(option.evidence)");
-    expect(dialogBody).toContain("answerStartingPointQuestion(option)");
-
-    const answerBody = swiftFunctionBody(homeSource, "private func answerStartingPointQuestion(_ option: StartingPointOption)");
-    expect(answerBody).toContain("StartingPointAnswer(title: option.title, evidence: option.evidence)");
-    expect(answerBody).toContain("answers: startingPointAnswers");
-    expect(answerBody).toContain("StartingPointAIService().start(");
+  it("does not render or submit a second Home-owned positioning questionnaire", () => {
+    expect(homeSource).not.toContain("startingPointQuestionDialog");
+    expect(homeSource).not.toContain("answerStartingPointQuestion");
+    expect(homeSource).not.toContain("StartingPointAnswer(title:");
+    expect(homeSource).not.toContain("StartingPointAIService().start(");
   });
 
-  it("persists the final current position so the blueprint flow uses the located start instead of asking again", () => {
+  it("keeps legacy position storage guarded and unreachable from Home", () => {
     expect(storeSource).toContain("var startingPointPosition: StartingPointCurrentPosition?");
     expect(storeSource).toContain("func updateStartingPointPosition(");
-
-    const finalBody = swiftFunctionBody(homeSource, "private func finishStartingPointPositioning(_ position: StartingPointCurrentPosition)");
-    expect(finalBody).toContain("ExpeditionBlueprintStore.shared.updateStartingPointPosition(position, for: .expedition)");
-    expect(finalBody).toContain("starterGuidePositionEntryID = UUID()");
-    expect(finalBody).toContain('openSecondaryPage(.blueprint, source: "starter_guide_position_entry_ai_located")');
+    expect(storeSource).toContain('LegacyWriteRejection(operation: "updateStartingPointPosition", source: source)');
+    expect(homeSource).not.toContain("finishStartingPointPositioning");
+    expect(homeSource).not.toContain("updateStartingPointPosition");
 
     const entryBody = swiftFunctionBody(blueprintSource, "private func presentStarterGuidePositionEntryIfNeeded()");
     expect(entryBody).toContain("snapshot.startingPointPosition");

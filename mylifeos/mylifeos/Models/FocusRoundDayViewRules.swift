@@ -45,6 +45,26 @@ enum FocusRoundDayViewRules {
         return out
     }
 
+    /// 热力图只累计「已结算且成功」的专注分钟，未完成/进行中不计入格子。
+    static func completedFocusMinutesByDayKey(
+        events: [(dayKey: String, plannedMinutes: Int, settled: Bool, succeeded: Bool)]
+    ) -> [String: Int] {
+        minutesByDayKey(
+            events: events
+                .filter { $0.settled && $0.succeeded }
+                .map { ($0.dayKey, $0.plannedMinutes) }
+        )
+    }
+
+    /// 当日专注时长来源仅展示已完成局。
+    static func completedFocusSources<T>(
+        _ items: [T],
+        settled: (T) -> Bool,
+        succeeded: (T) -> Bool
+    ) -> [T] {
+        items.filter { settled($0) && succeeded($0) }
+    }
+
     struct CategorySummary: Equatable {
         let category: FocusRoundTaskCategory
         let completedCount: Int

@@ -14,10 +14,10 @@ const characterSource = readFileSync(characterPath, "utf8");
 
 const wearableAssets = {
   hair: ["0205", "6b8a", "8fca", "6176", "cc6c", "c2c1"],
-  top: ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"],
+  top: ["4b8d", "0877f", "4326", "a3075", "c198f", "cd96"],
   pants: ["1fc4", "5e33", "96a6", "262b", "833", "f93ff"],
   shoes: ["2f3c", "7dc9", "1aa9", "ea23", "f900"],
-  accessory: ["24_c", "22_go", "16_y", "14_ro", "07_shell"],
+  accessory: ["3b", "9a", "a0", "a4", "f3"],
   back: ["25_a", "19_a", "20_b", "21_tel", "23_r"],
 };
 
@@ -40,7 +40,12 @@ function swiftStructSource(source: string, structName: string) {
 
 describe("character appearance preview alignment", () => {
   it("defines one fixed body canvas and layer contract", () => {
-    expect(rigSource).toContain('static let baseAssetName = "49b"');
+    expect(rigSource).toContain(
+      'static let sourceBodyAssetName = "4391"',
+    );
+    expect(rigSource).toContain(
+      'static let baseAssetName = "character_wardrobe_base_4391"',
+    );
     expect(rigSource).toContain(
       "static let childSourceCanvas = CGSize(width: 1086, height: 1448)",
     );
@@ -55,7 +60,7 @@ describe("character appearance preview alignment", () => {
     );
     expect(rigSource).toContain("static let layerOrder: [CharacterWardrobeLayer] = [");
     expect(rigSource).toMatch(
-      /\.back,\s*\.base,\s*\.top,\s*\.pants,\s*\.shoes,\s*\.accessory,\s*\.hair,/,
+      /\.base,\s*\.pants,\s*\.top,\s*\.shoes,\s*\.accessory,\s*\.hair,\s*\.back,/,
     );
   });
 
@@ -86,18 +91,30 @@ describe("character appearance preview alignment", () => {
     expect(rigSource).toContain(
       "static let topCoverageMask = CGRect(x: 130, y: 155, width: 280, height: 330)",
     );
-    expect(rigSource).toContain("static let legacyHairScale: CGFloat = 1.25");
-    expect(rigSource).toContain("static let legacyHairOffsetY: CGFloat = 50");
-    expect(rigSource).toContain("static let legacyPantsScaleY: CGFloat = 0.62");
-    expect(rigSource).toContain("static let legacyPantsOffsetY: CGFloat = 170");
-    expect(rigSource).toContain("static let legacyShoesScaleX: CGFloat = 1.08");
-    expect(rigSource).toContain("static let legacyShoesScaleY: CGFloat = 0.70");
-    expect(rigSource).toContain("static let legacyShoesOffsetY: CGFloat = -52");
     expect(rigSource).toContain(
-      "static let baseFootCutout = CGRect(x: 140, y: 710, width: 260, height: 100)",
+      "static let topHeadExclusion = CGRect(x: 175, y: 35, width: 190, height: 145)",
+    );
+    expect(rigSource).not.toContain("directHeadBlendStart");
+    expect(rigSource).not.toContain("directHeadBlendEnd");
+    expect(rigSource).toContain("static let legacyHairScale: CGFloat = 1.0");
+    expect(rigSource).toContain("static let legacyHairOffsetY: CGFloat = 0");
+    expect(rigSource).toContain("static let legacyPantsScaleY: CGFloat = 1.0");
+    expect(rigSource).toContain("static let legacyPantsOffsetY: CGFloat = 24");
+    expect(rigSource).not.toContain("legacyShoesScaleX");
+    expect(rigSource).not.toContain("legacyShoesScaleY");
+    expect(rigSource).not.toContain("legacyShoesOffsetY");
+    expect(rigSource).toContain(
+      "static func baseFootCutout(for shoeAsset: String) -> CGRect",
+    );
+    expect(previewSource).toContain(
+      "CharacterWardrobeRig.baseFootCutout(for: selection.shoes)",
     );
     expect(previewSource).toContain(".mask(topCoverageMask)");
-    expect(previewSource).toContain("base.mask(baseWithoutFeetMask)");
+    expect(previewSource).not.toContain("path.addEllipse(in:");
+    expect(previewSource).not.toContain("directHeadBlendMask");
+    expect(previewSource).toContain(
+      "base.mask(baseVisibilityMask(removingHead: headScale == 1.0))",
+    );
   });
 
   it("uses the shared preview for both draft and saved selections", () => {
@@ -133,18 +150,19 @@ describe("character appearance preview alignment", () => {
       "selectedCategory.wearableAssetName(for: item.assetName)",
     );
     expect(modalSource).toContain("private func childTopThumbnailAssetName");
-    for (const thumbnail of ["7ac1", "ad4ca", "b149", "c24b", "d395", "f2a3"]) {
+    for (const thumbnail of ["4b8d", "0877f", "4326", "a3075", "c198f", "cd96"]) {
       expect(modalSource).toContain(`case "${thumbnail}"`);
     }
     expect(modalSource).toMatch(
       /private func appearanceAsset[\s\S]*?Image\(name\)/,
     );
     expect(catalogSource).toContain('default: "wear_\\(assetPrefix)_\\(assetName)"');
-    expect(catalogSource).toContain("case .top: assetName");
+    expect(catalogSource).toContain('case "4b8d": "wear_top_4b8d"');
+    expect(catalogSource).not.toContain("case .top: assetName");
     expect(catalogSource).not.toContain("shoeOverlayAssetName");
   });
 
-  it("keeps all six top states on the child source canvas", async () => {
+  it("keeps all six replacement top materials on the fixed source canvas", async () => {
     for (const asset of wearableAssets.top) {
       const imageSetPath = `mylifeos/mylifeos/Assets.xcassets/${asset}.imageset`;
       const contents = JSON.parse(readFileSync(`${imageSetPath}/Contents.json`, "utf8"));
@@ -154,8 +172,8 @@ describe("character appearance preview alignment", () => {
 
       const metadata = await sharp(imagePath).metadata();
       expect.soft(metadata.format, asset).toBe("png");
-      expect.soft(metadata.width, asset).toBe(1086);
-      expect.soft(metadata.height, asset).toBe(1448);
+      expect.soft(metadata.width, asset).toBe(1024);
+      expect.soft(metadata.height, asset).toBe(1536);
       expect.soft(metadata.hasAlpha, asset).toBe(true);
     }
     expect((rigSource.match(/baseAssetName/g) ?? [])).toHaveLength(1);
@@ -206,8 +224,20 @@ describe("character appearance preview alignment", () => {
     );
     expect(previewSource).toContain("let headScale: CGFloat");
     expect(previewSource).toContain("headScale: CGFloat = 1.0");
-    expect(previewSource).toMatch(
-      /ForEach\(CharacterWardrobeRig\.layerOrder, id: \\.self\) \{ layer in\s*if headScale != 1\.0, shouldScaleHead\(for: layer\) \{\s*headAdjustedLayer\(image\(for: layer\), layer: layer\)\s*\} else \{\s*fixedLayer\(image\(for: layer\), layer: layer\)\s*\}\s*\}/,
+    expect(previewSource).toContain(
+      "ForEach(CharacterWardrobeRig.layerOrder, id: \\.self) { layer in",
+    );
+    expect(previewSource).toContain(
+      "if layer != .back || !selection.back.isEmpty",
+    );
+    expect(previewSource).toContain(
+      "if headScale != 1.0, shouldScaleHead(for: layer)",
+    );
+    expect(previewSource).toContain(
+      "headAdjustedLayer(image(for: layer), layer: layer)",
+    );
+    expect(previewSource).toContain(
+      "fixedLayer(image(for: layer), layer: layer)",
     );
     expect(previewSource).toMatch(
       /private var fixedLayerStack[\s\S]*?\.frame\(\s*width: CharacterWardrobeRig\.previewViewport\.width,\s*height: CharacterWardrobeRig\.previewViewport\.height\s*\)/,
@@ -218,10 +248,10 @@ describe("character appearance preview alignment", () => {
     const policySource = previewSource.slice(policyStart, adjustmentStart);
     expect(policySource).toMatch(/case \.base, \.hair:\s*true/);
     expect(policySource).toMatch(
-      /case \.accessory:\s*\["22_go", "14_ro"\]\.contains\(selection\.accessory\)/,
+      /case \.accessory:\s*\["3b", "a4"\]\.contains\(selection\.accessory\)/,
     );
     expect(policySource).toMatch(/case \.back, \.top, \.pants, \.shoes:\s*false/);
-    for (const unscaledAccessory of ["24_c", "16_y", "07_shell"]) {
+    for (const unscaledAccessory of ["9a", "a0", "f3"]) {
       expect(policySource).not.toContain(unscaledAccessory);
     }
 
@@ -264,8 +294,9 @@ describe("character appearance preview alignment", () => {
     for (const gap of coverageGaps) expect(gap).toBeLessThanOrEqual(0.2);
 
     expect(modalSource).toContain(
-      "CharacterAppearancePreview(selection: draftSelection, headScale: 1.12)",
+      "CharacterAppearancePreview(selection: draftSelection)",
     );
+    expect(modalSource).not.toContain("headScale: 1.12");
     expect(characterSource).toContain(
       "CharacterAppearancePreview(selection: savedAppearance)",
     );

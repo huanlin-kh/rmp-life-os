@@ -1,0 +1,12 @@
+{
+  "fixtureVersion": "1.0.0",
+  "caseId": "multi-file-selection-conflict",
+  "expected": { "valid": true, "reasonCode": null },
+  "payload": {
+    "contractType": "selectionResult",
+    "kind": "selectionConflict",
+    "blocking": true,
+    "candidateSourceIds": ["goal-a", "goal-b"],
+    "candidateSetFingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+}

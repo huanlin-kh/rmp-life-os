@@ -43,17 +43,75 @@ function expectValidSection(
 }
 
 describe("character appearance equipment sidecard", () => {
-  it("places the equipment sidecard beside the character preview", () => {
-    const startMarker = "    private var previewPanel";
-    const endMarkers = ["    private var wardrobePanel"];
+  it("places the enlarged equipment sidecard below the character shoes", () => {
+    const previewStartMarker = "    private var previewPanel";
+    const previewEndMarkers = ["    private var wardrobePanel"];
     const previewPanel = expectValidSection(
-      sourceSection(appearanceSource, startMarker, endMarkers),
-      startMarker,
-      endMarkers
+      sourceSection(
+        appearanceSource,
+        previewStartMarker,
+        previewEndMarkers
+      ),
+      previewStartMarker,
+      previewEndMarkers
+    );
+    const equipmentStartMarker = "    private var equipmentPanel";
+    const equipmentEndMarkers = ["    private func equipmentRow"];
+    const equipmentPanel = expectValidSection(
+      sourceSection(
+        appearanceSource,
+        equipmentStartMarker,
+        equipmentEndMarkers
+      ),
+      equipmentStartMarker,
+      equipmentEndMarkers
     );
 
-    expect(previewPanel).toContain("equipmentSidecard");
-    expect(previewPanel).toContain(".position(x: 244, y: 835)");
+    expect(previewPanel).not.toContain("equipmentSidecard");
+    expect(equipmentPanel).toContain("equipmentSidecard");
+    expect(equipmentPanel).toContain(".position(x: 228, y: 92)");
+
+    const characterBottom = 96 + 455 + 850 / 2;
+    const sidecardTop = 1055 - 156 / 2;
+    expect(characterBottom).toBeLessThan(sidecardTop);
+  });
+
+  it("uses legible equipment text and expanded row spacing", () => {
+    const sidecardStartMarker = "    private var equipmentSidecard";
+    const sidecardEndMarkers = ["    private var equipmentPanel"];
+    const equipmentSidecard = expectValidSection(
+      sourceSection(
+        appearanceSource,
+        sidecardStartMarker,
+        sidecardEndMarkers
+      ),
+      sidecardStartMarker,
+      sidecardEndMarkers
+    );
+    const rowStartMarker = "    private func equipmentRow";
+    const rowEndMarkers = ["    private var ratingPanel"];
+    const equipmentRow = expectValidSection(
+      sourceSection(appearanceSource, rowStartMarker, rowEndMarkers),
+      rowStartMarker,
+      rowEndMarkers
+    );
+
+    expect(equipmentSidecard).toContain("spacing: 4");
+    expect(equipmentSidecard).toContain(
+      ".frame(width: 490, height: 156, alignment: .leading)"
+    );
+    expect(equipmentRow).toContain(
+      'appearanceAsset(asset, width: 36, height: 29)'
+    );
+    expect(equipmentRow).toContain(
+      '.font(.system(size: 20, weight: .black))'
+    );
+    expect(equipmentRow).toContain(
+      '.font(.system(size: 19, weight: .bold))'
+    );
+    expect(equipmentRow).toContain(
+      '.frame(width: 462, height: 31)'
+    );
   });
 
   it("keeps exactly the four approved equipment rows inside the sidecard", () => {

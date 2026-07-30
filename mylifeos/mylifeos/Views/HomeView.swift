@@ -37,7 +37,6 @@ struct HomeView: View {
 
     private static let starterGuideSeenKey = "hasSeenStarterGuideV3"
     private static let pendingExpeditionRoadWelcomeKey = "pendingExpeditionRoadWelcomeDialogV1"
-    private static let pendingStarterGuidePositionEntryDialogKey = "pendingStarterGuidePositionEntryDialogV1"
 
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var gameState: GameState
@@ -47,7 +46,6 @@ struct HomeView: View {
     @State private var honorRoute: HonorReviewPageContent.Route = .home
     @AppStorage(Self.starterGuideSeenKey) private var hasSeenStarterGuide = false
     @AppStorage(Self.pendingExpeditionRoadWelcomeKey) private var pendingExpeditionRoadWelcomeDialog = false
-    @AppStorage(Self.pendingStarterGuidePositionEntryDialogKey) private var pendingStarterGuidePositionEntryDialog = false
     @AppStorage("action_tasks_v2") private var actionTasksStore: String = ""
     @State private var suppressBlueprintGlobalChrome = false
     @State private var showingStarterGuide: Bool
@@ -55,11 +53,6 @@ struct HomeView: View {
     @State private var beginnerExpeditionFocusActive = false
     @State private var beginnerExpeditionFocusPresented = false
     @State private var showExpeditionRoadWelcomeDialog = false
-    @State private var starterGuidePositionEntryID: UUID?
-    @State private var startingPointTurn: StartingPointTurn?
-    @State private var startingPointAnswers: [StartingPointAnswer] = []
-    @State private var isStartingPointLoading = false
-    @State private var startingPointErrorText = ""
 
     init() {
         _showingStarterGuide = State(initialValue: !UserDefaults.standard.bool(forKey: Self.starterGuideSeenKey))
@@ -106,17 +99,6 @@ struct HomeView: View {
                     .zIndex(80)
                 }
 
-                if startingPointTurn != nil || isStartingPointLoading {
-                    GeometryReader { proxy in
-                        startingPointQuestionDialog(width: proxy.size.width, height: proxy.size.height)
-                    }
-                    .ignoresSafeArea()
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                    .zIndex(95)
-                }
-            }
-            .onAppear {
-                consumePendingStarterGuidePositionEntryIfNeeded()
             }
         }
     }
@@ -465,8 +447,6 @@ struct HomeView: View {
         ) {
             BlueprintPageOverlayContent(
                 selectedTab: secondaryPageBinding(.blueprint),
-                starterGuidePositionEntryID: starterGuidePositionEntryID,
-                onStarterGuidePositionEntryConsumed: { starterGuidePositionEntryID = nil },
                 onPlanningFlowVisibilityChanged: { hidden in
                     suppressBlueprintGlobalChrome = hidden
                 }
@@ -563,7 +543,6 @@ struct HomeView: View {
     private func completeStarterGuideRouteGeneration() {
         pendingExpeditionRoadWelcomeDialog = false
         showExpeditionRoadWelcomeDialog = false
-        pendingStarterGuidePositionEntryDialog = false
         hasSeenStarterGuide = true
         starterGuideInitialStep = 0
         beginnerExpeditionFocusActive = false
@@ -572,103 +551,7 @@ struct HomeView: View {
         withAnimation(.spring(response: 0.46, dampingFraction: 0.84)) {
             showingStarterGuide = false
         }
-        startStarterGuideStartingPointAI()
-    }
-
-    private func consumePendingStarterGuidePositionEntryIfNeeded() {
-        guard pendingStarterGuidePositionEntryDialog else { return }
-        pendingStarterGuidePositionEntryDialog = false
-        startStarterGuideStartingPointAI()
-    }
-
-    private func startStarterGuideStartingPointAI() {
-        let snapshot = ExpeditionBlueprintStore.shared.snapshot(for: .expedition)
-        guard let decomposition = snapshot.goalDecomposition else {
-            starterGuidePositionEntryID = UUID()
-            openSecondaryPage(.blueprint, source: "starter_guide_position_entry")
-            return
-        }
-
-        startingPointAnswers = []
-        startingPointTurn = nil
-        startingPointErrorText = ""
-        isStartingPointLoading = true
-
-        Task {
-            do {
-                let turn = try await StartingPointAIService().start(
-                    decomposition: decomposition,
-                    goal: snapshot.ultimateGoal,
-                    completionTime: snapshot.dailyTimeInvestment ?? "",
-                    answers: startingPointAnswers
-                )
-                await MainActor.run {
-                    isStartingPointLoading = false
-                    if let position = turn.currentPosition {
-                        finishStartingPointPositioning(position)
-                    } else {
-                        startingPointTurn = turn
-                    }
-                }
-            } catch {
-                await MainActor.run {
-                    isStartingPointLoading = false
-                    startingPointErrorText = error.localizedDescription
-                    startingPointTurn = StartingPointAIService.localFallbackTurn(
-                        decomposition: decomposition,
-                        answers: startingPointAnswers
-                    )
-                }
-            }
-        }
-    }
-
-    private func answerStartingPointQuestion(_ option: StartingPointOption) {
-        guard !isStartingPointLoading else { return }
-        let snapshot = ExpeditionBlueprintStore.shared.snapshot(for: .expedition)
-        guard let decomposition = snapshot.goalDecomposition else { return }
-
-        startingPointAnswers.append(StartingPointAnswer(title: option.title, evidence: option.evidence))
-        startingPointErrorText = ""
-        isStartingPointLoading = true
-
-        Task {
-            do {
-                let turn = try await StartingPointAIService().start(
-                    decomposition: decomposition,
-                    goal: snapshot.ultimateGoal,
-                    completionTime: snapshot.dailyTimeInvestment ?? "",
-                    answers: startingPointAnswers
-                )
-                await MainActor.run {
-                    isStartingPointLoading = false
-                    if let position = turn.currentPosition {
-                        finishStartingPointPositioning(position)
-                    } else {
-                        startingPointTurn = turn
-                    }
-                }
-            } catch {
-                await MainActor.run {
-                    isStartingPointLoading = false
-                    startingPointErrorText = error.localizedDescription
-                    startingPointTurn = StartingPointAIService.localFallbackTurn(
-                        decomposition: decomposition,
-                        answers: startingPointAnswers
-                    )
-                }
-            }
-        }
-    }
-
-    private func finishStartingPointPositioning(_ position: StartingPointCurrentPosition) {
-        ExpeditionBlueprintStore.shared.updateStartingPointPosition(position, for: .expedition)
-        startingPointTurn = nil
-        startingPointAnswers = []
-        startingPointErrorText = ""
-        isStartingPointLoading = false
-        starterGuidePositionEntryID = UUID()
-        openSecondaryPage(.blueprint, source: "starter_guide_position_entry_ai_located")
+        openSecondaryPage(.blueprint, source: "starter_guide_completed")
     }
 
     private func deferBeginnerExpeditionRouteGeneration() {
@@ -682,111 +565,6 @@ struct HomeView: View {
             withAnimation(.spring(response: 0.46, dampingFraction: 0.82)) {
                 showExpeditionRoadWelcomeDialog = true
             }
-        }
-    }
-
-    private func startingPointQuestionDialog(width: CGFloat, height: CGFloat) -> some View {
-        let s = min(width / 393, height / 852)
-
-        return ZStack {
-            Color(red: 0.00, green: 0.04, blue: 0.10)
-                .opacity(0.56)
-                .ignoresSafeArea()
-
-            VStack(alignment: .leading, spacing: 14 * s) {
-                HStack(spacing: 10 * s) {
-                    ZStack {
-                        Circle()
-                            .fill(Color(red: 0.12, green: 0.50, blue: 0.94).opacity(0.14))
-                        Image(systemName: "location.north.line.fill")
-                            .font(.system(size: 19 * s, weight: .black))
-                            .foregroundStyle(Color(red: 0.08, green: 0.42, blue: 0.78))
-                    }
-                    .frame(width: 38 * s, height: 38 * s)
-
-                    VStack(alignment: .leading, spacing: 3 * s) {
-                        Text("起点定位 AI")
-                            .font(.system(size: 19 * s, weight: .black))
-                            .foregroundStyle(Color(red: 0.05, green: 0.15, blue: 0.25))
-                        Text("一次只问一个问题，像 GPS 一样缩小范围")
-                            .font(.system(size: 11 * s, weight: .bold))
-                            .foregroundStyle(Color(red: 0.23, green: 0.48, blue: 0.68))
-                    }
-
-                    Spacer(minLength: 0)
-                }
-
-                if isStartingPointLoading {
-                    HStack(spacing: 10 * s) {
-                        ProgressView()
-                            .scaleEffect(0.9)
-                        Text("正在生成起点问题…")
-                            .font(.system(size: 14 * s, weight: .bold))
-                            .foregroundStyle(Color(red: 0.18, green: 0.23, blue: 0.29))
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 118 * s)
-                } else if let turn = startingPointTurn {
-                    Text(turn.question)
-                        .font(.system(size: 17 * s, weight: .black))
-                        .foregroundStyle(Color(red: 0.06, green: 0.16, blue: 0.28))
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    VStack(spacing: 9 * s) {
-                        ForEach(Array(turn.options.enumerated()), id: \.offset) { _, option in
-                            Button {
-                                answerStartingPointQuestion(option)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4 * s) {
-                                    Text(option.title)
-                                        .font(.system(size: 15 * s, weight: .black))
-                                        .foregroundStyle(Color(red: 0.05, green: 0.18, blue: 0.34))
-                                        .fixedSize(horizontal: false, vertical: true)
-                                    Text(option.evidence)
-                                        .font(.system(size: 12 * s, weight: .semibold))
-                                        .foregroundStyle(Color(red: 0.35, green: 0.43, blue: 0.52))
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 14 * s)
-                                .padding(.vertical, 11 * s)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 14 * s, style: .continuous)
-                                        .fill(Color(red: 0.95, green: 0.98, blue: 1.0))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 14 * s, style: .continuous)
-                                                .strokeBorder(Color(red: 0.13, green: 0.45, blue: 0.92).opacity(0.16), lineWidth: 1)
-                                        )
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isStartingPointLoading)
-                        }
-                    }
-                }
-
-                if !startingPointErrorText.isEmpty {
-                    Text(startingPointErrorText)
-                        .font(.system(size: 11 * s, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.73, green: 0.18, blue: 0.16))
-                }
-            }
-            .padding(.horizontal, 18 * s)
-            .padding(.vertical, 17 * s)
-            .frame(width: 326 * s)
-            .background(
-                RoundedRectangle(cornerRadius: 19 * s, style: .continuous)
-                    .fill(Color.white.opacity(0.94))
-                    .background(
-                        .ultraThinMaterial,
-                        in: RoundedRectangle(cornerRadius: 19 * s, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 19 * s, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.84), lineWidth: 1.1 * s)
-                    )
-                    .shadow(color: Color.black.opacity(0.24), radius: 18 * s, y: 9 * s)
-            )
-            .position(x: width / 2, y: height * 0.50)
         }
     }
 

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "persistence-common.schema.json",
+  "$defs": {
+    "nonEmptyString": { "type": "string", "minLength": 1 },
+    "positiveInteger": { "type": "integer", "minimum": 1 },
+    "nonNegativeInteger": { "type": "integer", "minimum": 0 },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "commitDirectory": { "type": "string", "pattern": "^v[0-9]{8}$" },
+    "isoDate": { "type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" },
+    "goalStatus": { "enum": ["draft", "analyzing", "ready_for_positioning", "active", "paused", "completed"] },
+    "errorCode": { "enum": ["GOAL_NOT_FOUND", "VERSION_CONFLICT", "AGGREGATE_INVALID", "EVENT_SEQUENCE_INVALID", "UNSUPPORTED_SCHEMA_VERSION", "ENCODING_FAILED", "INTEGRITY_MISMATCH", "FILE_PROTECTION_FAILED", "IO_OPERATION_FAILED", "STORE_CORRUPTED"] },
+    "warningCode": { "enum": ["RECOVERED_FROM_BACKUP_HEAD", "RECOVERED_FROM_HISTORICAL_COMMIT", "CORRUPT_ARTIFACT_QUARANTINED", "INDEX_REBUILT", "INDEX_UPDATE_DEFERRED"] },
+    "safeContext": { "type": "object", "additionalProperties": false, "properties": { "goalId": { "$ref": "#/$defs/nonEmptyString" }, "artifactId": { "$ref": "#/$defs/nonEmptyString" }, "expectedVersion": { "$ref": "#/$defs/nonNegativeInteger" }, "actualVersion": { "$ref": "#/$defs/nonNegativeInteger" }, "recoveredFromVersion": { "$ref": "#/$defs/positiveInteger" } } },
+    "warning": { "type": "object", "additionalProperties": false, "required": ["code", "context"], "properties": { "code": { "$ref": "#/$defs/warningCode" }, "context": { "oneOf": [{ "$ref": "#/$defs/safeContext" }, { "type": "null" }] } } },
+    "error": { "type": "object", "additionalProperties": false, "required": ["code", "context"], "properties": { "code": { "$ref": "#/$defs/errorCode" }, "context": { "oneOf": [{ "$ref": "#/$defs/safeContext" }, { "type": "null" }] } } },
+    "indexEntry": { "type": "object", "additionalProperties": false, "required": ["goalId", "aggregateVersion", "commitDirectory", "commitHash", "normalizedText", "goalStatus", "updatedAt"], "properties": { "goalId": { "$ref": "#/$defs/nonEmptyString" }, "aggregateVersion": { "$ref": "#/$defs/positiveInteger" }, "commitDirectory": { "$ref": "#/$defs/commitDirectory" }, "commitHash": { "$ref": "#/$defs/sha256" }, "normalizedText": { "$ref": "#/$defs/nonEmptyString" }, "goalStatus": { "$ref": "#/$defs/goalStatus" }, "updatedAt": { "$ref": "#/$defs/isoDate" } } },
+    "artifacts": { "type": "object", "additionalProperties": false, "required": ["commitDirectory", "aggregate", "events", "metadata", "primaryHead", "backupHead", "index", "backupIndex"], "properties": { "commitDirectory": { "$ref": "#/$defs/nonEmptyString" }, "aggregate": { "$ref": "#/$defs/nonEmptyString" }, "events": { "$ref": "#/$defs/nonEmptyString" }, "metadata": { "$ref": "#/$defs/nonEmptyString" }, "primaryHead": { "$ref": "#/$defs/nonEmptyString" }, "backupHead": { "$ref": "#/$defs/nonEmptyString" }, "index": { "$ref": "#/$defs/nonEmptyString" }, "backupIndex": { "$ref": "#/$defs/nonEmptyString" } } }
+  }
+}
