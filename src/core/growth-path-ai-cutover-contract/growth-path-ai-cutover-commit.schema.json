@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life/schemas/growth-path-ai-cutover-commit/1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "responsibility", "goalId", "expectedAggregateVersion", "generationId", "requestFingerprint", "candidate", "audit"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" }, "responsibility": { "const": "goal_analysis" },
+    "goalId": { "type": "string", "minLength": 1 }, "expectedAggregateVersion": { "type": "integer", "minimum": 0 },
+    "generationId": { "type": "string", "minLength": 1 }, "requestFingerprint": { "type": "string", "minLength": 1 },
+    "candidate": { "type": "object" }, "audit": { "type": "object" }
+  }
+}

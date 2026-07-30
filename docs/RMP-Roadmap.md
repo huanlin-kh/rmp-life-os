@@ -1,4 +1,5 @@
 RMP-Freeze-Exception-V1: {"id":"CBP2-EX1","parent":"CBP2","status":"Frozen","trigger":"Failed Architecture Review","baseline":"18587768ebc0a9805ee8af4941de72523ad1b720","scopeHash":"d96ebe7cfe2af9b33cf3313540d0433be05708a2e7efde45a03ae595a30f57a9","restrictionsHash":"834a94c9c4be2ce9b58b4eb85d2b2ed7d5ec4e6304d74aa26965e33de96dab8f"}
+RMP-Freeze-Exception-V1-CBP4-CUTOVER: {"id":"CBP4-CUTOVER-EX1","parent":"CBP4","status":"Frozen","trigger":"Failed Architecture Review","baseline":"b71d892d8141cf6764e7a1d9ab5794cccc3f7c6f","scopeHash":"4792f9eca338c1f4878d3a048fdb78d9a7b6212af59b3c828e1c61aae237f4d3","restrictionsHash":"25a9852dd827e3ed5373310a5266f181181c0d51883adb4e8a95caa1b1dfb7d7"}
 # RMP Roadmap
 
 RMP roadmap is milestone-gated.
@@ -427,9 +428,44 @@ Rules:
 - Any newly discovered frozen callsite requires a governance update and approval before modification.
 - No legacy deletion, post-cutover dual-write, remote sync, second active mainline, or CBP4 AI behavior is authorized.
 
+## Freeze Exception: CBP4-CUTOVER-EX1
+
+Human-readable mirror only. Authorization comes exclusively from the exact
+second-line `RMP-Freeze-Exception-V1-CBP4-CUTOVER` record; this section cannot
+authorize or expand scope.
+
+Parent: CBP4
+
+Status: Frozen
+
+Trigger: Failed Architecture Review
+
+Evidence:
+
+- `docs/GrowthPathAICutoverExceptionArchitectureReview.md`
+- `docs/GrowthPathAICutoverArchitectureReview.md`
+- `docs/Milestones/CBP4-CUTOVER-EX1.md`
+
+Scope is limited to the five frozen Swift files approved by that failed review,
+the cutover-specific documentation, source, fixtures, tests, adapter resources,
+test harnesses, gate governance, Dashboard, CHANGELOG, and milestone evidence
+in the machine record's canonical scope array, including the three frozen
+Allowed Next Step regressions (Technical Architecture v1.1, Personal Evolution
+v3, and SwiftData cutover source audit).
+
+Restrictions:
+
+- Replace only `goal_analysis`; retain all later mock planning responsibilities.
+- Preserve `PlanningCoordinator` as the unique orchestration and write entry.
+- Preserve atomic candidate plus internal generation-audit persistence.
+- Do not modify Views, routes, Repository behavior, remote sync, or add a second
+  product entry.
+- The exception independently passed all seven MDS columns and is Frozen.
+- Allowed Next Step returns to CBP4; M7 remains locked.
+
 ## CBP4: Growth Path AI
 
-Status: Current
+Status: Frozen
 
 Goal:
 
@@ -440,9 +476,9 @@ Rules:
 - Follow the Dashboard and full MDS sequence before implementation.
 - Do not start Engine or provider integration before the CBP4 Knowledge Library and Contract pass.
 - Do not implement positioning, Quest, Milestone, Step, or dynamic replanning AI as part of the CBP4 growth-path scope.
-- CBP4 is the normal route resumed after the Current CBP2-EX1 exception is Frozen; its roadmap status does not authorize implementation while the exception is Current.
-- While CBP2-EX1 is Current, the generated Dashboard authorizes only CBP2-EX1.
-- CBP4 remains registered so the generic gate reports an ordinary yellow result after the exception freezes; registration does not authorize early development.
+- The Frozen CBP2-EX1 and CBP4-CUTOVER-EX1 machine records remain independently enforceable.
+- Future CBP4 changes require the applicable Exception Rule and complete regression pipeline.
+- This CBP4 Freeze does not authorize M7; M7 remains Not Started and locked.
 
 ## M7: Feedback
 

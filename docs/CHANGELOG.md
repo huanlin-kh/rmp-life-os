@@ -32,6 +32,44 @@ Notes:
 - Preserved Kernel / CSE authority, user sovereignty, and identity and gamification boundaries.
 - This strategic freeze makes no runtime or milestone scope change and grants no implementation authority.
 
+## 0.10.0 - Closed Beta Preparation CBP4
+
+Version: 0.10.0
+
+Milestone: CBP4
+
+Status: Frozen
+
+Date: 2026-07-29
+
+Description: Growth Path AI Stable on Technical Architecture v1.1
+
+Notes:
+- 初始增长路径 AI 生成已冻结为单一 `goal_analysis` 责任，只输出目标理解、路线摘要与阶段骨架。
+- 所有模型输出先经过有界精确 JSON Schema、业务规则、当前请求身份、版本与指纹校验，再进入合法 Planning Command。
+- `PlanningCoordinator` 保持唯一编排入口；规范 Roadmap 候选与内部生成审计原子持久化，原始诊断不进入公开 ViewState。
+- CBP4 核心 78 项、Architecture 6 项、cutover 42 项与治理 152 项定向验证通过；全仓 197 files / 2170 tests 通过。
+- 本冻结不授权或实现 M7；Dashboard 继续将 M7 保持为锁定状态。
+
+## 0.9.2 - CBP4-CUTOVER-EX1 Growth Path AI Cutover Freeze Exception
+
+Version: 0.9.2
+
+Milestone: CBP4-CUTOVER-EX1
+
+Status: Frozen
+
+Date: 2026-07-29
+
+Description: Growth Path AI Unique-Entry Cutover and Atomic Generation Audit Stable
+
+Notes:
+- 仅替换既有 `PlanningCoordinator` 下的 `goal_analysis` 生成责任，不增加第二产品入口。
+- 规范候选与校验后的内部生成审计同一原子提交；失败、陈旧、过深、循环或非法输出不改变规范状态。
+- CBP3 其余渐进式规划责任、公共 DTO 脱敏、本地优先语义与五文件精确替换边界保持不变。
+- Cutover、Planning Mock、SwiftData、治理回归、完整仓库测试与两个 iOS Debug scheme 通过。
+- 本记录仅冻结 `CBP4-CUTOVER-EX1`；下一允许步骤为 Growth Path AI (CBP4)，M7 继续锁定。
+
 ## Technical Architecture v1.1 - Canonical Freeze
 
 Status: Frozen Canonical Technical Architecture

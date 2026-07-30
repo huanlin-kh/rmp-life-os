@@ -23,7 +23,8 @@ nonisolated enum PlanningMockDomainMutation: Equatable, Sendable {
         goal: PlanningContractGoal,
         roadmapVersion: PlanningContractRoadmapVersion,
         roadmap: PlanningContractRoadmap,
-        stages: [PlanningContractStage]
+        stages: [PlanningContractStage],
+        generationAudit: PlanningJSONValue
     )
     case requestPositionFollowUp(session: PlanningContractPositioningSession, question: PlanningJSONValue)
     case resolvePositioning(session: PlanningContractPositioningSession)
@@ -76,7 +77,7 @@ nonisolated enum PlanningMockDomainReducer {
                 commandId: commandId
             )
 
-        case let .installRoadmap(goal, roadmapVersion, roadmap, stages):
+        case let .installRoadmap(goal, roadmapVersion, roadmap, stages, generationAudit):
             guard goal.id == aggregate.goal.id,
                   roadmap.goalId == aggregate.goal.id,
                   roadmap.versionId == roadmapVersion.id,
@@ -88,6 +89,18 @@ nonisolated enum PlanningMockDomainReducer {
             }
             guard aggregate.roadmaps.isEmpty, aggregate.stages.isEmpty else {
                 return reject("ILLEGAL_EDGE")
+            }
+            guard let request, validateInstallRoadmapGenerationAudit(
+                generationAudit,
+                request: request,
+                aggregate: aggregate,
+                goal: goal,
+                roadmapVersion: roadmapVersion,
+                roadmap: roadmap,
+                stages: stages,
+                occurredAt: occurredAt
+            ) else {
+                return reject("INVALID_GENERATION_AUDIT")
             }
             eventType = "roadmap_installed"
             entityType = "roadmap"
@@ -104,6 +117,7 @@ nonisolated enum PlanningMockDomainReducer {
                 roadmapVersions: [roadmapVersion],
                 roadmaps: [roadmap],
                 stages: stages,
+                aiGenerations: aggregate.aiGenerations + [generationAudit],
                 commandId: commandId
             )
 
@@ -276,6 +290,330 @@ nonisolated enum PlanningMockDomainReducer {
             code: "OK",
             transition: PlanningMockDomainTransition(aggregate: aggregateWithEvent, newEvents: [event])
         )
+    }
+
+    private static let generationAuditKeys: Set<String> = [
+        "id", "schemaVersion", "entityVersion", "createdAt", "updatedAt", "goalId", "targetId",
+        "responsibility", "requestFingerprint", "outputSchemaVersion", "model", "promptVersion",
+        "providerRequestId", "rawResponse", "parsedCandidate", "validationResult", "retryCount",
+        "startedAt", "completedAt", "latencyMs", "status",
+    ]
+    private static let validationResultKeys: Set<String> = ["ok", "errors", "knowledgeVersion", "generationId"]
+    private static let snapshotKeys: Set<String> = ["domain", "summaryPath"]
+    private static let summaryKeys: Set<String> = ["id", "title", "summary", "sourceStageIds", "order"]
+
+    private static func validateInstallRoadmapGenerationAudit(
+        _ audit: PlanningJSONValue,
+        request: PlanningMockDomainRequestIdentity,
+        aggregate: PlanningContractAggregate,
+        goal: PlanningContractGoal,
+        roadmapVersion: PlanningContractRoadmapVersion,
+        roadmap: PlanningContractRoadmap,
+        stages: [PlanningContractStage],
+        occurredAt: String
+    ) -> Bool {
+        guard isVisibleIdentifier(request.requestId),
+              isVisibleIdentifier(request.requestFingerprint),
+              validateInstallRoadmapComponents(
+                  aggregate: aggregate,
+                  goal: goal,
+                  roadmapVersion: roadmapVersion,
+                  roadmap: roadmap,
+                  stages: stages,
+                  occurredAt: occurredAt
+              ),
+              case let .object(object) = audit,
+              exactKeys(object, expected: generationAuditKeys),
+              string(object, "id") == "ai-generation:\(request.requestId)",
+              string(object, "schemaVersion") == "1.0.0",
+              number(object, "entityVersion") == 1,
+              string(object, "createdAt") == occurredAt,
+              string(object, "updatedAt") == occurredAt,
+              string(object, "goalId") == goal.id,
+              string(object, "targetId") == roadmapVersion.id,
+              string(object, "status") == "succeeded",
+              string(object, "responsibility") == PlanningMockResponsibility.goalAnalysis.rawValue,
+              string(object, "requestFingerprint") == request.requestFingerprint,
+              string(object, "outputSchemaVersion") == "1.0.0",
+              visibleString(object, "model"),
+              visibleString(object, "promptVersion"),
+              visibleString(object, "rawResponse"),
+              visibleString(object, "startedAt"),
+              visibleString(object, "completedAt"),
+              providerRequestIDIsNilOrVisible(object),
+              isNonNegativeInteger(number(object, "latencyMs")),
+              number(object, "retryCount") == 0,
+              case let .object(validationResult)? = object["validationResult"],
+              exactKeys(validationResult, expected: validationResultKeys),
+              boolean(validationResult, "ok") == true,
+              emptyArray(validationResult, "errors"),
+              string(validationResult, "knowledgeVersion") == "1.0.0",
+              string(validationResult, "generationId") == request.requestId,
+              let expectedCandidate = expectedGoalAnalysisCandidate(
+                  goal: goal,
+                  roadmapVersion: roadmapVersion,
+                  roadmap: roadmap,
+                  stages: stages
+              ),
+              object["parsedCandidate"] == expectedCandidate else {
+            return false
+        }
+        return true
+    }
+
+    private static func validateInstallRoadmapComponents(
+        aggregate: PlanningContractAggregate,
+        goal: PlanningContractGoal,
+        roadmapVersion: PlanningContractRoadmapVersion,
+        roadmap: PlanningContractRoadmap,
+        stages: [PlanningContractStage],
+        occurredAt: String
+    ) -> Bool {
+        let expectedRoadmapID = "roadmap:\(goal.id)"
+        let expectedVersionID = "roadmap-version:\(goal.id):1"
+        guard aggregate.id == aggregate.goal.id,
+              goal.id == aggregate.goal.id,
+              goal.schemaVersion == aggregate.goal.schemaVersion,
+              goal.entityVersion == aggregate.goal.entityVersion,
+              goal.createdAt == aggregate.goal.createdAt,
+              goal.originalText == aggregate.goal.originalText,
+              goal.updatedAt == occurredAt,
+              goal.deadline == aggregate.goal.deadline,
+              goal.optionalContext == aggregate.goal.optionalContext,
+              goal.status == .analyzing,
+              goal.activeRoadmapVersionId == nil,
+              [goal.originalText, goal.normalizedText, goal.successDefinition].allSatisfy(hasVisibleText),
+              roadmapVersion.id == expectedVersionID,
+              roadmapVersion.schemaVersion == "1.0.0",
+              roadmapVersion.entityVersion == 1,
+              roadmapVersion.createdAt == occurredAt,
+              roadmapVersion.updatedAt == occurredAt,
+              roadmapVersion.goalId == goal.id,
+              roadmapVersion.roadmapId == expectedRoadmapID,
+              roadmapVersion.parentVersionId == nil,
+              roadmapVersion.changeReason == "initial_mock_generation",
+              roadmapVersion.creationSource == "mock_fixture",
+              roadmapVersion.confirmedAt == nil,
+              roadmapVersion.isActive,
+              exactKeys(roadmapVersion.snapshot, expected: snapshotKeys),
+              case let .string(domain)? = roadmapVersion.snapshot["domain"],
+              hasVisibleText(domain),
+              case let .array(summaries)? = roadmapVersion.snapshot["summaryPath"],
+              roadmap.id == expectedRoadmapID,
+              roadmap.schemaVersion == "1.0.0",
+              roadmap.entityVersion == 1,
+              roadmap.createdAt == occurredAt,
+              roadmap.updatedAt == occurredAt,
+              roadmap.goalId == goal.id,
+              roadmap.versionId == expectedVersionID,
+              roadmap.status == .ready,
+              isFiniteUnitInterval(roadmap.confidence),
+              roadmap.warnings.allSatisfy(hasVisibleText),
+              !(roadmap.confidence < 0.6 && roadmap.warnings.isEmpty),
+              roadmap.tracks.isEmpty,
+              roadmap.loop == nil,
+              roadmap.activeStageId == nil,
+              validateCanonicalStages(stages, roadmapID: expectedRoadmapID, occurredAt: occurredAt),
+              validateCanonicalSummaryPath(summaries, stageIDs: Set(stages.map(\.id))) else {
+            return false
+        }
+        return true
+    }
+
+    private static func validateCanonicalStages(
+        _ stages: [PlanningContractStage],
+        roadmapID: String,
+        occurredAt: String
+    ) -> Bool {
+        guard (3...8).contains(stages.count),
+              unique(stages.map(\.id)),
+              stages.map(\.order).sorted() == Array(1...stages.count) else {
+            return false
+        }
+        let stageIds = Set(stages.map(\.id))
+        return stages.allSatisfy { stage in
+            stage.schemaVersion == "1.0.0"
+                && stage.entityVersion == 1
+                && stage.createdAt == occurredAt
+                && stage.updatedAt == occurredAt
+                && stage.roadmapId == roadmapID
+                && stage.status == .upcoming
+                && [
+                    stage.id, stage.title, stage.summary, stage.stateBefore,
+                    stage.stateAfter, stage.goalContribution,
+                ].allSatisfy(hasVisibleText)
+                && !stage.entryEvidence.isEmpty
+                && stage.entryEvidence.allSatisfy(hasVisibleText)
+                && !stage.completionEvidence.isEmpty
+                && stage.completionEvidence.allSatisfy(hasVisibleText)
+                && stageIds.isSuperset(of: Set(stage.dependencyIds))
+                && stageIds.isSuperset(of: Set(stage.parallelStageIds))
+        }
+    }
+
+    private static func validateCanonicalSummaryPath(
+        _ summaries: [PlanningJSONValue],
+        stageIDs stageIds: Set<String>
+    ) -> Bool {
+        guard (3...6).contains(summaries.count),
+              summaries.compactMap(summaryOrder).sorted() == Array(1...summaries.count) else {
+            return false
+        }
+        var summaryIDs = Set<String>()
+        return summaries.allSatisfy { summary in
+            guard case let .object(object) = summary,
+                  exactKeys(object, expected: summaryKeys),
+                  let id = string(object, "id"),
+                  let title = string(object, "title"),
+                  let summaryText = string(object, "summary"),
+                  let sourceStageIds = stringArray(object, "sourceStageIds"),
+                  [id, title, summaryText].allSatisfy(hasVisibleText),
+                  sourceStageIds.allSatisfy(hasVisibleText),
+                  stageIds.isSuperset(of: Set(sourceStageIds)),
+                  summaryIDs.insert(id).inserted else {
+                return false
+            }
+            return true
+        }
+    }
+
+    private static func summaryOrder(_ value: PlanningJSONValue) -> Int? {
+        guard case let .object(object) = value,
+              let order = number(object, "order"),
+              order.isFinite,
+              order >= 1,
+              order <= Double(Int.max),
+              order.rounded(.towardZero) == order else {
+            return nil
+        }
+        return Int(order)
+    }
+
+    private static func stringArray(
+        _ object: [String: PlanningJSONValue],
+        _ key: String
+    ) -> [String]? {
+        guard case let .array(values)? = object[key] else { return nil }
+        let strings = values.compactMap { value -> String? in
+            guard case let .string(string) = value else { return nil }
+            return string
+        }
+        return strings.count == values.count ? strings : nil
+    }
+
+    private static func isFiniteUnitInterval(_ value: Double) -> Bool {
+        value.isFinite && (0...1).contains(value)
+    }
+
+    private static func expectedGoalAnalysisCandidate(
+        goal: PlanningContractGoal,
+        roadmapVersion: PlanningContractRoadmapVersion,
+        roadmap: PlanningContractRoadmap,
+        stages: [PlanningContractStage]
+    ) -> PlanningJSONValue? {
+        guard case let .string(domain)? = roadmapVersion.snapshot["domain"],
+              case let .array(summaryPath)? = roadmapVersion.snapshot["summaryPath"] else {
+            return nil
+        }
+        return .object([
+            "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),
+            "originalText": .string(goal.originalText),
+            "normalizedText": .string(goal.normalizedText),
+            "successDefinition": .string(goal.successDefinition),
+            "domain": .string(domain),
+            "pathType": .string(roadmap.pathType.rawValue),
+            "confidence": .number(roadmap.confidence),
+            "warnings": .array(roadmap.warnings.map(PlanningJSONValue.string)),
+            "stages": .array(stages.map { stage in
+                .object([
+                    "id": .string(stage.id),
+                    "title": .string(stage.title),
+                    "summary": .string(stage.summary),
+                    "stateBefore": .string(stage.stateBefore),
+                    "stateAfter": .string(stage.stateAfter),
+                    "goalContribution": .string(stage.goalContribution),
+                    "entryEvidence": .array(stage.entryEvidence.map(PlanningJSONValue.string)),
+                    "completionEvidence": .array(stage.completionEvidence.map(PlanningJSONValue.string)),
+                    "dependencyIds": .array(stage.dependencyIds.map(PlanningJSONValue.string)),
+                    "parallelStageIds": .array(stage.parallelStageIds.map(PlanningJSONValue.string)),
+                    "order": .number(Double(stage.order)),
+                ])
+            }),
+            "summaryPath": .array(summaryPath),
+        ])
+    }
+
+    private static func exactKeys(_ object: [String: PlanningJSONValue], expected: Set<String>) -> Bool {
+        Set(object.keys) == expected
+    }
+
+    private static func string(_ object: [String: PlanningJSONValue], _ key: String) -> String? {
+        guard case let .string(value)? = object[key] else { return nil }
+        return value
+    }
+
+    private static func number(_ object: [String: PlanningJSONValue], _ key: String) -> Double? {
+        guard case let .number(value)? = object[key] else { return nil }
+        return value
+    }
+
+    private static func boolean(_ object: [String: PlanningJSONValue], _ key: String) -> Bool? {
+        guard case let .boolean(value)? = object[key] else { return nil }
+        return value
+    }
+
+    private static func emptyArray(_ object: [String: PlanningJSONValue], _ key: String) -> Bool {
+        guard case let .array(value)? = object[key] else { return false }
+        return value.isEmpty
+    }
+
+    private static func visibleString(_ object: [String: PlanningJSONValue], _ key: String) -> Bool {
+        guard let value = string(object, key) else { return false }
+        return hasVisibleText(value)
+    }
+
+    private static func providerRequestIDIsNilOrVisible(_ object: [String: PlanningJSONValue]) -> Bool {
+        guard let value = object["providerRequestId"] else { return false }
+        switch value {
+        case .null: return true
+        case let .string(providerRequestId): return isVisibleIdentifier(providerRequestId)
+        default: return false
+        }
+    }
+
+    private static func isNonNegativeInteger(_ value: Double?) -> Bool {
+        guard let value else { return false }
+        return value.isFinite && value >= 0 && value.rounded(.towardZero) == value
+    }
+
+    private static func isVisibleIdentifier(_ value: String) -> Bool {
+        let scalars = value.unicodeScalars
+        return !scalars.isEmpty && scalars.allSatisfy { scalar in
+            !CharacterSet.whitespacesAndNewlines.contains(scalar)
+                && !CharacterSet.controlCharacters.contains(scalar)
+                && !isDefaultIgnorable(scalar)
+        }
+    }
+
+    private static func hasVisibleText(_ value: String) -> Bool {
+        let scalars = value.unicodeScalars
+        return scalars.contains { scalar in
+            !CharacterSet.whitespacesAndNewlines.contains(scalar)
+                && !CharacterSet.controlCharacters.contains(scalar)
+                && !isDefaultIgnorable(scalar)
+        } && scalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) }
+    }
+
+    private static func isDefaultIgnorable(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x00AD, 0x034F, 0x061C, 0x115F...0x1160, 0x17B4...0x17B5,
+             0x180B...0x180F, 0x200B...0x200F, 0x202A...0x202E, 0x2060...0x206F,
+             0x3164, 0xFE00...0xFE0F, 0xFEFF, 0xFFA0, 0xFFF0...0xFFF8,
+             0x1BCA0...0x1BCA3, 0x1D173...0x1D17A, 0xE0000...0xE0FFF:
+            return true
+        default:
+            return false
+        }
     }
 
     private static func reject(_ code: String) -> PlanningMockDomainReductionResult {

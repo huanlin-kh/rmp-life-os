@@ -89,8 +89,11 @@ describe("RMP Life OS Product Positioning Specification v1.0 freeze", () => {
       .split("## Allowed Next Step")[1]
       ?.split("## Forbidden")[0];
 
-    expect(allowedNextStep).toContain("- Growth Path AI (CBP4)");
-    expect(allowedNextStep).not.toContain("M7");
+    expect(allowedNextStep).toMatch(
+      /- (?:Growth Path AI \(CBP4\)|NO_AUTHORIZED_NEXT_MILESTONE \(M7 locked\))/,
+    );
+    expect(allowedNextStep).not.toContain("Feedback (M7)");
+    expect(allowedNextStep).not.toMatch(/- M7:/);
     expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
   });
 

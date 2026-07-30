@@ -47,7 +47,22 @@ actor PlanningMockAdapter: PlanningMockGenerating {
                 ? "stale-\(request.metadata.requestFingerprint)"
                 : request.metadata.requestFingerprint,
             responsibility: response.responsibility,
-            candidate: response.candidate
+            candidate: response.candidate,
+            generationAudit: response.responsibility == .goalAnalysis
+                ? PlanningMockGenerationAudit(
+                    knowledgeVersion: "1.0.0",
+                    promptVersion: "planning-mock.goal-analysis.v1",
+                    outputSchemaVersion: "1.0.0",
+                    modelIdentifier: "planning-mock-fixture",
+                    providerRequestId: "mock-provider-request",
+                    startedAt: "2026-07-28T00:00:00Z",
+                    completedAt: "2026-07-28T00:00:00Z",
+                    latencyMilliseconds: 0,
+                    rawResponse: "mock validated goal-analysis fixture",
+                    validationSucceeded: true,
+                    validationErrors: []
+                )
+                : nil
         )
     }
 
