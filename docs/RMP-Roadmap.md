@@ -266,7 +266,7 @@ Freeze evidence:
 - `docs/TechnicalArchitectureV1.1FreezeRecord.md`;
 - `tests/kernel/technical-architecture-v1.1.acceptance.test.ts`.
 
-Technical Architecture v1.1 may serve as the formal upstream for future Database Design and API Design, but this record does not authorize either activity. `Closed Beta Preparation` remains the Dashboard's Allowed Next Step, M1–M6 remain Frozen, and M7 remains locked.
+Technical Architecture v1.1 may serve as the formal upstream for future Database Design and API Design, but this record does not authorize either activity. At freeze time, the Dashboard's Allowed Next Step was `Closed Beta Preparation`; after the certified CBP2-EX1 integration, the current Allowed Next Step is `Growth Path AI (CBP4)`. M1–M6 remain Frozen, and M7 remains locked.
 
 ## Personal Evolution Intelligence Architecture v3.0
 

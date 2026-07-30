@@ -59,7 +59,9 @@ describe("Personal Evolution Intelligence Architecture v3.0 freeze", () => {
 
     expect(architecture).toContain("Engine 不保存状态");
     expect(architecture).toContain("AI 不替用户决定 Meaning、Identity、Goal、Challenge 或 Decision");
-    expect(architecture).toContain("当前只允许 Closed Beta Preparation");
+    expect(architecture).toContain(
+      "当前只允许执行 Dashboard 登记的 `Growth Path AI (CBP4)` 治理步骤",
+    );
     expect(architecture).toContain("M1–M6 保持 Frozen，M7 保持锁定");
   });
 

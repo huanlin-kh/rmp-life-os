@@ -65,7 +65,7 @@ Any future change to the frozen strategic positioning requires a new explicit pr
 
 ## Current Delivery Gate
 
-The current delivery gate remains `Closed Beta Preparation`.
+At freeze time, the delivery gate was `Closed Beta Preparation`. After the certified CBP2-EX1 integration, the current Allowed Next Step is `Growth Path AI (CBP4)`.
 
 M1–M6 remain Frozen. M7 remains locked. This freeze does not change the Dashboard, open a milestone, or authorize implementation.
 

@@ -200,6 +200,24 @@ The exception does not modify the Technical Architecture specification or author
 label to its generated next sub-milestone, Growth Path AI (CBP4). It does not change the frozen
 architecture or authorize implementation outside the Dashboard and MDS.
 
+## PA-GOV-EX1 Product Architecture Progression Closure
+
+`PA-GOV-EX1` is approved, closed and frozen. It corrects only the time semantics of Dashboard
+gate wording across the current product architecture authorities:
+
+- freeze-time value: `Closed Beta Preparation`;
+- current value after certified CBP2-EX1 integration: `Growth Path AI (CBP4)`.
+
+Evidence:
+
+- `docs/Exceptions/PA-GOV-EX1-Closed-Beta-Progression-Closure.md`;
+- `docs/ProductArchitectureProgressionClosureReview.md`;
+- `docs/ProductArchitectureProgressionClosureFreezeRecord.md`;
+- `tests/kernel/product-architecture-progression-closure.acceptance.test.ts`.
+
+This exception changes no product meaning, Kernel/CSE semantics, implementation authority or
+milestone scope. M1–M6 remain Frozen, M7 remains locked, and CBP4 still requires the complete MDS.
+
 ## CBP1 Frozen
 
 CBP1 Status: Frozen

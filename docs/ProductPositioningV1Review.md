@@ -77,7 +77,7 @@ Review Result: PASS
 
 Earth Online、八岛、AI Companion、Character System 完整经济及其他未来能力均不在本次授权范围。SwiftUI 仍是产品交付端；本文档不授权 UI、Engine、Kernel、CSE、Coordinator、Database、API、Prompt 或任何未来模块的实现或修改。
 
-M1–M6 remain Frozen. M7 remains locked. Allowed Next Step remains Closed Beta Preparation. This review authorizes no implementation.
+At review time, the Allowed Next Step was Closed Beta Preparation. After the certified CBP2-EX1 integration, the current Allowed Next Step is Growth Path AI (CBP4). M1–M6 remain Frozen. M7 remains locked. This review authorizes no implementation.
 
 Review Result: PASS
 
@@ -101,4 +101,4 @@ PASS。
 
 本审查的 `Implementation Authority` 为 `NONE`。本审查不授权任何产品代码、测试、UI、Engine、Kernel、CSE、Coordinator、Database、API、Prompt、M1–M6 Frozen 模块、M7 或未来模块的实现、修改或解锁。
 
-M1–M6 remain Frozen. M7 remains locked. Allowed Next Step remains Closed Beta Preparation. This review authorizes no implementation.
+At review time, the Allowed Next Step was Closed Beta Preparation. After the certified CBP2-EX1 integration, the current Allowed Next Step is Growth Path AI (CBP4). M1–M6 remain Frozen. M7 remains locked. This review authorizes no implementation.

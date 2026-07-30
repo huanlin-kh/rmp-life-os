@@ -49,7 +49,7 @@ Milestone Dashboard + MDS
 ### 0.3 非实施授权
 
 - `docs/MilestoneDashboard.md` 继续是项目唯一执行入口；
-- 当前 `Allowed Next Step` 继续是 Closed Beta Preparation；
+- 冻结时 `Allowed Next Step` 为 `Closed Beta Preparation`；完成已认证的 CBP2-EX1 集成后，当前 `Allowed Next Step` 为 `Growth Path AI (CBP4)`；
 - M1–M6 保持 Frozen，M7 保持锁定；
 - 本文档不授权修改 Kernel、Engine、CSE、Coordinator、Database、API、Prompt 或 UI；
 - 本文档不授权提前开发 Earth Online、八岛、AI Companion、Character System 完整经济或未来模块；

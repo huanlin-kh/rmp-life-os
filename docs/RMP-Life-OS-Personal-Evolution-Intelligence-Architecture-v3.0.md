@@ -44,7 +44,7 @@ v3.0 是跨文档关系、第一性原理、层级和责任的统一权威，不
 ### 0.3 不构成实施授权
 
 - `docs/MilestoneDashboard.md` 仍是项目唯一执行入口；
-- 当前 `Allowed Next Step` 仍是 Closed Beta Preparation；
+- 冻结时 `Allowed Next Step` 为 `Closed Beta Preparation`；完成已认证的 CBP2-EX1 集成后，当前 `Allowed Next Step` 为 `Growth Path AI (CBP4)`；
 - M1–M6 保持 Frozen，M7 保持锁定；
 - v3.0 不授权修改 Kernel、Engine、UI、Database、API 或 Prompt；
 - v3.0 不授权开发 Earth Online、八岛、AI Agent、Character System 或未来模块；
@@ -610,7 +610,7 @@ Evolution Velocity 是一个非权威多维 Profile，包括 Feedback Latency、
 
 ## 49. 当前项目范围
 
-当前只允许 Closed Beta Preparation，不实施 v3.0 完整架构。
+当前只允许执行 Dashboard 登记的 `Growth Path AI (CBP4)` 治理步骤，不实施 v3.0 完整架构，也不因本架构冻结而获得 CBP4 实施授权。
 
 已冻结 M1–M6 当前只能证明：
 

@@ -45,7 +45,7 @@ Product Architecture v1.1 中已经成立的产品原则、Earth Online、路径
 治理边界保持不变：
 
 - `docs/MilestoneDashboard.md` 仍是项目唯一执行入口；
-- 当前 `Allowed Next Step` 仍是 Closed Beta Preparation；
+- 冻结时 `Allowed Next Step` 为 `Closed Beta Preparation`；完成已认证的 CBP2-EX1 集成后，当前 `Allowed Next Step` 为 `Growth Path AI (CBP4)`；
 - M1–M6 继续 Frozen；
 - 本次继任不开放 M7，不授权开发 Kernel、Engine、UI、Earth Online、八岛或 AI Agent；
 - 任何未来实现仍必须完整遵循 MDS；
