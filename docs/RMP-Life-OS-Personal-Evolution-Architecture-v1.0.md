@@ -75,7 +75,7 @@ Technical Architecture
 ### 0.4 当前执行边界
 
 - `docs/MilestoneDashboard.md` 是项目唯一执行入口；
-- 当前 `Allowed Next Step` 仍是 Closed Beta Preparation；
+- 冻结时 `Allowed Next Step` 为 `Closed Beta Preparation`；完成已认证的 CBP2-EX1 集成后，当前 `Allowed Next Step` 为 `Growth Path AI (CBP4)`；
 - M1–M6 保持 Frozen，M7 未开放；
 - 本文档不授权新增 Engine、修改 Frozen 模块、开发 UI、Earth Online、八岛、AI Agent、Database 或 API；
 - 未来任何实现必须先由 Dashboard 开放，再完整遵循 MDS。

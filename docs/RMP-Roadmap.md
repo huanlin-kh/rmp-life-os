@@ -223,6 +223,28 @@ Goal:
 
 - Prepare the frozen M1-M6 RMP core loop for closed beta validation.
 
+## Product Positioning Specification v1.0
+
+Status: Frozen Strategic Positioning
+
+Scope:
+
+- Personal Evolution System category;
+- target user and Closed Beta user;
+- user problems, values, and differentiation;
+- strategic Personal Evolution Loop;
+- six systems and their product boundaries.
+
+Governance:
+
+- Implementation Authority: NONE;
+- M1–M6 remain Frozen;
+- M7 remains locked;
+- At freeze time, the Dashboard's Allowed Next Step was `Closed Beta Preparation`;
+- After the separately authorized CBP2-EX1 freeze, the current Dashboard Allowed Next Step is `Growth Path AI (CBP4)`.
+
+This strategic positioning freeze grants no implementation authorization.
+
 
 ## Technical Architecture v1.1
 
@@ -244,7 +266,7 @@ Freeze evidence:
 - `docs/TechnicalArchitectureV1.1FreezeRecord.md`;
 - `tests/kernel/technical-architecture-v1.1.acceptance.test.ts`.
 
-Technical Architecture v1.1 may serve as the formal upstream for future Database Design and API Design, but this record does not authorize either activity. `Closed Beta Preparation` remains the Dashboard's Allowed Next Step, M1–M6 remain Frozen, and M7 remains locked.
+Technical Architecture v1.1 may serve as the formal upstream for future Database Design and API Design, but this record does not authorize either activity. At freeze time, the Dashboard's Allowed Next Step was `Closed Beta Preparation`; after the certified CBP2-EX1 integration, the current Allowed Next Step is `Growth Path AI (CBP4)`. M1–M6 remain Frozen, and M7 remains locked.
 
 ## Personal Evolution Intelligence Architecture v3.0
 

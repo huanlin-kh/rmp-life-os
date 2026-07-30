@@ -53,7 +53,7 @@ Implementation Status: Architecture only; this document does not authorize imple
 - 任何实现前必须读取 `docs/MilestoneDashboard.md`；
 - 只允许执行 Dashboard 的 `Allowed Next Step`；
 - 新模块必须遵循 `docs/RMP-Module-Development-Standard.md`；
-- 当前 `Allowed Next Step` 是 `Closed Beta Preparation`；
+- 冻结时 `Allowed Next Step` 为 `Closed Beta Preparation`；完成已认证的 CBP2-EX1 集成后，当前 `Allowed Next Step` 为 `Growth Path AI (CBP4)`；
 - M1–M6 已冻结，除 Exception Rule 外不得修改；
 - 本文的长期路线不构成 Kernel、Memory、World Model、Second Self 或 M7 的实现授权。
 

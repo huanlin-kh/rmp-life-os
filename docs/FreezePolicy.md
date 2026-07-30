@@ -117,6 +117,46 @@ Changes to the frozen v3.0 scope require an Architecture Exception with rational
 npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
 ```
 
+## Product Positioning Specification v1.0 Frozen
+
+Status: FROZEN
+
+Freeze evidence:
+
+- `docs/RMP-Life-OS-Product-Positioning-Specification-v1.0.md`;
+- `docs/ProductPositioningV1Review.md`;
+- `docs/ProductPositioningV1FreezeRecord.md`;
+- `tests/kernel/product-positioning-v1.acceptance.test.ts`.
+
+Authority: STRATEGIC PRODUCT POSITIONING
+
+Implementation Authority: NONE
+
+The freeze protects:
+
+- the product category;
+- target users, including the Closed Beta user;
+- core problems, value, and differentiation;
+- the strategic Personal Evolution Loop;
+- the six product systems and their authority boundaries;
+- the eight product-design review questions.
+
+This freeze defines only the product category, target user, user value, and strategic positioning. It does not change Kernel, M7, or authorize implementation.
+
+Any change to this protected scope requires:
+
+- a new positioning review;
+- explicit user confirmation;
+- a versioned freeze record/update;
+- applicable Architecture Exception handling;
+- a passing acceptance test before merge:
+
+```bash
+npx vitest run tests/kernel/product-positioning-v1.acceptance.test.ts
+```
+
+The Dashboard and MDS cannot be bypassed.
+
 ## Technical Architecture Specification v1.1 Frozen
 
 `docs/RMP-Life-OS-Technical-Architecture-Specification-v1.1.md` is frozen as the canonical system-level technical architecture.
@@ -159,6 +199,24 @@ The exception does not modify the Technical Architecture specification or author
 `PEI-V3-EX1` permits the state-only compatibility update from the broad Closed Beta Preparation
 label to its generated next sub-milestone, Growth Path AI (CBP4). It does not change the frozen
 architecture or authorize implementation outside the Dashboard and MDS.
+
+## PA-GOV-EX1 Product Architecture Progression Closure
+
+`PA-GOV-EX1` is approved, closed and frozen. It corrects only the time semantics of Dashboard
+gate wording across the current product architecture authorities:
+
+- freeze-time value: `Closed Beta Preparation`;
+- current value after certified CBP2-EX1 integration: `Growth Path AI (CBP4)`.
+
+Evidence:
+
+- `docs/Exceptions/PA-GOV-EX1-Closed-Beta-Progression-Closure.md`;
+- `docs/ProductArchitectureProgressionClosureReview.md`;
+- `docs/ProductArchitectureProgressionClosureFreezeRecord.md`;
+- `tests/kernel/product-architecture-progression-closure.acceptance.test.ts`.
+
+This exception changes no product meaning, Kernel/CSE semantics, implementation authority or
+milestone scope. M1–M6 remain Frozen, M7 remains locked, and CBP4 still requires the complete MDS.
 
 ## CBP1 Frozen
 

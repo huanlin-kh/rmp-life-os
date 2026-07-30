@@ -1,5 +1,37 @@
 # Changelog
 
+## Product Architecture Closed Beta Progression Governance Closure
+
+Status: FROZEN
+
+Date: 2026-07-30
+
+Notes:
+
+- Closed `PA-GOV-EX1` after correcting unqualified freeze-time Dashboard wording across the current product architecture authorities.
+- Preserved `Closed Beta Preparation` as historical freeze context and registered `Growth Path AI (CBP4)` as the current Dashboard Allowed Next Step.
+- Changed no product semantics, Kernel/CSE authority or implementation scope; M1–M6 remain Frozen and M7 remains locked.
+- Added independent PASS review, freeze record and executable acceptance regression.
+
+## Product Positioning Specification v1.0 - Strategic Freeze
+
+Status: FROZEN
+
+Date: 2026-07-30
+
+Freeze evidence:
+
+- `docs/RMP-Life-OS-Product-Positioning-Specification-v1.0.md`;
+- `docs/ProductPositioningV1Review.md`;
+- `docs/ProductPositioningV1FreezeRecord.md`;
+- `tests/kernel/product-positioning-v1.acceptance.test.ts`.
+
+Notes:
+
+- Froze Personal Evolution System as the product category and strategic positioning.
+- Preserved Kernel / CSE authority, user sovereignty, and identity and gamification boundaries.
+- This strategic freeze makes no runtime or milestone scope change and grants no implementation authority.
+
 ## Technical Architecture v1.1 - Canonical Freeze
 
 Status: Frozen Canonical Technical Architecture
@@ -12,7 +44,7 @@ Notes:
 - Preserved the Product, Application, Kernel, AI, and Infrastructure five-layer model, CSE single commit authority, stateless Engine rule, Repository boundary, Local-first deployment, AI Gateway, and Event Governance.
 - Added the governed Personal Evolution Runtime mapping: Evolution Orchestrator, Model Alignment Projection, Prediction–Reality–Correction flow, four semantic contracts, and separate Self / World correction targets.
 - Added an independent PASS review, explicit freeze record, and executable architecture acceptance regression.
-- Database Design, API Design, UI, Prompt, Provider, Runtime implementation, M7, and all new implementation work remain unauthorized; Dashboard Allowed Next Step remains Closed Beta Preparation.
+- Database Design, API Design, UI, Prompt, Provider, Runtime implementation, M7, and all new implementation work remain unauthorized; at this freeze date the Dashboard Allowed Next Step was Closed Beta Preparation.
 
 ## 3.0.0 - Personal Evolution Intelligence Architecture v3.0
 
@@ -27,7 +59,7 @@ Notes:
 - Formalized the ten semantic roles, Challenge cross-layer mechanism, governed identity transition, and user-owned Personal Evolution Assets without creating new fact authorities.
 - Distinguished Action, Governed Model Update, and Validated Adaptive Change.
 - Added an independent PASS review, explicit freeze record, and executable architecture acceptance regression.
-- Implementation remains unauthorized; Dashboard Allowed Next Step remains Closed Beta Preparation and M7 remains locked.
+- Implementation remains unauthorized; at this freeze date the Dashboard Allowed Next Step was Closed Beta Preparation and M7 remained locked.
 
 ## 0.9.1 - CBP2-EX1 SwiftData Freeze Exception
 
