@@ -422,7 +422,7 @@ Expected: both test files pass.
 Run:
 
 ```bash
-git diff --check HEAD~4..HEAD
+git diff --check 3bb6dc63720187a287e9c3ba6d72c679f68458c3^..HEAD
 rg -n "TO[D]O|T[B]D|PLACEHOLD[E]R" \
   docs/RMP-Life-OS-Product-Positioning-Specification-v1.0.md \
   docs/ProductPositioningV1Review.md \
@@ -450,4 +450,4 @@ git status --short
 git log -5 --oneline
 ```
 
-Expected: the four positioning-freeze commits are visible. Pre-existing unrelated working-tree changes may remain, but none may be included in the positioning commits.
+Expected: the planned scoped positioning-freeze commits, plus any reviewed corrective commits, are visible. Pre-existing unrelated working-tree changes may remain, but none may be included in the positioning commits.

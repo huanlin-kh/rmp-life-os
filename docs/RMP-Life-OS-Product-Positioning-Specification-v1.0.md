@@ -1,10 +1,10 @@
 # RMP Life OS Product Positioning Specification v1.0
 
-中文名：RMP Life OS 产品定位设计 v1.0  
+中文名：RMP Life OS 产品定位设计 v1.0
 英文名：Personal Evolution System Positioning Specification
 
 Status: FROZEN
-Authority: STRATEGIC PRODUCT POSITIONING  
+Authority: STRATEGIC PRODUCT POSITIONING
 Implementation Authority: NONE
 
 ---
@@ -61,8 +61,8 @@ Milestone Dashboard + MDS
 
 ## 1. 产品名称
 
-产品名称：RMP Life OS  
-全称：RMP Life Operating System  
+产品名称：RMP Life OS
+全称：RMP Life Operating System
 中文定位：AI 驱动的个人进化操作系统
 
 ## 2. 一句话定位
