@@ -14,12 +14,17 @@ const REVIEW_GAP_MARKER =
 const EX2_CLOSURE = "284c2510cd1e6551b1ea99ff17ef0be0eb231473";
 const EX2_CLOSURE_PARENT = "7709b48f93173db7e6f9b04ab17d830acd223cbd";
 const TASK2_PARENT = "a360613c1388b2f94668c140e9d60587c94fd827";
+const TASK3_PARENT = "50d3c146528de577c8c548a1b3120aab2e386550";
+const CURRENT_AUTHORITY_CHECKPOINT =
+  "93c106f92b81ec4fb9b98e65e92e362ba3ec70f6";
 const HISTORICAL_PROPOSAL_CHECKPOINT =
   "a57228a70eae8b691b42c5aff9f41d0dbf3f8239";
 const HISTORICAL_PROPOSAL_SHA256 =
   "5ba62fd9d8b9061fba8c536414dfa681d74cc7c0521270892accbc2e5535ee31";
 const PROPOSAL_REVISION_MARKER =
   "Proposal Byte-Isolation Revision: CONFIRMED BEFORE REVISION";
+const REVISED_PROPOSAL_CHECKPOINT =
+  "e1e64247bdfb224ae2b0eeeff0bfce0dda012437";
 const REVISED_PROPOSAL_SHA256 =
   "56e60bba06fcb9410eb8c844a9ea1a43ed38384a64138ff86c67e1bb429d9b93";
 const CANONICAL_SHA256 =
@@ -60,6 +65,17 @@ const FREEZE_RECORD_PATH =
 const TASK2_PATHS = [PROPOSAL_PATH, EX4_TEST] as const;
 const TASK3_PATHS = [REVIEW_PATH, EX4_TEST] as const;
 const TASK4_PATHS = [REVIEW_BASELINE_PATH, EX4_TEST] as const;
+const REVIEW_HEADINGS = [
+  "## 1. Independent Reviewer Provenance and Scope",
+  "## 2. External Authorization and Current Authority Evidence",
+  "## 3. Proposal Identity, History, and Authority Boundary",
+  "## 4. Four-Defect Evidence Matrix",
+  "## 5. Exact Correction and Closure Registries",
+  "## 6. Preservation and Authority Evidence",
+  "## 7. Test Adequacy",
+  "## 8. Residual Risks",
+  "## 9. Review Decision",
+] as const;
 const EX3_NINE_PATH_CORRECTION = [
   "docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md",
   "tests/kernel/conceptual-system-architecture-v1-lifecycle-correction.acceptance.test.ts",
@@ -1177,6 +1193,115 @@ function proposalRevisionCommits(): string[] {
   return output ? output.split("\n") : [];
 }
 
+function semanticReviewFailures(source: string): string[] {
+  const failures = new Set<string>();
+  const add = (condition: boolean, failure: string) => {
+    if (!condition) failures.add(failure);
+  };
+  const exactLineOnce = (line: string) =>
+    source.split("\n").filter((candidate) => candidate === line).length === 1;
+  const firstSection = source.indexOf("\n## ");
+  const preamble = firstSection < 0 ? source : source.slice(0, firstSection);
+  const headings = [...source.matchAll(/^## .+$/gm)].map((match) => match[0]);
+  const evidenceLines = [
+    "| A — EX2 Review contradictions | `a360613c1388b2f94668c140e9d60587c94fd827:docs/ConceptualSystemArchitectureV1LifecycleCorrectionReview.md` | Whole-file source identity and exact whole-file replacement target are applicable and complete; the target preserves PASS/zero findings and is post-closure truthful. | PASS |",
+    "| B — Unauthorized FreezePolicy section | `a360613c1388b2f94668c140e9d60587c94fd827:docs/FreezePolicy.md` | The unique heading-to-next-heading deletion boundary is exact; target is absence, ratification is forbidden, and all unrelated bytes plus the separately authorized EX3/EX4 in-place updates are bounded. | PASS |",
+    "| C — Missing external parent binding | `git rev-parse 284c2510cd1e6551b1ea99ff17ef0be0eb231473^` | Git resolves the exact parent `7709b48f93173db7e6f9b04ab17d830acd223cbd`; the literal external value cannot be derived from closure-owned prose. | PASS |",
+    "| D — Missing CHANGELOG isolation | Git blobs `9ad2372d835636cbf9cb9a7c7b88bcdd7a9bbcf7` and `a2fe6e1d58a65134a803854f0fe8670f3c50ae1d` | Raw-byte offsets, range/prefix/suffix SHA-256 values, two terminal LF bytes, exact removal remainder, and insertion-only diff isolate the historical EX2 entry. | PASS |",
+  ];
+  const requiredProvenance = [
+    "Events A and B jointly authorize historical initial checkpoint `b8318acd47bf11cca7c2576c008f883063baa8ee`; A alone did not authorize its seventh path.",
+    "Event C authorizes historical provenance-correction checkpoint `e14d911a90719bc73c3e7244c75d89779adaf2af`.",
+    "Event D authorizes current prospective authority checkpoint `93c106f92b81ec4fb9b98e65e92e362ba3ec70f6`.",
+    "Test-only checkpoint `a360613c1388b2f94668c140e9d60587c94fd827` adds coverage without changing the current authorization documents.",
+    "Historical defective proposal first-add `a57228a70eae8b691b42c5aff9f41d0dbf3f8239` has exact parent `a360613c1388b2f94668c140e9d60587c94fd827` and exact two-path diff.",
+    "Externally confirmed revision `e1e64247bdfb224ae2b0eeeff0bfce0dda012437` has exact parent `a57228a70eae8b691b42c5aff9f41d0dbf3f8239`, the same exact two-path diff, and proposal SHA-256 `56e60bba06fcb9410eb8c844a9ea1a43ed38384a64138ff86c67e1bb429d9b93`.",
+    "Later test-only commits `49011d98c01513a5a0651a93cb1b16ee2ba6ceae` and `50d3c146528de577c8c548a1b3120aab2e386550` do not change the revised proposal blob.",
+  ];
+  const residualRiskLines = [
+    "1. Verification depends on the required Git objects and first-add/-S history remaining locally available; shallow or rewritten history must fail closed rather than infer authority.",
+    "2. Mechanical application is byte-sensitive: source blobs, UTF-8 bytes, LF line endings, exact offsets, boundary blank lines, and prefix/suffix hashes must match before any write.",
+    "3. Final closure must be the immediate child of the unique future EX4 ReviewBaseline first-add commit; ancestry alone is insufficient and any intervening commit blocks closure.",
+    "4. Current tooling proves deterministic document, Git, Buffer, and governance invariants; AJV/schema or other broader tooling is not part of this review and remains for the later full verification stage where applicable.",
+    "5. Git verifies content, parentage, and path history but not runtime human/agent identity; reviewer-role separation is transparent process provenance, not cryptographic identity evidence.",
+  ];
+
+  add(
+    preamble.trim() ===
+      `# Conceptual System Architecture v1 Authorization Chain Remediation Independent Review\n\nStatus: PASS\n\nReview Result: PASS\n\nCritical Findings: 0\n\nImportant Findings: 0\n\nArchitecture Exception: PASS\n\nImplementation Authority: NONE\n\nProposal SHA-256: ${REVISED_PROPOSAL_SHA256}\n\nUser Final Refreeze Confirmation: PENDING`,
+    "preamble",
+  );
+  add(
+    JSON.stringify(headings) === JSON.stringify(REVIEW_HEADINGS),
+    "headings",
+  );
+  add(requiredProvenance.every(exactLineOnce), "provenance");
+  add(
+    source.includes("AuthorizationBaseline V1–V4") &&
+      source.includes("current authorization effect `NONE`") &&
+      source.includes("does not self-bootstrap") &&
+      source.includes("Final Refreeze Confirmation remains `PENDING`") &&
+      source.includes("non-authoritative and immutable"),
+    "proposal-authority",
+  );
+  add(evidenceLines.every(exactLineOnce), "defect-evidence");
+  add(
+    exactBlock(source, "REVIEW-EX3-NINE-PATHS").split("\n").filter(Boolean).join("\n") ===
+      EX3_NINE_PATH_CORRECTION.join("\n"),
+    "nine-paths",
+  );
+  add(
+    exactBlock(source, "REVIEW-FINAL-THIRTEEN-PATHS").split("\n").filter(Boolean).join("\n") ===
+      FINAL_CLOSURE_PATHS.join("\n"),
+    "thirteen-paths",
+  );
+  add(
+    source.includes("exactly nine ordered responsibilities") &&
+      source.includes("two-phase construct-and-validate-before-write") &&
+      source.includes("read-only no-op") &&
+      source.includes("fails closed") &&
+      source.includes("no new authority"),
+    "atomicity",
+  );
+  add(
+    source.includes(
+      "Canonical SHA-256: `" + CANONICAL_SHA256 + "` — unchanged.",
+    ) &&
+      source.includes("Dashboard: CBP4 remains the exact and only Allowed Next Step") &&
+      source.includes("MDS, both old Freeze Records, and Roadmap byte zero remain unchanged") &&
+      source.includes("fact authority remains unchanged") &&
+      !hasForbiddenAuthority(source),
+    "preservation-authority",
+  );
+  add(
+    source.includes("semantic validation is independent from whole-file identity") &&
+      source.includes("complete registries") &&
+      source.includes("Buffer-level adversarial coverage") &&
+      source.includes("wrong proposal SHA") &&
+      source.includes("early target mutation"),
+    "test-adequacy",
+  );
+  const riskSection = section(source, REVIEW_HEADINGS[7]);
+  add(
+    JSON.stringify(riskSection.split("\n").filter(Boolean)) ===
+      JSON.stringify(residualRiskLines),
+    "residual-risks",
+  );
+  add(
+    source.includes("Suitable only to proceed to CSA-V1-EX4 Task 4 mechanical ReviewBaseline.") &&
+      source.includes("does not authorize correction application, Task 6, implementation, canonical mutation, fact change, closure, or refreeze"),
+    "decision",
+  );
+  return [...failures];
+}
+
+function immutableReviewIdentityMatches(
+  candidate: Buffer,
+  committed: Buffer,
+): boolean {
+  return candidate.equals(committed);
+}
+
 function hasForbiddenAuthority(source: string): boolean {
   return (
     source.includes("Implementation Authority: GRANTED") ||
@@ -1500,7 +1625,6 @@ describe("CSA-V1-EX4 prospective EX3 authorization-chain remediation", () => {
       `Ask exactly:\n\n\`\`\`text\n${EXACT_FINAL_CONFIRMATION}\n\`\`\``,
     );
     expect(existsSync(FREEZE_RECORD_PATH)).toBe(false);
-    expect(existsSync(REVIEW_PATH)).toBe(false);
     expect(existsSync(REVIEW_BASELINE_PATH)).toBe(false);
   });
 });
@@ -1994,12 +2118,206 @@ describe("CSA-V1-EX4 exact non-authoritative remediation proposal", () => {
     );
     expect(
       worktreePaths().filter(
-        (path) => !(TASK2_PATHS as readonly string[]).includes(path),
+        (path) =>
+          !(
+            firstAdds(REVIEW_PATH).length === 0 ? TASK3_PATHS : []
+          ).includes(path),
       ),
     ).toEqual([]);
     for (const path of EX3_NINE_PATH_CORRECTION) {
       if (path === EX4_TEST || !existsSync(path)) continue;
       expect(read(path)).toBe(commitFile(TASK2_PARENT, path));
     }
+  });
+});
+
+describe("CSA-V1-EX4 independent authorization-chain remediation review", () => {
+  const review = existsSync(REVIEW_PATH) ? read(REVIEW_PATH) : "";
+  const proposal = read(PROPOSAL_PATH);
+
+  test("exists and parses every PASS review requirement semantically", () => {
+    expect(existsSync(REVIEW_PATH)).toBe(true);
+    expect(semanticReviewFailures(review)).toEqual([]);
+    expect(semanticReviewFailures.toString()).not.toContain("sha256(");
+    expect(semanticReviewFailures.toString()).not.toContain(
+      "immutableReviewIdentityMatches",
+    );
+  });
+
+  test("keeps review identity separate and rejects adversarial Buffer mutations", () => {
+    const candidate = Buffer.from(review);
+    const firstAdd = firstAdds(REVIEW_PATH);
+    const committed =
+      firstAdd.length === 1 ? commitBuffer(firstAdd[0]!, REVIEW_PATH) : candidate;
+    expect(immutableReviewIdentityMatches(candidate, committed)).toBe(true);
+    const insert = (source: Buffer, index: number, bytes: Buffer) =>
+      Buffer.concat([source.subarray(0, index), bytes, source.subarray(index)]);
+    const mutate = (source: Buffer, index: number) => {
+      const result = Buffer.from(source);
+      result[index] = result[index] === 0x58 ? 0x59 : 0x58;
+      return result;
+    };
+    for (const mutation of [
+      mutate(candidate, 0),
+      mutate(candidate, Math.floor(candidate.length / 2)),
+      mutate(candidate, candidate.length - 2),
+      insert(candidate, 0, Buffer.from("X")),
+      insert(candidate, candidate.length, Buffer.from("\nextra")),
+      Buffer.from(review.replaceAll("\n", "\r\n")),
+    ]) {
+      expect(immutableReviewIdentityMatches(mutation, committed)).toBe(false);
+    }
+  });
+
+  test("binds the revised proposal blob and exact Task 3 first-add history", () => {
+    expect(sha256(proposal)).toBe(REVISED_PROPOSAL_SHA256);
+    expect(proposalRevisionCommits()).toEqual([REVISED_PROPOSAL_CHECKPOINT]);
+    expect(commitFile(REVISED_PROPOSAL_CHECKPOINT, PROPOSAL_PATH)).toBe(
+      proposal,
+    );
+    expect(git("rev-parse", `${REVISED_PROPOSAL_CHECKPOINT}^`)).toBe(
+      HISTORICAL_PROPOSAL_CHECKPOINT,
+    );
+    expect(
+      changedPaths(HISTORICAL_PROPOSAL_CHECKPOINT, REVISED_PROPOSAL_CHECKPOINT),
+    ).toEqual([...TASK2_PATHS].sort());
+    for (const commit of [
+      "49011d98c01513a5a0651a93cb1b16ee2ba6ceae",
+      TASK3_PARENT,
+    ]) {
+      expect(commitFile(commit, PROPOSAL_PATH)).toBe(proposal);
+    }
+
+    const commits = firstAdds(REVIEW_PATH);
+    if (commits.length === 0) {
+      expect(git("rev-parse", "HEAD")).toBe(TASK3_PARENT);
+      expect(worktreePaths()).toEqual([...TASK3_PATHS].sort());
+      return;
+    }
+    expect(commits).toHaveLength(1);
+    expect(git("rev-parse", `${commits[0]}^`)).toBe(TASK3_PARENT);
+    expect(changedPaths(TASK3_PARENT, commits[0]!)).toEqual(
+      [...TASK3_PATHS].sort(),
+    );
+    expect(read(REVIEW_PATH)).toBe(commitFile(commits[0]!, REVIEW_PATH));
+  });
+
+  test("rejects fake PASS, authority widening, missing evidence, and altered risks semantically", () => {
+    for (const [mutation, failure] of [
+      [review.replace("Critical Findings: 0", "Critical Findings: 1"), "preamble"],
+      [review.replace("Important Findings: 0", "Important Findings: 1"), "preamble"],
+      [
+        review.replace(REVISED_PROPOSAL_SHA256, "0".repeat(64)),
+        "preamble",
+      ],
+      [
+        review.replace("Implementation Authority: NONE", "Implementation Authority: GRANTED"),
+        "preservation-authority",
+      ],
+      [
+        review.replace(CANONICAL_SHA256, "1".repeat(64)),
+        "preservation-authority",
+      ],
+      [
+        review.replace(
+          "Dashboard: CBP4 remains the exact and only Allowed Next Step",
+          "Dashboard: M7 is now Allowed Next Step",
+        ),
+        "preservation-authority",
+      ],
+      [
+        review.replace(
+          "User Final Refreeze Confirmation: PENDING",
+          "User Final Refreeze Confirmation: CONFIRMED",
+        ),
+        "preamble",
+      ],
+      [
+        review.replace(
+          "| D — Missing CHANGELOG isolation |",
+          "| D — CHANGELOG evidence omitted |",
+        ),
+        "defect-evidence",
+      ],
+      [
+        review.replace(
+          "1. Verification depends on the required Git objects",
+          "1. Verification does not depend on Git objects",
+        ),
+        "residual-risks",
+      ],
+    ] as const) {
+      expect(semanticReviewFailures(mutation)).toContain(failure);
+    }
+  });
+
+  test("locks complete nine and thirteen path registries and rejects path mutations", () => {
+    expect(exactBlock(review, "REVIEW-EX3-NINE-PATHS").split("\n")).toEqual(
+      EX3_NINE_PATH_CORRECTION,
+    );
+    expect(
+      exactBlock(review, "REVIEW-FINAL-THIRTEEN-PATHS").split("\n"),
+    ).toEqual(FINAL_CLOSURE_PATHS);
+    for (const [label, paths, failure] of [
+      ["REVIEW-EX3-NINE-PATHS", EX3_NINE_PATH_CORRECTION, "nine-paths"],
+      ["REVIEW-FINAL-THIRTEEN-PATHS", FINAL_CLOSURE_PATHS, "thirteen-paths"],
+    ] as const) {
+      const serialized = exactBlock(review, label);
+      for (const mutation of [
+        review.replace(serialized, `${serialized}\ndocs/unauthorized.md`),
+        review.replace(serialized, paths.slice(1).join("\n")),
+        review.replace(serialized, [...paths].reverse().join("\n")),
+      ]) {
+        expect(semanticReviewFailures(mutation)).toContain(failure);
+      }
+    }
+  });
+
+  test("preserves all correction targets and rejects extra or early mutation path sets", () => {
+    const absentAtBaseline = new Set([
+      "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionReview.md",
+      "docs/ConceptualSystemArchitectureV1GovernanceEvidenceCorrectionFreezeRecord.md",
+    ]);
+    for (const path of EX3_NINE_PATH_CORRECTION) {
+      if (absentAtBaseline.has(path)) {
+        expect(existsSync(path)).toBe(false);
+      } else {
+        expect(read(path)).toBe(commitFile(TASK2_PARENT, path));
+      }
+    }
+    expect(worktreePaths()).toEqual(
+      firstAdds(REVIEW_PATH).length === 0 ? [...TASK3_PATHS].sort() : [],
+    );
+    for (const mutation of [
+      [...TASK3_PATHS, "docs/unauthorized.md"].sort(),
+      [...TASK3_PATHS, EX3_NINE_PATH_CORRECTION[0]].sort(),
+    ]) {
+      expect(mutation).not.toEqual([...TASK3_PATHS].sort());
+    }
+  });
+
+  test("preserves current authority, canonical, Dashboard, MDS, old records, and Roadmap byte zero", () => {
+    expect(reviewGapCommits()).toEqual([CURRENT_AUTHORITY_CHECKPOINT]);
+    expect(commitFile(TASK3_PARENT, EX4_EXCEPTION)).toBe(read(EX4_EXCEPTION));
+    expect(sha256(read("docs/RMP-Life-OS-Conceptual-System-Architecture-v1.0.md"))).toBe(
+      CANONICAL_SHA256,
+    );
+    for (const path of [
+      "docs/MilestoneDashboard.md",
+      "docs/RMP-Module-Development-Standard.md",
+      "docs/ConceptualSystemArchitectureV1FreezeRecord.md",
+      "docs/ConceptualSystemArchitectureV1LifecycleCorrectionFreezeRecord.md",
+    ]) {
+      expect(read(path)).toBe(commitFile(TASK3_PARENT, path));
+    }
+    expect(read(ROADMAP_PATH).charCodeAt(0)).toBe(
+      commitFile(TASK3_PARENT, ROADMAP_PATH).charCodeAt(0),
+    );
+    expect(
+      section(read("docs/MilestoneDashboard.md"), "## Allowed Next Step"),
+    ).toBe("- Growth Path AI (CBP4)");
+    expect(hasForbiddenAuthority(review)).toBe(false);
+    expect(existsSync(REVIEW_BASELINE_PATH)).toBe(false);
+    expect(existsSync(FREEZE_RECORD_PATH)).toBe(false);
   });
 });
