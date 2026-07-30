@@ -2,9 +2,9 @@
 
 中文名：RMP Life OS 内核执行导读 v1.0
 
-Status: REVIEW
+Status: FROZEN
 
-Authority: NON-CANONICAL EXECUTIVE INTERPRETATION
+Authority: FROZEN NON-CANONICAL EXECUTIVE INTERPRETATION
 
 Upstream Product Authority: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
 
@@ -26,9 +26,15 @@ Evolution Experience Authority: `docs/superpowers/specs/2026-07-29-rmp-life-os-e
 
 Enhancement Responsibilities Authority: `docs/superpowers/specs/2026-07-29-rmp-life-os-personal-evolution-enhancement-responsibilities-design.md`
 
+Architecture Review: `docs/KernelExecutivePrimerReview.md`
+
+Freeze Record: `docs/KernelExecutivePrimerFreezeRecord.md`
+
 Implementation Authority: NONE
 
-Date: 2026-07-30
+Design Date: 2026-07-30
+
+Freeze Date: 2026-07-30
 
 ---
 
@@ -873,7 +879,7 @@ User owns life choices.
 
 # 非实施声明
 
-本导读当前处于 REVIEW 状态，Implementation Authority 为 NONE。
+本导读当前处于 FROZEN 状态，Implementation Authority 为 NONE。
 
 它不改变：
 
