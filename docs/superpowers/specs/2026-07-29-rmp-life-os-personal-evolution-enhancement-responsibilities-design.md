@@ -2,9 +2,30 @@
 
 中文名：RMP Life OS 个人进化增强职责规范 v1.0
 
-Status: REVIEW
-Date: 2026-07-29
+Status: FROZEN
+
+Authority: FROZEN CROSS-CUTTING PRODUCT AND AI RESPONSIBILITY SPECIFICATION; NON-CANONICAL FOR KERNEL FACTS AND RUNTIME STATE
+
+Upstream Product Authority: `docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md`
+
+Theory Authority: `docs/superpowers/specs/2026-07-27-personal-evolution-theory-design.md`
+
+Science Principles Authority: `docs/superpowers/specs/2026-07-28-personal-evolution-science-principles-design.md`
+
+Kernel Authority: `docs/RMP-Life-OS-Personal-Intelligence-Evolution-Kernel-Specification-v2.0.md`
+
+Evolution Experience Authority: `docs/superpowers/specs/2026-07-29-rmp-life-os-evolution-experience-architecture-design.md`
+
+Architecture Review: `docs/PersonalEvolutionEnhancementResponsibilitiesReview.md`
+
+Freeze Record: `docs/PersonalEvolutionEnhancementResponsibilitiesFreezeRecord.md`
+
+Design Date: 2026-07-29
+
+Freeze Date: 2026-07-30
+
 Type: Cross-cutting Product and AI Responsibility Supplement
+
 Implementation Authorization: NONE
 
 ---
@@ -665,7 +686,7 @@ MVP 与本规范均不定义：
 
 ## 46. 非实施声明
 
-本规范处于 REVIEW 状态。
+本规范处于 FROZEN 状态。
 
 它不授权：
 
