@@ -69,7 +69,7 @@ describe("RMP Life OS Product Positioning Specification v1.0 freeze", () => {
     );
   });
 
-  test("has a passing review, freeze record, and unchanged delivery gate", () => {
+  test("has a passing review, freeze record, and keeps implementation locked during legal gate progression", () => {
     const reviewMetadata = metadataPreamble(
       read("docs/ProductPositioningV1Review.md"),
     );
@@ -85,7 +85,12 @@ describe("RMP Life OS Product Positioning Specification v1.0 freeze", () => {
     expect(freezeMetadata).not.toContain("Status: PROPOSED");
     expect(freezeMetadata).toContain("User Confirmation: CONFIRMED");
     expect(freezeMetadata).toContain("Implementation Authority: NONE");
-    expect(dashboard).toContain("- Closed Beta Preparation");
+    const allowedNextStep = dashboard
+      .split("## Allowed Next Step")[1]
+      ?.split("## Forbidden")[0];
+
+    expect(allowedNextStep).toContain("- Growth Path AI (CBP4)");
+    expect(allowedNextStep).not.toContain("M7");
     expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
   });
 

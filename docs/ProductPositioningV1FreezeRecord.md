@@ -70,3 +70,5 @@ The current delivery gate remains `Closed Beta Preparation`.
 M1–M6 remain Frozen. M7 remains locked. This freeze does not change the Dashboard, open a milestone, or authorize implementation.
 
 Post-freeze audit: a non-semantic correction removed four Markdown trailing spaces and corrected verification-range coverage. Final review also found and removed the stale terminal `PROPOSED` declaration, and acceptance now enforces whole-document status consistency. This reconciles governance status only; product positioning content, Frozen Scope, authorities, the Dashboard, and implementation authorization are unchanged.
+
+Post-freeze progression compatibility audit (2026-07-30): after the separately authorized CBP2-EX1 freeze advanced the Dashboard to `Growth Path AI (CBP4)`, the acceptance test stopped treating the freeze-time `Closed Beta Preparation` value as a permanent current-gate value. It now verifies the authorized current gate and continues to require M7 to remain locked. Historical freeze-time statements, product positioning semantics, Frozen Scope, authorities, and implementation authorization are unchanged.
