@@ -240,7 +240,8 @@ Governance:
 - Implementation Authority: NONE;
 - M1–M6 remain Frozen;
 - M7 remains locked;
-- `Closed Beta Preparation` remains the Dashboard's Allowed Next Step.
+- At freeze time, the Dashboard's Allowed Next Step was `Closed Beta Preparation`;
+- After the separately authorized CBP2-EX1 freeze, the current Dashboard Allowed Next Step is `Growth Path AI (CBP4)`.
 
 This strategic positioning freeze grants no implementation authorization.
 

@@ -148,7 +148,10 @@ describe("RMP Life OS Product Positioning Specification v1.0 freeze", () => {
     expect(positioningSection).toContain("Status: Frozen Strategic Positioning");
     expect(positioningSection).toContain("Implementation Authority: NONE");
     expect(positioningSection).toContain(
-      "`Closed Beta Preparation` remains the Dashboard's Allowed Next Step",
+      "At freeze time, the Dashboard's Allowed Next Step was `Closed Beta Preparation`",
+    );
+    expect(positioningSection).toContain(
+      "After the separately authorized CBP2-EX1 freeze, the current Dashboard Allowed Next Step is `Growth Path AI (CBP4)`",
     );
     expect(changelog).toContain(
       "## Product Positioning Specification v1.0 - Strategic Freeze",
