@@ -30,6 +30,9 @@ describe("RMP Life OS Product Positioning Specification v1.0 freeze", () => {
 
     expect(positioningMetadata).toContain("Status: FROZEN");
     expect(positioningMetadata).not.toContain("Status: PROPOSED");
+    expect(positioning).not.toContain("Status: PROPOSED");
+    expect(positioning).not.toContain("本文档保持 `PROPOSED`");
+    expect(positioning).not.toContain("不标记为 `FROZEN`");
     expect(positioningMetadata).toContain(
       "Authority: STRATEGIC PRODUCT POSITIONING",
     );

@@ -69,4 +69,4 @@ The current delivery gate remains `Closed Beta Preparation`.
 
 M1–M6 remain Frozen. M7 remains locked. This freeze does not change the Dashboard, open a milestone, or authorize implementation.
 
-Post-freeze audit: a non-semantic correction removed four Markdown trailing spaces and corrected verification-range coverage. Frozen Scope, authority, body wording, the Dashboard, and implementation authorization are unchanged.
+Post-freeze audit: a non-semantic correction removed four Markdown trailing spaces and corrected verification-range coverage. Final review also found and removed the stale terminal `PROPOSED` declaration, and acceptance now enforces whole-document status consistency. This reconciles governance status only; product positioning content, Frozen Scope, authorities, the Dashboard, and implementation authorization are unchanged.
