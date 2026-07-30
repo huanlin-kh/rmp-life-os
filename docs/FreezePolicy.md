@@ -264,6 +264,32 @@ The following areas must not be modified freely:
 
 CBP3 frozen artifacts may be modified only for a failed Planning Mock Flow regression, a failed Architecture Review, or a confirmed P0 planning-flow defect. Any change must preserve PlanningCoordinator as the unique entry, progressive generation, exactly one current Quest, request-fingerprint validation, immutable confirmed history, legal aggregate versions, Repository-only persistence, redacted public DTOs, and the no-network mock boundary.
 
+## CBP4 Frozen
+
+CBP4 Status: Frozen
+
+Growth Path AI is frozen.
+
+The following areas must not be modified freely:
+- Growth Path AI Knowledge Library
+- Growth Path AI Contract, exact JSON Schemas, validators, and fixtures
+- Pure Growth Path AI Engine
+- Growth Path AI unit, frozen-lifecycle integration, and Architecture tests
+- `PlanningGrowthPathAIGenerator` and its bundled resources
+- The `goal_analysis` production cutover and atomic internal generation audit frozen by `CBP4-CUTOVER-EX1`
+
+CBP4 frozen artifacts may be modified only for a failed Growth Path AI
+regression, a failed Architecture Review, or a confirmed P0 generation defect.
+Any change must preserve `PlanningCoordinator` as the unique entry, bounded
+exact-schema and active-request validation, minimal Patch authority, the legal
+Planning Command lifecycle, atomic candidate/audit persistence, public DTO
+redaction, progressive generation, and the explicit exclusion of Positioning,
+Quest, Milestone, Step, dynamic replanning, Personal Evolution Runtime, Human
+Governance, and Second Self.
+
+This Freeze does not authorize M7. M7 remains locked until a separate Dashboard
+and full MDS sequence explicitly authorizes it.
+
 ## CBP2-EX1 SwiftData Freeze Exception
 
 CBP2-EX1 Status: Frozen
@@ -337,6 +363,41 @@ The frozen entry files may change only for the replacements enumerated by the fa
 The exact `tests/kernel/planning-mock-flow-architecture.acceptance.test.ts` path is authorized only to replace its frozen direct-`PlanningFileRepository` assertion with the approved production-composition boundary assertion; similarly named or adjacent Planning mock-flow tests remain outside this exception.
 
 This exception does not authorize CBP1 semantic changes, modifications to the frozen FileRepository/CBP2 engine and recovery implementation, changes to CBP3 reducer/flow Engine/presenter/mock generator semantics, deletion of legacy data, post-cutover dual-write, remote sync, accounts, a second active mainline, or CBP4 behavior. A newly discovered frozen path is outside scope until Roadmap, FreezePolicy, gate scope, and Dashboard are updated and independently approved.
+
+## CBP4-CUTOVER-EX1 Growth Path AI Cutover Freeze Exception
+
+CBP4-CUTOVER-EX1 Status: Frozen
+
+Authorization is granted only by the compact
+`RMP-Freeze-Exception-V1-CBP4-CUTOVER` JSON record on the exact second line of
+`docs/RMP-Roadmap.md`, immediately after the preserved byte-0 CBP2-EX1 record.
+The record must match the registered ID, parent, status, trigger, baseline, and
+SHA-256 hashes of the canonical scope and restriction arrays. Missing,
+duplicated, displaced, malformed, extended, or mismatched records fail closed.
+The Markdown section is explanatory only.
+
+Trigger: Failed Architecture Review
+
+Evidence:
+
+- `docs/GrowthPathAICutoverExceptionArchitectureReview.md`
+
+Exact allowed scope is the canonical gate scope: the five frozen Swift files
+named by the failed review; cutover-only documentation, source, fixtures, tests,
+adapter resources, and test harnesses; gate governance; Dashboard; CHANGELOG;
+milestone evidence; and the exact Allowed Next Step assertion replacements in
+the Technical Architecture v1.1, Personal Evolution v3, and SwiftData source
+audit freezes. No View, route, Repository, remote-sync, or second-entry path is
+authorized.
+
+The five frozen Swift files are replacement-only and must pass their registered
+machine-readable restrictions. Only `goal_analysis` may be replaced; public
+ViewState/DTO redaction, the `PlanningCoordinator` unique entry, and atomic
+candidate plus generation-audit persistence remain mandatory. The exception
+passed all seven MDS columns independently before Freeze.
+
+This exception is closed and frozen. It does not freeze CBP4 or authorize M7;
+Allowed Next Step returns to Growth Path AI (CBP4), while M7 remains locked.
 
 ## Merge Rule
 

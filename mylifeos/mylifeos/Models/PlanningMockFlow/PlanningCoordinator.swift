@@ -54,9 +54,37 @@ final class PlanningCoordinator: ObservableObject {
         guard let scenario = try? catalog.scenario(id: "happy-path") else {
             preconditionFailure("Planning Mock Flow fixture is missing or invalid")
         }
+        let mockGenerator = PlanningMockAdapter(scenario: scenario)
+        #if os(iOS)
+        let generator: any PlanningMockGenerating = try! PlanningGrowthPathAIGenerator(
+            downstream: mockGenerator,
+            canonicalDomain: "personal_goal",
+            generateArchitecture: { profile in
+                let generation = try await GoalPathArchitectAIService().generateWithAudit(profile: profile)
+                return PlanningGrowthPathAIGeneration(
+                    architecture: generation.architecture,
+                    generationAudit: PlanningMockGenerationAudit(
+                        knowledgeVersion: generation.audit.knowledgeVersion,
+                        promptVersion: generation.audit.promptVersion,
+                        outputSchemaVersion: generation.audit.outputSchemaVersion,
+                        modelIdentifier: generation.audit.modelIdentifier,
+                        providerRequestId: generation.audit.providerRequestId,
+                        startedAt: generation.audit.startedAt,
+                        completedAt: generation.audit.completedAt,
+                        latencyMilliseconds: generation.audit.latencyMilliseconds,
+                        rawResponse: generation.audit.rawResponse,
+                        validationSucceeded: generation.audit.validationSucceeded,
+                        validationErrors: generation.audit.validationErrors
+                    )
+                )
+            }
+        )
+        #else
+        let generator: any PlanningMockGenerating = mockGenerator
+        #endif
         return PlanningCoordinator(
             repository: PlanningPersistenceProductionComposition.makeRepository(),
-            generator: PlanningMockAdapter(scenario: scenario),
+            generator: generator,
             clock: PlanningSystemClock(),
             todayLinker: PlanningMockTodayActionLinker(),
             projectionPublisher: PlanningCoordinatorAggregateProjectionAdapter(),
@@ -295,6 +323,8 @@ final class PlanningCoordinator: ObservableObject {
         switch envelope.candidate {
         case let .goalAnalysis(candidate):
             guard request.responsibility == .goalAnalysis,
+                  let generationAudit = envelope.generationAudit,
+                  Self.isCompleteSuccessfulGoalAnalysisAudit(generationAudit),
                   (3...8).contains(candidate.stages.count) else {
                 throw PlanningMockRuntimeError.malformedCandidate
             }
@@ -302,7 +332,13 @@ final class PlanningCoordinator: ObservableObject {
                 aggregate: current, commandId: request.requestId,
                 expectedAggregateVersion: current.aggregateVersion,
                 occurredAt: occurredAt, request: identity,
-                mutation: Self.roadmapMutation(candidate, aggregate: current, occurredAt: occurredAt)
+                mutation: Self.roadmapMutation(
+                    candidate,
+                    generationAudit: generationAudit,
+                    request: request,
+                    aggregate: current,
+                    occurredAt: occurredAt
+                )
             )
             event = .goalAnalysisReady(
                 requestId: request.requestId, requestFingerprint: request.requestFingerprint
@@ -432,6 +468,8 @@ final class PlanningCoordinator: ObservableObject {
 
     private static func roadmapMutation(
         _ candidate: PlanningMockGoalAnalysisCandidate,
+        generationAudit: PlanningMockGenerationAudit,
+        request: PlanningMockRequestMetadata,
         aggregate: PlanningContractAggregate,
         occurredAt: String
     ) -> PlanningMockDomainMutation {
@@ -480,7 +518,136 @@ final class PlanningCoordinator: ObservableObject {
                 status: .upcoming, order: $0.order
             )
         }
-        return .installRoadmap(goal: goal, roadmapVersion: version, roadmap: roadmap, stages: stages)
+        return .installRoadmap(
+            goal: goal,
+            roadmapVersion: version,
+            roadmap: roadmap,
+            stages: stages,
+            generationAudit: generationAuditJSON(
+                generationAudit,
+                candidate: candidate,
+                request: request,
+                goalId: aggregate.id,
+                targetId: versionId,
+                occurredAt: occurredAt
+            )
+        )
+    }
+
+    private static func isCompleteSuccessfulGoalAnalysisAudit(
+        _ audit: PlanningMockGenerationAudit
+    ) -> Bool {
+        [
+            audit.knowledgeVersion,
+            audit.promptVersion,
+            audit.outputSchemaVersion,
+            audit.modelIdentifier,
+            audit.startedAt,
+            audit.completedAt,
+            audit.rawResponse,
+        ].allSatisfy({ Self.hasVisibleText($0) })
+            && (audit.providerRequestId == nil || Self.hasVisibleText(audit.providerRequestId!))
+            && audit.latencyMilliseconds >= 0
+            && audit.validationSucceeded
+            && audit.validationErrors.isEmpty
+    }
+
+    private static func hasVisibleText(_ value: String) -> Bool {
+        let scalars = value.unicodeScalars
+        return scalars.contains { scalar in
+            !CharacterSet.whitespacesAndNewlines.contains(scalar)
+                && !CharacterSet.controlCharacters.contains(scalar)
+                && !isDefaultIgnorable(scalar)
+        } && scalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) }
+    }
+
+    private static func isDefaultIgnorable(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x00AD, 0x034F, 0x061C, 0x115F...0x1160, 0x17B4...0x17B5,
+             0x180B...0x180F, 0x200B...0x200F, 0x202A...0x202E, 0x2060...0x206F,
+             0x3164, 0xFE00...0xFE0F, 0xFEFF, 0xFFA0, 0xFFF0...0xFFF8,
+             0x1BCA0...0x1BCA3, 0x1D173...0x1D17A, 0xE0000...0xE0FFF:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private static func generationAuditJSON(
+        _ audit: PlanningMockGenerationAudit,
+        candidate: PlanningMockGoalAnalysisCandidate,
+        request: PlanningMockRequestMetadata,
+        goalId: String,
+        targetId: String,
+        occurredAt: String
+    ) -> PlanningJSONValue {
+        .object([
+            "id": .string("ai-generation:\(request.requestId)"),
+            "schemaVersion": .string("1.0.0"),
+            "entityVersion": .number(1),
+            "createdAt": .string(occurredAt),
+            "updatedAt": .string(occurredAt),
+            "goalId": .string(goalId),
+            "targetId": .string(targetId),
+            "status": .string("succeeded"),
+            "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),
+            "requestFingerprint": .string(request.requestFingerprint),
+            "promptVersion": .string(audit.promptVersion),
+            "outputSchemaVersion": .string(audit.outputSchemaVersion),
+            "model": .string(audit.modelIdentifier),
+            "providerRequestId": audit.providerRequestId.map(PlanningJSONValue.string) ?? .null,
+            "startedAt": .string(audit.startedAt),
+            "completedAt": .string(audit.completedAt),
+            "latencyMs": .number(Double(audit.latencyMilliseconds)),
+            "rawResponse": .string(audit.rawResponse),
+            "parsedCandidate": goalAnalysisCandidateJSON(candidate),
+            "validationResult": .object([
+                "knowledgeVersion": .string(audit.knowledgeVersion),
+                "generationId": .string(request.requestId),
+                "ok": .boolean(audit.validationSucceeded),
+                "errors": .array(audit.validationErrors.map(PlanningJSONValue.string)),
+            ]),
+            "retryCount": .number(0),
+        ])
+    }
+
+    private static func goalAnalysisCandidateJSON(
+        _ candidate: PlanningMockGoalAnalysisCandidate
+    ) -> PlanningJSONValue {
+        .object([
+            "responsibility": .string(PlanningMockResponsibility.goalAnalysis.rawValue),
+            "originalText": .string(candidate.originalText),
+            "normalizedText": .string(candidate.normalizedText),
+            "successDefinition": .string(candidate.successDefinition),
+            "domain": .string(candidate.domain),
+            "pathType": .string(candidate.pathType.rawValue),
+            "confidence": .number(candidate.confidence),
+            "warnings": .array(candidate.warnings.map(PlanningJSONValue.string)),
+            "stages": .array(candidate.stages.map { stage in
+                .object([
+                    "id": .string(stage.id),
+                    "title": .string(stage.title),
+                    "summary": .string(stage.summary),
+                    "stateBefore": .string(stage.stateBefore),
+                    "stateAfter": .string(stage.stateAfter),
+                    "goalContribution": .string(stage.goalContribution),
+                    "entryEvidence": .array(stage.entryEvidence.map(PlanningJSONValue.string)),
+                    "completionEvidence": .array(stage.completionEvidence.map(PlanningJSONValue.string)),
+                    "dependencyIds": .array(stage.dependencyIds.map(PlanningJSONValue.string)),
+                    "parallelStageIds": .array(stage.parallelStageIds.map(PlanningJSONValue.string)),
+                    "order": .number(Double(stage.order)),
+                ])
+            }),
+            "summaryPath": .array(candidate.summaryPath.map { summary in
+                .object([
+                    "id": .string(summary.id),
+                    "title": .string(summary.title),
+                    "summary": .string(summary.summary),
+                    "sourceStageIds": .array(summary.sourceStageIds.map(PlanningJSONValue.string)),
+                    "order": .number(Double(summary.order)),
+                ])
+            }),
+        ])
     }
 
     private static func positioningSession(

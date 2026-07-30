@@ -119,7 +119,30 @@ enum GoalPathArchitectServiceError: Error, LocalizedError {
     }
 }
 
+struct GoalPathArchitectGenerationAudit: Equatable, Sendable {
+    let knowledgeVersion: String
+    let promptVersion: String
+    let outputSchemaVersion: String
+    let modelIdentifier: String
+    let providerRequestId: String?
+    let startedAt: String
+    let completedAt: String
+    let latencyMilliseconds: Int
+    let rawResponse: String
+    let validationSucceeded: Bool
+    let validationErrors: [String]
+}
+
+struct GoalPathArchitectGenerationResult: Sendable {
+    let architecture: GoalPathArchitecture
+    let audit: GoalPathArchitectGenerationAudit
+}
+
 struct GoalPathArchitectAIService {
+    private static let knowledgeVersion = "1.0.0"
+    private static let promptVersion = "growth-path-ai.prompt.v1"
+    private static let outputSchemaVersion = "1.0.0"
+
     private struct ChatMessage: Codable {
         let role: String
         let content: String
@@ -139,20 +162,54 @@ struct GoalPathArchitectAIService {
         let choices: [Choice]
     }
 
+    private struct ProviderResult {
+        let rawResponse: String
+        let modelIdentifier: String
+        let providerRequestId: String?
+        let startedAt: String
+        let completedAt: String
+        let latencyMilliseconds: Int
+    }
+
     func generate(
         profile: GoalReadinessProfile,
         repairInstructions: [String] = []
     ) async throws -> GoalPathArchitecture {
+        try await generateWithAudit(
+            profile: profile,
+            repairInstructions: repairInstructions
+        ).architecture
+    }
+
+    func generateWithAudit(
+        profile: GoalReadinessProfile,
+        repairInstructions: [String] = []
+    ) async throws -> GoalPathArchitectGenerationResult {
         for attempt in 0 ..< 2 {
-            let raw = try await request(
+            let provider = try await request(
                 profile: profile,
                 repairInstructions: repairInstructions,
                 requiresCorrection: attempt > 0
             )
             do {
-                let architecture = try GoalPathArchitectureParser.parse(raw)
+                let architecture = try GoalPathArchitectureParser.parse(provider.rawResponse)
                 try GoalPathArchitectureParser.validate(architecture, against: profile)
-                return architecture
+                return GoalPathArchitectGenerationResult(
+                    architecture: architecture,
+                    audit: GoalPathArchitectGenerationAudit(
+                        knowledgeVersion: Self.knowledgeVersion,
+                        promptVersion: Self.promptVersion,
+                        outputSchemaVersion: Self.outputSchemaVersion,
+                        modelIdentifier: provider.modelIdentifier,
+                        providerRequestId: provider.providerRequestId,
+                        startedAt: provider.startedAt,
+                        completedAt: provider.completedAt,
+                        latencyMilliseconds: provider.latencyMilliseconds,
+                        rawResponse: provider.rawResponse,
+                        validationSucceeded: true,
+                        validationErrors: []
+                    )
+                )
             } catch is GoalPathArchitectureValidationError {
                 if attempt == 0 { continue }
                 throw GoalPathArchitectServiceError.invalidArchitecture
@@ -165,7 +222,7 @@ struct GoalPathArchitectAIService {
         profile: GoalReadinessProfile,
         repairInstructions: [String],
         requiresCorrection: Bool
-    ) async throws -> String {
+    ) async throws -> ProviderResult {
         guard let apiKey = APIConfig.resolvedAPIKey(for: .growthPath), !apiKey.isEmpty else {
             throw GoalPathArchitectServiceError.missingAPIKey
         }
@@ -190,17 +247,20 @@ struct GoalPathArchitectAIService {
             ))
         }
 
+        let modelIdentifier = APIConfig.chatModel(for: .growthPath)
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         urlRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         urlRequest.httpBody = try JSONEncoder().encode(ChatRequest(
-            model: APIConfig.chatModel(for: .growthPath),
+            model: modelIdentifier,
             temperature: 0.15,
             messages: messages
         ))
         urlRequest.timeoutInterval = 12
 
+        let started = Date()
+        let startedAt = Self.iso8601(started)
         let data: Data
         let response: URLResponse
         do {
@@ -222,6 +282,18 @@ struct GoalPathArchitectAIService {
         else {
             throw GoalPathArchitectServiceError.emptyResponse
         }
-        return content
+        let completed = Date()
+        return ProviderResult(
+            rawResponse: content,
+            modelIdentifier: modelIdentifier,
+            providerRequestId: http.value(forHTTPHeaderField: "x-request-id"),
+            startedAt: startedAt,
+            completedAt: Self.iso8601(completed),
+            latencyMilliseconds: max(0, Int(completed.timeIntervalSince(started) * 1000))
+        )
+    }
+
+    private static func iso8601(_ date: Date) -> String {
+        ISO8601DateFormatter().string(from: date)
     }
 }
