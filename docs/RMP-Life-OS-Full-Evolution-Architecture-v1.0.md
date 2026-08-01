@@ -1,7 +1,13 @@
 # RMP Life OS Full Evolution Architecture v1.0
 
-- **Status:** APPROVED CANDIDATE — FREEZE REQUESTED
+- **Status:** FROZEN
 - **Date:** 2026-08-01
+- **Freeze date:** 2026-08-01
+- **Authority:** CANONICAL PRODUCT CAPABILITY AND UNLOCK ARCHITECTURE
+- **Approved candidate baseline:** commit `52e211673`
+- **Architecture review:** `docs/FullEvolutionArchitectureV1Review.md`
+- **Freeze record:** `docs/FullEvolutionArchitectureV1FreezeRecord.md`
+- **User confirmation:** CONFIRMED
 - **Product model:** Full Architecture First + Evolution Unlock
 - **Technical baseline:** `docs/RMP-Life-OS-Technical-Architecture-Specification-v1.1.md`
 - **Execution authority:** `docs/MilestoneDashboard.md` → `Allowed Next Step`
