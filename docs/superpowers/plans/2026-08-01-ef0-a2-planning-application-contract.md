@@ -25,15 +25,15 @@ boundary that later work will extend by versioned Contract evolution.
 
 The repository root currently contains unrelated modified and staged files plus
 an untracked EF0-A2 candidate draft. Do not implement this plan in that dirty
-root. Use an isolated worktree based on approved design commit
-`19318d0898919a685b09b4fd43dcaecbc103f47f`.
+root. Use an isolated worktree based on the governed EF0-A2 baseline commit
+`fdd851d5d38f7449fa28f0105bde3af57316fbfc`.
 The existing untracked draft is review input only; do not copy it blindly or
 delete it.
 
 ### Approved implementation allowlist
 
 Only these files may differ from baseline
-`19318d0898919a685b09b4fd43dcaecbc103f47f`:
+`fdd851d5d38f7449fa28f0105bde3af57316fbfc`:
 
 - `docs/EngineeringFoundation/EF0-A2-Human-Authorization-Record.md`
 - `docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json`
@@ -109,7 +109,7 @@ Responsibilities:
 Run:
 
 ```bash
-git cat-file -e 19318d0898919a685b09b4fd43dcaecbc103f47f^{commit}
+git cat-file -e fdd851d5d38f7449fa28f0105bde3af57316fbfc^{commit}
 git status --short
 ```
 
@@ -132,16 +132,16 @@ Expected: exit `0`. If it does not, stop; do not create a worktree or edit
 Run:
 
 ```bash
-git worktree add .worktrees/ef0-a2-contract -b codex/ef0-a2-contract \
-  19318d0898919a685b09b4fd43dcaecbc103f47f
+git worktree add .worktrees/ef0-a2-contract-v2 -b codex/ef0-a2-contract-v2 \
+  fdd851d5d38f7449fa28f0105bde3af57316fbfc
 ```
 
-Expected: a clean worktree on `codex/ef0-a2-contract` at
-`19318d0898919a685b09b4fd43dcaecbc103f47f`.
+Expected: a clean worktree on `codex/ef0-a2-contract-v2` at
+`fdd851d5d38f7449fa28f0105bde3af57316fbfc`.
 
 - [ ] **Step 4: Verify the isolated baseline**
 
-Run from `.worktrees/ef0-a2-contract`:
+Run from `.worktrees/ef0-a2-contract-v2`:
 
 ```bash
 git status --short
@@ -150,7 +150,7 @@ pnpm install --frozen-lockfile --ignore-scripts
 ```
 
 Expected: status is empty; HEAD is
-`19318d0898919a685b09b4fd43dcaecbc103f47f`; dependency installation exits `0`
+`fdd851d5d38f7449fa28f0105bde3af57316fbfc`; dependency installation exits `0`
 without changing tracked files.
 
 - [ ] **Step 5: Record the clean starting state outside Git history**
@@ -181,7 +181,7 @@ Expected: both commands exit `0`. Do not commit an empty baseline commit.
 Add these constants and factory to `scripts/check-milestone-gate.test.ts`:
 
 ```ts
-const EF0_A2_BASELINE = "19318d0898919a685b09b4fd43dcaecbc103f47f";
+const EF0_A2_BASELINE = "fdd851d5d38f7449fa28f0105bde3af57316fbfc";
 const AUTHORIZED_EF0_A2_STEP = "EF0-A2 Application Contract only";
 const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
 
@@ -275,7 +275,7 @@ type FoundationWorkUnit = {
 
 const FOUNDATION_REGISTRY_PATH =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
-const EF0_A2_BASELINE = "19318d0898919a685b09b4fd43dcaecbc103f47f";
+const EF0_A2_BASELINE = "fdd851d5d38f7449fa28f0105bde3af57316fbfc";
 const AUTHORIZED_EF0_A2_STEP = "EF0-A2 Application Contract only";
 const NO_AUTHORIZED_FOUNDATION_STEP =
   "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
@@ -363,7 +363,7 @@ Create `docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json`:
   "id": "EF0-A2",
   "name": "Application Contract",
   "phase": "Phase0",
-  "baseline": "19318d0898919a685b09b4fd43dcaecbc103f47f",
+  "baseline": "fdd851d5d38f7449fa28f0105bde3af57316fbfc",
   "authorizationStatus": "approved",
   "allowedStep": "Application Contract only",
   "restrictions": [
@@ -382,7 +382,7 @@ following exact facts without retaining contradictory pre-activation claims:
 
 ```text
 Authorization status: ACTIVE — CONTRACT ONLY
-Approved baseline: 19318d0898919a685b09b4fd43dcaecbc103f47f
+Approved baseline: fdd851d5d38f7449fa28f0105bde3af57316fbfc
 Allowed step: EF0-A2 Application Contract only
 Implementation scope: exact allowlist from this plan
 EF0-A3–A5: LOCKED
@@ -1283,7 +1283,7 @@ it("contains no EF0-A3 runtime or downstream implementation dependencies", () =>
 
 it("keeps the approved protected paths unchanged", () => {
   const changed = execFileSync("git", [
-    "diff", "--name-only", "19318d0898919a685b09b4fd43dcaecbc103f47f...HEAD",
+    "diff", "--name-only", "fdd851d5d38f7449fa28f0105bde3af57316fbfc...HEAD",
   ], { encoding: "utf8" }).trim().split("\n").filter(Boolean);
 
   const allowed = new Set([
@@ -1420,8 +1420,8 @@ Foundation Allowed Next Step: EF0-A2 Application Contract only
 Run:
 
 ```bash
-git diff --name-only 19318d0898919a685b09b4fd43dcaecbc103f47f...HEAD | sort
-git diff --check 19318d0898919a685b09b4fd43dcaecbc103f47f...HEAD
+git diff --name-only fdd851d5d38f7449fa28f0105bde3af57316fbfc...HEAD | sort
+git diff --check fdd851d5d38f7449fa28f0105bde3af57316fbfc...HEAD
 git status --short
 ```
 
@@ -1436,7 +1436,7 @@ Create `docs/EngineeringFoundation/EF0-A2-Contract-Validation-Report.md` with:
 # EF0-A2 Planning Application Contract Validation Report
 
 - Status: PASS — HUMAN ACCEPTANCE REQUIRED
-- Baseline: `19318d0898919a685b09b4fd43dcaecbc103f47f`
+- Baseline: `fdd851d5d38f7449fa28f0105bde3af57316fbfc`
 - Allowed step: `EF0-A2 Application Contract only`
 - Contract version: `1.0.0`
 - Runtime change: None
@@ -1454,7 +1454,7 @@ Create `docs/EngineeringFoundation/EF0-A2-Contract-Validation-Report.md` with:
 | Frozen M1–M6 regression | `npm run test:m6` | PASS |
 | Golden Dataset | `npm run test:golden-dataset` | PASS — 970/1000 |
 | iOS Debug Build | `xcodebuild ... CODE_SIGNING_ALLOWED=NO build` | PASS |
-| Protected-path audit | `git diff --name-only 19318d0898919a685b09b4fd43dcaecbc103f47f...HEAD` | PASS |
+| Protected-path audit | `git diff --name-only fdd851d5d38f7449fa28f0105bde3af57316fbfc...HEAD` | PASS |
 
 ## Contract decision
 
@@ -1499,7 +1499,7 @@ Run:
 
 ```bash
 npx vitest run tests/kernel/ef0-a2-application-contract/application-contract.test.ts
-git diff --check 19318d0898919a685b09b4fd43dcaecbc103f47f...HEAD
+git diff --check fdd851d5d38f7449fa28f0105bde3af57316fbfc...HEAD
 git status --short
 ```
 
@@ -1522,9 +1522,9 @@ git commit -m "test: include EF0-A2 validation evidence"
 - [ ] **Step 1: Review the commit range**
 
 ```bash
-git log --oneline 19318d0898919a685b09b4fd43dcaecbc103f47f..HEAD
-git diff --stat 19318d0898919a685b09b4fd43dcaecbc103f47f...HEAD
-git diff --name-only 19318d0898919a685b09b4fd43dcaecbc103f47f...HEAD | sort
+git log --oneline fdd851d5d38f7449fa28f0105bde3af57316fbfc..HEAD
+git diff --stat fdd851d5d38f7449fa28f0105bde3af57316fbfc...HEAD
+git diff --name-only fdd851d5d38f7449fa28f0105bde3af57316fbfc...HEAD | sort
 ```
 
 Expected: only the planned activation, Contract, parity, enforcement, and
