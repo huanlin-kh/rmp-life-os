@@ -1,0 +1,14 @@
+{
+  "id": "CBP-UI-001",
+  "name": "Problem Solver Action Home",
+  "track": "Closed Beta Preparation",
+  "authorizationStatus": "approved",
+  "allowedStep": "Problem Solver Action Home only",
+  "restrictions": [
+    "No M1-M6 Frozen Core changes",
+    "No Planning Contract or Coordinator changes",
+    "No Repository or SwiftData changes",
+    "No AI Service or Prompt changes",
+    "No successor"
+  ]
+}
