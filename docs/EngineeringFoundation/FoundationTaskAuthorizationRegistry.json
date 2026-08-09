@@ -1,0 +1,26 @@
+{
+  "id": "EF0-A2",
+  "name": "Application Contract Foundation",
+  "phase": "Phase0",
+  "contractVersion": "1.0.0",
+  "baseline": "fcfa5f47e2c02264bddc8615101f917a38f9e6d9",
+  "authorizationStatus": "frozen",
+  "authority": "Human Approved",
+  "scope": "Contract only",
+  "allowedStep": "EF0-A3 Authorization Request only",
+  "freezeRecord": "docs/EngineeringFoundation/EF0-A2-Freeze-Decision-Record.md",
+  "restrictions": [
+    "No Application Session",
+    "No Handler Runtime",
+    "No PlanningCoordinator",
+    "No Repository",
+    "No SwiftData",
+    "No AI Gateway",
+    "No UI Migration",
+    "No Phase 1",
+    "No Personal Model",
+    "No Memory",
+    "M7 locked",
+    "No automatic successor"
+  ]
+}
