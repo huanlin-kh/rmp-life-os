@@ -85,6 +85,8 @@ const FROZEN_EF0_A2_STATUS = "EF0-A2 Contract Foundation — FROZEN";
 const EF0_A3_AUTHORIZATION_REQUEST_STEP = "EF0-A3 Authorization Request only";
 const FROZEN_EF0_A3_STATUS = "EF0-A3 Application Boundary — FROZEN";
 const EF0_A4_AUTHORIZATION_REQUEST_STEP = "EF0-A4 Authorization Request only";
+const AUTHORIZED_EF0_A4_A_STATUS = "EF0-A4-A Application Composition Hardening — AUTHORIZED";
+const AUTHORIZED_EF0_A4_A_STEP = "EF0-A4-A Application Composition Hardening only";
 const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
 const AUTHORIZED_CBP_UI_STEP = "CBP-UI-001 Problem Solver Action Home only";
 const NO_AUTHORIZED_CLOSED_BETA_TASK = "NO_AUTHORIZED_CLOSED_BETA_TASK";
@@ -340,8 +342,10 @@ export function renderDashboard(
   const m6 = results.find((result) => result.milestone === "M6");
   if (m6?.gate === "GREEN") {
     const allowedSteps = [
-      foundationAuthorization === FROZEN_EF0_A3_STATUS
-        ? EF0_A4_AUTHORIZATION_REQUEST_STEP
+      foundationAuthorization === AUTHORIZED_EF0_A4_A_STATUS
+        ? AUTHORIZED_EF0_A4_A_STEP
+        : foundationAuthorization === FROZEN_EF0_A3_STATUS
+          ? EF0_A4_AUTHORIZATION_REQUEST_STEP
         : foundationAuthorization === FROZEN_EF0_A2_STATUS
           ? EF0_A3_AUTHORIZATION_REQUEST_STEP
           : foundationAuthorization,
@@ -599,6 +603,10 @@ function readFoundationAuthorization(cwd: string): string {
       return NO_AUTHORIZED_FOUNDATION_STEP;
     }
 
+    if (isAuthorizedEF0A4AWorkUnit(entries[0])) {
+      return AUTHORIZED_EF0_A4_A_STATUS;
+    }
+
     if (isFrozenEF0A3WorkUnit(entries[0])) {
       return FROZEN_EF0_A3_STATUS;
     }
@@ -615,6 +623,59 @@ function readFoundationAuthorization(cwd: string): string {
   } catch {
     return NO_AUTHORIZED_FOUNDATION_STEP;
   }
+}
+
+function isAuthorizedEF0A4AWorkUnit(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const workUnit = value as Record<string, unknown>;
+  const expectedKeys = [
+    "allowedStep",
+    "authority",
+    "authorizationRecord",
+    "authorizationStatus",
+    "baseline",
+    "id",
+    "name",
+    "phase",
+    "restrictions",
+    "scope",
+  ];
+  const restrictions = workUnit.restrictions;
+
+  return (
+    Object.keys(workUnit).sort().join("\n") === expectedKeys.join("\n") &&
+    workUnit.id === "EF0-A4-A" &&
+    workUnit.name === "Application Composition Hardening" &&
+    workUnit.phase === "Phase0" &&
+    workUnit.baseline === "992da1c370962486dfdf64aa583a2830443eb262" &&
+    workUnit.authorizationStatus === "approved" &&
+    workUnit.authority === "Human Approved" &&
+    workUnit.scope === "Composition only" &&
+    workUnit.allowedStep === "Application Composition Hardening only" &&
+    workUnit.authorizationRecord ===
+      "docs/EngineeringFoundation/EF0-A4-A-Human-Authorization-Record.md" &&
+    Array.isArray(restrictions) &&
+    hasExactRestrictions(restrictions, [
+      "New Composition files only",
+      "No EF0-A2 or EF0-A3 frozen path changes",
+      "No Execution Ownership Migration",
+      "No Handler ownership migration",
+      "No Existing Flow replacement",
+      "No PlanningCoordinator construction or authority change",
+      "No UI flow changes",
+      "No Repository",
+      "No SwiftData",
+      "No AI Gateway",
+      "No Memory",
+      "No Personal Model",
+      "No Phase 1",
+      "M7 locked",
+      "No automatic successor",
+    ])
+  );
 }
 
 function isFrozenEF0A3WorkUnit(value: unknown): boolean {

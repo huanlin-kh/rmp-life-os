@@ -1,6 +1,6 @@
 # EF0-A4-A Application Composition Hardening Authorization Request
 
-- **Request status:** REVISED AND SUBMITTED — PENDING HUMAN APPROVAL
+- **Request status:** HUMAN APPROVED — AUTHORIZATION CLOSED
 - **Requested construction:** EF0-A4-A Application Composition Hardening
 - **Direction:** A — Composition Hardening only
 - **Phase:** Phase 0 — Governance Foundation
@@ -9,8 +9,8 @@
 - **Predecessor baseline:** `1bb40f4f186337c8bac8f2f71a807145743e8c95`
 - **EF0-A3 Freeze closure:** `e445fbb6a5946989d621bf421cfd73412307d77e`
 - **Supersedes:** EF0-A4 Application Runtime Coordination Authorization Request
-- **Implementation authority granted by this request:** NONE
-- **EF0-A4-A current state:** NOT AUTHORIZED
+- **Implementation authority:** AUTHORIZED / NOT STARTED
+- **EF0-A4-A current state:** AUTHORIZED
 - **Automatic successor:** NONE
 
 This request implements the correction required by `EF0-A4-Authorization-Review-Record.md`. It asks whether a Composition-only Phase 0 construction unit may begin. It does not request Execution Ownership Migration and does not authorize all of EF0-A4, all of Phase 0, or any successor.
@@ -310,3 +310,5 @@ NOT AUTHORIZED
 ```
 
 Registry and Dashboard remain unchanged. No source construction may begin from this request alone.
+
+> **Human decision update:** Option A was approved on 2026-08-09. The authoritative scope is recorded in `EF0-A4-A-Human-Authorization-Record.md`. Freeze and successor authority remain ungranted.

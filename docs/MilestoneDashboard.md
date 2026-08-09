@@ -18,7 +18,7 @@
 
 ## Engineering Foundation
 
-- EF0-A3 Application Boundary — FROZEN
+- EF0-A4-A Application Composition Hardening — AUTHORIZED
 
 ## Golden Dataset
 
@@ -32,7 +32,7 @@
 
 ## Allowed Next Step
 
-- EF0-A4 Authorization Request only
+- EF0-A4-A Application Composition Hardening only
 - CBP-UI-001 Problem Solver Action Home only
 
 ## Forbidden
