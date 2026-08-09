@@ -1,6 +1,6 @@
 # EF0-A4 Application Runtime Coordination Authorization Request Record
 
-- **Request status:** SUBMITTED — PENDING HUMAN APPROVAL
+- **Request status:** REVIEWED — RETURNED FOR REVISION
 - **Requested construction:** EF0-A4 Application Runtime Coordination Foundation
 - **Phase:** Phase 0 — Governance Foundation
 - **Submitted on:** 2026-08-09 (Asia/Shanghai)
@@ -12,6 +12,8 @@
 - **Automatic successor:** NONE
 
 This record requests a Human decision. Creating or reviewing it does not authorize source changes, does not reopen EF0-A2 or EF0-A3, and does not authorize all of Phase 0.
+
+Authorization review result: `B — DO NOT AUTHORIZE EF0-A4 AS CURRENTLY WRITTEN`. See `EF0-A4-Authorization-Review-Record.md`.
 
 ## 1. Construction Objective
 
