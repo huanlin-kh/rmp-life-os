@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life/schemas/planning-application-contract/1.0.0",
+  "title": "RMP Planning Application Contract V1",
+  "oneOf": [
+    { "$ref": "#/$defs/PlanningIntent" },
+    { "$ref": "#/$defs/PlanningQuery" },
+    { "$ref": "#/$defs/PlanningQueryResult" }
+  ],
+  "$defs": {
+    "ContractVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "RequestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "StartPlanningIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "kind"],
+      "properties": {
+        "version": { "$ref": "#/$defs/ContractVersion" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "kind": { "const": "startPlanning" }
+      }
+    },
+    "SubmitGoalIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "kind", "goalText"],
+      "properties": {
+        "version": { "$ref": "#/$defs/ContractVersion" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "kind": { "const": "submitGoal" },
+        "goalText": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ResumePlanningIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "kind", "goalId"],
+      "properties": {
+        "version": { "$ref": "#/$defs/ContractVersion" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "kind": { "const": "resumePlanning" },
+        "goalId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "PlanningIntent": {
+      "oneOf": [
+        { "$ref": "#/$defs/StartPlanningIntent" },
+        { "$ref": "#/$defs/SubmitGoalIntent" },
+        { "$ref": "#/$defs/ResumePlanningIntent" }
+      ]
+    },
+    "GetPlanningStateQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "effect", "kind"],
+      "properties": {
+        "version": { "$ref": "#/$defs/ContractVersion" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "effect": { "const": "read" },
+        "kind": { "const": "getPlanningState" },
+        "goalId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "GetViewStateQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "effect", "kind"],
+      "properties": {
+        "version": { "$ref": "#/$defs/ContractVersion" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "effect": { "const": "read" },
+        "kind": { "const": "getViewState" },
+        "goalId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "PlanningQuery": {
+      "oneOf": [
+        { "$ref": "#/$defs/GetPlanningStateQuery" },
+        { "$ref": "#/$defs/GetViewStateQuery" }
+      ]
+    },
+    "PlanningGoalSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 }
+      }
+    },
+    "PlanningViewState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "title", "availableActions"],
+      "properties": {
+        "status": {
+          "enum": ["idle", "collectingGoal", "planning", "ready", "unavailable", "failed"]
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "message": { "type": "string" },
+        "availableActions": {
+          "type": "array",
+          "items": { "enum": ["startPlanning", "submitGoal", "resumePlanning"] },
+          "uniqueItems": true
+        },
+        "goal": { "$ref": "#/$defs/PlanningGoalSummary" }
+      }
+    },
+    "SuccessResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "value"],
+      "properties": {
+        "version": { "$ref": "#/$defs/ContractVersion" },
+        "kind": { "const": "success" },
+        "value": { "$ref": "#/$defs/PlanningViewState" }
+      }
+    },
+    "LoadingResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "requestId"],
+      "properties": {
+        "version": { "$ref": "#/$defs/ContractVersion" },
+        "kind": { "const": "loading" },
+        "requestId": { "$ref": "#/$defs/RequestId" }
+      }
+    },
+    "EmptyResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "reason"],
+      "properties": {
+        "version": { "$ref": "#/$defs/ContractVersion" },
+        "kind": { "const": "empty" },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "PublicError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "retryable": { "type": "boolean" }
+      }
+    },
+    "FailureResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "error"],
+      "properties": {
+        "version": { "$ref": "#/$defs/ContractVersion" },
+        "kind": { "const": "failure" },
+        "error": { "$ref": "#/$defs/PublicError" }
+      }
+    },
+    "PlanningQueryResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/SuccessResult" },
+        { "$ref": "#/$defs/LoadingResult" },
+        { "$ref": "#/$defs/EmptyResult" },
+        { "$ref": "#/$defs/FailureResult" }
+      ]
+    }
+  }
+}

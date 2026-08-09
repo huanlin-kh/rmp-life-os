@@ -1,0 +1,71 @@
+{
+  "intents": [
+    {
+      "version": "1.0.0",
+      "requestId": "request-start-001",
+      "kind": "startPlanning"
+    },
+    {
+      "version": "1.0.0",
+      "requestId": "request-goal-001",
+      "kind": "submitGoal",
+      "goalText": "Build a sustainable writing practice"
+    },
+    {
+      "version": "1.0.0",
+      "requestId": "request-resume-001",
+      "kind": "resumePlanning",
+      "goalId": "goal-001"
+    }
+  ],
+  "queries": [
+    {
+      "version": "1.0.0",
+      "requestId": "query-state-001",
+      "effect": "read",
+      "kind": "getPlanningState",
+      "goalId": "goal-001"
+    },
+    {
+      "version": "1.0.0",
+      "requestId": "query-view-001",
+      "effect": "read",
+      "kind": "getViewState"
+    }
+  ],
+  "results": [
+    {
+      "version": "1.0.0",
+      "kind": "success",
+      "value": {
+        "status": "ready",
+        "title": "Your planning path is ready",
+        "message": "Continue from your current goal.",
+        "availableActions": ["resumePlanning"],
+        "goal": {
+          "id": "goal-001",
+          "title": "Build a sustainable writing practice"
+        }
+      }
+    },
+    {
+      "version": "1.0.0",
+      "kind": "loading",
+      "requestId": "request-start-001"
+    },
+    {
+      "version": "1.0.0",
+      "kind": "empty",
+      "reason": "No planning state is available."
+    },
+    {
+      "version": "1.0.0",
+      "kind": "failure",
+      "error": {
+        "code": "planning_unavailable",
+        "message": "Planning is temporarily unavailable.",
+        "retryable": true
+      }
+    }
+  ]
+}
