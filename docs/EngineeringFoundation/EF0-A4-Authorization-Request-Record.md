@@ -1,6 +1,6 @@
 # EF0-A4 Application Runtime Coordination Authorization Request Record
 
-- **Request status:** REVIEWED — RETURNED FOR REVISION
+- **Request status:** SUPERSEDED — REPLACED BY EF0-A4-A REVISED REQUEST
 - **Requested construction:** EF0-A4 Application Runtime Coordination Foundation
 - **Phase:** Phase 0 — Governance Foundation
 - **Submitted on:** 2026-08-09 (Asia/Shanghai)
@@ -14,6 +14,8 @@
 This record requests a Human decision. Creating or reviewing it does not authorize source changes, does not reopen EF0-A2 or EF0-A3, and does not authorize all of Phase 0.
 
 Authorization review result: `B — DO NOT AUTHORIZE EF0-A4 AS CURRENTLY WRITTEN`. See `EF0-A4-Authorization-Review-Record.md`.
+
+This mixed Runtime Coordination request is closed and must not be approved or implemented. Its Direction A successor is `EF0-A4-A-Application-Composition-Hardening-Authorization-Request.md`.
 
 ## 1. Construction Objective
 

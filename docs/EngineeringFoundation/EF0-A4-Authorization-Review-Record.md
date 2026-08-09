@@ -192,3 +192,7 @@ LOCKED
 ```
 
 Registry and Dashboard must remain unchanged. No EF0-A4 source construction may begin from this review.
+
+## Revision Resolution
+
+Direction A was selected. The replacement request is `EF0-A4-A-Application-Composition-Hardening-Authorization-Request.md`. This review does not approve that replacement; it must receive a separate Human Authorization Decision.
