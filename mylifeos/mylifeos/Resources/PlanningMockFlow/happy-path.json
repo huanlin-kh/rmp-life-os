@@ -1,0 +1,265 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-mock-scenario",
+  "expected": "valid",
+  "expectedErrorCodes": [],
+  "value": {
+    "scenarioId": "happy-path",
+    "scenarioVersion": "1.0.0",
+    "goalInput": {
+      "goal": "上架 RMP Life OS",
+      "deadline": "2027-01-11",
+      "optionalContext": "180 天内完成 Closed Beta 到 App Store 上架"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "requestId": "request-goal-analysis",
+          "requestFingerprint": "fingerprint-goal-analysis-v1",
+          "responsibility": "goal_analysis",
+          "goalId": "goal-rmp-life-os",
+          "targetId": null,
+          "issuedAt": "2026-07-15T00:00:00Z"
+        },
+        "response": {
+          "requestId": "request-goal-analysis",
+          "requestFingerprint": "fingerprint-goal-analysis-v1",
+          "responsibility": "goal_analysis",
+          "candidate": {
+            "originalText": "上架 RMP Life OS",
+            "normalizedText": "在 180 天内完成 RMP Life OS 并通过 App Store 上架",
+            "successDefinition": "RMP Life OS 可从 App Store 下载并完成规划主链",
+            "domain": "product_delivery",
+            "pathType": "iterative",
+            "confidence": 0.94,
+            "warnings": [],
+            "stages": [
+              {
+                "id": "stage-1",
+                "title": "产品范围锁定",
+                "summary": "锁定主链和验收边界",
+                "stateBefore": "需求分散",
+                "stateAfter": "主链规格可执行",
+                "goalContribution": "避免范围漂移",
+                "entryEvidence": ["已有产品方向"],
+                "completionEvidence": ["规格和验收测试已确认"],
+                "dependencyIds": [],
+                "parallelStageIds": [],
+                "order": 1
+              },
+              {
+                "id": "stage-2",
+                "title": "核心开发",
+                "summary": "完成规划主链的本地闭环",
+                "stateBefore": "协议已建立",
+                "stateAfter": "核心流程已经跑通",
+                "goalContribution": "形成可测试产品",
+                "entryEvidence": ["数据协议已冻结"],
+                "completionEvidence": ["完整主链可重复运行"],
+                "dependencyIds": ["stage-1"],
+                "parallelStageIds": [],
+                "order": 2
+              },
+              {
+                "id": "stage-3",
+                "title": "上架验证",
+                "summary": "完成 Beta 验证与商店审核",
+                "stateBefore": "核心闭环可运行",
+                "stateAfter": "App Store 可下载",
+                "goalContribution": "达成上架目标",
+                "entryEvidence": ["关键质量门通过"],
+                "completionEvidence": ["审核通过并可下载"],
+                "dependencyIds": ["stage-2"],
+                "parallelStageIds": [],
+                "order": 3
+              }
+            ],
+            "summaryPath": [
+              {
+                "id": "summary-1",
+                "title": "锁定范围",
+                "summary": "确认产品与验收边界",
+                "sourceStageIds": ["stage-1"],
+                "order": 1
+              },
+              {
+                "id": "summary-2",
+                "title": "跑通核心闭环",
+                "summary": "交付本地规划主链",
+                "sourceStageIds": ["stage-2"],
+                "order": 2
+              },
+              {
+                "id": "summary-3",
+                "title": "完成上架",
+                "summary": "通过验证和审核",
+                "sourceStageIds": ["stage-3"],
+                "order": 3
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "requestId": "request-positioning",
+          "requestFingerprint": "fingerprint-positioning-v1",
+          "responsibility": "positioning",
+          "goalId": "goal-rmp-life-os",
+          "targetId": "stage-2",
+          "issuedAt": "2026-07-15T00:01:00Z"
+        },
+        "response": {
+          "requestId": "request-positioning",
+          "requestFingerprint": "fingerprint-positioning-v1",
+          "responsibility": "positioning",
+          "candidate": {
+            "completedStageIds": ["stage-1"],
+            "currentStageId": "stage-2",
+            "upcomingStageIds": ["stage-3"],
+            "confidence": 0.91,
+            "followUpReason": null,
+            "questions": []
+          }
+        }
+      },
+      {
+        "request": {
+          "requestId": "request-current-quest",
+          "requestFingerprint": "fingerprint-current-quest-v1",
+          "responsibility": "current_quest",
+          "goalId": "goal-rmp-life-os",
+          "targetId": "stage-2",
+          "issuedAt": "2026-07-15T00:02:00Z"
+        },
+        "response": {
+          "requestId": "request-current-quest",
+          "requestFingerprint": "fingerprint-current-quest-v1",
+          "responsibility": "current_quest",
+          "candidate": {
+            "quest": {
+              "id": "quest-1",
+              "stageId": "stage-2",
+              "title": "验证规划主链的失败闭环",
+              "objective": "让核心规划主链在成功和失败场景下都可重复运行",
+              "whyNow": "失败闭环是进入真实 AI 前的最大产品风险",
+              "estimatedEffort": "7 天",
+              "completionCriteria": ["成功路径通过", "失败与重试路径通过", "重启恢复正确"]
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "requestId": "request-milestones",
+          "requestFingerprint": "fingerprint-milestones-v1",
+          "responsibility": "milestones",
+          "goalId": "goal-rmp-life-os",
+          "targetId": "quest-1",
+          "issuedAt": "2026-07-15T00:03:00Z"
+        },
+        "response": {
+          "requestId": "request-milestones",
+          "requestFingerprint": "fingerprint-milestones-v1",
+          "responsibility": "milestones",
+          "candidate": {
+            "milestones": [
+              {
+                "id": "milestone-1",
+                "questId": "quest-1",
+                "title": "失败案例覆盖",
+                "objective": "覆盖跨领域关键失败形态",
+                "completionEvidence": ["20 条失败案例通过"],
+                "dependencyIds": [],
+                "order": 1
+              },
+              {
+                "id": "milestone-2",
+                "questId": "quest-1",
+                "title": "状态闭环验证",
+                "objective": "验证加载、失败、重试和陈旧响应",
+                "completionEvidence": ["所有生命周期测试通过"],
+                "dependencyIds": ["milestone-1"],
+                "order": 2
+              },
+              {
+                "id": "milestone-3",
+                "questId": "quest-1",
+                "title": "重启恢复验证",
+                "objective": "验证确认版本可恢复",
+                "completionEvidence": ["重启回到合法页面"],
+                "dependencyIds": ["milestone-2"],
+                "order": 3
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "requestId": "request-steps",
+          "requestFingerprint": "fingerprint-steps-v1",
+          "responsibility": "steps",
+          "goalId": "goal-rmp-life-os",
+          "targetId": "milestone-1",
+          "issuedAt": "2026-07-15T00:04:00Z"
+        },
+        "response": {
+          "requestId": "request-steps",
+          "requestFingerprint": "fingerprint-steps-v1",
+          "responsibility": "steps",
+          "candidate": {
+            "steps": [
+              {
+                "id": "step-1",
+                "milestoneId": "milestone-1",
+                "title": "收集20条跨领域失败案例",
+                "instruction": "从五类目标各收集四条可复现失败案例",
+                "completionCriterion": "案例总数达到20且每条有预期结果",
+                "estimatedMinutes": 45,
+                "order": 1,
+                "isRecommended": true
+              },
+              {
+                "id": "step-2",
+                "milestoneId": "milestone-1",
+                "title": "整理失败断言",
+                "instruction": "为每条案例补充稳定错误码",
+                "completionCriterion": "20条案例都有稳定断言",
+                "estimatedMinutes": 30,
+                "order": 2,
+                "isRecommended": false
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "checkpoints": [
+      {
+        "schemaVersion": "1.0.0",
+        "route": "today_action",
+        "status": "content",
+        "aggregateVersion": 8,
+        "presentation": {
+          "route": "today_action",
+          "step": {
+            "id": "step-1",
+            "title": "收集20条跨领域失败案例"
+          },
+          "link": {
+            "taskItemId": "mock-task-step-1",
+            "linkedAt": "2026-07-15T00:05:00Z"
+          },
+          "canAdd": false
+        },
+        "error": null
+      }
+    ],
+    "expectedTodayLink": {
+      "stepId": "step-1",
+      "taskItemId": "mock-task-step-1"
+    },
+    "resume": null
+  }
+}

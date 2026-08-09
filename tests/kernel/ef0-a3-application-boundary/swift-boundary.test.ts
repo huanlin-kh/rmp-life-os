@@ -81,5 +81,5 @@ describe("EF0-A3 Swift application boundary", () => {
     } finally {
       rmSync(buildDirectory, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 });

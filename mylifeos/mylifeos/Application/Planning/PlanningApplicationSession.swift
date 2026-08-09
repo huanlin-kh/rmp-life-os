@@ -17,4 +17,17 @@ actor PlanningApplicationSession {
         defer { inFlightRequestIds.remove(intent.requestId) }
         return await intentHandler.handle(intent)
     }
+
+    func authorizeStartPlanning(requestId: String) async -> PlanningEntryAuthorizationResult {
+        do {
+            let data = try JSONSerialization.data(withJSONObject: [
+                "version": "1.0.0",
+                "requestId": requestId,
+                "kind": "startPlanning",
+            ])
+            return await submit(try JSONDecoder().decode(PlanningIntent.self, from: data))
+        } catch {
+            return .rejected(requestId: requestId, reason: .invalidContract)
+        }
+    }
 }
