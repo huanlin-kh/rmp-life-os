@@ -95,6 +95,29 @@ Current rule:
 - Do not extend it for Action work.
 - Do not delete it during the M5 freeze.
 
+## Pre-EF0-A2 direct planning UI-to-AI paths
+
+Status: Existing / Non-authoritative for EF0-A2
+
+Priority: P1 boundary record
+
+Representative locations:
+
+- `mylifeos/mylifeos/Views/TerritoryPlanningResultClarificationDeepPage.swift`;
+- `mylifeos/mylifeos/Views/TerritoryPlanningSetSpecificGoalPage.swift`;
+- `mylifeos/mylifeos/Views/TerritoryPlanningDeepDiagnosisPage.swift`;
+- `mylifeos/mylifeos/Views/TerritoryPlanningPositionAnalysisChatPage.swift`.
+
+Description:
+
+These existing product paths may call AI services or hold local flow state directly. They predate the frozen EF0-A2 Application Contract Foundation and are not proof of an EF0-A2 Application Session, Handler, PlanningCoordinator, Repository, or AI Gateway.
+
+Current rule:
+
+- Do not claim these paths as EF0-A2 Runtime compliance.
+- Do not migrate or delete them during EF0-A2 Freeze Closure.
+- Any future connection to the frozen contract requires a separately authorized successor Gate.
+
 ## src/core/kernel/pipeline.ts inline blueprint engine
 
 Status: Legacy

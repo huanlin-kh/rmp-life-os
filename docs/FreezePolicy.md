@@ -144,6 +144,25 @@ Changes to the frozen scope require an Architecture Exception, upstream compatib
 npx vitest run tests/kernel/technical-architecture-v1.1.acceptance.test.ts
 ```
 
+## EF0-A2 Application Contract Foundation Frozen
+
+Status: FROZEN
+
+Version: 1.0.0
+
+Baseline: `fcfa5f47e2c02264bddc8615101f917a38f9e6d9`
+
+The following Contract-only paths are frozen:
+
+- `src/core/planning-application-contract`;
+- `mylifeos/mylifeos/Application/Planning/PlanningApplicationContract.swift`;
+- `tests/kernel/ef0-a2-application-contract/application-contract.test.ts`;
+- `tests/kernel/ef0-a2-application-contract/main.swift`.
+
+This freeze does not include or authorize Application Session, Handler Runtime, PlanningCoordinator, Repository, SwiftData, AI Gateway, UI migration, Phase 1, Personal Model, or Memory.
+
+Changes require an explicit governance exception, compatibility and version analysis, updated freeze evidence, Human Approval, and passing EF0-A2 contract and freeze acceptance tests. EF0-A3 is not an automatic successor; only a separately submitted Authorization Request is permitted.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
@@ -202,6 +221,14 @@ npx vitest run tests/kernel/technical-architecture-v1.1.acceptance.test.ts
 ```
 
 The Technical Architecture v1.1 Review must remain PASS. This rule does not authorize Database Design, API Design, M7, or implementation and does not change the Dashboard's Allowed Next Step.
+
+Any pull request that modifies the frozen EF0-A2 Application Contract Foundation must run:
+
+```bash
+npx vitest run tests/kernel/ef0-a2-application-contract/application-contract.test.ts tests/kernel/ef0-a2-application-contract/ef0-a2-freeze.acceptance.test.ts
+```
+
+The EF0-A2 contract baseline and Contract-only boundary must remain PASS. A passing result does not authorize Runtime implementation.
 
 ## Development Rule
 

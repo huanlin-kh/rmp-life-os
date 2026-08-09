@@ -273,6 +273,34 @@ Freeze evidence:
 
 This record does not authorize implementation. `Closed Beta Preparation` remains the Dashboard's Allowed Next Step, M1–M6 remain Frozen, and M7 remains locked.
 
+## Engineering Foundation EF0-A2: Application Contract Foundation
+
+Phase: 0
+
+Status: FROZEN
+
+Version: 1.0.0
+
+Baseline: `fcfa5f47e2c02264bddc8615101f917a38f9e6d9`
+
+Scope:
+
+- Planning Intent and Query;
+- Query Result, ViewState, and public Error Contract;
+- TypeScript semantic authority;
+- JSON Schema structural authority;
+- Swift client mirror;
+- shared fixture and serialization parity.
+
+Freeze evidence:
+
+- `docs/EngineeringFoundation/EF0-A2-Freeze-Evidence-Report.md`;
+- `docs/EngineeringFoundation/EF0-A2-Freeze-Decision-Record.md`;
+- `docs/EngineeringFoundation/EF0-A2-Final-Freeze-Closure-Report.md`;
+- `tests/kernel/ef0-a2-application-contract/ef0-a2-freeze.acceptance.test.ts`.
+
+Runtime is not included. EF0-A3 requires a separate Human Authorization Request; it is not opened by this record. M7 remains locked.
+
 ## M7: Feedback
 
 Status: Not Started

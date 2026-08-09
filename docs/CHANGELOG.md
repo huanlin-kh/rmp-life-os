@@ -1,5 +1,23 @@
 # Changelog
 
+## EF0-A2 Application Contract Foundation - Final Freeze Closure
+
+Status: FROZEN
+
+Version: 1.0.0
+
+Date: 2026-08-09
+
+Baseline: `fcfa5f47e2c02264bddc8615101f917a38f9e6d9`
+
+Notes:
+
+- Promoted the validated EF0-A2 candidate to the frozen Phase 0 Contract Foundation.
+- Froze Planning Intent, Query, Query Result, ViewState, and public Error Contract across TypeScript, JSON Schema, Swift mirror, and the shared fixture.
+- Added formal freeze evidence, Human Approved decision record, closure report, and executable freeze regression.
+- Kept Session, Handler Runtime, PlanningCoordinator, Repository, SwiftData, AI Gateway, UI migration, Phase 1, Personal Model, and Memory outside the authorized scope.
+- No EF0-A3 implementation is authorized. The only next governance action is a separate EF0-A3 Authorization Request; M7 remains locked.
+
 ## Technical Architecture v1.1 - Canonical Freeze
 
 Status: Frozen Canonical Technical Architecture
