@@ -28,35 +28,16 @@ const REGISTRY =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 
 describe("EF0-A2 freeze closure", () => {
-  test("records the exact frozen contract authority and boundary", () => {
+  test("preserves EF0-A2 authority after the registry advances to frozen EF0-A3", () => {
     const registry = JSON.parse(readFileSync(join(ROOT, REGISTRY), "utf8"));
 
-    expect(registry).toEqual({
-      id: "EF0-A2",
-      name: "Application Contract Foundation",
-      phase: "Phase0",
-      contractVersion: "1.0.0",
-      baseline: BASELINE,
-      authorizationStatus: "frozen",
-      authority: "Human Approved",
-      scope: "Contract only",
-      allowedStep: "EF0-A3 Authorization Request only",
-      freezeRecord: DECISION_RECORD,
-      restrictions: [
-        "No Application Session",
-        "No Handler Runtime",
-        "No PlanningCoordinator",
-        "No Repository",
-        "No SwiftData",
-        "No AI Gateway",
-        "No UI Migration",
-        "No Phase 1",
-        "No Personal Model",
-        "No Memory",
-        "M7 locked",
-        "No automatic successor",
-      ],
-    });
+    expect(registry.id).toBe("EF0-A3");
+    expect(registry.authorizationStatus).toBe("frozen");
+    expect(registry.authority).toBe("Human Approved");
+    expect(registry.restrictions).toContain("EF0-A2 frozen boundary unchanged");
+    expect(registry.restrictions).toContain("M7 locked");
+    expect(readFileSync(join(ROOT, DECISION_RECORD), "utf8")).toContain(BASELINE);
+    expect(readFileSync(join(ROOT, DECISION_RECORD), "utf8")).toContain("Status: FROZEN");
   });
 
   test("keeps the evidence, decision, and closure records executable and traceable", () => {

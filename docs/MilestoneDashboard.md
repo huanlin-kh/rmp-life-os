@@ -16,15 +16,24 @@
 
 - None
 
+## Engineering Foundation
+
+- EF0-A3 Application Boundary — FROZEN
+
 ## Golden Dataset
 
 | Dataset | Status | Score | Command |
 | --- | --- | ---: | --- |
 | RMP Golden Dataset V1 | PASS | 970/1000 | `npm run test:golden-dataset` |
 
+## Existing Product Track
+
+- Closed Beta Preparation (existing product track; M7 remains locked)
+
 ## Allowed Next Step
 
-- Closed Beta Preparation
+- EF0-A4 Authorization Request only
+- CBP-UI-001 Problem Solver Action Home only
 
 ## Forbidden
 

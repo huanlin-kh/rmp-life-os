@@ -1,0 +1,115 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { checkMilestoneGate } from "../../../scripts/check-milestone-gate";
+
+const root = process.cwd();
+
+const implementationBaseline = "1bb40f4f186337c8bac8f2f71a807145743e8c95";
+const freezeRecordPath =
+  "docs/EngineeringFoundation/EF0-A3-Freeze-Decision-Record.md";
+const closureReportPath =
+  "docs/EngineeringFoundation/EF0-A3-Final-Freeze-Closure-Report.md";
+
+function read(path: string): string {
+  return readFileSync(join(root, path), "utf8");
+}
+
+describe("EF0-A3 Human Freeze Decision", () => {
+  it("records a Human-approved freeze without authorizing EF0-A4 implementation", () => {
+    const decision = read(freezeRecordPath);
+    const closure = read(closureReportPath);
+
+    expect(decision).toContain(`Baseline Commit SHA: \`${implementationBaseline}\``);
+    expect(decision).toContain("Artifact: EF0-A3 Application Boundary Enforcement");
+    expect(decision).toContain("Status: FROZEN");
+    expect(decision).toContain("Authority: Human Approved");
+    expect(decision).toContain("EF0-A4 Implementation: NOT AUTHORIZED");
+    expect(closure).toContain("EF0-A3 Status: PASS");
+    expect(closure).toContain("EF0-A3 Application Boundary is FROZEN");
+    expect(closure).toContain("EF0-A4 Authorization Request only");
+  });
+
+  it("promotes the Foundation Registry to the exact frozen EF0-A3 boundary", () => {
+    const registry = JSON.parse(
+      read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+    ) as Record<string, unknown>;
+
+    expect(registry).toEqual({
+      id: "EF0-A3",
+      name: "Application Boundary Foundation",
+      phase: "Phase0",
+      boundaryVersion: "1.0.0",
+      baseline: implementationBaseline,
+      authorizationStatus: "frozen",
+      authority: "Human Approved",
+      scope: "Application boundary enforcement and governed SwiftUI integration",
+      allowedStep: "EF0-A4 Authorization Request only",
+      freezeRecord: freezeRecordPath,
+      evidenceRecord:
+        "docs/EngineeringFoundation/EF0-A3-B-Integration-Evidence-Report.md",
+      restrictions: [
+        "EF0-A2 frozen boundary unchanged",
+        "No EF0-A4 implementation",
+        "No Repository expansion",
+        "No SwiftData expansion",
+        "No AI Gateway expansion",
+        "No Memory",
+        "No Personal Model",
+        "No Phase 1",
+        "No UI redesign",
+        "M7 locked",
+        "No automatic successor",
+      ],
+    });
+  });
+
+  it("renders the frozen state and request-only successor through the generated Dashboard", () => {
+    const dashboard = read("docs/MilestoneDashboard.md");
+
+    expect(dashboard).toContain(
+      "## Engineering Foundation\n\n- EF0-A3 Application Boundary — FROZEN",
+    );
+    expect(dashboard).toContain(
+      "## Allowed Next Step\n\n- EF0-A4 Authorization Request only",
+    );
+    expect(dashboard).not.toContain("EF0-A4 Application Foundation — AUTHORIZED");
+    expect(dashboard).toContain(
+      "| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |",
+    );
+  });
+
+  it("fails closed unless the Gate recognizes the exact EF0-A3 frozen registry", () => {
+    const fixtureRoot = mkdtempSync(join(tmpdir(), "ef0-a3-freeze-gate-"));
+    try {
+      mkdirSync(join(fixtureRoot, "docs/EngineeringFoundation"), { recursive: true });
+      writeFileSync(
+        join(fixtureRoot, "docs/RMP-Roadmap.md"),
+        "# Roadmap\n## M7: Feedback\nStatus: Not Started\n",
+      );
+      writeFileSync(
+        join(
+          fixtureRoot,
+          "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json",
+        ),
+        read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+      );
+
+      const result = checkMilestoneGate("M7", {
+        cwd: fixtureRoot,
+        runCommands: false,
+        writeDashboard: false,
+      });
+
+      expect(result.foundationAuthorization).toBe(
+        "EF0-A3 Application Boundary — FROZEN",
+      );
+      expect(result.gate).toBe("LOCKED");
+    } finally {
+      rmSync(fixtureRoot, { recursive: true, force: true });
+    }
+  });
+});

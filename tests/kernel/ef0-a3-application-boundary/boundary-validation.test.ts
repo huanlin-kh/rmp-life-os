@@ -45,7 +45,7 @@ describe("EF0-A3 application boundary enforcement", () => {
     expect(diff.status).toBe(0);
   });
 
-  it("keeps M7 locked and the EF0-A2 registry frozen", () => {
+  it("keeps M7 locked after promoting the registry to frozen EF0-A3", () => {
     const registry = JSON.parse(
       readFileSync(
         join(root, "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
@@ -53,9 +53,11 @@ describe("EF0-A3 application boundary enforcement", () => {
       ),
     );
 
-    expect(registry.id).toBe("EF0-A2");
+    expect(registry.id).toBe("EF0-A3");
     expect(registry.authorizationStatus).toBe("frozen");
+    expect(registry.restrictions).toContain("EF0-A2 frozen boundary unchanged");
     expect(registry.restrictions).toContain("M7 locked");
+    expect(registry.restrictions).toContain("No EF0-A4 implementation");
   });
 
   it("contains no forbidden infrastructure, intelligence, storage, or UI dependency", () => {

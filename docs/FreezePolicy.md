@@ -93,6 +93,28 @@ M6 frozen modules may be modified only when at least one condition is true:
 
 If none of these conditions is true, modifying M6 frozen modules is forbidden.
 
+## Personal Evolution Architecture v1.1 Frozen
+
+`docs/RMP-Life-OS-Personal-Evolution-Architecture-v1.1.md` is frozen as the downstream Personal Evolution protocol and runtime architecture.
+
+The freeze protects:
+
+- the governed separation between Experience Submission and Accepted Life Event;
+- CSE as the single semantic commit authority;
+- Evolution State as a rebuildable Projection;
+- Human Governance over Personal Model changes;
+- dynamic Value Model formation from user-confirmed upstream entities;
+- AI Companion and Second Self authority boundaries;
+- the non-authorizing Phase 0–6 dependency order.
+
+This architecture freeze does not freeze concrete code, JSON Schema, persistence schema, Prompt, AI model, transport vendor, or database vendor, and it does not authorize Phase 1–6 implementation.
+
+Changes to the frozen scope require an Architecture Exception with rationale, upstream compatibility analysis, an updated Architecture Review, and a passing:
+
+```bash
+npx vitest run tests/kernel/personal-evolution-architecture.acceptance.test.ts
+```
+
 ## Personal Evolution Intelligence Architecture v3.0 Frozen
 
 `docs/RMP-Life-OS-Personal-Evolution-Intelligence-Architecture-v3.0.md` is frozen as the canonical unified architecture and succession index.
@@ -116,7 +138,6 @@ Changes to the frozen v3.0 scope require an Architecture Exception with rational
 ```bash
 npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acceptance.test.ts
 ```
-
 
 ## Technical Architecture Specification v1.1 Frozen
 
@@ -163,6 +184,32 @@ This freeze does not include or authorize Application Session, Handler Runtime, 
 
 Changes require an explicit governance exception, compatibility and version analysis, updated freeze evidence, Human Approval, and passing EF0-A2 contract and freeze acceptance tests. EF0-A3 is not an automatic successor; only a separately submitted Authorization Request is permitted.
 
+## EF0-A3 Application Boundary Foundation Frozen
+
+Status: FROZEN
+
+Boundary Version: 1.0.0
+
+Baseline: `1bb40f4f186337c8bac8f2f71a807145743e8c95`
+
+The freeze protects the Planning Application Session, Intent Handling, Entry Handler, closed Authorization Result, application-owned composition/bridge, governed `PlanningMockFlowContainer`, active Starter entry delegation, and their EF0-A3 / EF0-A3-B boundary regressions.
+
+The protected active entry chain is:
+
+```text
+SwiftUI
+→ PlanningApplicationSession
+→ PlanningIntentHandling
+→ PlanningEntryHandler
+→ PlanningEntryAuthorizationResult
+→ PlanningExistingFlowBridge
+→ Existing Flow
+```
+
+This freeze does not authorize EF0-A4 implementation, new Coordinator behavior, Repository/SwiftData/AI Gateway expansion, Memory, Personal Model, Phase 1, broad UI redesign, or M7.
+
+Changes require an explicit governance exception, boundary impact analysis, updated Freeze Evidence and Human Decision records, and passing EF0-A2, EF0-A3, EF0-A3-B, full regression, typecheck, governance Gate, and iOS Debug Build validation. The only permitted successor action is an `EF0-A4 Authorization Request`.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
@@ -205,6 +252,14 @@ npm run test:m6
 
 All M6 tests must pass. Otherwise, the pull request must not merge.
 
+Any pull request that modifies the frozen Personal Evolution Architecture scope must run:
+
+```bash
+npx vitest run tests/kernel/personal-evolution-architecture.acceptance.test.ts
+```
+
+The Personal Evolution Architecture Review must remain PASS. This rule does not advance the Milestone Dashboard or authorize Runtime implementation.
+
 Any pull request that modifies the frozen Personal Evolution Intelligence Architecture v3.0 scope must run:
 
 ```bash
@@ -212,7 +267,6 @@ npx vitest run tests/kernel/personal-evolution-intelligence-architecture-v3.acce
 ```
 
 The v3.0 architecture review must remain PASS. This rule does not advance the Milestone Dashboard, open M7, or authorize implementation.
-
 
 Any pull request that modifies the frozen Technical Architecture v1.1 scope must run:
 

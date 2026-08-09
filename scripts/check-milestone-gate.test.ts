@@ -5,6 +5,114 @@ import { describe, expect, test } from "vitest";
 
 import { checkMilestoneGate, inferCurrentMilestone, renderDashboard } from "./check-milestone-gate";
 
+const FOUNDATION_BASELINE = "1bb5d2383f3a22d51fc68626efe742890d638dd7";
+const EF0_A2_BASELINE = "10dde6d661b38ec00ee624360b6191663c1c01df";
+const AUTHORIZED_FOUNDATION_STEP = "EF0-A1 Boundary Knowledge — Knowledge Library only";
+const AUTHORIZED_EF0_A2_STEP = "EF0-A2 Application Contract only";
+const FROZEN_EF0_A2_STATUS = "EF0-A2 Contract Foundation — FROZEN";
+const EF0_A3_AUTHORIZATION_REQUEST_STEP = "EF0-A3 Authorization Request only";
+const AUTHORIZED_CBP_UI_STEP = "CBP-UI-001 Problem Solver Action Home only";
+const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
+
+function foundationWorkUnit(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "EF0-A1",
+    name: "Boundary Knowledge",
+    phase: "Phase0",
+    baseline: FOUNDATION_BASELINE,
+    authorizationStatus: "approved",
+    allowedStep: "Knowledge Library only",
+    restrictions: ["M7 locked", "No successor"],
+    ...overrides,
+  };
+}
+
+function applicationContractWorkUnit(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "EF0-A2",
+    name: "Application Contract",
+    phase: "Phase0",
+    baseline: EF0_A2_BASELINE,
+    authorizationStatus: "approved",
+    allowedStep: "Application Contract only",
+    restrictions: [
+      "No Application Session",
+      "No Boundary Enforcement",
+      "No Verification",
+      "No Freeze",
+      "M7 locked",
+      "No successor",
+    ],
+    ...overrides,
+  };
+}
+
+function frozenApplicationContractWorkUnit(
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: "EF0-A2",
+    name: "Application Contract Foundation",
+    phase: "Phase0",
+    contractVersion: "1.0.0",
+    baseline: "fcfa5f47e2c02264bddc8615101f917a38f9e6d9",
+    authorizationStatus: "frozen",
+    authority: "Human Approved",
+    scope: "Contract only",
+    allowedStep: EF0_A3_AUTHORIZATION_REQUEST_STEP,
+    freezeRecord: "docs/EngineeringFoundation/EF0-A2-Freeze-Decision-Record.md",
+    restrictions: [
+      "No Application Session",
+      "No Handler Runtime",
+      "No PlanningCoordinator",
+      "No Repository",
+      "No SwiftData",
+      "No AI Gateway",
+      "No UI Migration",
+      "No Phase 1",
+      "No Personal Model",
+      "No Memory",
+      "M7 locked",
+      "No automatic successor",
+    ],
+    ...overrides,
+  };
+}
+
+function writeFoundationRegistry(root: string, value: unknown): void {
+  mkdirSync(join(root, "docs/EngineeringFoundation"), { recursive: true });
+  writeFileSync(
+    join(root, "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+    JSON.stringify(value),
+  );
+}
+
+function closedBetaUIWorkUnit(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "CBP-UI-001",
+    name: "Problem Solver Action Home",
+    track: "Closed Beta Preparation",
+    authorizationStatus: "approved",
+    allowedStep: "Problem Solver Action Home only",
+    restrictions: [
+      "No M1-M6 Frozen Core changes",
+      "No Planning Contract or Coordinator changes",
+      "No Repository or SwiftData changes",
+      "No AI Service or Prompt changes",
+      "No successor",
+    ],
+    ...overrides,
+  };
+}
+
+function writeClosedBetaRegistry(root: string, value: unknown): void {
+  mkdirSync(join(root, "docs/ClosedBeta"), { recursive: true });
+  writeFileSync(
+    join(root, "docs/ClosedBeta/ClosedBetaTaskAuthorizationRegistry.json"),
+    JSON.stringify(value),
+  );
+}
+
 function makeRepo(): string {
   const root = join(tmpdir(), `rmp-gate-${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
@@ -160,6 +268,256 @@ describe("Milestone Gate Checker", () => {
     expect(result.nextMilestone).toBe("Closed Beta Preparation");
   });
 
+  test("authorizes the exact EF0-A1 Foundation work unit while M7 remains locked", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, foundationWorkUnit());
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: true,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(result.foundationAuthorization).toBe(AUTHORIZED_FOUNDATION_STEP);
+    expect(result.gate).toBe("LOCKED");
+    expect(dashboard).toContain("## Engineering Foundation");
+    expect(dashboard).toContain(AUTHORIZED_FOUNDATION_STEP);
+    expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+  });
+
+  test("authorizes the exact EF0-A2 Application Contract work unit while M7 remains locked", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, applicationContractWorkUnit());
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: true,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    const authorizedDashboard = renderDashboard(
+      [
+        {
+          milestone: "M6",
+          gate: "GREEN",
+          status: "READY_FOR_NEXT_MILESTONE",
+          library: "PASS",
+          contract: "PASS",
+          engine: "PASS",
+          unit: "PASS",
+          integration: "PASS",
+          architecture: "PASS",
+          freeze: "PASS",
+          failedItems: [],
+        },
+      ],
+      result.foundationAuthorization,
+    );
+
+    expect(result.foundationAuthorization).toBe(AUTHORIZED_EF0_A2_STEP);
+    expect(result.gate).toBe("LOCKED");
+    expect(dashboard).toContain(`## Engineering Foundation\n\n- ${AUTHORIZED_EF0_A2_STEP}`);
+    expect(authorizedDashboard).toContain(`## Allowed Next Step\n\n- ${AUTHORIZED_EF0_A2_STEP}`);
+    expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+  });
+
+  test("keeps EF0-A2 active while authorizing the exact CBP-UI-001 work unit", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, applicationContractWorkUnit());
+    writeClosedBetaRegistry(root, closedBetaUIWorkUnit());
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: true,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    const authorizedDashboard = renderDashboard(
+      [
+        {
+          milestone: "M6",
+          gate: "GREEN",
+          status: "READY_FOR_NEXT_MILESTONE",
+          library: "PASS",
+          contract: "PASS",
+          engine: "PASS",
+          unit: "PASS",
+          integration: "PASS",
+          architecture: "PASS",
+          freeze: "PASS",
+          failedItems: [],
+        },
+      ],
+      result.foundationAuthorization,
+      result.closedBetaAuthorization,
+    );
+
+    expect(result.foundationAuthorization).toBe(AUTHORIZED_EF0_A2_STEP);
+    expect(result.closedBetaAuthorization).toBe(AUTHORIZED_CBP_UI_STEP);
+    expect(authorizedDashboard).toContain(
+      `## Allowed Next Step\n\n- ${AUTHORIZED_EF0_A2_STEP}\n- ${AUTHORIZED_CBP_UI_STEP}`,
+    );
+    expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+  });
+
+  test("renders EF0-A2 as frozen and permits only an EF0-A3 authorization request", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, frozenApplicationContractWorkUnit());
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: true,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    const authorizedDashboard = renderDashboard(
+      [
+        {
+          milestone: "M6",
+          gate: "GREEN",
+          status: "READY_FOR_NEXT_MILESTONE",
+          library: "PASS",
+          contract: "PASS",
+          engine: "PASS",
+          unit: "PASS",
+          integration: "PASS",
+          architecture: "PASS",
+          freeze: "PASS",
+          failedItems: [],
+        },
+      ],
+      result.foundationAuthorization,
+    );
+
+    expect(result.foundationAuthorization).toBe(FROZEN_EF0_A2_STATUS);
+    expect(result.gate).toBe("LOCKED");
+    expect(dashboard).toContain(`## Engineering Foundation\n\n- ${FROZEN_EF0_A2_STATUS}`);
+    expect(authorizedDashboard).toContain(
+      `## Allowed Next Step\n\n- ${EF0_A3_AUTHORIZATION_REQUEST_STEP}`,
+    );
+    expect(authorizedDashboard).not.toContain(`## Allowed Next Step\n\n- ${AUTHORIZED_EF0_A2_STEP}`);
+  });
+
+  test("fails closed when a frozen EF0-A2 record broadens Contract-only scope", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, frozenApplicationContractWorkUnit({ scope: "Contract and Runtime" }));
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.foundationAuthorization).toBe(NO_AUTHORIZED_FOUNDATION_STEP);
+  });
+
+  test("fails closed for a broadened CBP-UI-001 work unit", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, applicationContractWorkUnit());
+    writeClosedBetaRegistry(root, closedBetaUIWorkUnit({ allowedStep: "All UI work" }));
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.closedBetaAuthorization).toBe("NO_AUTHORIZED_CLOSED_BETA_TASK");
+  });
+
+  test("fails closed when EF0-A2 is only a candidate and not approved", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, applicationContractWorkUnit({ authorizationStatus: "candidate" }));
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.foundationAuthorization).toBe(NO_AUTHORIZED_FOUNDATION_STEP);
+    expect(result.gate).toBe("LOCKED");
+  });
+
+  test.each(["EF0-A3", "EF0-A4", "EF0-A5"])("fails closed for unauthorized successor %s", (id) => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, applicationContractWorkUnit({ id }));
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.foundationAuthorization).toBe(NO_AUTHORIZED_FOUNDATION_STEP);
+    expect(result.gate).toBe("LOCKED");
+  });
+
+  test("fails closed when EF0-A1 has no authorization", () => {
+    const root = makeRepo();
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.foundationAuthorization).toBe(NO_AUTHORIZED_FOUNDATION_STEP);
+  });
+
+  test("fails closed when the Foundation baseline is wrong", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, foundationWorkUnit({ baseline: "wrong-baseline" }));
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.foundationAuthorization).toBe(NO_AUTHORIZED_FOUNDATION_STEP);
+  });
+
+  test("fails closed when the Foundation allowed step is wrong", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, foundationWorkUnit({ allowedStep: "Knowledge Library and Contract" }));
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.foundationAuthorization).toBe(NO_AUTHORIZED_FOUNDATION_STEP);
+  });
+
+  test("fails closed when multiple Foundation work units are active", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, [foundationWorkUnit(), foundationWorkUnit({ id: "EF0-B", name: "Foundation B" })]);
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.foundationAuthorization).toBe(NO_AUTHORIZED_FOUNDATION_STEP);
+  });
+
+  test("fails closed when a Foundation work unit declares an automatic successor", () => {
+    const root = makeRepo();
+    writeFoundationRegistry(root, foundationWorkUnit({ successorId: "EF0-A2" }));
+
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+
+    expect(result.foundationAuthorization).toBe(NO_AUTHORIZED_FOUNDATION_STEP);
+  });
+
   test("renders failed items as YELLOW dashboard rows", () => {
     const dashboard = renderDashboard([
       {
@@ -181,7 +539,7 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("Contract: missing docs/PositionContract.md");
   });
 
-  test("renders M6 allowed next step and frozen-module forbidden rule", () => {
+  test("renders fail-closed Foundation authorization and frozen-module forbidden rule", () => {
     const dashboard = renderDashboard([
       {
         milestone: "M6",
@@ -199,7 +557,8 @@ describe("Milestone Gate Checker", () => {
     ]);
 
     expect(dashboard).toContain("## Allowed Next Step");
-    expect(dashboard).toContain("Closed Beta Preparation");
+    expect(dashboard).toContain(NO_AUTHORIZED_FOUNDATION_STEP);
+    expect(dashboard).toContain("- Closed Beta Preparation (existing product track; M7 remains locked)");
     expect(dashboard).toContain("## Forbidden");
     expect(dashboard).toContain("修改 M1-M6 Frozen 模块，除非 Exception Rule。");
   });

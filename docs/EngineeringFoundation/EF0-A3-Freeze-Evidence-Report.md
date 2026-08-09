@@ -1,5 +1,7 @@
 # EF0-A3 Freeze Evidence Report
 
+> **Historical preparation record:** This report captured the pre-EF0-A3-B blocked state. EF0-A3-B subsequently closed the missing SwiftUI integration boundary. Current admissible evidence is `EF0-A3-B-Integration-Evidence-Report.md`, and the Human-approved outcome is `EF0-A3-Freeze-Decision-Record.md`.
+
 ## 1. Evidence identity
 
 | Field | Value |

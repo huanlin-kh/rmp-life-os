@@ -1,5 +1,23 @@
 # Changelog
 
+## EF0-A3 Application Boundary Foundation - Final Freeze Closure
+
+Status: FROZEN
+
+Boundary Version: 1.0.0
+
+Date: 2026-08-09
+
+Baseline: `1bb40f4f186337c8bac8f2f71a807145743e8c95`
+
+Notes:
+
+- Human-approved EF0-A3 Application Boundary Enforcement after EF0-A3-B closed the SwiftUI integration gap.
+- Froze the Session, Intent Handler boundary, Entry Handler, Authorization Result, application composition/bridge, governed Planning Container, and active Starter entry delegation.
+- Preserved the frozen EF0-A2 contract without drift and retained the historical Existing Flow authority plus its exact approved compatibility exception.
+- Added an executable Freeze Closure regression, frozen Foundation Registry state, generated Dashboard state, formal Decision Record, and Closure Report.
+- EF0-A4 implementation, Repository/SwiftData/AI expansion, Memory, Personal Model, Phase 1, broad UI redesign, and M7 remain unauthorized. Only an EF0-A4 Authorization Request may be submitted.
+
 ## EF0-A2 Application Contract Foundation - Final Freeze Closure
 
 Status: FROZEN
@@ -46,6 +64,21 @@ Notes:
 - Distinguished Action, Governed Model Update, and Validated Adaptive Change.
 - Added an independent PASS review, explicit freeze record, and executable architecture acceptance regression.
 - Implementation remains unauthorized; Dashboard Allowed Next Step remains Closed Beta Preparation and M7 remains locked.
+
+## 1.1.0 - Personal Evolution Architecture v1.1
+
+Status: Frozen Architecture
+
+Date: 2026-07-26
+
+Notes:
+
+- Froze the downstream Personal Evolution protocol and runtime architecture without replacing the canonical v1.0 product operating architecture.
+- Defined governed Experience Submission, CSE atomic commit, Accepted Life Event, Event Bus, and Projection boundaries.
+- Added Evolution State, Human Governance Layer, and dynamic Value Model formation.
+- Defined AI Companion, Second Self, Future Simulation, security, testing, and long-term implementation boundaries.
+- Added an Architecture Review and executable acceptance regression.
+- Runtime implementation remains unauthorized; Dashboard Allowed Next Step remains Closed Beta Preparation.
 
 ## 0.6.0 - RMP Milestone M6
 

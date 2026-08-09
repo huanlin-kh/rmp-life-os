@@ -222,7 +222,6 @@ Goal:
 
 - Prepare the frozen M1-M6 RMP core loop for closed beta validation.
 
-
 ## Technical Architecture v1.1
 
 Status: Frozen Canonical Technical Architecture
@@ -244,6 +243,28 @@ Freeze evidence:
 - `tests/kernel/technical-architecture-v1.1.acceptance.test.ts`.
 
 Technical Architecture v1.1 may serve as the formal upstream for future Database Design and API Design, but this record does not authorize either activity. `Closed Beta Preparation` remains the Dashboard's Allowed Next Step, M1–M6 remain Frozen, and M7 remains locked.
+
+## Personal Evolution Architecture Phase 0
+
+Status: Frozen Architecture
+
+Scope:
+
+- governed Experience Submission and Accepted Life Event protocol boundary;
+- CSE atomic commit and Life Event Bus relationship;
+- Personal Evolution Runtime component relationship;
+- Evolution State Projection;
+- Human Governance Layer;
+- dynamic Value Model formation;
+- AI Companion, Second Self, and Future Simulation authority boundaries.
+
+Freeze evidence:
+
+- `docs/RMP-Life-OS-Personal-Evolution-Architecture-v1.1.md`;
+- `docs/PersonalEvolutionArchitectureReview.md`;
+- `tests/kernel/personal-evolution-architecture.acceptance.test.ts`.
+
+Phase 1 remains unauthorized. This architecture record does not change `Closed Beta Preparation` as the Dashboard's Allowed Next Step. When a future Dashboard explicitly opens implementation, work must begin with the Experience Submission Knowledge Library and follow the full MDS sequence.
 
 ## Personal Evolution Intelligence Architecture v3.0
 
@@ -300,6 +321,35 @@ Freeze evidence:
 - `tests/kernel/ef0-a2-application-contract/ef0-a2-freeze.acceptance.test.ts`.
 
 Runtime is not included. EF0-A3 requires a separate Human Authorization Request; it is not opened by this record. M7 remains locked.
+
+## Engineering Foundation EF0-A3: Application Boundary Foundation
+
+Phase: 0
+
+Status: FROZEN
+
+Boundary Version: 1.0.0
+
+Baseline: `1bb40f4f186337c8bac8f2f71a807145743e8c95`
+
+Scope:
+
+- Planning Application Session and request lifecycle boundary;
+- Planning Intent Handling and Entry Handler;
+- closed Entry Authorization Result;
+- governed SwiftUI Planning entry;
+- application-owned composition and Existing Flow bridge;
+- EF0-A3 / EF0-A3-B boundary regression.
+
+Freeze evidence:
+
+- `docs/EngineeringFoundation/EF0-A3-Implementation-Report.md`;
+- `docs/EngineeringFoundation/EF0-A3-B-Integration-Evidence-Report.md`;
+- `docs/EngineeringFoundation/EF0-A3-Freeze-Decision-Record.md`;
+- `docs/EngineeringFoundation/EF0-A3-Final-Freeze-Closure-Report.md`;
+- `tests/kernel/ef0-a3-application-boundary/ef0-a3-freeze-closure.acceptance.test.ts`.
+
+EF0-A4 is not authorized. The only permitted next Foundation governance action is a separate `EF0-A4 Authorization Request`; M7 remains locked.
 
 ## M7: Feedback
 
