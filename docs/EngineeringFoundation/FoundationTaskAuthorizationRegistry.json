@@ -67,13 +67,13 @@
     "phase": "Phase0",
     "authorizationBaseline": "7470584b46edc2d5c0e5f07d1401935e2c5dcad8",
     "implementationBaseline": "6e242502acd304dbf5002e54a68953111ff49322",
-    "authorizationStatus": "approved",
-    "implementationStatus": "complete_candidate",
+    "authorizationStatus": "frozen",
+    "implementationStatus": "frozen",
     "activationStatus": "not_authorized",
-    "freezeStatus": "review_passed",
+    "freezeStatus": "frozen",
     "authority": "Human Approved",
     "scope": "Non-activating Runtime Coordination Authority Foundation only",
-    "allowedStep": "EF0-A4-B Human Freeze Decision only",
+    "allowedStep": "Next Foundation Authorization Request only",
     "authorizationRequest": "docs/EngineeringFoundation/EF0-A4-B-Runtime-Coordination-Authority-Authorization-Request.md",
     "authorizationRecord": "docs/EngineeringFoundation/EF0-A4-B-Human-Authorization-Record.md",
     "designRecord": "docs/superpowers/specs/2026-08-10-ef0-a4-b-runtime-coordination-authority-design.md",
@@ -81,6 +81,10 @@
     "implementationReport": "docs/EngineeringFoundation/EF0-A4-B-Implementation-Report.md",
     "evidenceRecord": "docs/EngineeringFoundation/EF0-A4-B-Freeze-Evidence-Report.md",
     "freezeReviewRecord": "docs/EngineeringFoundation/EF0-A4-B-Freeze-Review-Record.md",
+    "decisionRequest": "docs/EngineeringFoundation/EF0-A4-B-Human-Freeze-Decision-Request.md",
+    "freezeBaseline": "5c8bd2302baee01715e2b13482a04d02bec3f15e",
+    "freezeRecord": "docs/EngineeringFoundation/EF0-A4-B-Freeze-Decision-Record.md",
+    "closureReport": "docs/EngineeringFoundation/EF0-A4-B-Final-Freeze-Closure-Report.md",
     "restrictions": [
       "New EF0-A4-B assets only",
       "No production activation",
@@ -100,6 +104,7 @@
       "No Personal Model",
       "No Phase 1",
       "M7 locked",
+      "No successor construction authorization",
       "No automatic successor"
     ]
   }

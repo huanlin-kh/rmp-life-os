@@ -93,7 +93,7 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "- EF0-A4-B Human Freeze Decision only",
+      "- Next Foundation Authorization Request only",
     );
     expect(dashboard).not.toContain("- EF0-A2 Application Contract only");
     expect(dashboard).toContain("- CBP-UI-001 Problem Solver Action Home only");

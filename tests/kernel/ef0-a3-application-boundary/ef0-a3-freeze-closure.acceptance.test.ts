@@ -77,10 +77,10 @@ describe("EF0-A3 Human Freeze Decision", () => {
       "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- EF0-A4-B Human Freeze Decision only",
+      "## Allowed Next Step\n\n- Next Foundation Authorization Request only",
     );
     expect(dashboard).toContain(
-      "- Current Construction: EF0-A4-B Runtime Coordination Authority Foundation — COMPLETE CANDIDATE",
+      "- Current Foundation: EF0-A4-B Runtime Coordination Authority Foundation — FROZEN",
     );
     expect(dashboard).toContain(
       "| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |",
@@ -116,10 +116,10 @@ describe("EF0-A3 Human Freeze Decision", () => {
         "EF0-A4-A Application Composition Hardening — FROZEN",
       );
       expect(result.foundationAuthorization).toBe(
-        "EF0-A4-B Runtime Coordination Authority Foundation — COMPLETE CANDIDATE",
+        "EF0-A4-B Runtime Coordination Authority Foundation — FROZEN",
       );
       expect(result.foundationNextAction).toBe(
-        "EF0-A4-B Human Freeze Decision only",
+        "Next Foundation Authorization Request only",
       );
       expect(result.gate).toBe("LOCKED");
     } finally {

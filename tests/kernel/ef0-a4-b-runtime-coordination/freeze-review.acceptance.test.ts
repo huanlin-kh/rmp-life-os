@@ -30,27 +30,27 @@ describe("EF0-A4-B Freeze Review", () => {
     expect(record).toContain("EF0-A4-B Human Freeze Decision only");
   });
 
-  it("advances only the review status while preserving the candidate", () => {
+  it("preserves the passed review evidence after the Human Freeze", () => {
     const registry = JSON.parse(read(registryPath));
     const current = registry.currentConstruction;
 
     expect(current).toMatchObject({
       id: "EF0-A4-B",
       implementationBaseline,
-      authorizationStatus: "approved",
-      implementationStatus: "complete_candidate",
+      authorizationStatus: "frozen",
+      implementationStatus: "frozen",
       activationStatus: "not_authorized",
-      freezeStatus: "review_passed",
-      allowedStep: "EF0-A4-B Human Freeze Decision only",
+      freezeStatus: "frozen",
+      allowedStep: "Next Foundation Authorization Request only",
       freezeReviewRecord: reviewRecord,
     });
-    expect(current).not.toHaveProperty("freezeBaseline");
-    expect(current).not.toHaveProperty("freezeRecord");
+    expect(current).toHaveProperty("freezeBaseline");
+    expect(current).toHaveProperty("freezeRecord");
     expect(current.restrictions).toContain("No production activation");
     expect(current.restrictions).toContain("No automatic successor");
   });
 
-  it("publishes PASS and leaves the Human Freeze Decision pending", () => {
+  it("publishes PASS and the later approved Human Freeze Decision", () => {
     const result = checkMilestoneGate("M7", {
       cwd: root,
       runCommands: false,
@@ -59,18 +59,18 @@ describe("EF0-A4-B Freeze Review", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
 
     expect(result.foundationAuthorization).toBe(
-      "EF0-A4-B Runtime Coordination Authority Foundation — COMPLETE CANDIDATE",
+      "EF0-A4-B Runtime Coordination Authority Foundation — FROZEN",
     );
     expect(result.foundationFreezeCriteria).toBe("PASS");
-    expect(result.foundationHumanFreezeDecision).toBe("PENDING");
+    expect(result.foundationHumanFreezeDecision).toBe("OPTION A — APPROVED");
     expect(result.foundationNextAction).toBe(
-      "EF0-A4-B Human Freeze Decision only",
+      "Next Foundation Authorization Request only",
     );
     expect(dashboard).toContain("- Freeze Criteria — PASS");
-    expect(dashboard).toContain("- Human Freeze Decision — PENDING");
+    expect(dashboard).toContain("- Human Freeze Decision — OPTION A — APPROVED");
     expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
-    expect(dashboard).toContain("- EF0-A4-B Human Freeze Decision only");
-    expect(dashboard).not.toContain(
+    expect(dashboard).toContain("- Next Foundation Authorization Request only");
+    expect(dashboard).toContain(
       "EF0-A4-B Runtime Coordination Authority Foundation — FROZEN",
     );
     expect(dashboard).toContain(

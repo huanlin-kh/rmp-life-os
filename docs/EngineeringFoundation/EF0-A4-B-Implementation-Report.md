@@ -2,11 +2,11 @@
 
 Report date: 2026-08-10 (Asia/Shanghai)
 Implementation Baseline: `6e242502acd304dbf5002e54a68953111ff49322`
-Implementation: COMPLETE CANDIDATE
+Implementation: FROZEN
 Production Activation: NOT AUTHORIZED
 Freeze Criteria: PASS
-Freeze Authority: NOT GRANTED
-Human Freeze Decision: PENDING
+Freeze Authority: GRANTED / CLOSED
+Human Freeze Decision: OPTION A — APPROVED
 
 ## 1. Objective
 
@@ -39,11 +39,11 @@ The new coordinator is not wired to SwiftUI, the active Container, Existing Flow
 
 ## 5. Engineering Evidence
 
-- focused EF0-A4-B tests: 12/12 PASS;
+- focused EF0-A4-B tests: 16/16 PASS;
 - frozen assets: ZERO DRIFT;
 - active Planning execution paths: ZERO DRIFT;
 - TypeScript: PASS;
-- full regression: 192/192 test files, 1728/1728 tests PASS;
+- full regression: 193/193 test files, 1732/1732 tests PASS;
 - iOS Debug Build: BUILD SUCCEEDED;
 - Governance Gate: no failed items; M7 remains `LOCKED / DO_NOT_START`.
 
@@ -51,7 +51,7 @@ The new coordinator is not wired to SwiftUI, the active Container, Existing Flow
 
 ```text
 EF0-A4-B Implementation
-COMPLETE CANDIDATE
+FROZEN
 
 Production Activation
 NOT AUTHORIZED
@@ -60,5 +60,5 @@ Freeze Criteria
 PASS
 
 Human Freeze Decision
-PENDING
+OPTION A — APPROVED
 ```

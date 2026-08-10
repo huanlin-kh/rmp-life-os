@@ -5,8 +5,8 @@ Implementation Baseline: `6e242502acd304dbf5002e54a68953111ff49322`
 Review Baseline: `b8aab25a19ea2bf319b78a4c99c42a3e8c6d06bc`
 Freeze Review Result: PASS
 Freeze Criteria: PASS
-Freeze Authority: NOT GRANTED
-Human Freeze Decision: PENDING
+Freeze Authority: GRANTED / CLOSED
+Human Freeze Decision: OPTION A — APPROVED
 Production Activation: NOT AUTHORIZED
 
 ## 1. Scope Evidence
@@ -32,7 +32,7 @@ The new coordinator consumes read-only authorization evidence only after the fro
 
 ## 3. Validation Evidence
 
-- focused EF0-A4-B tests: 12/12 PASS;
+- focused EF0-A4-B tests: 16/16 PASS;
 - rejected/unavailable zero-delegation: PASS;
 - authorized at-most-once delegation: PASS;
 - identity and evidence preservation: PASS;
@@ -41,12 +41,12 @@ The new coordinator consumes read-only authorization evidence only after the fro
 - EF0-A2 / EF0-A3 / EF0-A4-A frozen drift: ZERO;
 - active Planning execution path drift: ZERO;
 - TypeScript: PASS;
-- full regression: 192/192 test files, 1728/1728 tests PASS;
+- full regression: 193/193 test files, 1732/1732 tests PASS;
 - iOS Debug Build: BUILD SUCCEEDED;
 - Governance Gate: no failed items; M7 remains `LOCKED / DO_NOT_START`.
 
 ## 4. Freeze Boundary
 
-The Freeze Review passed. This result accepts the candidate's evidence only; it does not freeze the candidate or activate it. No Freeze Decision has been requested or granted.
+The Freeze Review passed and Human Authority subsequently selected Option A. EF0-A4-B is frozen at baseline `5c8bd2302baee01715e2b13482a04d02bec3f15e`; Production Activation remains not authorized.
 
-The only permitted next governance action is `EF0-A4-B Human Freeze Decision only`.
+The only permitted next governance action is `Next Foundation Authorization Request only`.
