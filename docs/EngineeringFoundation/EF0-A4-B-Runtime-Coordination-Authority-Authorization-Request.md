@@ -4,7 +4,7 @@ Request date: 2026-08-10 (Asia/Shanghai)
 Request baseline: `d133ed5de0245e4bb431d0b41e4715961e1743c3`
 Predecessor: EF0-A4-A Application Composition Foundation — FROZEN
 Requested scope: Non-activating Runtime Coordination Authority Foundation only
-Implementation authority: GRANTED / NOT STARTED
+Implementation authority: GRANTED / COMPLETE CANDIDATE
 Freeze authority: NOT GRANTED
 Activation authority: NOT GRANTED
 Automatic successor: NONE
@@ -205,11 +205,17 @@ EF0-A4-B Authorization
 APPROVED
 
 Implementation
-AUTHORIZED / NOT STARTED
+COMPLETE CANDIDATE
 
 Production Activation
 NOT AUTHORIZED
 
 Freeze Authority
 NOT GRANTED
+
+Freeze Criteria
+PENDING REVIEW
+
+Human Freeze Decision
+NOT YET
 ```
