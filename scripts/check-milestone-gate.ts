@@ -98,6 +98,9 @@ const AUTHORIZED_EF0_A4_A_STEP = "EF0-A4-A Application Composition Hardening onl
 const IMPLEMENTED_EF0_A4_A_STATUS =
   "EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE";
 const EF0_A4_A_FREEZE_DECISION_STEP = "EF0-A4-A Human Freeze Decision only";
+const FROZEN_EF0_A4_A_STATUS =
+  "EF0-A4-A Application Composition Hardening — FROZEN";
+const EF0_A4_B_AUTHORIZATION_REQUEST_STEP = "EF0-A4-B Authorization Request only";
 const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
 const AUTHORIZED_CBP_UI_STEP = "CBP-UI-001 Problem Solver Action Home only";
 const NO_AUTHORIZED_CLOSED_BETA_TASK = "NO_AUTHORIZED_CLOSED_BETA_TASK";
@@ -362,11 +365,15 @@ export function renderDashboard(
 
   lines.push("", "## Engineering Foundation", "");
   if (foundationPredecessor) {
-    lines.push(
-      `- Frozen Predecessor: ${foundationPredecessor}`,
-      `- Current Construction: ${foundationAuthorization}`,
-      "- Human Freeze Decision — PENDING",
-    );
+    lines.push(`- Frozen Predecessor: ${foundationPredecessor}`);
+    if (foundationAuthorization === FROZEN_EF0_A4_A_STATUS) {
+      lines.push(`- Current Foundation: ${foundationAuthorization}`);
+    } else {
+      lines.push(
+        `- Current Construction: ${foundationAuthorization}`,
+        "- Human Freeze Decision — PENDING",
+      );
+    }
   } else {
     lines.push(`- ${foundationAuthorization}`);
   }
@@ -634,6 +641,14 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
 
+    if (isFrozenEF0A4ARegistry(parsed)) {
+      return {
+        authorization: FROZEN_EF0_A4_A_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        nextAction: EF0_A4_B_AUTHORIZATION_REQUEST_STEP,
+      };
+    }
+
     if (isMigratedEF0A4ARegistry(parsed)) {
       return {
         authorization: IMPLEMENTED_EF0_A4_A_STATUS,
@@ -687,6 +702,94 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
       nextAction: NO_AUTHORIZED_FOUNDATION_STEP,
     };
   }
+}
+
+function isFrozenEF0A4ARegistry(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const registry = value as Record<string, unknown>;
+  if (
+    Object.keys(registry).sort().join("\n") !==
+      ["currentConstruction", "frozenPredecessor", "schemaVersion"].join("\n") ||
+    registry.schemaVersion !== "2.0.0" ||
+    !isFrozenEF0A3WorkUnit(registry.frozenPredecessor)
+  ) {
+    return false;
+  }
+
+  const current = registry.currentConstruction;
+  if (typeof current !== "object" || current === null || Array.isArray(current)) {
+    return false;
+  }
+
+  const workUnit = current as Record<string, unknown>;
+  const expectedKeys = [
+    "allowedStep",
+    "authority",
+    "authorizationBaseline",
+    "authorizationRecord",
+    "authorizationStatus",
+    "closureReport",
+    "evidenceRecord",
+    "freezeBaseline",
+    "freezeRecord",
+    "freezeStatus",
+    "id",
+    "implementationBaseline",
+    "implementationReport",
+    "migrationAuthorizationRecord",
+    "name",
+    "phase",
+    "restrictions",
+    "scope",
+  ];
+  const restrictions = workUnit.restrictions;
+
+  return (
+    Object.keys(workUnit).sort().join("\n") === expectedKeys.join("\n") &&
+    workUnit.id === "EF0-A4-A" &&
+    workUnit.name === "Application Composition Hardening" &&
+    workUnit.phase === "Phase0" &&
+    workUnit.authorizationBaseline === "992da1c370962486dfdf64aa583a2830443eb262" &&
+    workUnit.implementationBaseline === "e7aa93998de76c7391b31c7185ae04be3d8726d5" &&
+    workUnit.freezeBaseline === "2d6e70e1495b11c37d519828fa05ebab91df7fe4" &&
+    workUnit.authorizationStatus === "frozen" &&
+    workUnit.authority === "Human Approved" &&
+    workUnit.scope === "Composition only" &&
+    workUnit.allowedStep === EF0_A4_B_AUTHORIZATION_REQUEST_STEP &&
+    workUnit.authorizationRecord ===
+      "docs/EngineeringFoundation/EF0-A4-A-Human-Authorization-Record.md" &&
+    workUnit.implementationReport ===
+      "docs/EngineeringFoundation/EF0-A4-A-Implementation-Report.md" &&
+    workUnit.evidenceRecord ===
+      "docs/EngineeringFoundation/EF0-A4-A-Freeze-Evidence-Report.md" &&
+    workUnit.migrationAuthorizationRecord ===
+      "docs/EngineeringFoundation/EF0-A4-A-Governance-State-Migration-Human-Authorization-Record.md" &&
+    workUnit.freezeRecord ===
+      "docs/EngineeringFoundation/EF0-A4-A-Freeze-Decision-Record.md" &&
+    workUnit.closureReport ===
+      "docs/EngineeringFoundation/EF0-A4-A-Final-Freeze-Closure-Report.md" &&
+    workUnit.freezeStatus === "frozen" &&
+    Array.isArray(restrictions) &&
+    hasExactRestrictions(restrictions, [
+      "No EF0-A2 or EF0-A3 frozen path changes",
+      "No Execution Ownership Migration",
+      "No Existing Flow replacement",
+      "No PlanningCoordinator construction or authority change",
+      "No UI flow changes",
+      "No Repository",
+      "No SwiftData",
+      "No AI Gateway",
+      "No Memory",
+      "No Personal Model",
+      "No Phase 1",
+      "M7 locked",
+      "EF0-A4-B implementation not authorized",
+      "No automatic successor",
+    ])
+  );
 }
 
 function isMigratedEF0A4ARegistry(value: unknown): boolean {

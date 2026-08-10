@@ -67,17 +67,17 @@ describe("EF0-A3 Human Freeze Decision", () => {
     });
   });
 
-  it("renders EF0-A3 frozen beside the current EF0-A4-A candidate", () => {
+  it("renders EF0-A3 frozen beside the later EF0-A4-A foundation", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
 
     expect(dashboard).toContain(
       "- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN",
     );
     expect(dashboard).toContain(
-      "- Current Construction: EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE",
+      "- Current Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- EF0-A4-A Human Freeze Decision only",
+      "## Allowed Next Step\n\n- EF0-A4-B Authorization Request only",
     );
     expect(dashboard).not.toContain("EF0-A4-B — AUTHORIZED");
     expect(dashboard).toContain(
@@ -111,10 +111,10 @@ describe("EF0-A3 Human Freeze Decision", () => {
         "EF0-A3 Application Boundary — FROZEN",
       );
       expect(result.foundationAuthorization).toBe(
-        "EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE",
+        "EF0-A4-A Application Composition Hardening — FROZEN",
       );
       expect(result.foundationNextAction).toBe(
-        "EF0-A4-A Human Freeze Decision only",
+        "EF0-A4-B Authorization Request only",
       );
       expect(result.gate).toBe("LOCKED");
     } finally {

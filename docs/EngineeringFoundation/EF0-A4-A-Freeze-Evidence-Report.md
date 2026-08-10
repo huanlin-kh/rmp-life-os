@@ -2,7 +2,7 @@
 
 Date: 2026-08-10
 Candidate implementation baseline: `e7aa93998`  
-Freeze status: NOT GRANTED
+Freeze status: FROZEN by Human Decision on 2026-08-10
 
 ## A. Scope Verification
 
@@ -61,10 +61,10 @@ The same validation compares EF0-A3 frozen product paths with baseline `1bb40f4f
 
 | Command class | Result |
 | --- | --- |
-| EF0-A4-A focused suite | PASS — 4 files, 11 tests |
-| Governance migration focused validation | PASS — 8 files, 30 tests |
+| EF0-A4-A focused suite | PASS — 5 files, 15 tests |
+| Governance / Freeze Closure focused validation | PASS — 9 files, 34 tests |
 | Gate unit suite | PASS — 21/21 |
-| Full regression | PASS — 187 files, 1712/1712 tests |
+| Full regression | PASS — 188 files, 1716/1716 tests |
 | TypeScript | PASS |
 | iOS Debug build | PASS |
 | Governance Gate | GREEN |
@@ -73,7 +73,7 @@ The authorized governance migration separates the EF0-A3 frozen predecessor from
 
 ## E. Freeze Readiness Decision
 
-EF0-A4-A is architecturally and technically implemented. All required engineering and governance validation is green. This evidence makes a Human Freeze Decision admissible but does not itself grant Freeze authority.
+EF0-A4-A is architecturally and technically implemented. All required engineering and governance validation is green. Human Authority subsequently selected Option A; the authoritative Freeze is recorded in `EF0-A4-A-Freeze-Decision-Record.md`.
 
 Therefore:
 
@@ -84,7 +84,8 @@ Therefore:
 - Engineering build/type/gate: PASS
 - Full regression: PASS
 - Freeze Criteria: PASS
-- Human Freeze Decision: PENDING
+- Human Freeze Decision: OPTION A — APPROVED
+- Freeze Status: FROZEN
 - EF0-A4-B: NOT AUTHORIZED
 
-No Freeze claim is made by this report.
+This evidence report supports the separate authoritative Freeze Decision Record and Final Freeze Closure Report.

@@ -1,6 +1,6 @@
 # EF0-A4-A Human Freeze Decision Request
 
-Decision status: PENDING HUMAN DECISION  
+Decision status: OPTION A APPROVED AND CLOSED on 2026-08-10
 Candidate: EF0-A4-A Application Composition Hardening  
 Candidate governance baseline: `2d6e70e1495b11c37d519828fa05ebab91df7fe4`  
 Decision scope: EF0-A4-A Freeze only  
@@ -103,29 +103,19 @@ Effect:
 
 ## 6. Required Human Decision
 
-Reply with exactly one option:
+Human Authority selected Option A. The authoritative result is recorded in `EF0-A4-A-Freeze-Decision-Record.md`. The options below are retained as decision provenance.
 
-```text
-A
-```
-
-or:
-
-```text
-B
-```
-
-Until an explicit decision is received:
+Final decision state:
 
 ```text
 EF0-A4-A Implementation
-COMPLETE
+FROZEN
 
 Freeze Criteria
 PASS
 
 Human Freeze Decision
-PENDING
+OPTION A — APPROVED
 
 EF0-A4-B
 NOT AUTHORIZED

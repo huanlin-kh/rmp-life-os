@@ -32,15 +32,18 @@
     "phase": "Phase0",
     "authorizationBaseline": "992da1c370962486dfdf64aa583a2830443eb262",
     "implementationBaseline": "e7aa93998de76c7391b31c7185ae04be3d8726d5",
-    "authorizationStatus": "implemented_candidate",
+    "authorizationStatus": "frozen",
     "authority": "Human Approved",
     "scope": "Composition only",
-    "allowedStep": "EF0-A4-A Human Freeze Decision only",
+    "allowedStep": "EF0-A4-B Authorization Request only",
     "authorizationRecord": "docs/EngineeringFoundation/EF0-A4-A-Human-Authorization-Record.md",
     "implementationReport": "docs/EngineeringFoundation/EF0-A4-A-Implementation-Report.md",
     "evidenceRecord": "docs/EngineeringFoundation/EF0-A4-A-Freeze-Evidence-Report.md",
     "migrationAuthorizationRecord": "docs/EngineeringFoundation/EF0-A4-A-Governance-State-Migration-Human-Authorization-Record.md",
-    "freezeStatus": "pending_human_decision",
+    "freezeBaseline": "2d6e70e1495b11c37d519828fa05ebab91df7fe4",
+    "freezeRecord": "docs/EngineeringFoundation/EF0-A4-A-Freeze-Decision-Record.md",
+    "closureReport": "docs/EngineeringFoundation/EF0-A4-A-Final-Freeze-Closure-Report.md",
+    "freezeStatus": "frozen",
     "restrictions": [
       "No EF0-A2 or EF0-A3 frozen path changes",
       "No Execution Ownership Migration",
@@ -54,7 +57,7 @@
       "No Personal Model",
       "No Phase 1",
       "M7 locked",
-      "EF0-A4-B not authorized",
+      "EF0-A4-B implementation not authorized",
       "No automatic successor"
     ]
   }

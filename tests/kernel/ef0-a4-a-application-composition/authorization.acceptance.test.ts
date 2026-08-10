@@ -24,7 +24,7 @@ describe("EF0-A4-A Human authorization", () => {
     expect(record).toContain("Automatic successor: NONE");
   });
 
-  it("preserves the authorized EF0-A4-A identity in the current construction record", () => {
+  it("preserves the authorized EF0-A4-A identity after Human Freeze", () => {
     const registry = JSON.parse(
       read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
     );
@@ -34,10 +34,10 @@ describe("EF0-A4-A Human authorization", () => {
       name: "Application Composition Hardening",
       phase: "Phase0",
       authorizationBaseline: requestBaseline,
-      authorizationStatus: "implemented_candidate",
+      authorizationStatus: "frozen",
       authority: "Human Approved",
       scope: "Composition only",
-      allowedStep: "EF0-A4-A Human Freeze Decision only",
+      allowedStep: "EF0-A4-B Authorization Request only",
       authorizationRecord,
     });
     expect(registry.currentConstruction.restrictions).toContain(
@@ -49,16 +49,16 @@ describe("EF0-A4-A Human authorization", () => {
     );
   });
 
-  it("renders authorization without claiming implementation or Freeze completion", () => {
+  it("renders the later Human Freeze without granting EF0-A4-B implementation", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
 
     expect(dashboard).toContain(
-      "- Current Construction: EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE",
+      "- Current Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- EF0-A4-A Human Freeze Decision only",
+      "## Allowed Next Step\n\n- EF0-A4-B Authorization Request only",
     );
-    expect(dashboard).not.toContain("EF0-A4-A Application Composition Hardening — FROZEN");
+    expect(dashboard).not.toContain("EF0-A4-B — AUTHORIZED");
     expect(dashboard).toContain(
       "| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |",
     );

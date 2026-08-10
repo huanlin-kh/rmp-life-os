@@ -26,7 +26,7 @@ describe("EF0-A4-A governance state migration", () => {
     expect(record).toContain("Freeze authority: NOT GRANTED");
   });
 
-  it("separates the frozen predecessor from the implemented candidate", () => {
+  it("preserves the migrated two-layer model after the later Human Freeze", () => {
     const registry = JSON.parse(read(registryPath));
 
     expect(registry.schemaVersion).toBe("2.0.0");
@@ -39,12 +39,12 @@ describe("EF0-A4-A governance state migration", () => {
     });
     expect(registry.currentConstruction).toMatchObject({
       id: "EF0-A4-A",
-      authorizationStatus: "implemented_candidate",
+      authorizationStatus: "frozen",
       authorizationBaseline: "992da1c370962486dfdf64aa583a2830443eb262",
       implementationBaseline: "e7aa93998de76c7391b31c7185ae04be3d8726d5",
       authority: "Human Approved",
-      freezeStatus: "pending_human_decision",
-      allowedStep: "EF0-A4-A Human Freeze Decision only",
+      freezeStatus: "frozen",
+      allowedStep: "EF0-A4-B Authorization Request only",
       migrationAuthorizationRecord: authorizationRecordPath,
     });
     expect(registry.currentConstruction.restrictions).toContain("M7 locked");
@@ -52,11 +52,11 @@ describe("EF0-A4-A governance state migration", () => {
       "No automatic successor",
     );
     expect(registry.currentConstruction.restrictions).toContain(
-      "EF0-A4-B not authorized",
+      "EF0-A4-B implementation not authorized",
     );
   });
 
-  it("renders one consistent current state and next Foundation action", () => {
+  it("renders the later frozen state without losing predecessor identity", () => {
     const result = checkMilestoneGate("M7", {
       cwd: root,
       runCommands: false,
@@ -68,19 +68,19 @@ describe("EF0-A4-A governance state migration", () => {
       "EF0-A3 Application Boundary — FROZEN",
     );
     expect(result.foundationAuthorization).toBe(
-      "EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE",
+      "EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(result.foundationNextAction).toBe(
-      "EF0-A4-A Human Freeze Decision only",
+      "EF0-A4-B Authorization Request only",
     );
     expect(dashboard).toContain(
       "- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN",
     );
     expect(dashboard).toContain(
-      "- Current Construction: EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE",
+      "- Current Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
-    expect(dashboard).toContain("- Human Freeze Decision — PENDING");
-    expect(dashboard).toContain("- EF0-A4-A Human Freeze Decision only");
+    expect(dashboard).not.toContain("- Human Freeze Decision — PENDING");
+    expect(dashboard).toContain("- EF0-A4-B Authorization Request only");
     expect(dashboard).not.toContain("EF0-A4-B — AUTHORIZED");
   });
 });

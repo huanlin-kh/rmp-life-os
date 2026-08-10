@@ -75,11 +75,11 @@ The implementation commit contains only the nine authorized new assets listed ab
 
 | Validation | Result |
 | --- | --- |
-| EF0-A4-A focused tests | PASS — 11/11 |
+| EF0-A4-A focused tests | PASS — 15/15 |
 | TypeScript `tsc --noEmit` | PASS |
 | iOS Debug simulator build | PASS — `BUILD SUCCEEDED` |
 | Governance Gate | GREEN |
-| Full Vitest regression | PASS — 187 files, 1712/1712 tests |
+| Full Vitest regression | PASS — 188 files, 1716/1716 tests |
 
 The separately authorized EF0-A4-A Governance State Migration now distinguishes the immutable EF0-A3 frozen predecessor from the current EF0-A4-A implemented candidate. Historical tests continue validating their original Freeze Records while reading the current construction state from the migrated Registry.
 
@@ -101,7 +101,7 @@ The separately authorized EF0-A4-A Governance State Migration now distinguishes 
 
 ```text
 EF0-A4-A Implementation
-COMPLETE
+FROZEN
 
 ↓
 
@@ -111,7 +111,7 @@ PASS
 ↓
 
 Human Freeze Decision
-PENDING
+OPTION A — APPROVED
 ```
 
 EF0-A4-B is NOT AUTHORIZED and has not been entered.

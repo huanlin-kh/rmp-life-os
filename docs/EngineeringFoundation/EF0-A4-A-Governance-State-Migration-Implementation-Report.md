@@ -73,7 +73,7 @@ Only their current-state lookup changed from the obsolete single Registry value 
 
 ```text
 EF0-A4-A Implementation
-COMPLETE
+FROZEN
 
 ↓
 
@@ -83,7 +83,7 @@ PASS
 ↓
 
 Human Freeze Decision
-PENDING
+OPTION A — APPROVED
 ```
 
-EF0-A4-A is not FROZEN. Stop here and wait for a separate Human Freeze Decision.
+EF0-A4-A was subsequently frozen by a separate Human Decision. EF0-A4-B remains not authorized; only an Authorization Request may be submitted.
