@@ -1,6 +1,6 @@
 # EF0-A4-A Freeze Evidence Report
 
-Date: 2026-08-09  
+Date: 2026-08-10
 Candidate implementation baseline: `e7aa93998`  
 Freeze status: NOT GRANTED
 
@@ -61,28 +61,30 @@ The same validation compares EF0-A3 frozen product paths with baseline `1bb40f4f
 
 | Command class | Result |
 | --- | --- |
-| EF0-A4-A focused suite | PASS — 3 files, 8 tests |
-| EF0 predecessor + A4-A focused run | 51 PASS, 5 historical-state failures |
-| Full regression | 1703 PASS, 6 historical-state failures |
+| EF0-A4-A focused suite | PASS — 4 files, 11 tests |
+| Governance migration focused validation | PASS — 8 files, 30 tests |
+| Gate unit suite | PASS — 21/21 |
+| Full regression | PASS — 187 files, 1712/1712 tests |
 | TypeScript | PASS |
 | iOS Debug build | PASS |
 | Governance Gate | GREEN |
 
-The full-regression failures assert that the current single Registry/Dashboard still equals EF0-A3, while the already-approved EF0-A4-A Authorization Record advances the current construction unit to EF0-A4-A. They predate the new Composition runtime behavior and are not evidence of an ownership, bypass, build, or type failure.
+The authorized governance migration separates the EF0-A3 frozen predecessor from the current EF0-A4-A implemented candidate. Registry, Gate output, Dashboard, and regression assertions now agree without weakening the EF0-A2 or EF0-A3 Freeze evidence.
 
 ## E. Freeze Readiness Decision
 
-EF0-A4-A is architecturally and technically implemented, but the user-required full-regression criterion is not green. The approved file allowlist permits new EF0-A4-A validation assets only and does not authorize edits to predecessor/frozen tests.
+EF0-A4-A is architecturally and technically implemented. All required engineering and governance validation is green. This evidence makes a Human Freeze Decision admissible but does not itself grant Freeze authority.
 
 Therefore:
 
-- Implementation candidate: PRESENT
+- Implementation: COMPLETE
 - Composition evidence: PASS
 - Ownership evidence: PASS
 - Boundary evidence: PASS
 - Engineering build/type/gate: PASS
-- Full regression: BLOCKED
-- Human Freeze Decision: NOT YET ADMISSIBLE
+- Full regression: PASS
+- Freeze Criteria: PASS
+- Human Freeze Decision: PENDING
 - EF0-A4-B: NOT AUTHORIZED
 
 No Freeze claim is made by this report.

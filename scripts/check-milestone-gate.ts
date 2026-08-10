@@ -71,7 +71,15 @@ type ProductMilestoneGateResult = {
 
 export type MilestoneGateResult = ProductMilestoneGateResult & {
   foundationAuthorization: string;
+  foundationPredecessor?: string;
+  foundationNextAction: string;
   closedBetaAuthorization: string;
+};
+
+type FoundationGovernanceState = {
+  authorization: string;
+  predecessor?: string;
+  nextAction: string;
 };
 
 const DASHBOARD_PATH = "docs/MilestoneDashboard.md";
@@ -87,6 +95,9 @@ const FROZEN_EF0_A3_STATUS = "EF0-A3 Application Boundary — FROZEN";
 const EF0_A4_AUTHORIZATION_REQUEST_STEP = "EF0-A4 Authorization Request only";
 const AUTHORIZED_EF0_A4_A_STATUS = "EF0-A4-A Application Composition Hardening — AUTHORIZED";
 const AUTHORIZED_EF0_A4_A_STEP = "EF0-A4-A Application Composition Hardening only";
+const IMPLEMENTED_EF0_A4_A_STATUS =
+  "EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE";
+const EF0_A4_A_FREEZE_DECISION_STEP = "EF0-A4-A Human Freeze Decision only";
 const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
 const AUTHORIZED_CBP_UI_STEP = "CBP-UI-001 Problem Solver Action Home only";
 const NO_AUTHORIZED_CLOSED_BETA_TASK = "NO_AUTHORIZED_CLOSED_BETA_TASK";
@@ -275,11 +286,15 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
   const roadmapStatus = getRoadmapStatus(cwd, spec.id);
   const locked = roadmapStatus === "Not Started";
   const productResult = locked ? lockedResult(spec.id) : evaluateMilestone(cwd, spec, runCommands);
-  const foundationAuthorization = readFoundationAuthorization(cwd);
+  const foundationState = readFoundationState(cwd);
   const closedBetaAuthorization = readClosedBetaAuthorization(cwd);
   const result: MilestoneGateResult = {
     ...productResult,
-    foundationAuthorization,
+    foundationAuthorization: foundationState.authorization,
+    ...(foundationState.predecessor
+      ? { foundationPredecessor: foundationState.predecessor }
+      : {}),
+    foundationNextAction: foundationState.nextAction,
     closedBetaAuthorization,
   };
 
@@ -294,7 +309,13 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
 
     writeFileSync(
       join(cwd, DASHBOARD_PATH),
-      renderDashboard(rows, foundationAuthorization, closedBetaAuthorization),
+      renderDashboard(
+        rows,
+        foundationState.authorization,
+        closedBetaAuthorization,
+        foundationState.predecessor,
+        foundationState.nextAction,
+      ),
     );
   }
 
@@ -305,6 +326,8 @@ export function renderDashboard(
   results: ProductMilestoneGateResult[],
   foundationAuthorization = NO_AUTHORIZED_FOUNDATION_STEP,
   closedBetaAuthorization = NO_AUTHORIZED_CLOSED_BETA_TASK,
+  foundationPredecessor?: string,
+  foundationNextAction?: string,
 ): string {
   const lines = [
     GENERATED_HEADER,
@@ -337,18 +360,27 @@ export function renderDashboard(
     }
   }
 
-  lines.push("", "## Engineering Foundation", "", `- ${foundationAuthorization}`);
+  lines.push("", "## Engineering Foundation", "");
+  if (foundationPredecessor) {
+    lines.push(
+      `- Frozen Predecessor: ${foundationPredecessor}`,
+      `- Current Construction: ${foundationAuthorization}`,
+      "- Human Freeze Decision — PENDING",
+    );
+  } else {
+    lines.push(`- ${foundationAuthorization}`);
+  }
 
   const m6 = results.find((result) => result.milestone === "M6");
   if (m6?.gate === "GREEN") {
     const allowedSteps = [
-      foundationAuthorization === AUTHORIZED_EF0_A4_A_STATUS
+      foundationNextAction ?? (foundationAuthorization === AUTHORIZED_EF0_A4_A_STATUS
         ? AUTHORIZED_EF0_A4_A_STEP
         : foundationAuthorization === FROZEN_EF0_A3_STATUS
           ? EF0_A4_AUTHORIZATION_REQUEST_STEP
         : foundationAuthorization === FROZEN_EF0_A2_STATUS
           ? EF0_A3_AUTHORIZATION_REQUEST_STEP
-          : foundationAuthorization,
+          : foundationAuthorization),
     ];
     if (closedBetaAuthorization !== NO_AUTHORIZED_CLOSED_BETA_TASK) {
       allowedSteps.push(closedBetaAuthorization);
@@ -590,39 +622,151 @@ function lockedResult(milestone: string): ProductMilestoneGateResult {
   };
 }
 
-function readFoundationAuthorization(cwd: string): string {
+function readFoundationState(cwd: string): FoundationGovernanceState {
   const path = join(cwd, FOUNDATION_REGISTRY_PATH);
   if (!existsSync(path)) {
-    return NO_AUTHORIZED_FOUNDATION_STEP;
+    return {
+      authorization: NO_AUTHORIZED_FOUNDATION_STEP,
+      nextAction: NO_AUTHORIZED_FOUNDATION_STEP,
+    };
   }
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isMigratedEF0A4ARegistry(parsed)) {
+      return {
+        authorization: IMPLEMENTED_EF0_A4_A_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        nextAction: EF0_A4_A_FREEZE_DECISION_STEP,
+      };
+    }
+
     const entries = Array.isArray(parsed) ? parsed : [parsed];
     if (entries.length !== 1) {
-      return NO_AUTHORIZED_FOUNDATION_STEP;
+      return {
+        authorization: NO_AUTHORIZED_FOUNDATION_STEP,
+        nextAction: NO_AUTHORIZED_FOUNDATION_STEP,
+      };
     }
 
     if (isAuthorizedEF0A4AWorkUnit(entries[0])) {
-      return AUTHORIZED_EF0_A4_A_STATUS;
+      return {
+        authorization: AUTHORIZED_EF0_A4_A_STATUS,
+        nextAction: AUTHORIZED_EF0_A4_A_STEP,
+      };
     }
 
     if (isFrozenEF0A3WorkUnit(entries[0])) {
-      return FROZEN_EF0_A3_STATUS;
+      return {
+        authorization: FROZEN_EF0_A3_STATUS,
+        nextAction: EF0_A4_AUTHORIZATION_REQUEST_STEP,
+      };
     }
 
     if (isFrozenEF0A2WorkUnit(entries[0])) {
-      return FROZEN_EF0_A2_STATUS;
+      return {
+        authorization: FROZEN_EF0_A2_STATUS,
+        nextAction: EF0_A3_AUTHORIZATION_REQUEST_STEP,
+      };
     }
 
     if (!isAuthorizedFoundationWorkUnit(entries[0])) {
-      return NO_AUTHORIZED_FOUNDATION_STEP;
+      return {
+        authorization: NO_AUTHORIZED_FOUNDATION_STEP,
+        nextAction: NO_AUTHORIZED_FOUNDATION_STEP,
+      };
     }
 
-    return entries[0].id === "EF0-A2" ? AUTHORIZED_EF0_A2_STEP : AUTHORIZED_FOUNDATION_STEP;
+    const authorization =
+      entries[0].id === "EF0-A2" ? AUTHORIZED_EF0_A2_STEP : AUTHORIZED_FOUNDATION_STEP;
+    return { authorization, nextAction: authorization };
   } catch {
-    return NO_AUTHORIZED_FOUNDATION_STEP;
+    return {
+      authorization: NO_AUTHORIZED_FOUNDATION_STEP,
+      nextAction: NO_AUTHORIZED_FOUNDATION_STEP,
+    };
   }
+}
+
+function isMigratedEF0A4ARegistry(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const registry = value as Record<string, unknown>;
+  if (
+    Object.keys(registry).sort().join("\n") !==
+      ["currentConstruction", "frozenPredecessor", "schemaVersion"].join("\n") ||
+    registry.schemaVersion !== "2.0.0" ||
+    !isFrozenEF0A3WorkUnit(registry.frozenPredecessor)
+  ) {
+    return false;
+  }
+
+  const current = registry.currentConstruction;
+  if (typeof current !== "object" || current === null || Array.isArray(current)) {
+    return false;
+  }
+
+  const workUnit = current as Record<string, unknown>;
+  const expectedKeys = [
+    "allowedStep",
+    "authority",
+    "authorizationBaseline",
+    "authorizationRecord",
+    "authorizationStatus",
+    "evidenceRecord",
+    "freezeStatus",
+    "id",
+    "implementationBaseline",
+    "implementationReport",
+    "migrationAuthorizationRecord",
+    "name",
+    "phase",
+    "restrictions",
+    "scope",
+  ];
+  const restrictions = workUnit.restrictions;
+
+  return (
+    Object.keys(workUnit).sort().join("\n") === expectedKeys.join("\n") &&
+    workUnit.id === "EF0-A4-A" &&
+    workUnit.name === "Application Composition Hardening" &&
+    workUnit.phase === "Phase0" &&
+    workUnit.authorizationBaseline === "992da1c370962486dfdf64aa583a2830443eb262" &&
+    workUnit.implementationBaseline === "e7aa93998de76c7391b31c7185ae04be3d8726d5" &&
+    workUnit.authorizationStatus === "implemented_candidate" &&
+    workUnit.authority === "Human Approved" &&
+    workUnit.scope === "Composition only" &&
+    workUnit.allowedStep === EF0_A4_A_FREEZE_DECISION_STEP &&
+    workUnit.authorizationRecord ===
+      "docs/EngineeringFoundation/EF0-A4-A-Human-Authorization-Record.md" &&
+    workUnit.implementationReport ===
+      "docs/EngineeringFoundation/EF0-A4-A-Implementation-Report.md" &&
+    workUnit.evidenceRecord ===
+      "docs/EngineeringFoundation/EF0-A4-A-Freeze-Evidence-Report.md" &&
+    workUnit.migrationAuthorizationRecord ===
+      "docs/EngineeringFoundation/EF0-A4-A-Governance-State-Migration-Human-Authorization-Record.md" &&
+    workUnit.freezeStatus === "pending_human_decision" &&
+    Array.isArray(restrictions) &&
+    hasExactRestrictions(restrictions, [
+      "No EF0-A2 or EF0-A3 frozen path changes",
+      "No Execution Ownership Migration",
+      "No Existing Flow replacement",
+      "No PlanningCoordinator construction or authority change",
+      "No UI flow changes",
+      "No Repository",
+      "No SwiftData",
+      "No AI Gateway",
+      "No Memory",
+      "No Personal Model",
+      "No Phase 1",
+      "M7 locked",
+      "EF0-A4-B not authorized",
+      "No automatic successor",
+    ])
+  );
 }
 
 function isAuthorizedEF0A4AWorkUnit(value: unknown): boolean {

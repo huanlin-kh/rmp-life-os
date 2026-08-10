@@ -28,14 +28,16 @@ const REGISTRY =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 
 describe("EF0-A2 freeze closure", () => {
-  test("preserves EF0-A2 authority after the registry advances to frozen EF0-A3", () => {
+  test("preserves EF0-A2 authority through the frozen predecessor record", () => {
     const registry = JSON.parse(readFileSync(join(ROOT, REGISTRY), "utf8"));
+    const predecessor = registry.frozenPredecessor;
 
-    expect(registry.id).toBe("EF0-A3");
-    expect(registry.authorizationStatus).toBe("frozen");
-    expect(registry.authority).toBe("Human Approved");
-    expect(registry.restrictions).toContain("EF0-A2 frozen boundary unchanged");
-    expect(registry.restrictions).toContain("M7 locked");
+    expect(predecessor.id).toBe("EF0-A3");
+    expect(predecessor.authorizationStatus).toBe("frozen");
+    expect(predecessor.authority).toBe("Human Approved");
+    expect(predecessor.restrictions).toContain("EF0-A2 frozen boundary unchanged");
+    expect(registry.currentConstruction.id).toBe("EF0-A4-A");
+    expect(registry.currentConstruction.restrictions).toContain("M7 locked");
     expect(readFileSync(join(ROOT, DECISION_RECORD), "utf8")).toContain(BASELINE);
     expect(readFileSync(join(ROOT, DECISION_RECORD), "utf8")).toContain("Status: FROZEN");
   });

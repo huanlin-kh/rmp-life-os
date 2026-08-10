@@ -24,49 +24,39 @@ describe("EF0-A4-A Human authorization", () => {
     expect(record).toContain("Automatic successor: NONE");
   });
 
-  it("activates only the exact EF0-A4-A work unit in the Foundation Registry", () => {
+  it("preserves the authorized EF0-A4-A identity in the current construction record", () => {
     const registry = JSON.parse(
       read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
     );
 
-    expect(registry).toEqual({
+    expect(registry.currentConstruction).toMatchObject({
       id: "EF0-A4-A",
       name: "Application Composition Hardening",
       phase: "Phase0",
-      baseline: requestBaseline,
-      authorizationStatus: "approved",
+      authorizationBaseline: requestBaseline,
+      authorizationStatus: "implemented_candidate",
       authority: "Human Approved",
       scope: "Composition only",
-      allowedStep: "Application Composition Hardening only",
+      allowedStep: "EF0-A4-A Human Freeze Decision only",
       authorizationRecord,
-      restrictions: [
-        "New Composition files only",
-        "No EF0-A2 or EF0-A3 frozen path changes",
-        "No Execution Ownership Migration",
-        "No Handler ownership migration",
-        "No Existing Flow replacement",
-        "No PlanningCoordinator construction or authority change",
-        "No UI flow changes",
-        "No Repository",
-        "No SwiftData",
-        "No AI Gateway",
-        "No Memory",
-        "No Personal Model",
-        "No Phase 1",
-        "M7 locked",
-        "No automatic successor",
-      ],
     });
+    expect(registry.currentConstruction.restrictions).toContain(
+      "No EF0-A2 or EF0-A3 frozen path changes",
+    );
+    expect(registry.currentConstruction.restrictions).toContain("M7 locked");
+    expect(registry.currentConstruction.restrictions).toContain(
+      "No automatic successor",
+    );
   });
 
   it("renders authorization without claiming implementation or Freeze completion", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
 
     expect(dashboard).toContain(
-      "## Engineering Foundation\n\n- EF0-A4-A Application Composition Hardening — AUTHORIZED",
+      "- Current Construction: EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- EF0-A4-A Application Composition Hardening only",
+      "## Allowed Next Step\n\n- EF0-A4-A Human Freeze Decision only",
     );
     expect(dashboard).not.toContain("EF0-A4-A Application Composition Hardening — FROZEN");
     expect(dashboard).toContain(

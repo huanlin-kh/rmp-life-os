@@ -33,12 +33,12 @@ describe("EF0-A3 Human Freeze Decision", () => {
     expect(closure).toContain("EF0-A4 Authorization Request only");
   });
 
-  it("promotes the Foundation Registry to the exact frozen EF0-A3 boundary", () => {
+  it("preserves the exact frozen EF0-A3 boundary as the predecessor", () => {
     const registry = JSON.parse(
       read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
     ) as Record<string, unknown>;
 
-    expect(registry).toEqual({
+    expect(registry.frozenPredecessor).toEqual({
       id: "EF0-A3",
       name: "Application Boundary Foundation",
       phase: "Phase0",
@@ -67,22 +67,25 @@ describe("EF0-A3 Human Freeze Decision", () => {
     });
   });
 
-  it("renders the frozen state and request-only successor through the generated Dashboard", () => {
+  it("renders EF0-A3 frozen beside the current EF0-A4-A candidate", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
 
     expect(dashboard).toContain(
-      "## Engineering Foundation\n\n- EF0-A3 Application Boundary — FROZEN",
+      "- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- EF0-A4 Authorization Request only",
+      "- Current Construction: EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE",
     );
-    expect(dashboard).not.toContain("EF0-A4 Application Foundation — AUTHORIZED");
+    expect(dashboard).toContain(
+      "## Allowed Next Step\n\n- EF0-A4-A Human Freeze Decision only",
+    );
+    expect(dashboard).not.toContain("EF0-A4-B — AUTHORIZED");
     expect(dashboard).toContain(
       "| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |",
     );
   });
 
-  it("fails closed unless the Gate recognizes the exact EF0-A3 frozen registry", () => {
+  it("recognizes EF0-A3 as frozen predecessor without granting successor authority", () => {
     const fixtureRoot = mkdtempSync(join(tmpdir(), "ef0-a3-freeze-gate-"));
     try {
       mkdirSync(join(fixtureRoot, "docs/EngineeringFoundation"), { recursive: true });
@@ -104,8 +107,14 @@ describe("EF0-A3 Human Freeze Decision", () => {
         writeDashboard: false,
       });
 
-      expect(result.foundationAuthorization).toBe(
+      expect(result.foundationPredecessor).toBe(
         "EF0-A3 Application Boundary — FROZEN",
+      );
+      expect(result.foundationAuthorization).toBe(
+        "EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE",
+      );
+      expect(result.foundationNextAction).toBe(
+        "EF0-A4-A Human Freeze Decision only",
       );
       expect(result.gate).toBe("LOCKED");
     } finally {

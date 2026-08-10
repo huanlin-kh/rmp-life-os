@@ -18,7 +18,9 @@
 
 ## Engineering Foundation
 
-- EF0-A4-A Application Composition Hardening — AUTHORIZED
+- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN
+- Current Construction: EF0-A4-A Application Composition Hardening — IMPLEMENTED CANDIDATE
+- Human Freeze Decision — PENDING
 
 ## Golden Dataset
 
@@ -32,7 +34,7 @@
 
 ## Allowed Next Step
 
-- EF0-A4-A Application Composition Hardening only
+- EF0-A4-A Human Freeze Decision only
 - CBP-UI-001 Problem Solver Action Home only
 
 ## Forbidden

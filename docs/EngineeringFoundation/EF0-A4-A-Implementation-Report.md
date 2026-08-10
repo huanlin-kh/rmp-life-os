@@ -1,6 +1,6 @@
 # EF0-A4-A Implementation Report
 
-Date: 2026-08-09  
+Date: 2026-08-10
 Authorization: APPROVED  
 Implementation commit: `e7aa93998`  
 Construction scope: Application Composition Hardening only
@@ -75,20 +75,13 @@ The implementation commit contains only the nine authorized new assets listed ab
 
 | Validation | Result |
 | --- | --- |
-| EF0-A4-A focused tests | PASS — 8/8 |
+| EF0-A4-A focused tests | PASS — 11/11 |
 | TypeScript `tsc --noEmit` | PASS |
 | iOS Debug simulator build | PASS — `BUILD SUCCEEDED` |
 | Governance Gate | GREEN |
-| Full Vitest regression | **FAIL — 1703/1709 PASS; 6 stale governance assertions failed** |
+| Full Vitest regression | PASS — 187 files, 1712/1712 tests |
 
-The six full-regression failures do not execute or inspect the new Composition runtime. They are historical governance assertions in four existing test files that still require the single Foundation Registry/Dashboard to equal the prior EF0-A3-only state after EF0-A4-A authorization advanced it:
-
-- `tests/kernel/ef0-a2-application-contract/ef0-a2-freeze.acceptance.test.ts`
-- `tests/kernel/ef0-a3-application-boundary/boundary-validation.test.ts`
-- `tests/kernel/ef0-a3-application-boundary/ef0-a3-freeze-closure.acceptance.test.ts`
-- `tests/kernel/product-architecture-v2-authority-hygiene.acceptance.test.ts`
-
-Changing those frozen/predecessor validation files is outside the approved EF0-A4-A new-file allowlist, so this construction unit records the conflict and does not rewrite them.
+The separately authorized EF0-A4-A Governance State Migration now distinguishes the immutable EF0-A3 frozen predecessor from the current EF0-A4-A implemented candidate. Historical tests continue validating their original Freeze Records while reading the current construction state from the migrated Registry.
 
 ## 4. EF0-A4-A Freeze Criteria
 
@@ -102,23 +95,23 @@ Changing those frozen/predecessor validation files is outside the approved EF0-A
 | TypeScript passes | PASS |
 | iOS Debug build succeeds | PASS |
 | Governance Gate is GREEN | PASS |
-| Full regression passes | **BLOCKED** |
+| Full regression passes | PASS |
 
 ## Final State
 
 ```text
 EF0-A4-A Implementation
-IMPLEMENTED CANDIDATE
+COMPLETE
 
 ↓
 
 Freeze Criteria
-BLOCKED — historical governance-state assertions require separate authority
+PASS
 
 ↓
 
 Human Freeze Decision
-NOT YET ADMISSIBLE
+PENDING
 ```
 
 EF0-A4-B is NOT AUTHORIZED and has not been entered.
