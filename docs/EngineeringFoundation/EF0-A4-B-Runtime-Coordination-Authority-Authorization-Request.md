@@ -214,8 +214,8 @@ Freeze Authority
 NOT GRANTED
 
 Freeze Criteria
-PENDING REVIEW
+PASS
 
 Human Freeze Decision
-NOT YET
+PENDING
 ```

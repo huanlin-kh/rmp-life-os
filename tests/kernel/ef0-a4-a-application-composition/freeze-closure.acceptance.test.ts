@@ -77,12 +77,12 @@ describe("EF0-A4-A Human Freeze Decision", () => {
       "EF0-A4-B Runtime Coordination Authority Foundation — COMPLETE CANDIDATE",
     );
     expect(result.foundationNextAction).toBe(
-      "EF0-A4-B Freeze Review only",
+      "EF0-A4-B Human Freeze Decision only",
     );
     expect(dashboard).toContain(
       "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
-    expect(dashboard).not.toContain("Human Freeze Decision — PENDING");
+    expect(dashboard).toContain("Human Freeze Decision — PENDING");
     expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
   });
 

@@ -76,7 +76,7 @@ describe("EF0-A4-A governance state migration", () => {
       "EF0-A4-B Runtime Coordination Authority Foundation — COMPLETE CANDIDATE",
     );
     expect(result.foundationNextAction).toBe(
-      "EF0-A4-B Freeze Review only",
+      "EF0-A4-B Human Freeze Decision only",
     );
     expect(dashboard).toContain(
       "- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN",
@@ -84,9 +84,9 @@ describe("EF0-A4-A governance state migration", () => {
     expect(dashboard).toContain(
       "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
-    expect(dashboard).not.toContain("- Human Freeze Decision — PENDING");
+    expect(dashboard).toContain("- Human Freeze Decision — PENDING");
     expect(dashboard).toContain(
-      "- EF0-A4-B Freeze Review only",
+      "- EF0-A4-B Human Freeze Decision only",
     );
     expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
   });

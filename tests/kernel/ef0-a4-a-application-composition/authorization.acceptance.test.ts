@@ -56,7 +56,7 @@ describe("EF0-A4-A Human authorization", () => {
       "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- EF0-A4-B Freeze Review only",
+      "## Allowed Next Step\n\n- EF0-A4-B Human Freeze Decision only",
     );
     expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
     expect(dashboard).toContain(

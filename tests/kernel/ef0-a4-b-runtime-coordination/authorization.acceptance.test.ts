@@ -63,10 +63,10 @@ describe("EF0-A4-B Human authorization", () => {
       implementationBaseline,
       implementationStatus: "complete_candidate",
       activationStatus: "not_authorized",
-      freezeStatus: "pending_review",
+      freezeStatus: "review_passed",
       authority: "Human Approved",
       scope: "Non-activating Runtime Coordination Authority Foundation only",
-      allowedStep: "EF0-A4-B Freeze Review only",
+      allowedStep: "EF0-A4-B Human Freeze Decision only",
       authorizationRecord,
       architectureReview,
       implementationReport,
@@ -97,14 +97,16 @@ describe("EF0-A4-B Human authorization", () => {
     expect(result.foundationAuthorization).toBe(
       "EF0-A4-B Runtime Coordination Authority Foundation — COMPLETE CANDIDATE",
     );
-    expect(result.foundationNextAction).toBe("EF0-A4-B Freeze Review only");
+    expect(result.foundationFreezeCriteria).toBe("PASS");
+    expect(result.foundationHumanFreezeDecision).toBe("PENDING");
+    expect(result.foundationNextAction).toBe("EF0-A4-B Human Freeze Decision only");
     expect(dashboard).toContain(
       "- Current Construction: EF0-A4-B Runtime Coordination Authority Foundation — COMPLETE CANDIDATE",
     );
     expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
-    expect(dashboard).toContain("- Freeze Criteria — PENDING REVIEW");
-    expect(dashboard).toContain("- Human Freeze Decision — NOT YET");
-    expect(dashboard).toContain("- EF0-A4-B Freeze Review only");
+    expect(dashboard).toContain("- Freeze Criteria — PASS");
+    expect(dashboard).toContain("- Human Freeze Decision — PENDING");
+    expect(dashboard).toContain("- EF0-A4-B Human Freeze Decision only");
     expect(dashboard).not.toContain("EF0-A4-B Runtime Coordination Authority Foundation — FROZEN");
     expect(dashboard).toContain(
       "| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |",
@@ -121,7 +123,7 @@ describe("EF0-A4-B Human authorization", () => {
     expect(report).toContain(`Implementation Baseline: \`${implementationBaseline}\``);
     expect(report).toContain("Implementation: COMPLETE CANDIDATE");
     expect(report).toContain("Production Activation: NOT AUTHORIZED");
-    expect(evidence).toContain("Freeze Criteria: PENDING REVIEW");
-    expect(evidence).toContain("Human Freeze Decision: NOT YET");
+    expect(evidence).toContain("Freeze Criteria: PASS");
+    expect(evidence).toContain("Human Freeze Decision: PENDING");
   });
 });
