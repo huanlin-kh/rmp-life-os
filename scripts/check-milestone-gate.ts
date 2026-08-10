@@ -72,6 +72,7 @@ type ProductMilestoneGateResult = {
 export type MilestoneGateResult = ProductMilestoneGateResult & {
   foundationAuthorization: string;
   foundationPredecessor?: string;
+  foundationFrozenFoundation?: string;
   foundationNextAction: string;
   closedBetaAuthorization: string;
 };
@@ -79,6 +80,7 @@ export type MilestoneGateResult = ProductMilestoneGateResult & {
 type FoundationGovernanceState = {
   authorization: string;
   predecessor?: string;
+  frozenFoundation?: string;
   nextAction: string;
 };
 
@@ -101,6 +103,10 @@ const EF0_A4_A_FREEZE_DECISION_STEP = "EF0-A4-A Human Freeze Decision only";
 const FROZEN_EF0_A4_A_STATUS =
   "EF0-A4-A Application Composition Hardening — FROZEN";
 const EF0_A4_B_AUTHORIZATION_REQUEST_STEP = "EF0-A4-B Authorization Request only";
+const AUTHORIZED_EF0_A4_B_STATUS =
+  "EF0-A4-B Runtime Coordination Authority Foundation — AUTHORIZED";
+const AUTHORIZED_EF0_A4_B_STEP =
+  "EF0-A4-B Runtime Coordination Authority Foundation only";
 const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
 const AUTHORIZED_CBP_UI_STEP = "CBP-UI-001 Problem Solver Action Home only";
 const NO_AUTHORIZED_CLOSED_BETA_TASK = "NO_AUTHORIZED_CLOSED_BETA_TASK";
@@ -297,6 +303,9 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
     ...(foundationState.predecessor
       ? { foundationPredecessor: foundationState.predecessor }
       : {}),
+    ...(foundationState.frozenFoundation
+      ? { foundationFrozenFoundation: foundationState.frozenFoundation }
+      : {}),
     foundationNextAction: foundationState.nextAction,
     closedBetaAuthorization,
   };
@@ -318,6 +327,7 @@ export function checkMilestoneGate(milestone: string, options: GateOptions = {})
         closedBetaAuthorization,
         foundationState.predecessor,
         foundationState.nextAction,
+        foundationState.frozenFoundation,
       ),
     );
   }
@@ -331,6 +341,7 @@ export function renderDashboard(
   closedBetaAuthorization = NO_AUTHORIZED_CLOSED_BETA_TASK,
   foundationPredecessor?: string,
   foundationNextAction?: string,
+  foundationFrozenFoundation?: string,
 ): string {
   const lines = [
     GENERATED_HEADER,
@@ -366,7 +377,13 @@ export function renderDashboard(
   lines.push("", "## Engineering Foundation", "");
   if (foundationPredecessor) {
     lines.push(`- Frozen Predecessor: ${foundationPredecessor}`);
-    if (foundationAuthorization === FROZEN_EF0_A4_A_STATUS) {
+    if (foundationFrozenFoundation) {
+      lines.push(
+        `- Frozen Foundation: ${foundationFrozenFoundation}`,
+        `- Current Construction: ${foundationAuthorization}`,
+        "- Production Activation — NOT AUTHORIZED",
+      );
+    } else if (foundationAuthorization === FROZEN_EF0_A4_A_STATUS) {
       lines.push(`- Current Foundation: ${foundationAuthorization}`);
     } else {
       lines.push(
@@ -641,6 +658,15 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
 
+    if (isAuthorizedEF0A4BRegistry(parsed)) {
+      return {
+        authorization: AUTHORIZED_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        nextAction: AUTHORIZED_EF0_A4_B_STEP,
+      };
+    }
+
     if (isFrozenEF0A4ARegistry(parsed)) {
       return {
         authorization: FROZEN_EF0_A4_A_STATUS,
@@ -702,6 +728,101 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
       nextAction: NO_AUTHORIZED_FOUNDATION_STEP,
     };
   }
+}
+
+function isAuthorizedEF0A4BRegistry(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const registry = value as Record<string, unknown>;
+  if (
+    Object.keys(registry).sort().join("\n") !==
+      [
+        "currentConstruction",
+        "frozenFoundation",
+        "frozenPredecessor",
+        "schemaVersion",
+      ].join("\n") ||
+    registry.schemaVersion !== "3.0.0" ||
+    !isFrozenEF0A4ARegistry({
+      schemaVersion: "2.0.0",
+      frozenPredecessor: registry.frozenPredecessor,
+      currentConstruction: registry.frozenFoundation,
+    })
+  ) {
+    return false;
+  }
+
+  const current = registry.currentConstruction;
+  if (typeof current !== "object" || current === null || Array.isArray(current)) {
+    return false;
+  }
+
+  const workUnit = current as Record<string, unknown>;
+  const expectedKeys = [
+    "activationStatus",
+    "allowedStep",
+    "authority",
+    "authorizationBaseline",
+    "authorizationRecord",
+    "authorizationRequest",
+    "authorizationStatus",
+    "designRecord",
+    "freezeStatus",
+    "id",
+    "implementationStatus",
+    "name",
+    "phase",
+    "restrictions",
+    "scope",
+  ];
+  const restrictions = workUnit.restrictions;
+
+  return (
+    Object.keys(workUnit).sort().join("\n") === expectedKeys.join("\n") &&
+    workUnit.id === "EF0-A4-B" &&
+    workUnit.name === "Runtime Coordination Authority Foundation" &&
+    workUnit.phase === "Phase0" &&
+    workUnit.authorizationBaseline ===
+      "7470584b46edc2d5c0e5f07d1401935e2c5dcad8" &&
+    workUnit.authorizationStatus === "approved" &&
+    workUnit.implementationStatus === "not_started" &&
+    workUnit.activationStatus === "not_authorized" &&
+    workUnit.freezeStatus === "not_granted" &&
+    workUnit.authority === "Human Approved" &&
+    workUnit.scope ===
+      "Non-activating Runtime Coordination Authority Foundation only" &&
+    workUnit.allowedStep === AUTHORIZED_EF0_A4_B_STEP &&
+    workUnit.authorizationRequest ===
+      "docs/EngineeringFoundation/EF0-A4-B-Runtime-Coordination-Authority-Authorization-Request.md" &&
+    workUnit.authorizationRecord ===
+      "docs/EngineeringFoundation/EF0-A4-B-Human-Authorization-Record.md" &&
+    workUnit.designRecord ===
+      "docs/superpowers/specs/2026-08-10-ef0-a4-b-runtime-coordination-authority-design.md" &&
+    Array.isArray(restrictions) &&
+    hasExactRestrictions(restrictions, [
+      "New EF0-A4-B assets only",
+      "No production activation",
+      "No EF0-A2, EF0-A3, or EF0-A4-A frozen path changes",
+      "No SwiftUI or active flow integration",
+      "No production Existing Flow adapter",
+      "No PlanningCoordinator construction, reference, wrapping, or authority change",
+      "No Intent semantic interpretation",
+      "No Handler ownership migration",
+      "No Execution Ownership Migration",
+      "No Domain state mutation or commit",
+      "No Store",
+      "No Repository",
+      "No SwiftData",
+      "No AI Gateway",
+      "No Memory",
+      "No Personal Model",
+      "No Phase 1",
+      "M7 locked",
+      "No automatic successor",
+    ])
+  );
 }
 
 function isFrozenEF0A4ARegistry(value: unknown): boolean {

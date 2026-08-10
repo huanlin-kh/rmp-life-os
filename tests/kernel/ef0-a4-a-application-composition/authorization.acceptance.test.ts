@@ -29,7 +29,7 @@ describe("EF0-A4-A Human authorization", () => {
       read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
     );
 
-    expect(registry.currentConstruction).toMatchObject({
+    expect(registry.frozenFoundation).toMatchObject({
       id: "EF0-A4-A",
       name: "Application Composition Hardening",
       phase: "Phase0",
@@ -40,25 +40,25 @@ describe("EF0-A4-A Human authorization", () => {
       allowedStep: "EF0-A4-B Authorization Request only",
       authorizationRecord,
     });
-    expect(registry.currentConstruction.restrictions).toContain(
+    expect(registry.frozenFoundation.restrictions).toContain(
       "No EF0-A2 or EF0-A3 frozen path changes",
     );
-    expect(registry.currentConstruction.restrictions).toContain("M7 locked");
-    expect(registry.currentConstruction.restrictions).toContain(
+    expect(registry.frozenFoundation.restrictions).toContain("M7 locked");
+    expect(registry.frozenFoundation.restrictions).toContain(
       "No automatic successor",
     );
   });
 
-  it("renders the later Human Freeze without granting EF0-A4-B implementation", () => {
+  it("renders the later authorization without granting production activation", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
 
     expect(dashboard).toContain(
-      "- Current Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
+      "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- EF0-A4-B Authorization Request only",
+      "## Allowed Next Step\n\n- EF0-A4-B Runtime Coordination Authority Foundation only",
     );
-    expect(dashboard).not.toContain("EF0-A4-B — AUTHORIZED");
+    expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
     expect(dashboard).toContain(
       "| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |",
     );

@@ -19,7 +19,9 @@
 ## Engineering Foundation
 
 - Frozen Predecessor: EF0-A3 Application Boundary — FROZEN
-- Current Foundation: EF0-A4-A Application Composition Hardening — FROZEN
+- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN
+- Current Construction: EF0-A4-B Runtime Coordination Authority Foundation — AUTHORIZED
+- Production Activation — NOT AUTHORIZED
 
 ## Golden Dataset
 
@@ -33,7 +35,7 @@
 
 ## Allowed Next Step
 
-- EF0-A4-B Authorization Request only
+- EF0-A4-B Runtime Coordination Authority Foundation only
 - CBP-UI-001 Problem Solver Action Home only
 
 ## Forbidden

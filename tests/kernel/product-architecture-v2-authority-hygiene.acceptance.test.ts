@@ -90,9 +90,11 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       "- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN",
     );
     expect(dashboard).toContain(
-      "- Current Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
+      "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
-    expect(dashboard).toContain("- EF0-A4-B Authorization Request only");
+    expect(dashboard).toContain(
+      "- EF0-A4-B Runtime Coordination Authority Foundation only",
+    );
     expect(dashboard).not.toContain("- EF0-A2 Application Contract only");
     expect(dashboard).toContain("- CBP-UI-001 Problem Solver Action Home only");
   });

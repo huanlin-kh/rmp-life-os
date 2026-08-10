@@ -33,14 +33,14 @@ describe("EF0-A4-A Human Freeze Decision", () => {
     expect(closure).toContain("EF0-A4-B Authorization Request only");
   });
 
-  it("promotes only the current construction record to frozen", () => {
+  it("preserves EF0-A4-A as the frozen foundation", () => {
     const registry = JSON.parse(read(registryPath));
 
     expect(registry.frozenPredecessor).toMatchObject({
       id: "EF0-A3",
       authorizationStatus: "frozen",
     });
-    expect(registry.currentConstruction).toMatchObject({
+    expect(registry.frozenFoundation).toMatchObject({
       id: "EF0-A4-A",
       implementationBaseline,
       freezeBaseline,
@@ -51,15 +51,15 @@ describe("EF0-A4-A Human Freeze Decision", () => {
       freezeRecord,
       closureReport,
     });
-    expect(registry.currentConstruction.restrictions).toContain(
+    expect(registry.frozenFoundation.restrictions).toContain(
       "EF0-A4-B implementation not authorized",
     );
-    expect(registry.currentConstruction.restrictions).toContain(
+    expect(registry.frozenFoundation.restrictions).toContain(
       "No automatic successor",
     );
   });
 
-  it("renders the frozen state and request-only successor through the Gate", () => {
+  it("renders the frozen state beneath the separately authorized successor", () => {
     const result = checkMilestoneGate("M7", {
       cwd: root,
       runCommands: false,
@@ -70,18 +70,20 @@ describe("EF0-A4-A Human Freeze Decision", () => {
     expect(result.foundationPredecessor).toBe(
       "EF0-A3 Application Boundary — FROZEN",
     );
-    expect(result.foundationAuthorization).toBe(
+    expect(result.foundationFrozenFoundation).toBe(
       "EF0-A4-A Application Composition Hardening — FROZEN",
     );
+    expect(result.foundationAuthorization).toBe(
+      "EF0-A4-B Runtime Coordination Authority Foundation — AUTHORIZED",
+    );
     expect(result.foundationNextAction).toBe(
-      "EF0-A4-B Authorization Request only",
+      "EF0-A4-B Runtime Coordination Authority Foundation only",
     );
     expect(dashboard).toContain(
-      "- Current Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
+      "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).not.toContain("Human Freeze Decision — PENDING");
-    expect(dashboard).toContain("- EF0-A4-B Authorization Request only");
-    expect(dashboard).not.toContain("EF0-A4-B — AUTHORIZED");
+    expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
   });
 
   it("keeps the frozen Composition implementation byte-governed", () => {

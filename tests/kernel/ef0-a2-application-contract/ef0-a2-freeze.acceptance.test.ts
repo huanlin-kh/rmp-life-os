@@ -36,8 +36,10 @@ describe("EF0-A2 freeze closure", () => {
     expect(predecessor.authorizationStatus).toBe("frozen");
     expect(predecessor.authority).toBe("Human Approved");
     expect(predecessor.restrictions).toContain("EF0-A2 frozen boundary unchanged");
-    expect(registry.currentConstruction.id).toBe("EF0-A4-A");
-    expect(registry.currentConstruction.restrictions).toContain("M7 locked");
+    expect(registry.frozenFoundation.id).toBe("EF0-A4-A");
+    expect(registry.frozenFoundation.restrictions).toContain("M7 locked");
+    expect(registry.currentConstruction.id).toBe("EF0-A4-B");
+    expect(registry.currentConstruction.activationStatus).toBe("not_authorized");
     expect(readFileSync(join(ROOT, DECISION_RECORD), "utf8")).toContain(BASELINE);
     expect(readFileSync(join(ROOT, DECISION_RECORD), "utf8")).toContain("Status: FROZEN");
   });

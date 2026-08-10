@@ -67,25 +67,27 @@ describe("EF0-A3 Human Freeze Decision", () => {
     });
   });
 
-  it("renders EF0-A3 frozen beside the later EF0-A4-A foundation", () => {
+  it("renders EF0-A3 and EF0-A4-A frozen beside authorized EF0-A4-B", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
 
     expect(dashboard).toContain(
       "- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN",
     );
     expect(dashboard).toContain(
-      "- Current Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
+      "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- EF0-A4-B Authorization Request only",
+      "## Allowed Next Step\n\n- EF0-A4-B Runtime Coordination Authority Foundation only",
     );
-    expect(dashboard).not.toContain("EF0-A4-B — AUTHORIZED");
+    expect(dashboard).toContain(
+      "- Current Construction: EF0-A4-B Runtime Coordination Authority Foundation — AUTHORIZED",
+    );
     expect(dashboard).toContain(
       "| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |",
     );
   });
 
-  it("recognizes EF0-A3 as frozen predecessor without granting successor authority", () => {
+  it("recognizes EF0-A3 as frozen predecessor without granting activation authority", () => {
     const fixtureRoot = mkdtempSync(join(tmpdir(), "ef0-a3-freeze-gate-"));
     try {
       mkdirSync(join(fixtureRoot, "docs/EngineeringFoundation"), { recursive: true });
@@ -110,11 +112,14 @@ describe("EF0-A3 Human Freeze Decision", () => {
       expect(result.foundationPredecessor).toBe(
         "EF0-A3 Application Boundary — FROZEN",
       );
-      expect(result.foundationAuthorization).toBe(
+      expect(result.foundationFrozenFoundation).toBe(
         "EF0-A4-A Application Composition Hardening — FROZEN",
       );
+      expect(result.foundationAuthorization).toBe(
+        "EF0-A4-B Runtime Coordination Authority Foundation — AUTHORIZED",
+      );
       expect(result.foundationNextAction).toBe(
-        "EF0-A4-B Authorization Request only",
+        "EF0-A4-B Runtime Coordination Authority Foundation only",
       );
       expect(result.gate).toBe("LOCKED");
     } finally {

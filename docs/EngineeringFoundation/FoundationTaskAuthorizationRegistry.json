@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0.0",
+  "schemaVersion": "3.0.0",
   "frozenPredecessor": {
     "id": "EF0-A3",
     "name": "Application Boundary Foundation",
@@ -26,7 +26,7 @@
       "No automatic successor"
     ]
   },
-  "currentConstruction": {
+  "frozenFoundation": {
     "id": "EF0-A4-A",
     "name": "Application Composition Hardening",
     "phase": "Phase0",
@@ -58,6 +58,43 @@
       "No Phase 1",
       "M7 locked",
       "EF0-A4-B implementation not authorized",
+      "No automatic successor"
+    ]
+  },
+  "currentConstruction": {
+    "id": "EF0-A4-B",
+    "name": "Runtime Coordination Authority Foundation",
+    "phase": "Phase0",
+    "authorizationBaseline": "7470584b46edc2d5c0e5f07d1401935e2c5dcad8",
+    "authorizationStatus": "approved",
+    "implementationStatus": "not_started",
+    "activationStatus": "not_authorized",
+    "freezeStatus": "not_granted",
+    "authority": "Human Approved",
+    "scope": "Non-activating Runtime Coordination Authority Foundation only",
+    "allowedStep": "EF0-A4-B Runtime Coordination Authority Foundation only",
+    "authorizationRequest": "docs/EngineeringFoundation/EF0-A4-B-Runtime-Coordination-Authority-Authorization-Request.md",
+    "authorizationRecord": "docs/EngineeringFoundation/EF0-A4-B-Human-Authorization-Record.md",
+    "designRecord": "docs/superpowers/specs/2026-08-10-ef0-a4-b-runtime-coordination-authority-design.md",
+    "restrictions": [
+      "New EF0-A4-B assets only",
+      "No production activation",
+      "No EF0-A2, EF0-A3, or EF0-A4-A frozen path changes",
+      "No SwiftUI or active flow integration",
+      "No production Existing Flow adapter",
+      "No PlanningCoordinator construction, reference, wrapping, or authority change",
+      "No Intent semantic interpretation",
+      "No Handler ownership migration",
+      "No Execution Ownership Migration",
+      "No Domain state mutation or commit",
+      "No Store",
+      "No Repository",
+      "No SwiftData",
+      "No AI Gateway",
+      "No Memory",
+      "No Personal Model",
+      "No Phase 1",
+      "M7 locked",
       "No automatic successor"
     ]
   }
