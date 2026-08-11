@@ -8,6 +8,7 @@ trap 'rm -f "$TEST_BINARY"' EXIT
 cd "$PROJECT_ROOT"
 xcrun swiftc \
   mylifeos/mylifeos/Models/ProblemSolverActionHomeState.swift \
+  mylifeos/mylifeos/Models/ProblemArchiveWorkspace.swift \
   mylifeos/mylifeos/Models/InsightInitialEntry.swift \
   scripts/test-problem-solver-action-home-state.swift \
   -o "$TEST_BINARY"
