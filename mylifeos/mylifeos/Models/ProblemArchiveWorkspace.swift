@@ -7,6 +7,17 @@ enum ProblemArchiveLayout: String, Codable, CaseIterable, Equatable {
     case calendar
     case note
     case freeform
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(String.self)
+        self = ProblemArchiveLayout(rawValue: rawValue) ?? .freeform
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 struct ProblemArchiveModule: Identifiable, Codable, Equatable {
@@ -16,6 +27,83 @@ struct ProblemArchiveModule: Identifiable, Codable, Equatable {
     var summary: String
     var symbol: String
     var tintName: String
+}
+
+struct ProblemArchiveWorkspace: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let subtitle: String
+    let symbol: String
+}
+
+struct ProblemArchiveSidebarGroup: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let symbol: String
+    let landingWorkspaceID: String
+    let workspaces: [ProblemArchiveWorkspace]
+}
+
+enum ProblemArchiveWorkspaceCatalog {
+    static let groups = [
+        ProblemArchiveSidebarGroup(
+            id: "archive",
+            title: "问题档案",
+            symbol: "folder",
+            landingWorkspaceID: "thesis",
+            workspaces: [
+                ProblemArchiveWorkspace(id: "thesis", title: "毕业论文拖延", subtitle: "问题分析 / 路线 / 行动", symbol: "doc.text"),
+                ProblemArchiveWorkspace(id: "career", title: "转行方向迷茫", subtitle: "方向 / 选择 / 验证", symbol: "location.north"),
+                ProblemArchiveWorkspace(id: "beauty", title: "变美提升计划", subtitle: "目标 / 习惯 / 复盘", symbol: "sparkles"),
+            ]
+        ),
+        ProblemArchiveSidebarGroup(
+            id: "daily",
+            title: "我的日常",
+            symbol: "calendar.badge.checkmark",
+            landingWorkspaceID: "water",
+            workspaces: [
+                ProblemArchiveWorkspace(id: "water", title: "喝水打卡", subtitle: "今日 / 日历 / 复盘", symbol: "drop.fill"),
+                ProblemArchiveWorkspace(id: "exercise", title: "运动打卡", subtitle: "训练 / 记录 / 恢复", symbol: "figure.run"),
+                ProblemArchiveWorkspace(id: "reading", title: "读书打卡", subtitle: "书单 / 摘录 / 复盘", symbol: "book.fill"),
+                ProblemArchiveWorkspace(id: "files", title: "整理资料", subtitle: "收集 / 分类 / 归档", symbol: "folder.fill"),
+                ProblemArchiveWorkspace(id: "bookkeeping", title: "记账", subtitle: "收入 / 支出 / 预算", symbol: "wallet.pass.fill"),
+            ]
+        ),
+        ProblemArchiveSidebarGroup(
+            id: "personal",
+            title: "个人工作台",
+            symbol: "desktopcomputer",
+            landingWorkspaceID: "personal",
+            workspaces: [
+                ProblemArchiveWorkspace(id: "commerce", title: "电商管理", subtitle: "订单 / 库存 / 选品", symbol: "cart.fill"),
+                ProblemArchiveWorkspace(id: "learning", title: "学习技能", subtitle: "课程 / 练习 / 复盘", symbol: "graduationcap.fill"),
+                ProblemArchiveWorkspace(id: "media", title: "自媒体运营", subtitle: "选题 / 发布 / 数据", symbol: "play.rectangle.fill"),
+                ProblemArchiveWorkspace(id: "fertility", title: "备孕准备", subtitle: "检查 / 饮食 / 记录", symbol: "heart.circle.fill"),
+                ProblemArchiveWorkspace(id: "inventory", title: "货架管理", subtitle: "盘点 / 陈列 / 补货", symbol: "shippingbox.fill"),
+            ]
+        ),
+    ]
+
+    static func workspace(id: String) -> ProblemArchiveWorkspace {
+        if id == "personal" {
+            return ProblemArchiveWorkspace(
+                id: "personal",
+                title: "个人工作台",
+                subtitle: "DIY 任何你的工作内容",
+                symbol: "desktopcomputer"
+            )
+        }
+        return groups
+            .flatMap(\.workspaces)
+            .first(where: { $0.id == id })
+            ?? ProblemArchiveWorkspace(
+                id: "personal",
+                title: "个人工作台",
+                subtitle: "DIY 任何你的工作内容",
+                symbol: "desktopcomputer"
+            )
+    }
 }
 
 struct ProblemArchiveWorkspaceState: Codable, Equatable {
@@ -211,6 +299,39 @@ final class ProblemArchiveWorkspaceStore: ObservableObject {
         let removedBeforeDestination = validOffsets.filter { $0 < toOffset }.count
         let destination = max(0, min(selected.count, toOffset - removedBeforeDestination))
         selected.insert(contentsOf: moving, at: destination)
+
+        mutate { state in
+            var replacementIndex = 0
+            for index in state.modules.indices
+            where state.modules[index].workspaceID == state.selectedWorkspaceID {
+                state.modules[index] = selected[replacementIndex]
+                replacementIndex += 1
+            }
+        }
+    }
+
+    func moveModule(id: UUID, before targetID: UUID) {
+        moveModule(id: id, relativeTo: targetID, placeAfter: false)
+    }
+
+    func moveModule(id: UUID, after targetID: UUID) {
+        moveModule(id: id, relativeTo: targetID, placeAfter: true)
+    }
+
+    private func moveModule(id: UUID, relativeTo targetID: UUID, placeAfter: Bool) {
+        guard id != targetID else { return }
+        var selected = modules
+        guard let sourceIndex = selected.firstIndex(where: { $0.id == id }),
+              selected.contains(where: { $0.id == targetID })
+        else {
+            return
+        }
+
+        let moving = selected.remove(at: sourceIndex)
+        guard let destination = selected.firstIndex(where: { $0.id == targetID }) else {
+            return
+        }
+        selected.insert(moving, at: placeAfter ? destination + 1 : destination)
 
         mutate { state in
             var replacementIndex = 0

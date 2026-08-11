@@ -7,6 +7,11 @@ func require(_ condition: @autoclosure () -> Bool, _ message: String) {
     }
 }
 
+final class FailingProblemArchiveRepository: ProblemArchiveRepository {
+    func load() -> ProblemArchiveWorkspaceState { .defaults }
+    func save(_ state: ProblemArchiveWorkspaceState) -> Bool { false }
+}
+
 @main
 struct ProblemSolverActionHomeStateTest {
     static func main() {
@@ -100,6 +105,18 @@ struct ProblemSolverActionHomeStateTest {
             archiveStore.modules.first?.title == "每日喝水",
             "edit must publish the trimmed title immediately"
         )
+        require(
+            !archiveStore.updateModule(id: UUID(), title: "不存在", summary: ""),
+            "editing a missing module must be a no-op"
+        )
+        require(
+            archiveStore.duplicateModule(id: UUID()) == nil,
+            "duplicating a missing module must be a no-op"
+        )
+        require(
+            !archiveStore.deleteModule(id: UUID()),
+            "deleting a missing module must be a no-op"
+        )
 
         let duplicate = archiveStore.duplicateModule(id: createdID)
         require(duplicate?.title == "每日喝水 副本", "duplicate must use a visible suffix")
@@ -109,6 +126,27 @@ struct ProblemSolverActionHomeStateTest {
             archiveStore.modules.first?.id == duplicate?.id,
             "drag ordering must update the selected workspace"
         )
+        archiveStore.moveModule(id: createdID, before: duplicate!.id)
+        require(
+            archiveStore.modules.first?.id == createdID,
+            "grid drag ordering must move a module before its drop target"
+        )
+        archiveStore.moveModule(id: createdID, before: createdID)
+        require(
+            archiveStore.modules.first?.id == createdID,
+            "dropping a module on itself must be a no-op"
+        )
+        archiveStore.moveModule(id: createdID, after: duplicate!.id)
+        require(
+            archiveStore.modules.last?.id == createdID,
+            "dropping below the final card must move a module to the end"
+        )
+        archiveStore.selectWorkspace("personal")
+        require(
+            archiveStore.modules.map(\.title) == ["电商管理", "学习技能", "自媒体运营", "备孕准备", "货架管理"],
+            "sorting one workspace must not reorder another workspace"
+        )
+        archiveStore.selectWorkspace("water")
 
         let restoredArchiveStore = ProblemArchiveWorkspaceStore(repository: archiveRepository)
         require(
@@ -130,6 +168,85 @@ struct ProblemSolverActionHomeStateTest {
         require(
             restoredArchiveStore.modules.map(\.title) == ["每日喝水 副本"],
             "delete must preserve the remaining module"
+        )
+        require(
+            restoredArchiveStore.deleteModule(id: duplicate!.id),
+            "deleting the final module must leave an empty workbench"
+        )
+        require(restoredArchiveStore.modules.isEmpty, "the final deletion must persist")
+        require(
+            restoredArchiveStore.createModule(title: "重新开始", summary: "") != nil,
+            "an emptied workbench must support creating a new module"
+        )
+
+        let corruptSuite = "problem-archive-corrupt-tests-\(UUID().uuidString)"
+        guard let corruptDefaults = UserDefaults(suiteName: corruptSuite) else {
+            fputs("FAIL: isolated corrupt defaults suite must be available\n", stderr)
+            exit(1)
+        }
+        defer { corruptDefaults.removePersistentDomain(forName: corruptSuite) }
+        corruptDefaults.set(
+            Data("not-json".utf8),
+            forKey: UserDefaultsProblemArchiveRepository.storageKey
+        )
+        let corruptStore = ProblemArchiveWorkspaceStore(
+            repository: UserDefaultsProblemArchiveRepository(defaults: corruptDefaults)
+        )
+        require(
+            corruptStore.state == .defaults,
+            "corrupt persisted data must recover to the safe default state"
+        )
+
+        let failingStore = ProblemArchiveWorkspaceStore(
+            repository: FailingProblemArchiveRepository()
+        )
+        require(
+            failingStore.createModule(title: "本地草稿", summary: "") != nil,
+            "a save failure must not discard the in-memory user action"
+        )
+        require(failingStore.saveFailed, "a save failure must be visible to the UI")
+
+        let legacySuite = "problem-archive-legacy-tests-\(UUID().uuidString)"
+        guard let legacyDefaults = UserDefaults(suiteName: legacySuite) else {
+            fputs("FAIL: isolated legacy defaults suite must be available\n", stderr)
+            exit(1)
+        }
+        defer { legacyDefaults.removePersistentDomain(forName: legacySuite) }
+        let unknownLayoutSnapshot = """
+        {
+          "selectedWorkspaceID": "water",
+          "expandedGroupIDs": ["daily"],
+          "layoutByWorkspace": { "water": "future-layout" },
+          "modules": [
+            {
+              "id": "00000000-0000-0000-0000-000000000201",
+              "workspaceID": "water",
+              "title": "用户保留的喝水记录",
+              "summary": "不能被默认数据覆盖",
+              "symbol": "drop.fill",
+              "tintName": "blue"
+            }
+          ]
+        }
+        """
+        legacyDefaults.set(
+            Data(unknownLayoutSnapshot.utf8),
+            forKey: UserDefaultsProblemArchiveRepository.storageKey
+        )
+        let legacyStore = ProblemArchiveWorkspaceStore(
+            repository: UserDefaultsProblemArchiveRepository(defaults: legacyDefaults)
+        )
+        require(
+            legacyStore.state.selectedWorkspaceID == "water",
+            "an unknown historical layout must not reset the selected workspace"
+        )
+        require(
+            legacyStore.selectedLayout == .freeform,
+            "an unknown historical layout must fall back to freeform"
+        )
+        require(
+            legacyStore.modules.first?.title == "用户保留的喝水记录",
+            "an unknown historical layout must preserve user modules"
         )
 
         print("PASS problem solver action home state")

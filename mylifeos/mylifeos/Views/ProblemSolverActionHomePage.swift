@@ -34,6 +34,9 @@ struct ProblemSolverActionHomePage: View {
                     .frame(width: proxy.size.width, height: max(proxy.size.height, referenceHeight * scale))
                     .clipped()
                     .ignoresSafeArea()
+                    .allowsHitTesting(false)
+
+                keyboardDismissBackground
 
                 heroCopy(scale: scale)
                     .position(x: proxy.size.width / 2, y: 442 * scale)
@@ -56,6 +59,14 @@ struct ProblemSolverActionHomePage: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardHeight = 0
         }
+    }
+
+    private var keyboardDismissBackground: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture {
+                inputFocused = false
+            }
     }
 
     private func heroCopy(scale: CGFloat) -> some View {
@@ -82,19 +93,7 @@ struct ProblemSolverActionHomePage: View {
 
     private func inputCard(scale: CGFloat, width: CGFloat, height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            TextField(
-                "不用整理语言，想到什么就说什么……",
-                text: $state.draft,
-                axis: .vertical
-            )
-            .focused($inputFocused)
-            .font(.system(size: 14 * scale, weight: .medium))
-            .foregroundStyle(Color(red: 0.08, green: 0.17, blue: 0.32))
-            .lineLimit(1...4)
-            .submitLabel(.send)
-            .onSubmit(submit)
-            .padding(.horizontal, 20 * scale)
-            .padding(.top, 20 * scale)
+            composerTextField(scale: scale)
 
             Spacer(minLength: 12 * scale)
 
@@ -159,7 +158,7 @@ struct ProblemSolverActionHomePage: View {
         .frame(width: width, height: height)
         .background {
             RoundedRectangle(cornerRadius: 35 * scale, style: .continuous)
-                .fill(Color(red: 0.96, green: 0.98, blue: 1.0).opacity(0.94))
+                .fill(Color(red: 0.96, green: 0.98, blue: 1.0).opacity(0.985))
                 .overlay {
                     RoundedRectangle(cornerRadius: 35 * scale, style: .continuous)
                         .stroke(Color.white.opacity(0.96), lineWidth: 7 * scale)
@@ -173,6 +172,25 @@ struct ProblemSolverActionHomePage: View {
         }
     }
 
+    private func composerTextField(scale: CGFloat) -> some View {
+        let promptColor = Color(red: 0.32, green: 0.40, blue: 0.48)
+        return TextField(
+            "",
+            text: $state.draft,
+            prompt: Text("不用整理语言，想到什么就说什么……")
+                .foregroundStyle(promptColor),
+            axis: .vertical
+        )
+        .focused($inputFocused)
+        .font(.system(size: 14 * scale, weight: .medium))
+        .foregroundStyle(Color(red: 0.08, green: 0.17, blue: 0.32))
+        .lineLimit(1...4)
+        .submitLabel(.send)
+        .onSubmit(submit)
+        .padding(.horizontal, 20 * scale)
+        .padding(.top, 20 * scale)
+    }
+
     private func quickPromptButton(symbol: String, text: String, scale: CGFloat) -> some View {
         Button {
             state.selectQuickPrompt(text)
@@ -183,11 +201,11 @@ struct ProblemSolverActionHomePage: View {
                     .font(.system(size: 13 * scale, weight: .medium))
                     .foregroundStyle(Color(red: 0.05, green: 0.43, blue: 0.88))
                 Text(text)
-                    .font(.system(size: 11.5 * scale, weight: .medium))
+                    .font(.system(size: 10.5 * scale, weight: .medium))
                     .foregroundStyle(Color(red: 0.08, green: 0.22, blue: 0.40))
                     .lineLimit(1)
             }
-            .padding(.horizontal, 10 * scale)
+            .padding(.horizontal, 7 * scale)
             .frame(height: 29 * scale)
             .background(Color(red: 0.93, green: 0.97, blue: 1.0).opacity(0.94), in: Capsule())
         }
@@ -215,70 +233,146 @@ struct ProblemSolverActionHomePage: View {
     }
 }
 
-struct ActionHomeSurfaceSwitcher: View {
-    @Binding var surface: ActionHomeSurface
+/// Owns the small surface subtree that must redraw immediately when the
+/// observable selection changes. Keeping this boundary outside the large
+/// type-erased action-page tree prevents a persisted tap from waiting until
+/// the next app launch before its matching page is mounted.
+struct ActionHomeSurfaceHost<RouteContent: View>: View {
+    @ObservedObject var surfaceStore: ActionHomeSurfaceStore
+    @Binding var problemSolverState: ProblemSolverActionHomeState
+
     let scale: CGFloat
+    let onSubmit: (ProblemSolverSubmission) -> Void
+    let onStartVoice: () -> Void
+    let onSelect: (ActionHomeSurface) -> Void
+    let onSurfaceVisible: (ActionHomeSurface) -> Void
+    @ViewBuilder let routeContent: () -> RouteContent
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            switch surfaceStore.surface {
+            case .actionRoute:
+                routeContent()
+                    .zIndex(1)
+
+            case .problemSolver:
+                ProblemSolverActionHomePage(
+                    state: $problemSolverState,
+                    onSubmit: onSubmit,
+                    onStartVoice: onStartVoice
+                )
+                .zIndex(1)
+
+            case .problemArchive:
+                ProblemArchiveWorkspacePage {
+                    onSelect(.problemSolver)
+                }
+                .zIndex(1)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color.clear)
+        .overlay(alignment: .top) {
+            if surfaceStore.surface != .problemArchive {
+                ZStack(alignment: .topTrailing) {
+                    ActionHomeSurfaceSwitcher(
+                        surface: surfaceStore.surface,
+                        scale: scale,
+                        onSelect: onSelect
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if surfaceStore.surface == .problemSolver {
+                        Button {
+                            onSelect(.problemArchive)
+                        } label: {
+                            HStack(spacing: 4 * scale) {
+                                Image(systemName: "doc.text.magnifyingglass")
+                                    .font(.system(size: 12 * scale, weight: .semibold))
+                                Text("问题档案")
+                                    .font(.system(size: 13 * scale, weight: .bold))
+                            }
+                            .foregroundStyle(Color.white.opacity(0.96))
+                            .frame(width: 88 * scale, height: 34 * scale)
+                            .background(Color.white.opacity(0.16), in: Capsule())
+                            .overlay {
+                                Capsule()
+                                    .stroke(Color.white.opacity(0.42), lineWidth: 0.8 * scale)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, 10 * scale)
+                        .padding(.top, 10 * scale)
+                        .accessibilityLabel("打开问题档案")
+                    }
+                }
+                .padding(.top, 54 * scale)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .allowsHitTesting(true)
+            }
+        }
+        .onAppear { onSurfaceVisible(surfaceStore.surface) }
+        .onChange(of: surfaceStore.surface) { _, surface in
+            onSurfaceVisible(surface)
+        }
+    }
+}
+
+struct ActionHomeSurfaceSwitcher: View {
+    let surface: ActionHomeSurface
+    let scale: CGFloat
+    let onSelect: (ActionHomeSurface) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            tabButton(title: "问题解决AI", target: .problemSolver, showsSparkle: true)
+            tabButton(title: "问题解决AI", target: .problemSolver)
             Rectangle()
-                .fill(Color(red: 0.05, green: 0.18, blue: 0.34).opacity(0.55))
+                .fill(Color.white.opacity(0.28))
                 .frame(width: 1, height: 17 * scale)
                 .padding(.horizontal, 16 * scale)
-            tabButton(title: "行动路径", target: .actionRoute, showsSparkle: false)
+            tabButton(title: "行动路径", target: .actionRoute)
             Spacer(minLength: 8 * scale)
-            Button(action: {}) {
-                HStack(spacing: 7 * scale) {
-                    Image(systemName: "clock.arrow.circlepath")
-                        .font(.system(size: 18 * scale, weight: .semibold))
-                    Text("问题档案")
-                        .font(.system(size: 15 * scale, weight: .semibold))
-                }
-                .foregroundStyle(Color(red: 0.02, green: 0.10, blue: 0.25))
-                .frame(minHeight: 44 * scale)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("问题档案，暂未开放")
         }
         .padding(.horizontal, 27 * scale)
-        .frame(height: 54 * scale)
-        .background(
-            LinearGradient(
-                colors: [.white.opacity(0.16), .white.opacity(0)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
+        .frame(maxWidth: .infinity, minHeight: 54 * scale, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
-    private func tabButton(title: String, target: ActionHomeSurface, showsSparkle: Bool) -> some View {
-        Button {
-            withAnimation(.easeOut(duration: 0.18)) {
-                surface = target
-            }
+    private func tabButton(title: String, target: ActionHomeSurface) -> some View {
+        let isSelected = surface == target
+
+        return Button {
+            onSelect(target)
         } label: {
             VStack(spacing: 7 * scale) {
                 HStack(spacing: 2 * scale) {
                     Text(title)
-                        .font(.system(size: 17 * scale, weight: surface == target ? .bold : .semibold))
-                    if showsSparkle {
+                        .font(.system(size: 17 * scale, weight: isSelected ? .bold : .semibold))
+                    if isSelected {
                         Text("✨")
                             .font(.system(size: 11 * scale))
                             .offset(y: -7 * scale)
                     }
                 }
-                .foregroundStyle(Color(red: 0.02, green: 0.10, blue: 0.25))
+                .foregroundStyle(Color.white.opacity(isSelected ? 1 : 0.65))
 
                 Capsule()
                     .fill(Color(red: 0.05, green: 0.34, blue: 0.94))
-                    .frame(width: surface == target ? 34 * scale : 0, height: 2.5 * scale)
+                    .frame(width: isSelected ? 34 * scale : 0, height: 2.5 * scale)
                     .shadow(color: .white.opacity(0.9), radius: 4 * scale)
             }
-            .frame(minHeight: 44 * scale)
+            .frame(minWidth: 118 * scale, minHeight: 54 * scale)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(surface == target ? .isSelected : [])
+        .highPriorityGesture(
+            TapGesture().onEnded {
+                onSelect(target)
+            }
+        )
+        .accessibilityIdentifier("action-home-tab-\(target.rawValue)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -286,7 +380,11 @@ struct ActionHomeSurfaceSwitcher: View {
     @Previewable @State var state = ProblemSolverActionHomeState()
     ZStack(alignment: .top) {
         ProblemSolverActionHomePage(state: $state, onSubmit: { _ in }, onStartVoice: {})
-        ActionHomeSurfaceSwitcher(surface: $state.surface, scale: UIScreen.main.bounds.width / 426.5)
+        ActionHomeSurfaceSwitcher(
+            surface: .problemSolver,
+            scale: UIScreen.main.bounds.width / 426.5,
+            onSelect: { _ in }
+        )
             .padding(.top, 54)
     }
 }
