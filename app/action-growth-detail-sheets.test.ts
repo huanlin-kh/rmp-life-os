@@ -20,6 +20,21 @@ const growthRulesSource = readFileSync(
 );
 
 describe("action growth detail sheets", () => {
+  it("binds expedition streaks to settled focus rounds rather than active days", () => {
+    const modelStart = layoutSource.indexOf("private func expeditionRouteHomeModel(");
+    const modelEnd = layoutSource.indexOf("private func expeditionRoutePlanItems", modelStart);
+    const modelBody = layoutSource.slice(modelStart, modelEnd);
+
+    expect(modelBody).toContain(
+      "consecutiveRounds: FocusRoundStatsStore.consecutiveSuccessfulCount()",
+    );
+    expect(modelBody).toContain(
+      "highestConsecutiveRounds: FocusRoundStatsStore.highestConsecutiveSuccessfulCount()",
+    );
+    expect(modelBody).not.toContain("consecutiveDays:");
+    expect(modelBody).not.toContain("accumulatedActiveDays");
+  });
+
   it("persists round history and highest consecutive streak", () => {
     expect(roundStatsSource).toContain("struct FocusRoundHistoryItem");
     expect(roundStatsSource).toContain("highestConsecutiveSuccessfulRounds");

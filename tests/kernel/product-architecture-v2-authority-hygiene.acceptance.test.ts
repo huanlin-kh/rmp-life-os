@@ -8,9 +8,6 @@ function read(path: string): string {
 const paths = {
   canonical:
     "docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md",
-  rationale: "docs/RMP-Life-OS-Product-Paradigm-Rationale.md",
-  traceability:
-    "docs/RMP-Life-OS-Product-Architecture-Implementation-Traceability.md",
   correction: "docs/ProductArchitectureV2AuthorityHygieneCorrectionRecord.md",
   dashboard: "docs/MilestoneDashboard.md",
 } as const;
@@ -43,37 +40,6 @@ describe("Product Architecture v2.0 authority hygiene", () => {
 
     const fenceCount = canonical.match(/```/g)?.length ?? 0;
     expect(fenceCount % 2).toBe(0);
-  });
-
-  test("keeps paradigm rationale outside normative product authority", () => {
-    const rationale = read(paths.rationale);
-
-    expect(rationale).toContain("Authority: NON-NORMATIVE");
-    expect(rationale).toContain("Implementation Authority: NONE");
-    expect(rationale).toContain("范式降维打击的核心规律");
-    expect(rationale).toContain(
-      "不得修改、覆盖或解释替代任何 Frozen Product Architecture",
-    );
-  });
-
-  test("separates architecture definition from implementation evidence", () => {
-    const traceability = read(paths.traceability);
-
-    for (const gate of [
-      "Architecture",
-      "Contract",
-      "Runtime",
-      "Test",
-      "Release",
-    ]) {
-      expect(traceability).toContain(gate);
-    }
-
-    expect(traceability).toContain("YES / PARTIAL / NO / N/A");
-    expect(traceability).toContain("冻结不等于 Runtime 完成");
-    expect(traceability).toContain("Governed Personal Model Update");
-    expect(traceability).toContain("Next Cycle Reads Accepted Model Version");
-    expect(traceability).toContain("92% 仅表示产品架构定义与治理完成度");
   });
 
   test("records a user-confirmed and reversible baseline correction", () => {

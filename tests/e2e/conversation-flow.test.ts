@@ -177,6 +177,14 @@ function activeGoal(state: ConversationState) {
   return goal;
 }
 
+function requiredGoalField(value: string | undefined, field: string): string {
+  if (!value) {
+    throw new Error(`Expected active goal ${field}`);
+  }
+
+  return value;
+}
+
 function expectCanonicalFlow(turns: AuditTurn[]) {
   const graphs = new Set(turns.map((turn) => turn.flow.join(" -> ")));
 
@@ -256,10 +264,8 @@ function completePipelineFromResult(state: ConversationState) {
     next,
     runBlueprintRetrievalEngine({
       state: next,
-      resultCandidateId: activeGoal(next).resultCandidateId,
-      verificationTemplateId: activeGoal(next).verificationTemplateId,
-      currentStageId: activeGoal(next).currentStageId,
-      currentGateId: activeGoal(next).currentGateId,
+      currentStageId: requiredGoalField(activeGoal(next).currentStageId, "currentStageId"),
+      currentGateId: requiredGoalField(activeGoal(next).currentGateId, "currentGateId"),
       currentPositionId: currentPositionKnowledgeId(next),
     }),
     changes,

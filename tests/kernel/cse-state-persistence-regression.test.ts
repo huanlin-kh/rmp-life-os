@@ -300,9 +300,11 @@ describe("CSE state persistence regression", () => {
     };
 
     expect(visiblePrompt).toContain("请直接用一句话描述");
-    expect(staleState.currentStep).not.toBe("free_text_pending");
+    const hasPersistedFreeTextState = (state: ConversationState) => state.currentStep === "free_text_pending";
+
+    expect(hasPersistedFreeTextState(staleState)).toBe(false);
     expect(() => {
-      if (visiblePrompt.includes("请直接用一句话描述") && staleState.currentStep !== "free_text_pending") {
+      if (visiblePrompt.includes("请直接用一句话描述") && !hasPersistedFreeTextState(staleState)) {
         throw new Error("UI_TEXT_WITHOUT_CONVERSATION_STATE");
       }
     }).toThrow("UI_TEXT_WITHOUT_CONVERSATION_STATE");

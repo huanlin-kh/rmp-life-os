@@ -41,6 +41,7 @@ struct HomeView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var gameState: GameState
+    @StateObject private var expeditionSemanticStateAuthority: ActionExpeditionSemanticStateAuthority
     @State private var rootPageIdentity: MainTab = .action
     @State private var presentedSecondaryPage: MainTab?
     @State private var worldPresentation: WorldPresentation?
@@ -62,6 +63,9 @@ struct HomeView: View {
     @State private var startingPointErrorText = ""
 
     init() {
+        _expeditionSemanticStateAuthority = StateObject(
+            wrappedValue: ActionExpeditionApplicationComposition.makeSemanticStateAuthority()
+        )
         _showingStarterGuide = State(initialValue: !UserDefaults.standard.bool(forKey: Self.starterGuideSeenKey))
     }
 
@@ -340,6 +344,7 @@ struct HomeView: View {
             selectedTab: $rootPageIdentity
         ) {
             ActionPageContent(
+                expeditionSemanticStateAuthority: expeditionSemanticStateAuthority,
                 onOpenRankDetail: {
                     honorRoute = .rankDetail
                     openSecondaryPage(.honor, source: "action_rank_detail")

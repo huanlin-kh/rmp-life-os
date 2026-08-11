@@ -112,5 +112,20 @@ if !layoutText.contains("recordFocusRoundSessionStartedIfNeeded()") {
 if !layoutText.contains("recordFocusRoundSettlementOutcome(succeeded:") {
     fail("settlement must update 连续行动 outcomes")
 }
+if !layoutText.contains("failedRouteNodeIndices: expeditionSemanticStateAuthority.snapshot.failedRouteNodeIndices") {
+    fail("home route must bind failed nodes through semantic authority")
+}
+if !layoutText.contains("onSelectFirstStepTask: { apply in") {
+    fail("first-step task selection must have a governed callback")
+}
+if !layoutText.contains("onSelectFirstStepDuration: { currentMinutes, apply in") {
+    fail("first-step duration selection must have a governed callback")
+}
+if !layoutText.contains("onStartFocus: { engageAbyss, focusMinutes in") {
+    fail("first-step start must carry abyss choice and exact duration")
+}
+if layoutText.contains("consecutiveDays: max(0, gameState.accumulatedActiveDays)") {
+    fail("active days must not be labeled as consecutive focus rounds")
+}
 
 print("PASS action expedition restored prior home design")
