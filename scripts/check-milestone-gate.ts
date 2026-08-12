@@ -128,6 +128,8 @@ const GATE_1_FREEZE_RESULT_HUMAN_DECISION_STEP =
   "Gate 1 AI Boundary Freeze Result Human Decision only";
 const MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP =
   "MVP-T02 Workspace Asset Protection and Classification only";
+const MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP =
+  "MVP-T05 Gate 2 Persistence Boundary Closure only";
 const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
 const AUTHORIZED_CBP_UI_STEP = "CBP-UI-001 Problem Solver Action Home only";
 const NO_AUTHORIZED_CLOSED_BETA_TASK = "NO_AUTHORIZED_CLOSED_BETA_TASK";
@@ -486,14 +488,17 @@ export function renderDashboard(
 
   if (
     foundationNextAction === GATE_1_FREEZE_RESULT_HUMAN_DECISION_STEP ||
-    foundationNextAction === MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP
+    foundationNextAction === MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP ||
+    foundationNextAction === MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP
   ) {
     lines.push(
       "",
       "## Phase 0 Closure",
       "",
       "- Current Construction Gate: Phase 0 Closure",
-      "- Active Gate: Gate 1 — AI Boundary Closure",
+      ...(foundationNextAction === MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP
+        ? ["- Active Gate: Gate 2 — Persistence Boundary Closure"]
+        : ["- Active Gate: Gate 1 — AI Boundary Closure"]),
       "- Gate 1 Candidate Construction: COMPLETE / PASS",
       "- Gate 1 AI Boundary Candidate SHA: 45f3d7da2ab1e3370cddfc73e4b695bcc264829e",
       "- Gate 1 AI Boundary Candidate Tree: 20e06b3bdb652bd1ba68b950186cc516b53f7de4",
@@ -501,16 +506,24 @@ export function renderDashboard(
       "- Gate 1 Freeze Review: COMPLETE / PASS / HUMAN ACCEPTED",
       "- Gate 1 Human Freeze Decision: OPTION A — APPROVED",
       "- Gate 1 Freeze: FROZEN",
-      ...(foundationNextAction === MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP
+      ...(foundationNextAction === MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP ||
+      foundationNextAction === MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP
         ? [
             "- Formal Promotion: HUMAN ACCEPTED — `40c68103aec060ba02e3aa1165789d853a071f91`",
             "- MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED",
             "- MVP-T03 Gate 1 Candidate: REUSED PASS",
             "- MVP-T04 Gate 1 Freeze: REUSED PASS",
-            "- MVP-T02: AUTHORIZED / NOT STARTED",
+            ...(foundationNextAction === MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP
+              ? ["- MVP-T02: AUTHORIZED / NOT STARTED"]
+              : [
+                  "- MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED",
+                  "- MVP-T05 Gate 2 Persistence Boundary Closure: AUTHORIZED / NOT STARTED",
+                ]),
           ]
         : []),
-      "- Gate 2–4: NOT ACTIVE",
+      ...(foundationNextAction === MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP
+        ? ["- Gate 2: AUTHORIZED / NOT STARTED", "- Gate 3–4: NOT ACTIVE"]
+        : ["- Gate 2–4: NOT ACTIVE"]),
       "- EF0-A4-B Production Activation: NOT AUTHORIZED",
       "- Phase 0 Final Freeze: NOT AUTHORIZED",
       "- Phase 0.75: NOT AUTHORIZED",
@@ -530,7 +543,8 @@ export function renderDashboard(
     ];
     if (
       closedBetaAuthorization !== NO_AUTHORIZED_CLOSED_BETA_TASK &&
-      foundationNextAction !== MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP
+      foundationNextAction !== MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP &&
+      foundationNextAction !== MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -783,6 +797,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
 
+    if (isPhase0ClosureMvpT05OpenRegistry(parsed)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP,
+      };
+    }
+
     if (isPhase0ClosureMvpT02OpenRegistry(parsed)) {
       return {
         authorization: FROZEN_EF0_A4_B_STATUS,
@@ -930,6 +955,59 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
       nextAction: NO_AUTHORIZED_FOUNDATION_STEP,
     };
   }
+}
+
+function isPhase0ClosureMvpT05OpenRegistry(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  if (
+    Object.keys(registry).sort().join("\n") !==
+      ["currentConstruction", "frozenFoundation", "frozenPredecessor", "phase0Closure", "schemaVersion"].join("\n") ||
+    registry.schemaVersion !== "3.0.0" ||
+    !isFrozenEF0A4BRegistry({
+      schemaVersion: registry.schemaVersion,
+      frozenPredecessor: registry.frozenPredecessor,
+      frozenFoundation: registry.frozenFoundation,
+      currentConstruction: registry.currentConstruction,
+    })
+  ) return false;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  if (
+    Object.keys(state).sort().join("\n") !==
+      ["activeGate", "allowedStep", "assetReconciliation", "authority", "authorizationStatus", "ef0A4BProductionActivation", "gate1", "gate2Status", "gate3Status", "gate4Status", "id", "mvpDelivery", "name", "phase", "phase075", "phase0FinalFreeze"].join("\n") ||
+    state.id !== "Phase-0-Closure" || state.name !== "Product Boundary & Governance Runtime Closure" ||
+    state.phase !== "Phase0" || state.authorizationStatus !== "approved" || state.authority !== "Human Approved" ||
+    state.activeGate !== "gate2_persistence_boundary_closure" ||
+    state.allowedStep !== MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP ||
+    state.gate2Status !== "authorized_not_started" || state.gate3Status !== "sequenced_not_active" ||
+    state.gate4Status !== "sequenced_not_active" || state.ef0A4BProductionActivation !== "not_authorized" ||
+    state.phase0FinalFreeze !== "not_authorized" || state.phase075 !== "not_authorized"
+  ) return false;
+  const delivery = state.mvpDelivery as Record<string, unknown>;
+  if (
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    Object.keys(delivery).sort().join("\n") !==
+      ["formalPromotionDecision", "formalPromotionSha", "formalPromotionTree", "mvpT01", "mvpT02", "mvpT02DecisionRecord", "mvpT02HumanDecision", "mvpT03", "mvpT04", "mvpT05", "successorPolicy"].join("\n") ||
+    delivery.mvpT01 !== "pass_human_confirmed_read_only_audit" ||
+    delivery.mvpT02 !== "pass_human_accepted_asset_classification" ||
+    delivery.mvpT02HumanDecision !== "option_a_approved" ||
+    delivery.mvpT02DecisionRecord !==
+      "docs/EngineeringFoundation/MVP-T02-Result-Human-Acceptance-Decision-Record.md" ||
+    delivery.mvpT03 !== "reused_pass_gate1_candidate" ||
+    delivery.mvpT04 !== "reused_pass_gate1_freeze" ||
+    delivery.mvpT05 !== "authorized_not_started" ||
+    delivery.formalPromotionSha !== "40c68103aec060ba02e3aa1165789d853a071f91" ||
+    delivery.formalPromotionTree !== "0678acb6a0c9394c3663fadecc6008a011795936" ||
+    delivery.formalPromotionDecision !== "option_a_human_accepted" ||
+    delivery.successorPolicy !== "mvp_t05_only_no_automatic_successor"
+  ) return false;
+  const legacyState = { ...state };
+  delete legacyState.mvpDelivery;
+  legacyState.activeGate = "gate1_ai_boundary_closure";
+  legacyState.allowedStep = GATE_1_FREEZE_RESULT_HUMAN_DECISION_STEP;
+  legacyState.gate2Status = "sequenced_not_active";
+  return isPhase0ClosureFrozenGate1Registry({ ...registry, phase0Closure: legacyState });
 }
 
 function isPhase0ClosureMvpT02OpenRegistry(value: unknown): boolean {

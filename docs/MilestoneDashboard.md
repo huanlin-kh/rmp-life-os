@@ -29,7 +29,7 @@
 ## Phase 0 Closure
 
 - Current Construction Gate: Phase 0 Closure
-- Active Gate: Gate 1 — AI Boundary Closure
+- Active Gate: Gate 2 — Persistence Boundary Closure
 - Gate 1 Candidate Construction: COMPLETE / PASS
 - Gate 1 AI Boundary Candidate SHA: 45f3d7da2ab1e3370cddfc73e4b695bcc264829e
 - Gate 1 AI Boundary Candidate Tree: 20e06b3bdb652bd1ba68b950186cc516b53f7de4
@@ -41,8 +41,10 @@
 - MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED
 - MVP-T03 Gate 1 Candidate: REUSED PASS
 - MVP-T04 Gate 1 Freeze: REUSED PASS
-- MVP-T02: AUTHORIZED / NOT STARTED
-- Gate 2–4: NOT ACTIVE
+- MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED
+- MVP-T05 Gate 2 Persistence Boundary Closure: AUTHORIZED / NOT STARTED
+- Gate 2: AUTHORIZED / NOT STARTED
+- Gate 3–4: NOT ACTIVE
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0 Final Freeze: NOT AUTHORIZED
 - Phase 0.75: NOT AUTHORIZED
@@ -59,7 +61,7 @@
 
 ## Allowed Next Step
 
-- MVP-T02 Workspace Asset Protection and Classification only
+- MVP-T05 Gate 2 Persistence Boundary Closure only
 
 ## Forbidden
 
