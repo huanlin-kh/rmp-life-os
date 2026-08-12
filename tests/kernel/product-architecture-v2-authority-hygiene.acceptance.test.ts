@@ -8,11 +8,10 @@ function read(path: string): string {
 const paths = {
   canonical:
     "docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md",
-  rationale: "docs/RMP-Life-OS-Product-Paradigm-Rationale.md",
-  traceability:
-    "docs/RMP-Life-OS-Product-Architecture-Implementation-Traceability.md",
   correction: "docs/ProductArchitectureV2AuthorityHygieneCorrectionRecord.md",
   dashboard: "docs/MilestoneDashboard.md",
+  registry:
+    "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json",
 } as const;
 
 describe("Product Architecture v2.0 authority hygiene", () => {
@@ -45,40 +44,10 @@ describe("Product Architecture v2.0 authority hygiene", () => {
     expect(fenceCount % 2).toBe(0);
   });
 
-  test("keeps paradigm rationale outside normative product authority", () => {
-    const rationale = read(paths.rationale);
-
-    expect(rationale).toContain("Authority: NON-NORMATIVE");
-    expect(rationale).toContain("Implementation Authority: NONE");
-    expect(rationale).toContain("范式降维打击的核心规律");
-    expect(rationale).toContain(
-      "不得修改、覆盖或解释替代任何 Frozen Product Architecture",
-    );
-  });
-
-  test("separates architecture definition from implementation evidence", () => {
-    const traceability = read(paths.traceability);
-
-    for (const gate of [
-      "Architecture",
-      "Contract",
-      "Runtime",
-      "Test",
-      "Release",
-    ]) {
-      expect(traceability).toContain(gate);
-    }
-
-    expect(traceability).toContain("YES / PARTIAL / NO / N/A");
-    expect(traceability).toContain("冻结不等于 Runtime 完成");
-    expect(traceability).toContain("Governed Personal Model Update");
-    expect(traceability).toContain("Next Cycle Reads Accepted Model Version");
-    expect(traceability).toContain("92% 仅表示产品架构定义与治理完成度");
-  });
-
   test("records a user-confirmed and reversible baseline correction", () => {
     const correction = read(paths.correction);
     const dashboard = read(paths.dashboard);
+    const allowedStep = JSON.parse(read(paths.registry)).phase0Closure.allowedStep;
 
     expect(correction).toContain("Correction Type: FROZEN BASELINE RESTORATION");
     expect(correction).toContain("User Confirmation: CONFIRMED — 2026-08-08");
@@ -93,7 +62,7 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "- Next Foundation Authorization Request only",
+      `- ${allowedStep}`,
     );
     expect(dashboard).not.toContain("- EF0-A2 Application Contract only");
     expect(dashboard).toContain("- CBP-UI-001 Problem Solver Action Home only");

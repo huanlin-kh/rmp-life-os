@@ -7,6 +7,15 @@ const containerSource = readFileSync("mylifeos/mylifeos/Views/GamePageContainer.
 const crystalRewardSfxSource = readFileSync("mylifeos/mylifeos/Support/ActionCrystalRewardSFX.swift", "utf8");
 const projectSource = readFileSync("mylifeos/mylifeos.xcodeproj/project.pbxproj", "utf8");
 const gameLogicSource = readFileSync("mylifeos/mylifeos/Models/GameLogic.swift", "utf8");
+const homeViewSource = readFileSync("mylifeos/mylifeos/Views/HomeView.swift", "utf8");
+const semanticAuthoritySource = readFileSync(
+  "mylifeos/mylifeos/Application/Action/ActionExpeditionSemanticStateAuthority.swift",
+  "utf8",
+);
+const semanticStoreSource = readFileSync(
+  "mylifeos/mylifeos/Models/ActionExpeditionSemanticStateStore.swift",
+  "utf8",
+);
 
 function swiftFunctionBody(source: string, signature: string) {
   const start = source.indexOf(signature);
@@ -25,6 +34,38 @@ function swiftFunctionBody(source: string, signature: string) {
 }
 
 describe("expedition route completion animation", () => {
+  it("routes first-step intents through the injected Product Track semantic authority", () => {
+    const mountBody = swiftFunctionBody(
+      layoutSource,
+      "private func expeditionHomeReplicaMount(",
+    );
+
+    expect(mountBody).toContain(
+      "failedRouteNodeIndices: expeditionSemanticStateAuthority.snapshot.failedRouteNodeIndices",
+    );
+    expect(mountBody).toContain("onSelectFirstStepTask: { apply in");
+    expect(mountBody).toContain("onSelectFirstStepDuration: { currentMinutes, apply in");
+    expect(mountBody).toContain("onStartFocus: { engageAbyss, focusMinutes in");
+    expect(mountBody).toContain(
+      "startFirstStepFocusFromDialog(engageAbyss: engageAbyss, focusMinutes: focusMinutes)",
+    );
+    expect(layoutSource).toContain("@ObservedObject private var expeditionSemanticStateAuthority");
+    expect(homeViewSource).toContain("ActionExpeditionApplicationComposition.makeSemanticStateAuthority()")
+    expect(homeViewSource).toContain("expeditionSemanticStateAuthority: expeditionSemanticStateAuthority")
+    expect(homeViewSource).not.toContain("ActionExpeditionSemanticStateStore(")
+    expect(semanticAuthoritySource).not.toMatch(/PlanningCoordinator|PlanningRuntimeCoordinator|Repository|AIService|Kernel/);
+    expect(semanticStoreSource).toContain("protocol ActionExpeditionSemanticStatePersisting");
+  });
+
+  it("makes route outcomes idempotent without creating a second focus executor", () => {
+    expect(semanticAuthoritySource).toContain("markCurrentNodeFailed(expectedProgress:");
+    expect(semanticAuthoritySource).toContain("advanceCurrentNodeSuccessfully(expectedProgress:");
+    expect(semanticAuthoritySource).toContain("guard snapshot.routeProgressStep == expectedProgress else { return false }");
+    expect(layoutSource).toContain("expeditionSemanticStateAuthority.markCurrentNodeFailed(");
+    expect(layoutSource).toContain("expeditionSemanticStateAuthority.advanceCurrentNodeSuccessfully(");
+    expect(semanticAuthoritySource).not.toMatch(/startFocus|settle|FocusEngine|CommittedActionStore|FocusRoundStatsStore/);
+  });
+
   it("does not show the debug ladybug button on the expedition home page", () => {
     expect(layoutSource).not.toContain('Image(systemName: showActionDebugTools ? "ladybug.fill" : "ladybug")');
     expect(layoutSource).not.toContain("显示调试工具");
@@ -291,7 +332,6 @@ describe("expedition route completion animation", () => {
 
     expect(triggerBody).toContain("showExpeditionTaskListPage = false");
     expect(triggerBody).toContain("selectedExpeditionListTaskID = nil");
-    expect(triggerBody).toContain("let visibleStartRounds = expeditionRouteProgressStep");
     expect(triggerBody).toContain("pendingExpeditionRouteAdvanceStartRounds = visibleStartRounds");
     expect(triggerBody).toContain("return");
     expect(layoutSource).toContain("private func flushPendingExpeditionRouteAdvanceIfNeeded()");
@@ -300,6 +340,29 @@ describe("expedition route completion animation", () => {
     expect(layoutSource).toContain("expeditionRouteProgressStep = max(expeditionRouteProgressStep, startRounds) + 1");
     expect(performBody).toContain("totalCoins += 1");
     expect(performBody).toContain("collected route crystal");
+  });
+
+  it("captures route animation progress from the single semantic authority", () => {
+    const triggerBody = swiftFunctionBody(
+      layoutSource,
+      "private func triggerExpeditionRouteAdvance(fromRounds startRounds: Int)"
+    );
+    const performBody = swiftFunctionBody(
+      layoutSource,
+      "private func performExpeditionRouteAdvance(fromRounds startRounds: Int)"
+    );
+
+    expect(triggerBody).toContain(
+      "let visibleStartRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep",
+    );
+    expect(performBody).toContain(
+      "guard expeditionSemanticStateAuthority.advanceCurrentNodeSuccessfully(",
+    );
+    expect(performBody).toContain("expectedProgress: startRounds");
+    expect(semanticAuthoritySource).toContain(
+      "guard snapshot.routeProgressStep == expectedProgress else { return false }",
+    );
+    expect(layoutSource).not.toContain("@State private var expeditionRouteProgressStep");
   });
 
   it("flushes pending route animation only after the victory cover is dismissed to home", () => {
@@ -364,7 +427,13 @@ describe("expedition route completion animation", () => {
     expect(replicaMountArgs).toContain("safeAreaTop: 54");
     expect(replicaMountArgs).toContain("routeAdvanceToken: 0");
     expect(replicaMountArgs).toContain("routeAdvanceStartRounds: nil");
-    expect(replicaMountArgs).toContain("routeProgressStep: stableRouteProgressStep");
+    expect(replicaMountArgs).toContain(
+      "routeProgressStep: expeditionSemanticStateAuthority.snapshot.routeProgressStep",
+    );
+    expect(replicaMountArgs).toContain(
+      "failedRouteNodeIndices: expeditionSemanticStateAuthority.snapshot.failedRouteNodeIndices",
+    );
+    expect(replicaMountArgs).not.toContain("routeProgressStep: stableRouteProgressStep");
     expect(replicaMountArgs).not.toContain("routeAdvanceToken: expeditionRouteAdvanceToken");
     expect(replicaMountArgs).not.toContain("safeAreaTop: AppSafeAreaInset.keyWindowTop()");
   });
@@ -572,7 +641,28 @@ describe("expedition route completion animation", () => {
     expect(layoutSource).toContain("private func flushPendingBeginnerExpeditionRewardCelebrationIfNeeded()");
     expect(finalizeBody).toContain("if isBeginnerExpeditionTask(settledTask)");
     expect(finalizeBody).toContain("pendingBeginnerExpeditionRewardCelebration = true");
-    expect(finalizeBody).toContain("} else {\n            triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)\n        }");
+    const settlementBranches = finalizeBody.match(
+      /if isBeginnerExpeditionTask\(settledTask\) \{([\s\S]*?)\n        \} else if focusAbyssCumulativeFailActivated \{([\s\S]*?)\n        \} else \{([\s\S]*?)\n        \}/,
+    );
+    expect(settlementBranches).toBeDefined();
+    const beginnerBranch = settlementBranches?.[1] ?? "";
+    const failureBranch = settlementBranches?.[2] ?? "";
+    const successBranch = settlementBranches?.[3] ?? "";
+    expect(beginnerBranch).toContain("pendingBeginnerExpeditionRewardCelebration = true");
+    expect(beginnerBranch).toContain("settleActiveFocusAsSuccessIfNeeded(taskID: settledTask.id)");
+    expect(beginnerBranch).not.toContain("triggerExpeditionRouteAdvance");
+    expect(failureBranch).toContain(
+      "settleActiveFocusAsFailureIfNeeded(reason: .abyssCovenantFailed)",
+    );
+    expect(failureBranch).not.toContain("triggerExpeditionRouteAdvance");
+    expect(successBranch).toContain("settleActiveFocusAsSuccessIfNeeded(taskID: settledTask.id)");
+    expect(successBranch).toContain(
+      "triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)",
+    );
+    expect(successBranch.indexOf("settleActiveFocusAsSuccessIfNeeded")).toBeLessThan(
+      successBranch.indexOf("triggerExpeditionRouteAdvance"),
+    );
+    expect(successBranch.match(/triggerExpeditionRouteAdvance/g)).toHaveLength(1);
     expect(dismissBody).toContain("flushPendingBeginnerExpeditionRewardCelebrationIfNeeded()");
     expect(layoutSource).toContain("name: .starterGuideBeginnerExpeditionRewardRequested");
   });

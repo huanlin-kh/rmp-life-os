@@ -220,8 +220,15 @@ describe("Action focus step settlement entry", () => {
     )?.[0];
 
     expect(alreadyCompleted).toBeDefined();
-    expect(alreadyCompleted).toContain("let routeAdvanceStartRounds = expeditionRouteProgressStep");
+    expect(alreadyCompleted).toContain(
+      "let routeAdvanceStartRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep",
+    );
     expect(alreadyCompleted).toContain("triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)");
+    expect(alreadyCompleted?.match(/triggerExpeditionRouteAdvance/g)).toHaveLength(1);
+    expect(actionPageSource).toContain(
+      "guard expeditionSemanticStateAuthority.advanceCurrentNodeSuccessfully(",
+    );
+    expect(actionPageSource).toContain("expectedProgress: startRounds");
   });
 
   it("removes the large checklist panel background while keeping the banner and task rows", () => {

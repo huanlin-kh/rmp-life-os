@@ -7,6 +7,7 @@ import SwiftUI
 import UIKit
 
 struct HomeView: View {
+    @Environment(\.applicationAI) private var applicationAI
     private enum WorldPresentation: Identifiable, Equatable {
         case overview
         case secondary(MainTab)
@@ -41,6 +42,7 @@ struct HomeView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var gameState: GameState
+    @StateObject private var expeditionSemanticStateAuthority: ActionExpeditionSemanticStateAuthority
     @State private var rootPageIdentity: MainTab = .action
     @State private var presentedSecondaryPage: MainTab?
     @State private var worldPresentation: WorldPresentation?
@@ -62,6 +64,9 @@ struct HomeView: View {
     @State private var startingPointErrorText = ""
 
     init() {
+        _expeditionSemanticStateAuthority = StateObject(
+            wrappedValue: ActionExpeditionApplicationComposition.makeSemanticStateAuthority()
+        )
         _showingStarterGuide = State(initialValue: !UserDefaults.standard.bool(forKey: Self.starterGuideSeenKey))
     }
 
@@ -340,6 +345,7 @@ struct HomeView: View {
             selectedTab: $rootPageIdentity
         ) {
             ActionPageContent(
+                expeditionSemanticStateAuthority: expeditionSemanticStateAuthority,
                 onOpenRankDetail: {
                     honorRoute = .rankDetail
                     openSecondaryPage(.honor, source: "action_rank_detail")
@@ -596,11 +602,12 @@ struct HomeView: View {
 
         Task {
             do {
-                let turn = try await StartingPointAIService().start(
+                let turn = try await applicationAI.startPositioning(
                     decomposition: decomposition,
                     goal: snapshot.ultimateGoal,
                     completionTime: snapshot.dailyTimeInvestment ?? "",
-                    answers: startingPointAnswers
+                    answers: startingPointAnswers,
+                    source: "HomeView.startStarterGuideStartingPointAI"
                 )
                 await MainActor.run {
                     isStartingPointLoading = false
@@ -634,11 +641,12 @@ struct HomeView: View {
 
         Task {
             do {
-                let turn = try await StartingPointAIService().start(
+                let turn = try await applicationAI.startPositioning(
                     decomposition: decomposition,
                     goal: snapshot.ultimateGoal,
                     completionTime: snapshot.dailyTimeInvestment ?? "",
-                    answers: startingPointAnswers
+                    answers: startingPointAnswers,
+                    source: "HomeView.submitStartingPointAnswer"
                 )
                 await MainActor.run {
                     isStartingPointLoading = false

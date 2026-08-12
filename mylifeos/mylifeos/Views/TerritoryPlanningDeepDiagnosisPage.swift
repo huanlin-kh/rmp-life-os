@@ -49,6 +49,7 @@ private enum DiagnosisPhase: Equatable {
 // MARK: - Page
 
 struct TerritoryPlanningDeepDiagnosisPage: View {
+    @Environment(\.applicationAI) private var applicationAI
     let territoryName: String
     let vagueWish: String
     let onBack: () -> Void
@@ -598,12 +599,13 @@ struct TerritoryPlanningDeepDiagnosisPage: View {
         messages.append(ExpeditionChatMessage(role: "user", content: line))
 
         do {
-            let turn = try await DeepDiagnosisAIService.interviewTurn(
+            let turn = try await applicationAI.deepDiagnosisTurn(
                 territoryName: territoryName,
                 vagueWish: vagueWish,
                 history: messages,
                 userMessage: line,
-                priorInsights: extractedInsights
+                priorInsights: extractedInsights,
+                source: "TerritoryPlanningDeepDiagnosisPage.interview"
             )
             messages.append(ExpeditionChatMessage(role: "assistant", content: turn.reply))
             extractedInsights = turn.extractedInsights
@@ -624,11 +626,12 @@ struct TerritoryPlanningDeepDiagnosisPage: View {
         phase = .generating
 
         do {
-            let record = try await DeepDiagnosisAIService.generateReport(
+            let record = try await applicationAI.generateDeepDiagnosisReport(
                 territoryName: territoryName,
                 vagueWish: vagueWish,
                 history: messages,
-                insights: extractedInsights
+                insights: extractedInsights,
+                source: "TerritoryPlanningDeepDiagnosisPage.report"
             )
             withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
                 phase = .report(record)

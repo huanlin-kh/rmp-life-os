@@ -26,6 +26,7 @@ struct mylifeosApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(gameState)
+            .environment(\.applicationAI, ApplicationAIComposition.live)
         }
     }
 }

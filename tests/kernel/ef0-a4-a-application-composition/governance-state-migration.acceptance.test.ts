@@ -13,6 +13,9 @@ const authorizationRecordPath =
 
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
+const canonicalAllowedStep = () =>
+  JSON.parse(read(registryPath)).phase0Closure.allowedStep as string;
+
 describe("EF0-A4-A governance state migration", () => {
   it("records Human approval for governance migration only", () => {
     const record = read(authorizationRecordPath);
@@ -76,7 +79,7 @@ describe("EF0-A4-A governance state migration", () => {
       "EF0-A4-B Runtime Coordination Authority Foundation — FROZEN",
     );
     expect(result.foundationNextAction).toBe(
-      "Next Foundation Authorization Request only",
+      canonicalAllowedStep(),
     );
     expect(dashboard).toContain(
       "- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN",
@@ -86,7 +89,7 @@ describe("EF0-A4-A governance state migration", () => {
     );
     expect(dashboard).toContain("- Human Freeze Decision — OPTION A — APPROVED");
     expect(dashboard).toContain(
-      "- Next Foundation Authorization Request only",
+      `- ${canonicalAllowedStep()}`,
     );
     expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
   });

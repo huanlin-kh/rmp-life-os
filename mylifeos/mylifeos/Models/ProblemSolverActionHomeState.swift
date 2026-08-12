@@ -1,8 +1,38 @@
 import Foundation
+import Combine
 
-enum ActionHomeSurface: Equatable {
+enum ActionHomeSurface: String, Equatable {
     case problemSolver
     case actionRoute
+    case problemArchive
+
+    static let persistenceKey = "problem_solver_action_home_surface_v1"
+
+    static func restored(from rawValue: String?) -> ActionHomeSurface {
+        rawValue.flatMap(ActionHomeSurface.init(rawValue:)) ?? .problemSolver
+    }
+}
+
+/// Keeps the currently mounted action-home surface alive independently of the
+/// large `ActionPageContent` value tree. Persistence is only the restore path;
+/// the published value is the live source of truth for the current launch.
+final class ActionHomeSurfaceStore: ObservableObject {
+    @Published private(set) var surface: ActionHomeSurface
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        surface = ActionHomeSurface.restored(
+            from: defaults.string(forKey: ActionHomeSurface.persistenceKey)
+        )
+    }
+
+    func select(_ target: ActionHomeSurface) {
+        guard surface != target else { return }
+        surface = target
+        defaults.set(target.rawValue, forKey: ActionHomeSurface.persistenceKey)
+    }
 }
 
 struct ProblemSolverSubmission: Identifiable, Equatable {
@@ -11,7 +41,6 @@ struct ProblemSolverSubmission: Identifiable, Equatable {
 }
 
 struct ProblemSolverActionHomeState: Equatable {
-    var surface: ActionHomeSurface = .problemSolver
     var draft = ""
     private(set) var isSubmitting = false
     private(set) var activeSubmissionID: UUID?

@@ -368,6 +368,54 @@ enum FocusRoundStatsStore {
         )
     }
 
+    /// UI read-only path: resolves expired events in memory without writing during SwiftUI body evaluation.
+    static func consecutiveSuccessfulCountForDisplay(in defaults: UserDefaults = .standard) -> Int {
+        FocusRoundStatsRules.consecutiveSuccessfulRounds(
+            from: settledOutcomesForDisplay(in: defaults)
+        )
+    }
+
+    static func highestConsecutiveSuccessfulCountForDisplay(in defaults: UserDefaults = .standard) -> Int {
+        FocusRoundStatsRules.highestConsecutiveSuccessfulRounds(
+            from: settledOutcomesForDisplay(in: defaults)
+        )
+    }
+
+    static func rankedConsecutiveStreaksForDisplay(
+        limit: Int = 20,
+        in defaults: UserDefaults = .standard
+    ) -> [FocusConsecutiveStreakRank] {
+        FocusRoundStatsRules.rankedConsecutiveStreaks(
+            from: settledOutcomesForDisplay(in: defaults),
+            limit: limit
+        )
+    }
+
+    static func roundHistoryForDisplay(
+        now: Date = Date(),
+        in defaults: UserDefaults = .standard
+    ) -> [FocusRoundHistoryItem] {
+        var events = loadEvents(from: defaults)
+        FocusRoundStatsRules.resolveExpiredUnsettled(&events, now: now)
+        return FocusRoundStatsRules.roundHistory(from: events, now: now)
+    }
+
+    static func daysWithRoundsForDisplay(
+        now: Date = Date(),
+        in defaults: UserDefaults = .standard
+    ) -> Set<String> {
+        var events = loadEvents(from: defaults)
+        FocusRoundStatsRules.resolveExpiredUnsettled(&events, now: now)
+        return FocusRoundStatsRules.daysWithRounds(from: events)
+    }
+
+    private static func settledOutcomesForDisplay(in defaults: UserDefaults) -> [Bool] {
+        var events = loadEvents(from: defaults)
+        FocusRoundStatsRules.resolveExpiredUnsettled(&events, now: Date())
+        let eventOutcomes = events.filter(\.settled).map(\.succeeded)
+        return eventOutcomes.isEmpty ? loadSettlementOutcomes(from: defaults) : eventOutcomes
+    }
+
     static func roundHistory(now: Date = Date(), in defaults: UserDefaults = .standard) -> [FocusRoundHistoryItem] {
         var events = loadEvents(from: defaults)
         FocusRoundStatsRules.resolveExpiredUnsettled(&events, now: now)

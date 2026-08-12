@@ -66,7 +66,8 @@ describe("starter guide starting point AI", () => {
     const startBody = swiftFunctionBody(homeSource, "private func startStarterGuideStartingPointAI()");
     expect(startBody).toContain("ExpeditionBlueprintStore.shared.snapshot(for: .expedition)");
     expect(startBody).toContain("snapshot.goalDecomposition");
-    expect(startBody).toContain("StartingPointAIService().start(");
+    expect(startBody).toContain("applicationAI.startPositioning(");
+    expect(startBody).not.toContain("StartingPointAIService().start(");
     expect(startBody).toContain("completionTime: snapshot.dailyTimeInvestment ?? \"\"");
   });
 
@@ -81,7 +82,8 @@ describe("starter guide starting point AI", () => {
     const answerBody = swiftFunctionBody(homeSource, "private func answerStartingPointQuestion(_ option: StartingPointOption)");
     expect(answerBody).toContain("StartingPointAnswer(title: option.title, evidence: option.evidence)");
     expect(answerBody).toContain("answers: startingPointAnswers");
-    expect(answerBody).toContain("StartingPointAIService().start(");
+    expect(answerBody).toContain("applicationAI.startPositioning(");
+    expect(answerBody).not.toContain("StartingPointAIService().start(");
   });
 
   it("persists the final current position so the blueprint flow uses the located start instead of asking again", () => {

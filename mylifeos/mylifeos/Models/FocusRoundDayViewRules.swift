@@ -45,6 +45,24 @@ enum FocusRoundDayViewRules {
         return out
     }
 
+    static func completedFocusMinutesByDayKey(
+        events: [(dayKey: String, plannedMinutes: Int, settled: Bool, succeeded: Bool)]
+    ) -> [String: Int] {
+        minutesByDayKey(
+            events: events
+                .filter { $0.settled && $0.succeeded }
+                .map { ($0.dayKey, $0.plannedMinutes) }
+        )
+    }
+
+    static func completedFocusSources<T>(
+        _ items: [T],
+        settled: (T) -> Bool,
+        succeeded: (T) -> Bool
+    ) -> [T] {
+        items.filter { settled($0) && succeeded($0) }
+    }
+
     struct CategorySummary: Equatable {
         let category: FocusRoundTaskCategory
         let completedCount: Int

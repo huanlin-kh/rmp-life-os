@@ -498,6 +498,7 @@ struct ActionPageContent: View {
     @EnvironmentObject private var gameState: GameState
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var cognition = CognitionViewModel()
+    @ObservedObject private var expeditionSemanticStateAuthority: ActionExpeditionSemanticStateAuthority
     let onOpenRankDetail: (() -> Void)?
     let onOpenDailyReview: (() -> Void)?
     let onSelectTab: ((MainTab) -> Void)?
@@ -562,6 +563,14 @@ struct ActionPageContent: View {
     /// 远征主页「开始这一局」进入 Apple Screen Time 深渊模式独立闭环。
     @State private var showDeepFocusFlow = false
     @State private var deepFocusTaskTitle = "修复1条AI测试案例"
+    @State private var showFirstStepTaskPicker = false
+    @State private var showFirstStepDurationPicker = false
+    @State private var pendingFirstStepTaskApply: ((String, String, Int) -> Void)?
+    @State private var pendingFirstStepDurationApply: ((Int, Int) -> Void)?
+    @State private var firstStepDurationDraft = actionDefaultFocusMinutes
+    @State private var pendingCommittedActionRecordId: String?
+    @State private var activeCommittedActionTaskId: String?
+    @State private var focusRoundStartRecordedForSession = false
     /// 专注页 cover 内直接承载胜利结算，避免先 dismiss cover 时结算页被底层 presentation 生命周期吞掉。
     @State private var showVictorySettlementInFocusCover = false
     @State private var pendingBeginnerExpeditionRewardCelebration = false
@@ -657,7 +666,6 @@ struct ActionPageContent: View {
     @State private var suppressExpeditionRouteCharacterTapProxy = false
     @State private var expeditionRouteAdvanceToken = 0
     @State private var expeditionRouteAdvanceStartRounds: Int?
-    @State private var expeditionRouteProgressStep = 0
     @State private var pendingExpeditionRouteAdvanceStartRounds: Int?
     @State private var expeditionListCategoryFilter: ExpeditionListCategoryFilter = .all
     @State private var selectedExpeditionListTaskID: String?
@@ -1060,11 +1068,13 @@ struct ActionPageContent: View {
     }
 
     init(
+        expeditionSemanticStateAuthority: ActionExpeditionSemanticStateAuthority,
         onOpenRankDetail: (() -> Void)? = nil,
         onOpenDailyReview: (() -> Void)? = nil,
         onSelectTab: ((MainTab) -> Void)? = nil,
         onOpenWorldOverview: (() -> Void)? = nil
     ) {
+        self.expeditionSemanticStateAuthority = expeditionSemanticStateAuthority
         self.onOpenRankDetail = onOpenRankDetail
         self.onOpenDailyReview = onOpenDailyReview
         self.onSelectTab = onSelectTab
@@ -1092,6 +1102,7 @@ struct ActionPageContent: View {
                         migrateCognitionSideLineTasksToMainLineIfNeeded()
                         migrateExpeditionHomeCardTemplateIfNeeded()
                         ensureDisplayableMainLineTask()
+                        reconcileFirstStepSelectedTaskIfNeeded()
                         sanitizeCompletionStandardDeadDataPhraseIfNeeded()
                         if focusDailyTargetMinutes < 1 || focusDailyTargetMinutes > 240 {
                             focusDailyTargetMinutes = 15
@@ -1793,6 +1804,26 @@ struct ActionPageContent: View {
         }
         .sheet(isPresented: $showFocusShareSheet) {
             FocusActivityShareBridge(activityItems: [focusShareActivityText])
+        }
+        .confirmationDialog("选择今日任务", isPresented: $showFirstStepTaskPicker, titleVisibility: .visible) {
+            ForEach(firstStepTaskPickerOptions) { task in
+                Button(task.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "未命名任务" : task.name) {
+                    selectFirstStepTask(taskID: task.id)
+                }
+            }
+            Button("取消", role: .cancel) {
+                pendingFirstStepTaskApply = nil
+            }
+        }
+        .confirmationDialog("选择专注时长", isPresented: $showFirstStepDurationPicker, titleVisibility: .visible) {
+            ForEach(firstStepDurationOptions, id: \.self) { minutes in
+                Button("\(minutes) 分钟") {
+                    applyFirstStepDuration(minutes)
+                }
+            }
+            Button("取消", role: .cancel) {
+                pendingFirstStepDurationApply = nil
+            }
         }
         .fullScreenCover(isPresented: $showFocusStepEntryCover, onDismiss: {
             handleFocusStepEntryCoverDismissed()
@@ -2550,7 +2581,8 @@ struct ActionPageContent: View {
                 model: routeModel,
                 routeAdvanceToken: 0,
                 routeAdvanceStartRounds: nil,
-                routeProgressStep: stableRouteProgressStep,
+                routeProgressStep: expeditionSemanticStateAuthority.snapshot.routeProgressStep,
+                failedRouteNodeIndices: expeditionSemanticStateAuthority.snapshot.failedRouteNodeIndices,
                 onRouteAdvanceAnimationHandled: {
                     // Route advance bridge is intentionally disabled on the home mount.
                 },
@@ -2559,16 +2591,18 @@ struct ActionPageContent: View {
                         suppressExpeditionRouteCharacterTapProxy = active
                     }
                 },
-                onStartFocus: {
-                    showLevelSystemPage = false
-                    pendingPromotionChallengeAfterRankDetailDismiss = false
-                    showActionRankDetailSheet = false
-                    if flow != .main { flow = .main }
-                    showExpeditionTaskListPage = false
+                onSelectFirstStepTask: { apply in
                     loadTasksIfNeeded()
-                    ensureDisplayableMainLineTask()
-                    deepFocusTaskTitle = expeditionReplicaMainTask?.name ?? "修复1条AI测试案例"
-                    showDeepFocusFlow = true
+                    pendingFirstStepTaskApply = apply
+                    showFirstStepTaskPicker = true
+                },
+                onSelectFirstStepDuration: { currentMinutes, apply in
+                    firstStepDurationDraft = normalizedTaskMinutes(currentMinutes)
+                    pendingFirstStepDurationApply = apply
+                    showFirstStepDurationPicker = true
+                },
+                onStartFocus: { engageAbyss, focusMinutes in
+                    startFirstStepFocusFromDialog(engageAbyss: engageAbyss, focusMinutes: focusMinutes)
                 },
                 onOpenRankDetail: {
                     showLevelSystemPage = false
@@ -2828,6 +2862,7 @@ struct ActionPageContent: View {
 
     /// 退出沙滩步进页，回到远征主页。
     private func exitFocusStepEntry(returningToMain: Bool) {
+        markActiveCommitmentCanceledBeforeStartIfNeeded()
         abyssNotifyLeftDedicatedFocusSurface()
         focusTimerSessionMode = .wholeTask
         battleEnteredBackgroundAt = nil
@@ -2939,6 +2974,7 @@ struct ActionPageContent: View {
                         elapsedSeconds: elapsedSeconds,
                         isPaused: isPaused,
                         onExit: {
+                            settleActiveFocusAsFailureIfNeeded(reason: .abandonedAfterStart)
                             abyssNotifyLeftDedicatedFocusSurface()
                             focusTimerSessionMode = .wholeTask
                             battleEnteredBackgroundAt = nil
@@ -3326,7 +3362,6 @@ struct ActionPageContent: View {
 
     private func expeditionRouteHomeModel(taskRows: [ActionTaskItem], home: ExpeditionHomeSnapshot) -> ActionExpeditionHomeReplica.Model {
         let routePlanItems = home.mainTask.map { expeditionRoutePlanItems(for: $0) } ?? []
-        let completedPlanCount = taskRows.filter { $0.status == .completed }.count
         let totalTasks = max(1, taskRows.count)
         let doneTasks = taskRows.filter { $0.status == .completed }.count
         let progressPct = min(100, Int((Double(doneTasks) / Double(totalTasks) * 100).rounded()))
@@ -3338,6 +3373,12 @@ struct ActionPageContent: View {
             else { return "预计：2026.12.31" }
             return "来自：\(goal)"
         }()
+
+        let growthRates = GrowthWinRateSummary.snapshot()
+        let allTimeRates = GrowthWinRateSummary.allTimeSnapshot()
+        let firstStepTask = firstStepFocusTask ?? home.mainTask
+        let firstStepPresentation = firstStepDialogPresentation(for: firstStepTask)
+        let firstStepMinutes = firstStepTask.map(mainLineSelectedFocusMinutes) ?? max(1, focusDailyTargetMinutes)
 
         return ActionExpeditionHomeReplica.Model(
             greetingName: "远征者",
@@ -3356,11 +3397,132 @@ struct ActionPageContent: View {
             todayCrystalsEarned: max(0, calendarFocusSecondsToday / 300),
             crystalRecords: [],
             totalCrystals: max(0, totalCoins),
-            totalRounds: max(0, completedPlanCount),
-            consecutiveDays: max(0, gameState.accumulatedActiveDays),
-            growthValue: gameState.xp,
-            focusMinutes: max(1, focusDailyTargetMinutes)
+            totalRounds: FocusRoundStatsStore.totalStartedCount(),
+            consecutiveRounds: FocusRoundStatsStore.consecutiveSuccessfulCount(),
+            highestConsecutiveRounds: FocusRoundStatsStore.highestConsecutiveSuccessfulCount(),
+            consecutiveStreakRanks: FocusRoundStatsStore.rankedConsecutiveStreaks(),
+            roundHistory: FocusRoundStatsStore.roundHistory(),
+            daysWithRounds: FocusRoundStatsStore.daysWithRounds(),
+            growthValue: GrowthValueStore.total(),
+            effectiveActionMinutes: GrowthValueRules.effectiveMinutes(fromGrowthValue: GrowthValueStore.total()),
+            actionWinRatePercent: growthRates.actionWinRatePercent,
+            actionWinRateTotal: growthRates.actionTotal,
+            focusWinRatePercent: growthRates.focusWinRatePercent,
+            focusWinRateTotal: growthRates.focusTotal,
+            contractWinRatePercent: growthRates.contractWinRatePercent,
+            contractWinRateTotal: growthRates.contractTotal,
+            allTimeActionWinRatePercent: allTimeRates.actionWinRatePercent,
+            allTimeActionWinRateTotal: allTimeRates.actionTotal,
+            allTimeFocusWinRatePercent: allTimeRates.focusWinRatePercent,
+            allTimeFocusWinRateTotal: allTimeRates.focusTotal,
+            allTimeContractWinRatePercent: allTimeRates.contractWinRatePercent,
+            allTimeContractWinRateTotal: allTimeRates.contractTotal,
+            winRateWindowDays: growthRates.windowDays,
+            focusMinutes: max(1, firstStepMinutes),
+            firstStepTaskTitle: firstStepPresentation.title,
+            firstStepTaskSubtitle: firstStepPresentation.subtitle,
+            firstStepCrystalReward: focusStepCrystalReward(forMinutes: firstStepMinutes)
         )
+    }
+
+    private var firstStepTaskPickerOptions: [ActionTaskItem] {
+        let candidates = displayedActiveTasks.isEmpty ? activeTasks : displayedActiveTasks
+        return candidates.filter { $0.status != .completed }
+    }
+
+    private var firstStepDurationOptions: [Int] {
+        Array(Set([5, 15, 25, 30, 45, 60, normalizedTaskMinutes(firstStepDurationDraft)])).sorted()
+    }
+
+    private var firstStepFocusTask: ActionTaskItem? {
+        let selectedID = expeditionSemanticStateAuthority.snapshot.selectedTaskID
+        if let selectedID,
+           let selected = tasks.first(where: { $0.id == selectedID && $0.status != .completed })
+        {
+            return selected
+        }
+        return expeditionReplicaMainTask
+            ?? displayedActiveTasks.first(where: { $0.status != .completed })
+    }
+
+    private func reconcileFirstStepSelectedTaskIfNeeded() {
+        guard let selectedID = expeditionSemanticStateAuthority.snapshot.selectedTaskID else { return }
+        guard !tasks.contains(where: { $0.id == selectedID && $0.status != .completed }) else { return }
+        expeditionSemanticStateAuthority.selectFirstStepTask(id: firstStepFocusTask?.id)
+    }
+
+    private func firstStepDialogPresentation(for task: ActionTaskItem?) -> (title: String, subtitle: String) {
+        guard let task else {
+            return ("修复 1 条 AI 测试案例", "专注解决一个小问题，向前一格")
+        }
+        let title = task.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (
+            title.isEmpty ? "修复 1 条 AI 测试案例" : title,
+            "专注解决一个小问题，向前一格"
+        )
+    }
+
+    private func selectFirstStepTask(taskID: String) {
+        guard let selected = tasks.first(where: { $0.id == taskID && $0.status != .completed }) else { return }
+        expeditionSemanticStateAuthority.selectFirstStepTask(id: selected.id)
+        let minutes = mainLineSelectedFocusMinutes(for: selected)
+        firstStepDurationDraft = minutes
+        let presentation = firstStepDialogPresentation(for: selected)
+        pendingFirstStepTaskApply?(presentation.title, presentation.subtitle, minutes)
+        pendingFirstStepTaskApply = nil
+    }
+
+    private func applyFirstStepDuration(_ minutes: Int) {
+        let resolved = normalizedTaskMinutes(minutes)
+        firstStepDurationDraft = resolved
+        syncTaskEstimatedMinutesForFocusEntry(taskID: firstStepFocusTask?.id, minutes: resolved)
+        pendingFirstStepDurationApply?(resolved, focusStepCrystalReward(forMinutes: resolved))
+        pendingFirstStepDurationApply = nil
+    }
+
+    private func syncTaskEstimatedMinutesForFocusEntry(taskID: String?, minutes: Int) {
+        guard let taskID,
+              let index = tasks.firstIndex(where: { $0.id == taskID })
+        else { return }
+        let resolved = normalizedTaskMinutes(minutes)
+        let task = tasks[index]
+        MainLineTaskFocusPrefsStore.save(
+            taskId: task.id,
+            source: task.source,
+            prefs: MainLineTaskFocusPrefs(levelOrder: nil, stepIndex: nil, estimatedMinutes: resolved)
+        )
+        tasks[index].estimatedMinutes = resolved
+        persistTasks()
+    }
+
+    private func focusStepCrystalReward(forMinutes minutes: Int) -> Int {
+        FocusCrystalRewardRules.normalSuccessReward(minutes: minutes)
+    }
+
+    private func startFirstStepFocusFromDialog(engageAbyss: Bool, focusMinutes: Int) {
+        showLevelSystemPage = false
+        pendingPromotionChallengeAfterRankDetailDismiss = false
+        showActionRankDetailSheet = false
+        if flow != .main { flow = .main }
+        showExpeditionTaskListPage = false
+        loadTasksIfNeeded()
+        ensureDisplayableMainLineTask()
+        reconcileFirstStepSelectedTaskIfNeeded()
+        guard let task = firstStepFocusTask else { return }
+
+        let minutes = normalizedTaskMinutes(focusMinutes)
+        syncTaskEstimatedMinutesForFocusEntry(taskID: task.id, minutes: minutes)
+        pendingCommittedActionRecordId = CommittedActionStore.registerConfirmedForToday(
+            taskId: task.id,
+            completionStandard: task.completionStandard
+        )
+        activeCommittedActionTaskId = task.id
+        focusRoundStartRecordedForSession = false
+        gameState.abyssModeEnabled = engageAbyss
+        focusPhoneLockEnabled = engageAbyss
+        pendingFocusMinutesChoice = minutes
+        committedFocusPlanMinutes = minutes
+        presentFocusStepEntrySurface(for: task)
     }
 
     private func expeditionRoutePlanItems(for task: ActionTaskItem) -> [ActionExpeditionHomeReplica.PlanItem] {
@@ -3391,7 +3553,7 @@ struct ActionPageContent: View {
     private func triggerExpeditionRouteAdvance(fromRounds startRounds: Int) {
         showExpeditionTaskListPage = false
         selectedExpeditionListTaskID = nil
-        let visibleStartRounds = expeditionRouteProgressStep
+        let visibleStartRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep
         ActionCrystalRewardSFX.play()
         if flow == .victory || showFocusStepEntryCover || showVictorySettlementInFocusCover {
             pendingExpeditionRouteAdvanceStartRounds = visibleStartRounds
@@ -3404,12 +3566,15 @@ struct ActionPageContent: View {
     }
 
     private func performExpeditionRouteAdvance(fromRounds startRounds: Int) {
+        guard expeditionSemanticStateAuthority.advanceCurrentNodeSuccessfully(
+            expectedProgress: startRounds,
+            pathNodeCount: 9
+        ) else { return }
         expeditionRouteAdvanceStartRounds = startRounds
-        expeditionRouteProgressStep = max(expeditionRouteProgressStep, startRounds) + 1
         expeditionRouteAdvanceToken += 1
         totalCoins += 1
         let token = expeditionRouteAdvanceToken
-        let endRounds = expeditionRouteProgressStep
+        let endRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep
         print("[ActionPageLayout] route advance animation scheduled startRounds=\(startRounds) token=\(token)")
         print("[ActionPageLayout] collected route crystal totalCoins=\(totalCoins)")
         postExpeditionRouteAdvanceNotification(token: token, startRounds: startRounds, endRounds: endRounds)
@@ -3419,6 +3584,14 @@ struct ActionPageContent: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
             postExpeditionRouteAdvanceNotification(token: token, startRounds: startRounds, endRounds: endRounds)
         }
+    }
+
+    private func markExpeditionRouteNodeFailed() {
+        let expectedProgress = expeditionSemanticStateAuthority.snapshot.routeProgressStep
+        _ = expeditionSemanticStateAuthority.markCurrentNodeFailed(
+            expectedProgress: expectedProgress,
+            pathNodeCount: 9
+        )
     }
 
     private func postExpeditionRouteAdvanceNotification(token: Int, startRounds: Int, endRounds: Int) {
@@ -5171,7 +5344,7 @@ struct ActionPageContent: View {
         pickedCardIndex = nil
         abyssNotifyLeftDedicatedFocusSurface()
         prepareVictorySettlementChromeForPresentation()
-        let routeAdvanceStartRounds = expeditionRouteProgressStep
+        let routeAdvanceStartRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep
         triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)
         flow = .victory
         reassertActionOverlayChromeAfterPresentation()
@@ -5620,12 +5793,14 @@ struct ActionPageContent: View {
     }
 
     private func cancelFocusSetupAndReturnHome() {
+        markActiveCommitmentCanceledBeforeStartIfNeeded()
         focusSessionAwaitingSetup = false
         isPaused = true
         flow = .main
     }
 
     private func applyConfirmedFocusSetup(minutes: Int, countdown: Bool) {
+        markActiveCommitmentFormallyStarted()
         let m = normalizedTaskMinutes(minutes)
         committedFocusPlanMinutes = m
         pendingFocusMinutesChoice = m
@@ -5649,6 +5824,89 @@ struct ActionPageContent: View {
         } else {
             FocusEngine.endAbyssSession()
         }
+    }
+
+    private func markActiveCommitmentFormallyStarted() {
+        guard !focusRoundStartRecordedForSession else { return }
+        if let recordID = pendingCommittedActionRecordId {
+            CommittedActionStore.markFormallyStarted(recordId: recordID)
+        }
+        recordFocusRoundSessionStartedIfNeeded()
+        patchFocusRoundTaskTitleIfNeeded()
+    }
+
+    private func markActiveCommitmentCanceledBeforeStartIfNeeded() {
+        guard !focusRoundStartRecordedForSession else { return }
+        if let recordID = pendingCommittedActionRecordId {
+            _ = CommittedActionStore.markCanceledBeforeStart(recordId: recordID)
+        } else if let taskID = activeCommittedActionTaskId {
+            _ = CommittedActionStore.markCanceledBeforeStart(taskId: taskID)
+        }
+        pendingCommittedActionRecordId = nil
+        activeCommittedActionTaskId = nil
+    }
+
+    private func recordFocusRoundSessionStartedIfNeeded() {
+        guard !focusRoundStartRecordedForSession else { return }
+        focusRoundStartRecordedForSession = true
+        FocusRoundStatsStore.recordSessionStarted(
+            taskTitle: activeFocusRoundTaskTitle(),
+            plannedMinutes: committedFocusPlanMinutes,
+            isAbyssContract: focusAbyssEngagedForSession || gameState.abyssModeEnabled
+        )
+    }
+
+    private func activeFocusRoundTaskTitle() -> String {
+        let candidates = [
+            focusEntryTask?.name ?? "",
+            activeTask?.name ?? "",
+            firstStepFocusTask?.name ?? "",
+            expeditionReplicaMainTask?.name ?? "",
+        ]
+        return candidates
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first(where: { !FocusRoundStatsRules.isMissingTaskTitle($0) }) ?? ""
+    }
+
+    private func patchFocusRoundTaskTitleIfNeeded() {
+        let title = activeFocusRoundTaskTitle()
+        guard !title.isEmpty else { return }
+        FocusRoundStatsStore.patchLatestSessionTaskTitle(
+            title,
+            plannedMinutes: committedFocusPlanMinutes
+        )
+    }
+
+    private func recordFocusRoundSettlementOutcome(succeeded: Bool) {
+        guard focusRoundStartRecordedForSession else { return }
+        let title = activeFocusRoundTaskTitle()
+        FocusRoundStatsStore.recordSessionSettlement(
+            succeeded: succeeded,
+            taskTitle: title.isEmpty ? nil : title,
+            plannedMinutes: committedFocusPlanMinutes
+        )
+        focusRoundStartRecordedForSession = false
+    }
+
+    private func settleActiveFocusAsFailureIfNeeded(reason: CommittedActionFailureReason) {
+        guard focusRoundStartRecordedForSession else {
+            markActiveCommitmentCanceledBeforeStartIfNeeded()
+            return
+        }
+        if let taskID = activeCommittedActionTaskId ?? activeTaskID ?? focusEntryTask?.id {
+            CommittedActionStore.markFailed(taskId: taskID, reason: reason)
+        }
+        recordFocusRoundSettlementOutcome(succeeded: false)
+        markExpeditionRouteNodeFailed()
+        pendingCommittedActionRecordId = nil
+        activeCommittedActionTaskId = nil
+    }
+
+    private func settleActiveFocusAsSuccessIfNeeded(taskID: String) {
+        CommittedActionStore.markSucceeded(taskId: taskID, method: .focusTimerCompleted)
+        recordFocusRoundSettlementOutcome(succeeded: true)
+        pendingCommittedActionRecordId = nil
+        activeCommittedActionTaskId = nil
     }
 
     private func requestFinishTask(early: Bool) {
@@ -5787,7 +6045,12 @@ struct ActionPageContent: View {
         tasks[idx].status = .completed
         tasks[idx].actualSeconds = settlementFocusedSeconds
         tasks[idx].completedAtTimeInterval = Date().timeIntervalSince1970
-        triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)
+        if focusAbyssCumulativeFailActivated {
+            settleActiveFocusAsFailureIfNeeded(reason: .abyssCovenantFailed)
+        } else {
+            settleActiveFocusAsSuccessIfNeeded(taskID: settledTask.id)
+            triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)
+        }
         if preferredMainTaskId == tasks[idx].id {
             preferredMainTaskId = ""
         }
@@ -5916,7 +6179,11 @@ struct ActionPageContent: View {
         tasks[idx].completedAtTimeInterval = Date().timeIntervalSince1970
         if isBeginnerExpeditionTask(settledTask) {
             pendingBeginnerExpeditionRewardCelebration = true
+            settleActiveFocusAsSuccessIfNeeded(taskID: settledTask.id)
+        } else if focusAbyssCumulativeFailActivated {
+            settleActiveFocusAsFailureIfNeeded(reason: .abyssCovenantFailed)
         } else {
+            settleActiveFocusAsSuccessIfNeeded(taskID: settledTask.id)
             triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)
         }
         if preferredMainTaskId == activeTaskID {
@@ -16844,7 +17111,9 @@ private extension Double {
         @State private var tab = MainTab.action
         var body: some View {
             GamePageContainer(fullBackgroundName: MainTab.action.fullScreenBackgroundAssetName, selectedTab: $tab) {
-                ActionPageContent()
+                ActionPageContent(
+                    expeditionSemanticStateAuthority: ActionExpeditionApplicationComposition.makeSemanticStateAuthority()
+                )
             }
         }
     }

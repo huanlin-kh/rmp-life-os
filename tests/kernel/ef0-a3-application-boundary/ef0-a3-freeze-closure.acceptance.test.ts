@@ -18,6 +18,12 @@ function read(path: string): string {
   return readFileSync(join(root, path), "utf8");
 }
 
+function canonicalAllowedStep(): string {
+  return JSON.parse(
+    read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+  ).phase0Closure.allowedStep;
+}
+
 describe("EF0-A3 Human Freeze Decision", () => {
   it("records a Human-approved freeze without authorizing EF0-A4 implementation", () => {
     const decision = read(freezeRecordPath);
@@ -77,7 +83,7 @@ describe("EF0-A3 Human Freeze Decision", () => {
       "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- Next Foundation Authorization Request only",
+      `## Allowed Next Step\n\n- ${canonicalAllowedStep()}`,
     );
     expect(dashboard).toContain(
       "- Current Foundation: EF0-A4-B Runtime Coordination Authority Foundation — FROZEN",
@@ -95,12 +101,20 @@ describe("EF0-A3 Human Freeze Decision", () => {
         join(fixtureRoot, "docs/RMP-Roadmap.md"),
         "# Roadmap\n## M7: Feedback\nStatus: Not Started\n",
       );
+      const currentRegistry = JSON.parse(
+        read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+      );
       writeFileSync(
         join(
           fixtureRoot,
           "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json",
         ),
-        read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+        JSON.stringify({
+          schemaVersion: "3.0.0",
+          frozenPredecessor: currentRegistry.frozenPredecessor,
+          frozenFoundation: currentRegistry.frozenFoundation,
+          currentConstruction: currentRegistry.currentConstruction,
+        }),
       );
 
       const result = checkMilestoneGate("M7", {

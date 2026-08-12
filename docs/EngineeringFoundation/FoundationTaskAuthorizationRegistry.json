@@ -107,5 +107,55 @@
       "No successor construction authorization",
       "No automatic successor"
     ]
+  },
+  "phase0Closure": {
+    "id": "Phase-0-Closure",
+    "name": "Product Boundary & Governance Runtime Closure",
+    "phase": "Phase0",
+    "authorizationStatus": "approved",
+    "authority": "Human Approved",
+    "activeGate": "gate1_ai_boundary_closure",
+    "allowedStep": "Gate 1 AI Boundary Freeze Result Human Decision only",
+    "gate1": {
+      "id": "Gate1",
+      "name": "AI Boundary Closure",
+      "authorizationStatus": "authorized",
+      "readinessStatus": "frozen",
+      "implementationStatus": "frozen",
+      "freezeCriteria": "pass_human_accepted",
+      "humanFreezeDecision": "option_a_approved"
+    },
+    "assetReconciliation": {
+      "discoveryStatus": "complete",
+      "discoveryResult": "result_a_complete_minimal_asset_manifest_found",
+      "manifestDecision": "accepted",
+      "manifestStatus": "human_accepted_governance_frozen",
+      "manifestPathCount": 32,
+      "engineeringParent": "3f2c39529933f3c3960fbfb0cf89fdc9ab49c037",
+      "engineeringParentTree": "773a79514e83866dc3e73d6b173c1b2cc3713e5e",
+      "implementationAuthorization": "option_a_approved",
+      "implementationStatus": "candidate_complete_pass",
+      "doubleCleanReplay": "pass",
+      "twentiethPathPolicy": "superseded_by_exact_32",
+      "semanticExpansionPolicy": "fail_closed",
+      "candidateSha": "45f3d7da2ab1e3370cddfc73e4b695bcc264829e",
+      "candidateTree": "20e06b3bdb652bd1ba68b950186cc516b53f7de4",
+      "candidatePathCount": 32,
+      "candidateConstruction": "complete_pass",
+      "candidateResultDecision": "option_a_human_accepted",
+      "freezeReview": "complete_pass_human_accepted",
+      "freezeStatus": "frozen",
+      "freezeDecision": "option_a_approved",
+      "manifestRecord": "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md",
+      "resultHumanDecisionRecord": "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Result-Human-Decision-Record.md",
+      "implementationAuthorizationRequest": "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Implementation-Authorization-Request.md",
+      "implementationHumanDecisionRecord": "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Implementation-Human-Authorization-Decision-Record.md"
+    },
+    "gate2Status": "sequenced_not_active",
+    "gate3Status": "sequenced_not_active",
+    "gate4Status": "sequenced_not_active",
+    "ef0A4BProductionActivation": "not_authorized",
+    "phase0FinalFreeze": "not_authorized",
+    "phase075": "not_authorized"
   }
 }

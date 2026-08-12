@@ -86,8 +86,12 @@ const blueprint: BlueprintResult = {
 const action: ActionResult = {
   actionId: "action-1",
   title: "Take action",
+  description: "Complete the next thing.",
   durationMinutes: 30,
   successCriteria: "Action completed",
+  expectedEvidence: "Screenshot",
+  fallbackStrategy: "Reduce the action scope and try again.",
+  nextActionHint: "Review the evidence after completion.",
 };
 
 describe("conversation state transitions", () => {

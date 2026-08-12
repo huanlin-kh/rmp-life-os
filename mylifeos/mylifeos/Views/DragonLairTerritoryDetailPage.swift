@@ -28,6 +28,7 @@ private struct StagePlacement: Identifiable {
 }
 
 struct DragonLairTerritoryDetailPage: View {
+    @Environment(\.applicationAI) private var applicationAI
     let source: TaskItemSource
     @Binding var allTasks: [TaskItem]
     let onPersist: () -> Void
@@ -1520,14 +1521,14 @@ struct DragonLairTerritoryDetailPage: View {
         let snap = blueprintStore.snapshot(for: source)
         let capturedTitle = taskTitle
         Task {
-            let svc = SOPAIService()
-            let refined = await svc.expeditionGenerateLevelMilestones(
+            let refined = await applicationAI.expeditionGenerateLevelMilestones(
                 territoryTheme: theme,
                 ultimateGoal: snap.ultimateGoal,
                 pathMilestones: snap.pathMilestones,
                 levelTitle: level.title,
                 levelDetail: level.detail,
-                estimatedMinutes: level.estimatedMinutes
+                estimatedMinutes: level.estimatedMinutes,
+                source: "DragonLairTerritoryDetailPage.milestoneRefinement"
             )
             await MainActor.run {
                 guard let tIdx = allTasks.firstIndex(where: { $0.source == source && $0.name == capturedTitle }) else { return }
@@ -1759,7 +1760,7 @@ private struct LevelDesignChatSheet: View {
     let onGenerate: ([ExpeditionGeneratedLevel]) -> Void
 
     @ObservedObject private var blueprintStore = ExpeditionBlueprintStore.shared
-    @StateObject private var ai = SOPAIService()
+    @Environment(\.applicationAI) private var ai
     @State private var input = ""
     @State private var messages: [ExpeditionChatMessage] = []
     @State private var isSending = false
@@ -1866,7 +1867,11 @@ private struct LevelDesignChatSheet: View {
         isSending = true
         defer { isSending = false }
         let hist = messages
-        let reply = await ai.expeditionPlanningReply(userLine: line, history: hist)
+        let reply = await ai.expeditionPlanningReply(
+            userLine: line,
+            history: hist,
+            source: "LevelDesignChatSheet.reply"
+        )
         let processed = ai.summarizeStrategicDiagnosisIfNeeded(reply)
         let userMsg = ExpeditionChatMessage(role: "user", content: line)
         let assistantMsg = ExpeditionChatMessage(role: "assistant", content: processed.displayText)
@@ -1898,7 +1903,8 @@ private struct LevelDesignChatSheet: View {
             userFeedbackSignals: blueprintStore.recentAdaptiveFeedbackSignals(for: source),
             chatHistory: messages,
             quickDirectionJSON: snap.quickDirectionJSON,
-            strategicDiagnosisJSON: snap.strategicDiagnosisJSON
+            strategicDiagnosisJSON: snap.strategicDiagnosisJSON,
+            source: "LevelDesignChatSheet.generateLevels"
         )
         await MainActor.run {
             onGenerate(levels)
@@ -1911,7 +1917,7 @@ private struct TerritoryPlanningChatSheet: View {
     let onClose: () -> Void
 
     @ObservedObject private var blueprintStore = ExpeditionBlueprintStore.shared
-    @StateObject private var ai = SOPAIService()
+    @Environment(\.applicationAI) private var ai
     @State private var input = ""
     @State private var isSending = false
     @State private var isExtracting = false
@@ -1982,7 +1988,11 @@ private struct TerritoryPlanningChatSheet: View {
         isSending = true
         defer { isSending = false }
         let hist = blueprintStore.snapshot(for: source).chatMessages
-        let reply = await ai.expeditionPlanningReply(userLine: line, history: hist)
+        let reply = await ai.expeditionPlanningReply(
+            userLine: line,
+            history: hist,
+            source: "TerritoryPlanningChatSheet.reply"
+        )
         let processed = ai.summarizeStrategicDiagnosisIfNeeded(reply)
         blueprintStore.appendChat(ExpeditionChatMessage(role: "user", content: line), for: source)
         blueprintStore.appendChat(ExpeditionChatMessage(role: "assistant", content: processed.displayText), for: source)
@@ -1996,7 +2006,10 @@ private struct TerritoryPlanningChatSheet: View {
         isExtracting = true
         defer { isExtracting = false }
         let hist = blueprintStore.snapshot(for: source).chatMessages
-        let result = await ai.expeditionExtractPlan(history: hist)
+        let result = await ai.expeditionExtractPlan(
+            history: hist,
+            source: "TerritoryPlanningChatSheet.extractPlan"
+        )
         blueprintStore.updatePlan(ultimateGoal: result.ultimate, pathMilestones: result.milestones, for: source)
         onClose()
     }

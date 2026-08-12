@@ -36,7 +36,7 @@ struct SOPDetailView: View {
     var onStartFocusTimer: (_ stepContent: String, _ minutes: Int) -> Void = { _, _ in }
 
     @EnvironmentObject private var gameState: GameState
-    @StateObject private var aiService = SOPAIService()
+    @Environment(\.applicationAI) private var aiService
 
     // UI state
     @State private var isGenerating = false
@@ -757,7 +757,7 @@ private struct HealingLoadingCard: View {
 
 private struct SOPGenerateSheet: View {
     let taskName: String
-    let aiService: SOPAIService
+    let aiService: ApplicationAICapability
     @Binding var isGenerating: Bool
     let onGenerated: (TaskSOP) -> Void
 
@@ -821,7 +821,10 @@ private struct SOPGenerateSheet: View {
             isGenerating = true
             phase = .pi * 2
             do {
-                let sop = try await aiService.generateSOP(taskName: taskName)
+                let sop = try await aiService.generateSOP(
+                    taskName: taskName,
+                    source: "SOPDetailView.generateSOP"
+                )
                 onGenerated(sop)
             } catch {
                 onGenerated(SOPAIService.localFallback(taskName: taskName))
@@ -840,7 +843,7 @@ private struct SOPChatSheet: View {
     let taskName: String
     let stageName: String
     let step: SOPStep?
-    let aiService: SOPAIService
+    let aiService: ApplicationAICapability
     let onResolved: (UUID?) -> Void
     let onDismiss: () -> Void
 
@@ -915,7 +918,8 @@ private struct SOPChatSheet: View {
                                             taskName: taskName,
                                             stageName: stageName,
                                             stepContent: stepTitle,
-                                            problemInput: problemInput
+                                            problemInput: problemInput,
+                                            source: "SOPDetailView.streamSolution"
                                         )
                                     }
                                 } label: {

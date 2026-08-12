@@ -467,13 +467,6 @@ function freeTextHandler(state: ConversationState, userInput: string): ResultCla
       activeGoalPatch: {
         domain: domainForFixedSet(candidateSet.candidateSetId),
         intentType: intentForFixedSet(candidateSet.candidateSetId),
-        ...(candidateSet.targetType === "result_depth_followup"
-          ? {
-              result: undefined,
-              freeTextResult: undefined,
-              resultCandidateId: undefined,
-            }
-          : {}),
       },
       activeCandidateSet: toConversationCandidateSet(candidateSet, false),
       activeClarificationTarget: clarificationTargetFor(state, candidateSet.targetType),

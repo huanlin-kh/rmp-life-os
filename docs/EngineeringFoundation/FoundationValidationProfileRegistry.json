@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.1.0",
+  "authority": "Human Accepted Test Authority Matrix",
+  "authorityDecision": "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-Baseline-Test-Authority-Matrix-Human-Decision-Record.md",
+  "canonicalTestUniverse": {
+    "command": "npx vitest list --filesOnly",
+    "count": 172,
+    "sha256": "0221819bdc299f6d2c743b92146c9c33329b535494dd2172457ab4150dad9622"
+  },
+  "unclassifiedFilePolicy": "UNRESOLVED_FOUNDATION_BLOCKING",
+  "profiles": {
+    "p0": {
+      "name": "Repository-Wide Regression",
+      "mode": "canonical_unfiltered",
+      "repositoryWideAuthority": true,
+      "statusNamespace": "REPOSITORY_WIDE"
+    },
+    "p1": {
+      "name": "Frozen Foundation",
+      "mode": "whole_file_selector",
+      "prefixes": [
+        "src/core/",
+        "rmp-core/",
+        "tests/kernel/"
+      ],
+      "files": [
+        "tests/kernel/product-architecture-v2-authority-hygiene.acceptance.test.ts"
+      ],
+      "excludeFiles": [
+        "tests/kernel/product-architecture-v2-cross-track-governance.acceptance.test.ts"
+      ],
+      "requiredChecks": [
+        "vitest",
+        "typescript",
+        "governance",
+        "ios_debug_build"
+      ],
+      "statusNamespace": "FROZEN_FOUNDATION"
+    },
+    "p2": {
+      "name": "Existing Product Track",
+      "mode": "whole_file_selector",
+      "prefixes": [],
+      "files": [
+        "app/action-character-appearance-modal.test.ts",
+        "app/action-character-appearance-switching.test.ts",
+        "app/action-character-hair-live-preview.test.ts",
+        "app/action-character-info-modal.test.ts",
+        "app/action-expedition-route-animation.test.ts",
+        "app/archive-sediment-single-screen.test.ts",
+        "app/character-appearance-layer-alignment.test.ts",
+        "app/character-modal-avatar-position.test.ts",
+        "app/my-world-life-track-route.test.ts",
+        "app/my-world-overview-safe-area.test.ts",
+        "app/problem-solver-action-home.test.ts",
+        "app/sediment-hero-banner.test.ts",
+        "tests/ios/action-focus-step-settlement.test.ts"
+      ],
+      "requiredChecks": [
+        "vitest"
+      ],
+      "statusNamespace": "EXISTING_PRODUCT_TRACK"
+    },
+    "p3": {
+      "name": "Cross-Track Governance",
+      "mode": "whole_file_selector",
+      "prefixes": [],
+      "files": [
+        "tests/kernel/product-architecture-v2-cross-track-governance.acceptance.test.ts",
+        "tests/kernel/ef0-a3-application-boundary/ef0-a3-freeze-closure.acceptance.test.ts",
+        "tests/kernel/ef0-a4-a-application-composition/authorization.acceptance.test.ts",
+        "tests/kernel/ef0-a4-a-application-composition/freeze-closure.acceptance.test.ts",
+        "tests/kernel/ef0-a4-a-application-composition/governance-state-migration.acceptance.test.ts",
+        "tests/kernel/ef0-a4-b-runtime-coordination/authorization.acceptance.test.ts",
+        "tests/kernel/ef0-a4-b-runtime-coordination/freeze-closure.acceptance.test.ts",
+        "tests/kernel/ef0-a4-b-runtime-coordination/freeze-review.acceptance.test.ts"
+      ],
+      "requiredChecks": [
+        "vitest"
+      ],
+      "statusNamespace": "CROSS_TRACK_GOVERNANCE"
+    }
+  }
+}
