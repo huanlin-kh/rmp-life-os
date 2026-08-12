@@ -147,12 +147,15 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
     const registry = JSON.parse(
       read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
     );
-    expect(registry.phase0Closure.gate2Status).toBe("sequenced_not_active");
+    expect(registry.phase0Closure.gate2Status).toBe("authorized_paused");
     expect(registry.phase0Closure.gate3Status).toBe("sequenced_not_active");
     expect(registry.phase0Closure.gate4Status).toBe("sequenced_not_active");
     expect(registry.phase0Closure.ef0A4BProductionActivation).toBe(
       "not_authorized",
     );
     expect(registry.phase0Closure.phase075).toBe("not_authorized");
+    expect(registry.phase0Closure.allowedStep).toBe(
+      "MVP-T05 Resumption Governance Decision only",
+    );
   });
 });

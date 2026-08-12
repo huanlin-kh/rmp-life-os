@@ -541,6 +541,7 @@ export function renderDashboard(
                           "- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES",
                           "- Gate 1 Four-Dimension Review: PASS",
                           "- Gate 1: COMPLETE",
+                          "- MVP-T01–T04 Local Acceptance: 4/4 PASS",
                         ]
                       : foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP
                       ? [
@@ -1051,6 +1052,48 @@ const GATE_1_FORMAL_EVIDENCE_BLOBS = {
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Formal-Branch-Promotion-Result-Human-Acceptance-Request.md": "a010322e5c9f58d1fd358a5bd5b1146add013b7c",
 } as const;
 
+const MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE = {
+  mvpT01Evidence: "docs/EngineeringFoundation/MVP-T01-Current-Construction-State-Report.md",
+  mvpT01ThreeLayerMatrix: "docs/EngineeringFoundation/MVP-T01-Three-Layer-Asset-Matrix.md",
+  mvpT01WorkspaceOwnershipMatrix: "docs/EngineeringFoundation/MVP-T01-Workspace-Ownership-Matrix.md",
+  mvpT02RecoveryPlan: "docs/EngineeringFoundation/MVP-T02-Recovery-Plan.md",
+  mvpT03ManifestRecord: "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-32-Path-Manifest.md",
+} as const;
+
+const HISTORICAL_19_PATH_MANIFEST =
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md";
+
+function hasMvpT01T04LocalAcceptanceEvidence(
+  state: Record<string, unknown>,
+  cwd: string,
+): boolean {
+  const delivery = state.mvpDelivery as Record<string, unknown>;
+  const assets = state.assetReconciliation as Record<string, unknown>;
+  if (
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof assets !== "object" || assets === null || Array.isArray(assets) ||
+    assets.manifestRecord !== MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE.mvpT03ManifestRecord ||
+    delivery.mvpT01LocalAcceptance !== "pass" ||
+    delivery.mvpT02LocalAcceptance !== "pass" ||
+    delivery.mvpT03LocalAcceptance !== "pass" ||
+    delivery.mvpT04LocalAcceptance !== "pass"
+  ) return false;
+  for (const [key, path] of Object.entries(MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE)) {
+    if (delivery[key] !== path || !existsSync(join(cwd, path))) return false;
+  }
+  const t01 = readFileSync(join(cwd, MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE.mvpT01Evidence), "utf8");
+  const t02 = readFileSync(join(cwd, MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE.mvpT02RecoveryPlan), "utf8");
+  const exact32 = readFileSync(join(cwd, MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE.mvpT03ManifestRecord), "utf8");
+  return (
+    t01.includes("All six task-local criteria PASS") &&
+    t02.includes("PRESERVE | 1,414") && t02.includes("DEFER | 157") &&
+    t02.includes("REVIEW | 103") && !t02.includes("SyntaxError") &&
+    exact32.includes("Exactly **32 unique paths**") &&
+    exact32.includes("45f3d7da2ab1e3370cddfc73e4b695bcc264829e") &&
+    exact32.includes("20e06b3bdb652bd1ba68b950186cc516b53f7de4")
+  );
+}
+
 function isPhase0ClosureGate1EvidenceReachabilityHumanAcceptedRegistry(value: unknown, cwd: string): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const registry = value as Record<string, unknown>;
@@ -1061,14 +1104,27 @@ function isPhase0ClosureGate1EvidenceReachabilityHumanAcceptedRegistry(value: un
     typeof correction !== "object" || correction === null || Array.isArray(correction) ||
     state.allowedStep !== MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP ||
     correction.admissionStatus !== "human_accepted_complete" ||
-    correction.humanResultDecision !== "option_a_accepted"
+    correction.humanResultDecision !== "option_a_accepted" ||
+    !hasMvpT01T04LocalAcceptanceEvidence(state, cwd)
   ) return false;
+  const delivery = { ...(state.mvpDelivery as Record<string, unknown>) };
+  for (const key of [
+    ...Object.keys(MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE),
+    "mvpT01LocalAcceptance",
+    "mvpT02LocalAcceptance",
+    "mvpT03LocalAcceptance",
+    "mvpT04LocalAcceptance",
+  ]) delete delivery[key];
+  const assets = { ...(state.assetReconciliation as Record<string, unknown>) };
+  assets.manifestRecord = HISTORICAL_19_PATH_MANIFEST;
   const pendingCorrection = { ...correction };
   delete pendingCorrection.humanResultDecision;
   pendingCorrection.admissionStatus = "complete_pass_pending_human_acceptance";
   const pendingState = {
     ...state,
     allowedStep: GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP,
+    assetReconciliation: assets,
+    mvpDelivery: delivery,
     governanceCorrection: pendingCorrection,
   };
   return isPhase0ClosureGate1EvidenceReachabilityClosedRegistry(

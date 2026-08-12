@@ -45,6 +45,7 @@
 - Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES
 - Gate 1 Four-Dimension Review: PASS
 - Gate 1: COMPLETE
+- MVP-T01–T04 Local Acceptance: 4/4 PASS
 - MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED
 - MVP-T05 Gate 2 Persistence Boundary Closure: PAUSED / AUTHORIZATION AND EVIDENCE PRESERVED
 - Gate 2: AUTHORIZED / PAUSED

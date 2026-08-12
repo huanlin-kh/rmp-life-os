@@ -16,6 +16,23 @@ const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
 const candidateTree = "20e06b3bdb652bd1ba68b950186cc516b53f7de4";
+const exact32Manifest =
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-32-Path-Manifest.md";
+const localAcceptanceEvidence = {
+  mvpT01Evidence:
+    "docs/EngineeringFoundation/MVP-T01-Current-Construction-State-Report.md",
+  mvpT01ThreeLayerMatrix:
+    "docs/EngineeringFoundation/MVP-T01-Three-Layer-Asset-Matrix.md",
+  mvpT01WorkspaceOwnershipMatrix:
+    "docs/EngineeringFoundation/MVP-T01-Workspace-Ownership-Matrix.md",
+  mvpT02RecoveryPlan:
+    "docs/EngineeringFoundation/MVP-T02-Recovery-Plan.md",
+  mvpT03ManifestRecord: exact32Manifest,
+  mvpT01LocalAcceptance: "pass",
+  mvpT02LocalAcceptance: "pass",
+  mvpT03LocalAcceptance: "pass",
+  mvpT04LocalAcceptance: "pass",
+} as const;
 const evidenceBlobs = {
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md":
     "84df861f20b9589372d725b41a9f538818c71981",
@@ -80,6 +97,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       mvpT05: "authorized_not_started",
       mvpT05PauseStatus: "paused_for_gate1_evidence_reachability_closure",
       mvpT05PreservationPolicy: "preserve_authorization_assets_and_blocker_evidence",
+      ...localAcceptanceEvidence,
       formalPromotionSha: "40c68103aec060ba02e3aa1165789d853a071f91",
       formalPromotionTree: "0678acb6a0c9394c3663fadecc6008a011795936",
       formalPromotionDecision: "option_a_human_accepted",
@@ -128,6 +146,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
         "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-32-Path-Candidate-Freeze-Review-Report.md",
       formalPromotionHumanAcceptance:
         "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Formal-Branch-Promotion-Result-Human-Acceptance-Request.md",
+      manifestRecord: exact32Manifest,
     });
     expect(registry.phase0Closure.activeGate).toBe(
       "gate1_formal_evidence_reachability_closure",
@@ -166,6 +185,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- MVP-T03 Gate 1 Candidate: REUSED PASS");
     expect(dashboard).toContain("- MVP-T04 Gate 1 Freeze: REUSED PASS");
     expect(dashboard).toContain("- MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- MVP-T01–T04 Local Acceptance: 4/4 PASS");
     expect(dashboard).toContain("- MVP-T05 Gate 2 Persistence Boundary Closure: PAUSED / AUTHORIZATION AND EVIDENCE PRESERVED");
     expect(dashboard).toContain("- Active Gate: Gate 1 — Formal Evidence Reachability Closure");
     expect(dashboard).toContain("- Gate 2: AUTHORIZED / PAUSED");
@@ -173,6 +193,14 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0.75: NOT AUTHORIZED");
+    for (const path of Object.values(localAcceptanceEvidence).filter(
+      (value) => typeof value === "string" && value.startsWith("docs/"),
+    )) {
+      expect(read(path)).not.toContain("SyntaxError");
+    }
+    expect(read(exact32Manifest)).toContain("Exactly **32 unique paths**");
+    expect(read(exact32Manifest)).toContain(candidateSha);
+    expect(read(exact32Manifest)).toContain(candidateTree);
   });
 
   it.each([
