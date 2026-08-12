@@ -30,13 +30,13 @@
 
 - Current Construction Gate: Phase 0 Closure
 - Active Gate: Gate 1 — AI Boundary Closure
-- Gate 1 AI Boundary Asset Reconciliation Discovery: COMPLETE / RESULT A ACCEPTED
-- Gate 1 Complete Minimal Asset Manifest: HUMAN ACCEPTED / GOVERNANCE-FROZEN / 19 PATHS
-- Gate 1 Asset Reconciliation Implementation Authorization: OPTION A — APPROVED
-- Gate 1 Asset Reconciliation Implementation Readiness: AUTHORIZED / READY
-- Gate 1 Asset Reconciliation Implementation: NOT STARTED
-- Gate 1 AI Boundary Candidate SHA: NOT CREATED
-- Gate 1 Freeze Review: NOT AUTHORIZED
+- Gate 1 Candidate Construction: COMPLETE / PASS
+- Gate 1 AI Boundary Candidate SHA: 45f3d7da2ab1e3370cddfc73e4b695bcc264829e
+- Gate 1 AI Boundary Candidate Tree: 20e06b3bdb652bd1ba68b950186cc516b53f7de4
+- Gate 1 Exact Candidate Paths: 32
+- Gate 1 Freeze Review: COMPLETE / PASS / HUMAN ACCEPTED
+- Gate 1 Human Freeze Decision: OPTION A — APPROVED
+- Gate 1 Freeze: FROZEN
 - Gate 2–4: NOT ACTIVE
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0 Final Freeze: NOT AUTHORIZED
@@ -54,7 +54,7 @@
 
 ## Allowed Next Step
 
-- Gate 1 AI Boundary Asset Reconciliation Implementation only
+- Gate 1 AI Boundary Freeze Result Human Decision only
 - CBP-UI-001 Problem Solver Action Home only
 
 ## Forbidden
