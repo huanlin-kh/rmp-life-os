@@ -20,6 +20,9 @@ const registryPath =
 
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
+const canonicalAllowedStep = () =>
+  JSON.parse(read(registryPath)).phase0Closure.allowedStep as string;
+
 describe("EF0-A4-B Human Freeze Decision", () => {
   it("records Option A without granting activation or successor construction", () => {
     const request = read(decisionRequest);
@@ -83,7 +86,7 @@ describe("EF0-A4-B Human Freeze Decision", () => {
     expect(result.foundationFreezeCriteria).toBe("PASS");
     expect(result.foundationHumanFreezeDecision).toBe("OPTION A — APPROVED");
     expect(result.foundationNextAction).toBe(
-      "Next Foundation Authorization Request only",
+      canonicalAllowedStep(),
     );
     expect(dashboard).toContain(
       "- Current Foundation: EF0-A4-B Runtime Coordination Authority Foundation — FROZEN",
@@ -91,7 +94,9 @@ describe("EF0-A4-B Human Freeze Decision", () => {
     expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
     expect(dashboard).toContain("- Human Freeze Decision — OPTION A — APPROVED");
     expect(dashboard).toContain("- Successor Construction — NOT AUTHORIZED");
-    expect(dashboard).toContain("- Next Foundation Authorization Request only");
+    expect(dashboard).toContain(
+      `- ${canonicalAllowedStep()}`,
+    );
     expect(dashboard).toContain(
       "| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |",
     );

@@ -357,6 +357,7 @@ private enum TerritoryPlanningFlowStep: String, Identifiable {
 }
 
 private struct BlueprintExpeditionLivePage: View {
+    @Environment(\.applicationAI) private var applicationAI
     @Binding var selectedTab: MainTab
     let totalFocusMinutes: Int
     let starterGuidePositionEntryID: UUID?
@@ -2295,11 +2296,12 @@ private struct BlueprintExpeditionLivePage: View {
 
         let vague = planningVagueWishFromChat()
         let context = planningAIContext(upToStep: 3)
-        let aiItems = (try? await EndpointRecommendationAIService.generateCompletionProofs(
+        let aiItems = (try? await applicationAI.generateCompletionProofs(
             territoryName: territory,
             specificGoal: goal,
             vagueWish: vague,
-            planningContext: context
+            planningContext: context,
+            source: "BlueprintExpeditionLivePage.endpointProofs"
         )) ?? EndpointRecommendationAIService.localCompletionProofSuggestions(
             specificGoal: goal,
             vagueWish: vague,
@@ -2625,7 +2627,11 @@ private struct BlueprintExpeditionLivePage: View {
             priorConversation: priorConversation,
             endpointSuggestions: planningAIEndpointSuggestions
         )
-        return try await BlueprintPlanAIService.generateBlueprintPlan(input: input, requiresAI: requiresAI)
+        return try await applicationAI.generateBlueprintPlan(
+            input: input,
+            requiresAI: requiresAI,
+            source: "BlueprintExpeditionLivePage.blueprintPlan"
+        )
     }
 
     private func handleBlueprintGeneratingContinue(
@@ -2694,9 +2700,10 @@ private struct BlueprintExpeditionLivePage: View {
                 endpoint: planningDraft.endpoint,
                 specificGoal: planningDraft.specificGoal
             )
-            obstacleAIHelpText = await TerritoryPlanningStepAIService.explainObstacleChoice(
+            obstacleAIHelpText = await applicationAI.explainObstacleChoice(
                 planningContext: planningAIContext(upToStep: 5),
-                candidateOptions: candidates
+                candidateOptions: candidates,
+                source: "BlueprintExpeditionLivePage.obstacleExplanation"
             )
             showObstacleAIHelpSheet = true
         }
@@ -2778,13 +2785,14 @@ private struct BlueprintExpeditionLivePage: View {
             return
         }
 
-        let result = await TerritoryPlanningStepAIService.suggestGoalConfirmation(
+        let result = await applicationAI.suggestGoalConfirmation(
             planningContext: planningAIContext(upToStep: 2),
             territoryName: pendingPlanningTerritoryName,
             vagueWish: wish,
             northStar: northStar,
             supplement: supplement,
-            resultCategory: planningResultCategoryFromChat()
+            resultCategory: planningResultCategoryFromChat(),
+            source: "BlueprintExpeditionLivePage.goalConfirmation"
         )
         guard planningVagueWishFromChat() == wish else { return }
         planningDraft.aiSpecificGoalSuggestions = result.goalCandidates
@@ -2833,9 +2841,10 @@ private struct BlueprintExpeditionLivePage: View {
             endpoint: planningDraft.endpoint,
             specificGoal: planningDraft.specificGoal
         )
-        let recommendation = await TerritoryPlanningStepAIService.recommendObstacle(
+        let recommendation = await applicationAI.recommendObstacle(
             planningContext: planningAIContext(upToStep: 5),
-            candidateOptions: candidates
+            candidateOptions: candidates,
+            source: "BlueprintExpeditionLivePage.obstacleRecommendation"
         )
         guard obstacleStepLoadKey() == loadKey else { return }
 
@@ -2863,8 +2872,9 @@ private struct BlueprintExpeditionLivePage: View {
         isLoadingActionResourcesAI = true
         defer { isLoadingActionResourcesAI = false }
 
-        let recommendation = await TerritoryPlanningStepAIService.recommendActionResources(
-            planningContext: planningAIContext(upToStep: 6)
+        let recommendation = await applicationAI.recommendActionResources(
+            planningContext: planningAIContext(upToStep: 6),
+            source: "BlueprintExpeditionLivePage.actionResources"
         )
         guard actionResourcesStepLoadKey() == loadKey else { return }
 
@@ -3052,7 +3062,7 @@ private struct BlueprintTerritoryRenameSheet: View {
 private struct ExpeditionPlanningChatSheet: View {
     let source: TaskItemSource
     @ObservedObject var blueprintStore: ExpeditionBlueprintStore
-    @StateObject private var ai = SOPAIService()
+    @Environment(\.applicationAI) private var ai
     @Environment(\.dismiss) private var dismiss
 
     @State private var input = ""
@@ -3129,7 +3139,11 @@ private struct ExpeditionPlanningChatSheet: View {
         isSending = true
         defer { isSending = false }
         let hist = blueprintStore.snapshot(for: source).chatMessages
-        let reply = await ai.expeditionPlanningReply(userLine: line, history: hist)
+        let reply = await ai.expeditionPlanningReply(
+            userLine: line,
+            history: hist,
+            source: "ExpeditionPlanningChatSheet.reply"
+        )
         let processed = ai.summarizeStrategicDiagnosisIfNeeded(reply)
         blueprintStore.appendChat(ExpeditionChatMessage(role: "user", content: line), for: source)
         blueprintStore.appendChat(ExpeditionChatMessage(role: "assistant", content: processed.displayText), for: source)
@@ -3143,7 +3157,10 @@ private struct ExpeditionPlanningChatSheet: View {
         isExtracting = true
         defer { isExtracting = false }
         let hist = blueprintStore.snapshot(for: source).chatMessages
-        let result = await ai.expeditionExtractPlan(history: hist)
+        let result = await ai.expeditionExtractPlan(
+            history: hist,
+            source: "ExpeditionPlanningChatSheet.extractPlan"
+        )
         blueprintStore.updatePlan(ultimateGoal: result.ultimate, pathMilestones: result.milestones, for: source)
         dismiss()
     }
@@ -3155,7 +3172,7 @@ private struct ExpeditionLevelChatSheet: View {
     @ObservedObject var blueprintStore: ExpeditionBlueprintStore
     let onGenerate: () -> Void
 
-    @StateObject private var ai = SOPAIService()
+    @Environment(\.applicationAI) private var ai
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
     @State private var isSending = false
@@ -3262,7 +3279,11 @@ private struct ExpeditionLevelChatSheet: View {
         isSending = true
         defer { isSending = false }
         let hist = blueprintStore.snapshot(for: source).chatMessages
-        let reply = await ai.expeditionPlanningReply(userLine: line, history: hist)
+        let reply = await ai.expeditionPlanningReply(
+            userLine: line,
+            history: hist,
+            source: "ExpeditionLevelChatSheet.reply"
+        )
         let processed = ai.summarizeStrategicDiagnosisIfNeeded(reply)
         blueprintStore.appendChat(ExpeditionChatMessage(role: "user", content: line), for: source)
         blueprintStore.appendChat(ExpeditionChatMessage(role: "assistant", content: processed.displayText), for: source)
@@ -3281,7 +3302,7 @@ private struct BlueprintTerritoryDetailPage: View {
     let onClose: () -> Void
 
     @ObservedObject private var blueprintStore = ExpeditionBlueprintStore.shared
-    @StateObject private var ai = SOPAIService()
+    @Environment(\.applicationAI) private var ai
     @State private var editingTask: TaskItem?
     @State private var showLevelChat = false
     @State private var isGeneratingLevels = false
@@ -3423,7 +3444,8 @@ private struct BlueprintTerritoryDetailPage: View {
             strategicDiagnosisJSON: current.strategicDiagnosisJSON,
             onAuditLog: { log in
                 blueprintStore.appendRouteGenerationAuditLog(log, for: source)
-            }
+            },
+            source: "BlueprintTerritoryDetailPage.generateLevels"
         )
         // 最多 5 关；逐个落地插入以实现动效/声效。
         let capped = Array(generated.sorted { $0.order < $1.order }.prefix(5))
@@ -3470,7 +3492,8 @@ private struct BlueprintTerritoryDetailPage: View {
             strategicDiagnosisJSON: current.strategicDiagnosisJSON,
             onAuditLog: { log in
                 blueprintStore.appendRouteGenerationAuditLog(log, for: source)
-            }
+            },
+            source: "BlueprintTerritoryDetailPage.regenerateFollowingLevels"
         )
         let generatedTail = Array(generated.dropFirst(keepCount))
         let merged = (keepPrefix + generatedTail)

@@ -251,6 +251,7 @@ enum TerritoryPlanningSetSpecificGoalPageKind {
 }
 
 struct TerritoryPlanningSetSpecificGoalPage: View {
+    @Environment(\.applicationAI) private var applicationAI
     let territoryName: String
     var pageKind: TerritoryPlanningSetSpecificGoalPageKind = .specificGoal
     /// 路径页展示已确认的验证目标
@@ -679,12 +680,13 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             wizardStep = .loading
         }
 
-        let result = await VerificationGoalAIService.generate(
+        let result = await applicationAI.verifyGoal(
             northStar: northStarResult,
             mainLine: mainLine,
             supplement: supplementInfo,
             territoryName: territoryName,
-            resultCategory: resultCategory
+            resultCategory: resultCategory,
+            source: "TerritoryPlanningSetSpecificGoalPage.loadVerification"
         )
         isLoadingVerification = false
         loadedVerificationKey = key
@@ -1138,12 +1140,13 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
         .filter { !$0.isEmpty }
         .joined(separator: "\n")
 
-        let result = await VerificationGoalAIService.generate(
+        let result = await applicationAI.verifyGoal(
             northStar: northStarResult,
             mainLine: verificationMainLine,
             supplement: mergedSupplement,
             territoryName: territoryName,
-            resultCategory: resultCategory
+            resultCategory: resultCategory,
+            source: "TerritoryPlanningSetSpecificGoalPage.followUp"
         )
         applyVerificationResult(result)
         followUpDraft = ""
@@ -1300,7 +1303,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
         isProcessingAccuracy = true
         defer { isProcessingAccuracy = false }
 
-        let updated = await VerificationGoalAIService.handleAccuracyChoice(
+        let updated = await applicationAI.handleGoalAccuracyChoice(
             choice: choice,
             northStar: northStarResult,
             mainLine: verificationMainLine,
@@ -1308,7 +1311,8 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             current: current,
             userReply: reply,
             territoryName: territoryName,
-            resultCategory: resultCategory
+            resultCategory: resultCategory,
+            source: "TerritoryPlanningSetSpecificGoalPage.accuracyChoice"
         )
         applyVerificationResult(updated)
         followUpDraft = ""

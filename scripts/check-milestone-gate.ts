@@ -120,6 +120,8 @@ const EF0_A4_B_HUMAN_FREEZE_DECISION_STEP =
   "EF0-A4-B Human Freeze Decision only";
 const NEXT_FOUNDATION_AUTHORIZATION_REQUEST_STEP =
   "Next Foundation Authorization Request only";
+const GATE_1_ASSET_RECONCILIATION_STEP =
+  "Gate 1 AI Boundary Asset Reconciliation Implementation only";
 const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
 const AUTHORIZED_CBP_UI_STEP = "CBP-UI-001 Problem Solver Action Home only";
 const NO_AUTHORIZED_CLOSED_BETA_TASK = "NO_AUTHORIZED_CLOSED_BETA_TASK";
@@ -434,6 +436,27 @@ export function renderDashboard(
     lines.push(`- ${foundationAuthorization}`);
   }
 
+  if (foundationNextAction === GATE_1_ASSET_RECONCILIATION_STEP) {
+    lines.push(
+      "",
+      "## Phase 0 Closure",
+      "",
+      "- Current Construction Gate: Phase 0 Closure",
+      "- Active Gate: Gate 1 — AI Boundary Closure",
+      "- Gate 1 AI Boundary Asset Reconciliation Discovery: COMPLETE / RESULT A ACCEPTED",
+      "- Gate 1 Complete Minimal Asset Manifest: HUMAN ACCEPTED / GOVERNANCE-FROZEN / 19 PATHS",
+      "- Gate 1 Asset Reconciliation Implementation Authorization: OPTION A — APPROVED",
+      "- Gate 1 Asset Reconciliation Implementation Readiness: AUTHORIZED / READY",
+      "- Gate 1 Asset Reconciliation Implementation: NOT STARTED",
+      "- Gate 1 AI Boundary Candidate SHA: NOT CREATED",
+      "- Gate 1 Freeze Review: NOT AUTHORIZED",
+      "- Gate 2–4: NOT ACTIVE",
+      "- EF0-A4-B Production Activation: NOT AUTHORIZED",
+      "- Phase 0 Final Freeze: NOT AUTHORIZED",
+      "- Phase 0.75: NOT AUTHORIZED",
+    );
+  }
+
   const m6 = results.find((result) => result.milestone === "M6");
   if (m6?.gate === "GREEN") {
     const allowedSteps = [
@@ -697,6 +720,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
 
+    if (isPhase0ClosureAssetReconciliationRegistry(parsed)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: GATE_1_ASSET_RECONCILIATION_STEP,
+      };
+    }
+
     if (isFrozenEF0A4BRegistry(parsed)) {
       return {
         authorization: FROZEN_EF0_A4_B_STATUS,
@@ -800,6 +834,54 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
       nextAction: NO_AUTHORIZED_FOUNDATION_STEP,
     };
   }
+}
+
+function isPhase0ClosureAssetReconciliationRegistry(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  if (
+    Object.keys(registry).sort().join("\n") !==
+      ["currentConstruction", "frozenFoundation", "frozenPredecessor", "phase0Closure", "schemaVersion"].join("\n") ||
+    registry.schemaVersion !== "3.0.0" ||
+    !isFrozenEF0A4BRegistry({
+      schemaVersion: registry.schemaVersion,
+      frozenPredecessor: registry.frozenPredecessor,
+      frozenFoundation: registry.frozenFoundation,
+      currentConstruction: registry.currentConstruction,
+    })
+  ) return false;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  if (
+    Object.keys(state).sort().join("\n") !==
+      ["activeGate", "allowedStep", "assetReconciliation", "authority", "authorizationStatus", "ef0A4BProductionActivation", "gate1", "gate2Status", "gate3Status", "gate4Status", "id", "name", "phase", "phase075", "phase0FinalFreeze"].join("\n") ||
+    state.id !== "Phase-0-Closure" || state.name !== "Product Boundary & Governance Runtime Closure" ||
+    state.phase !== "Phase0" || state.authorizationStatus !== "approved" || state.authority !== "Human Approved" ||
+    state.activeGate !== "gate1_ai_boundary_closure" || state.allowedStep !== GATE_1_ASSET_RECONCILIATION_STEP ||
+    state.gate2Status !== "sequenced_not_active" || state.gate3Status !== "sequenced_not_active" ||
+    state.gate4Status !== "sequenced_not_active" || state.ef0A4BProductionActivation !== "not_authorized" ||
+    state.phase0FinalFreeze !== "not_authorized" || state.phase075 !== "not_authorized"
+  ) return false;
+  const gate1 = state.gate1 as Record<string, unknown>;
+  if (typeof gate1 !== "object" || gate1 === null || Array.isArray(gate1) ||
+    gate1.id !== "Gate1" || gate1.name !== "AI Boundary Closure" || gate1.authorizationStatus !== "authorized" ||
+    gate1.readinessStatus !== "implementation_complete" || gate1.implementationStatus !== "implemented_candidate" ||
+    gate1.freezeCriteria !== "baseline_blocked" || gate1.humanFreezeDecision !== "not_started") return false;
+  const asset = state.assetReconciliation as Record<string, unknown>;
+  return typeof asset === "object" && asset !== null && !Array.isArray(asset) &&
+    Object.keys(asset).sort().join("\n") === ["candidateSha", "discoveryResult", "discoveryStatus", "doubleCleanReplay", "engineeringParent", "engineeringParentTree", "freezeReview", "implementationAuthorization", "implementationAuthorizationRequest", "implementationHumanDecisionRecord", "implementationStatus", "manifestDecision", "manifestPathCount", "manifestRecord", "manifestStatus", "resultHumanDecisionRecord", "semanticExpansionPolicy", "twentiethPathPolicy"].join("\n") &&
+    asset.discoveryStatus === "complete" && asset.discoveryResult === "result_a_complete_minimal_asset_manifest_found" &&
+    asset.manifestDecision === "accepted" && asset.manifestStatus === "human_accepted_governance_frozen" &&
+    asset.manifestPathCount === 19 && asset.engineeringParent === "3f2c39529933f3c3960fbfb0cf89fdc9ab49c037" &&
+    asset.engineeringParentTree === "773a79514e83866dc3e73d6b173c1b2cc3713e5e" &&
+    asset.implementationAuthorization === "option_a_approved" && asset.implementationStatus === "authorized_not_started" &&
+    asset.doubleCleanReplay === "required" && asset.twentiethPathPolicy === "fail_closed" &&
+    asset.semanticExpansionPolicy === "fail_closed" && asset.candidateSha === "not_created" &&
+    asset.freezeReview === "not_authorized" &&
+    asset.manifestRecord === "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md" &&
+    asset.resultHumanDecisionRecord === "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Result-Human-Decision-Record.md" &&
+    asset.implementationAuthorizationRequest === "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Implementation-Authorization-Request.md" &&
+    asset.implementationHumanDecisionRecord === "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Implementation-Human-Authorization-Decision-Record.md";
 }
 
 function isFrozenEF0A4BRegistry(value: unknown): boolean {

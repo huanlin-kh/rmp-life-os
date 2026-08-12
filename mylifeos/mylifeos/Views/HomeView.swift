@@ -7,6 +7,7 @@ import SwiftUI
 import UIKit
 
 struct HomeView: View {
+    @Environment(\.applicationAI) private var applicationAI
     private enum WorldPresentation: Identifiable, Equatable {
         case overview
         case secondary(MainTab)
@@ -601,11 +602,12 @@ struct HomeView: View {
 
         Task {
             do {
-                let turn = try await StartingPointAIService().start(
+                let turn = try await applicationAI.startPositioning(
                     decomposition: decomposition,
                     goal: snapshot.ultimateGoal,
                     completionTime: snapshot.dailyTimeInvestment ?? "",
-                    answers: startingPointAnswers
+                    answers: startingPointAnswers,
+                    source: "HomeView.startStarterGuideStartingPointAI"
                 )
                 await MainActor.run {
                     isStartingPointLoading = false
@@ -639,11 +641,12 @@ struct HomeView: View {
 
         Task {
             do {
-                let turn = try await StartingPointAIService().start(
+                let turn = try await applicationAI.startPositioning(
                     decomposition: decomposition,
                     goal: snapshot.ultimateGoal,
                     completionTime: snapshot.dailyTimeInvestment ?? "",
-                    answers: startingPointAnswers
+                    answers: startingPointAnswers,
+                    source: "HomeView.submitStartingPointAnswer"
                 )
                 await MainActor.run {
                     isStartingPointLoading = false

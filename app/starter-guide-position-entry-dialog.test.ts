@@ -86,7 +86,8 @@ describe("starter guide position entry dialog", () => {
     const startBody = swiftFunctionBody(homeSource, "private func startStarterGuideStartingPointAI()");
     expect(startBody).toContain("ExpeditionBlueprintStore.shared.snapshot(for: .expedition)");
     expect(startBody).toContain("snapshot.goalDecomposition");
-    expect(startBody).toContain("StartingPointAIService().start(");
+    expect(startBody).toContain("applicationAI.startPositioning(");
+    expect(startBody).not.toContain("StartingPointAIService().start(");
     expect(startBody).toContain('openSecondaryPage(.blueprint, source: "starter_guide_position_entry")');
 
     const finishBody = swiftFunctionBody(homeSource, "private func finishStartingPointPositioning(_ position: StartingPointCurrentPosition)");

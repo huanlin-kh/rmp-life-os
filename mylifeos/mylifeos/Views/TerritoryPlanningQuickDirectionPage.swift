@@ -50,6 +50,7 @@ private enum QuickDirectionPhaseUI: Equatable {
 // MARK: - Page
 
 struct TerritoryPlanningQuickDirectionPage: View {
+    @Environment(\.applicationAI) private var applicationAI
     let territoryName: String
     var endpointWish: String = ""
     let onBack: () -> Void
@@ -503,12 +504,13 @@ struct TerritoryPlanningQuickDirectionPage: View {
         messages.append(ExpeditionChatMessage(role: "user", content: line))
 
         do {
-            let turn = try await QuickDirectionAIService.interviewTurn(
+            let turn = try await applicationAI.quickDirectionTurn(
                 territoryName: territoryName,
                 endpointWish: endpointWish,
                 history: messages,
                 userMessage: line,
-                priorInsights: extractedInsights
+                priorInsights: extractedInsights,
+                source: "TerritoryPlanningQuickDirectionPage.interview"
             )
             extractedInsights = turn.extractedInsights
             canGenerateResult = turn.canGenerateResult
@@ -529,11 +531,12 @@ struct TerritoryPlanningQuickDirectionPage: View {
         phase = .generating
 
         do {
-            let record = try await QuickDirectionAIService.generateResult(
+            let record = try await applicationAI.generateQuickDirectionResult(
                 territoryName: territoryName,
                 endpointWish: endpointWish,
                 history: messages,
-                insights: extractedInsights
+                insights: extractedInsights,
+                source: "TerritoryPlanningQuickDirectionPage.result"
             )
             presentGeneratedReport(record)
         } catch {

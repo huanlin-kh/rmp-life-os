@@ -43,6 +43,7 @@ private struct BGARPressStyle: ButtonStyle {
 }
 
 struct BlueprintGoalAIResearchPage: View {
+    @Environment(\.applicationAI) private var applicationAI
     let scale: CGFloat
     @Binding var form: BlueprintGoalResearchFormData
     let onBack: () -> Void
@@ -332,7 +333,10 @@ struct BlueprintGoalAIResearchPage: View {
         generateError = nil
         defer { isGenerating = false }
         do {
-            let report = try await ResearchAIService.generateBlueprintResearchReport(form: draft)
+            let report = try await applicationAI.generateBlueprintResearchReport(
+                form: draft,
+                source: "BlueprintGoalAIResearchPage"
+            )
             draft.researchReport = report
             form = draft
             onSubmit?()

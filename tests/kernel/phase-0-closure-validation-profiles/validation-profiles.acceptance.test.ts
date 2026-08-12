@@ -50,11 +50,11 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
 
     const p0 = plan("p0");
     expect(p0.profile).toBe("p0");
-    expect(p0.canonicalUniverse.count).toBe(170);
+    expect(p0.canonicalUniverse.count).toBe(172);
     expect(p0.canonicalUniverse.sha256).toBe(
-      "20a78e8cd0925246b375bc0ef6e615a3c8f96c6bbe16ff26bd23e39362f34085",
+      "0221819bdc299f6d2c743b92146c9c33329b535494dd2172457ab4150dad9622",
     );
-    expect(p0.testFiles).toHaveLength(170);
+    expect(p0.testFiles).toHaveLength(172);
     expect(p0.vitestArgs).toEqual(["vitest", "run"]);
     expect(p0.repositoryWideAuthority).toBe(true);
   });

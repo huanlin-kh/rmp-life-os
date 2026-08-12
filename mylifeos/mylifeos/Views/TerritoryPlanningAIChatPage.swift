@@ -25,6 +25,7 @@ struct TerritoryPlanningAIChatPage: View {
     let onComplete: ([ExpeditionChatMessage], [String]) -> Void
     var onRequestDeepAnalysis: (() -> Void)? = nil
 
+    @Environment(\.applicationAI) private var applicationAI
     @State private var messages: [ExpeditionChatMessage] = []
     @State private var clarifiedResult = ResultClarificationAIService.ClarifiedResult()
     @State private var answeredQuestionIds: Set<String> = []
@@ -408,12 +409,13 @@ struct TerritoryPlanningAIChatPage: View {
 
         Task {
             let turn = await Task.detached(priority: .userInitiated) {
-                ResultClarificationAIService.rcoConversationTurn(
+                await applicationAI.runResultClarificationConversationTurn(
                     userMessage: line,
                     priorResult: priorResult,
                     answeredQuestionIds: answeredQuestionIds,
                     initialWish: initialWish,
-                    userTurnCount: userTurnCount
+                    userTurnCount: userTurnCount,
+                    source: "TerritoryPlanningAIChatPage"
                 )
             }.value
 

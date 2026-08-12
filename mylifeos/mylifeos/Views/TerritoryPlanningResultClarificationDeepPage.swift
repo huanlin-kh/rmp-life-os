@@ -43,6 +43,7 @@ private enum DeepClarifyPhase: Equatable {
 }
 
 struct TerritoryPlanningResultClarificationDeepPage: View {
+    @Environment(\.applicationAI) private var applicationAI
     let territoryName: String
     var initialWish: String = ""
     let onBack: () -> Void
@@ -436,11 +437,12 @@ struct TerritoryPlanningResultClarificationDeepPage: View {
         messages.append(ExpeditionChatMessage(role: "user", content: line))
 
         do {
-            let turn = try await ResultClarificationDeepAIService.interviewTurn(
+            let turn = try await applicationAI.clarifyResultTurn(
                 territoryName: territoryName,
                 initialWish: initialWish,
                 history: messages,
-                userMessage: line
+                userMessage: line,
+                source: "TerritoryPlanningResultClarificationDeepPage.interview"
             )
             canGenerateReport = turn.canGenerateReport
             messages.append(ExpeditionChatMessage(role: "assistant", content: turn.reply))
@@ -459,10 +461,11 @@ struct TerritoryPlanningResultClarificationDeepPage: View {
     private func generateReport() async {
         phase = .generating
         do {
-            var record = try await ResultClarificationDeepAIService.generateReport(
+            var record = try await applicationAI.generateResultClarificationReport(
                 territoryName: territoryName,
                 initialWish: initialWish,
-                history: messages
+                history: messages,
+                source: "TerritoryPlanningResultClarificationDeepPage.report"
             )
             record.chatMessages = messages
             phase = .report(record)

@@ -12,6 +12,12 @@ function read(path: string): string {
   return readFileSync(join(root, path), "utf8");
 }
 
+function canonicalAllowedStep(): string {
+  return JSON.parse(
+    read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+  ).phase0Closure.allowedStep;
+}
+
 describe("EF0-A4-A Human authorization", () => {
   it("records Composition-only approval without Freeze or successor authority", () => {
     const record = read(authorizationRecord);
@@ -56,7 +62,7 @@ describe("EF0-A4-A Human authorization", () => {
       "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- Next Foundation Authorization Request only",
+      `## Allowed Next Step\n\n- ${canonicalAllowedStep()}`,
     );
     expect(dashboard).toContain("- Production Activation — NOT AUTHORIZED");
     expect(dashboard).toContain(

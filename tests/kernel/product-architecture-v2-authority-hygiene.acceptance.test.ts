@@ -10,6 +10,8 @@ const paths = {
     "docs/RMP-Life-OS-Personal-Intelligence-OS-Product-Architecture-v2.0.md",
   correction: "docs/ProductArchitectureV2AuthorityHygieneCorrectionRecord.md",
   dashboard: "docs/MilestoneDashboard.md",
+  registry:
+    "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json",
 } as const;
 
 describe("Product Architecture v2.0 authority hygiene", () => {
@@ -45,6 +47,7 @@ describe("Product Architecture v2.0 authority hygiene", () => {
   test("records a user-confirmed and reversible baseline correction", () => {
     const correction = read(paths.correction);
     const dashboard = read(paths.dashboard);
+    const allowedStep = JSON.parse(read(paths.registry)).phase0Closure.allowedStep;
 
     expect(correction).toContain("Correction Type: FROZEN BASELINE RESTORATION");
     expect(correction).toContain("User Confirmation: CONFIRMED — 2026-08-08");
@@ -59,7 +62,7 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       "- Frozen Foundation: EF0-A4-A Application Composition Hardening — FROZEN",
     );
     expect(dashboard).toContain(
-      "- Next Foundation Authorization Request only",
+      `- ${allowedStep}`,
     );
     expect(dashboard).not.toContain("- EF0-A2 Application Contract only");
     expect(dashboard).toContain("- CBP-UI-001 Problem Solver Action Home only");

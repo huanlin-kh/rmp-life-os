@@ -1,0 +1,158 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = process.cwd();
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+const executionViews = [
+  "BlueprintGoalAIResearchPage.swift",
+  "BlueprintPageLayout.swift",
+  "DragonLairTerritoryDetailPage.swift",
+  "HomeView.swift",
+  "InsightGoalSettingPage.swift",
+  "SOPDetailView.swift",
+  "TerritoryPlanningAIChatPage.swift",
+  "TerritoryPlanningDeepDiagnosisPage.swift",
+  "TerritoryPlanningPositionAnalysisChatPage.swift",
+  "TerritoryPlanningQuickDirectionPage.swift",
+  "TerritoryPlanningResultClarificationDeepPage.swift",
+  "TerritoryPlanningSetSpecificGoalPage.swift",
+];
+
+const allowedPresentationDependencies: Record<string, string[]> = {
+  "BlueprintPageLayout.swift": [
+    "EndpointRecommendationAIService.isInvalidCompletionProof",
+    "EndpointRecommendationAIService.localCompletionProofSuggestions",
+    "ResultClarificationAIService.ClarifiedResult",
+    "ResultClarificationAIService.completionMessages",
+    "ResultClarificationAIService.extractClarifiedResult",
+    "ResultClarificationAIService.extractVagueWish",
+    "SOPAIService.expeditionReadinessForLevelGeneration",
+    "TerritoryPlanningPositionAnalysisAIService.openingMessage",
+    "TerritoryPlanningStageAIService.localGoalStages",
+    "TerritoryPlanningStepAIService.ActionResourcesRecommendation",
+  ],
+  "DragonLairTerritoryDetailPage.swift": [
+    "SOPAIService.expeditionReadinessForLevelGeneration",
+    "SOPAIService.localExpeditionLevelMilestones",
+  ],
+  "HomeView.swift": ["StartingPointAIService.localFallbackTurn"],
+  "SOPDetailView.swift": ["SOPAIService.localFallback"],
+  "TerritoryPlanningAIChatPage.swift": [
+    "ResultClarificationAIService.ClarifiedResult",
+    "ResultClarificationAIService.TurnResult",
+    "ResultClarificationAIService.displayContent",
+    "ResultClarificationAIService.hardTimeoutTurn",
+    "ResultClarificationAIService.immediateRCOGate",
+    "ResultClarificationAIService.openingMessage",
+    "ResultClarificationAIService.prepareForReview",
+    "ResultClarificationAIService.rcoCompletionMessages",
+    "ResultClarificationAIService.restoreRCOClarifiedState",
+    "ResultClarificationAIService.syncPresentationFields",
+  ],
+  "TerritoryPlanningDeepDiagnosisPage.swift": [
+    "DeepDiagnosisAIService.ExtractedInsights",
+    "DeepDiagnosisAIService.localFallbackReport",
+    "DeepDiagnosisAIService.openingMessage",
+  ],
+  "TerritoryPlanningPositionAnalysisChatPage.swift": [
+    "TerritoryPlanningPositionAnalysisAIService.openingMessage",
+  ],
+  "TerritoryPlanningQuickDirectionPage.swift": [
+    "QuickDirectionAIService.ExtractedInsights",
+    "QuickDirectionAIService.localFallbackResult",
+    "QuickDirectionAIService.maximumQuestionRounds",
+    "QuickDirectionAIService.openingMessage",
+  ],
+  "TerritoryPlanningResultClarificationDeepPage.swift": [
+    "ResultClarificationDeepAIService.maximumQuestionRounds",
+    "ResultClarificationDeepAIService.openingMessage",
+  ],
+  "TerritoryPlanningSetSpecificGoalPage.swift": [
+    "TerritoryPlanningStepAIService.localSpecificGoalCandidates",
+    "VerificationGoalAIService.AccuracyChoice",
+    "VerificationGoalAIService.Result",
+    "VerificationGoalAIService.TweakDimension",
+  ],
+};
+
+const directAIImplementationReferences = (source: string): string[] => {
+  const references = source.matchAll(
+    /\b([A-Za-z_]\w*(?:AIService|AIGenerator))\s*(?:\(\s*\)|\.\s*([A-Za-z_]\w*))/g,
+  );
+  return [...new Set(
+    [...references].map((match) => `${match[1]}.${match[2] ?? "<construction>"}`),
+  )].sort();
+};
+
+describe("Phase 0 Closure Gate 1 AI boundary", () => {
+  it("provides one Application-owned capability, composition root, and terminal audit contract", () => {
+    const capability = read(
+      "mylifeos/mylifeos/Application/AI/ApplicationAICapability.swift",
+    );
+    const composition = read(
+      "mylifeos/mylifeos/Application/AI/ApplicationAIComposition.swift",
+    );
+
+    expect(capability).toContain("final class ApplicationAICapability");
+    expect(capability).toContain("struct ApplicationAIAuditEvent");
+    expect(capability).toContain("let source:");
+    expect(capability).toContain("let capability:");
+    expect(capability).toContain("let status:");
+    expect(composition).toContain("enum ApplicationAIComposition");
+    expect(composition).toContain("static let live");
+  });
+
+  it("injects the Application capability at the product composition root", () => {
+    const app = read("mylifeos/mylifeos/mylifeosApp.swift");
+    expect(app).toContain(".environment(\\.applicationAI");
+    expect(app).toContain("ApplicationAIComposition.live");
+  });
+
+  it("rejects every unclassified direct AI implementation reference in active Views", () => {
+    for (const file of executionViews) {
+      const source = read(`mylifeos/mylifeos/Views/${file}`);
+      expect(directAIImplementationReferences(source), file).toEqual(
+        [...(allowedPresentationDependencies[file] ?? [])].sort(),
+      );
+    }
+  });
+
+  it("detects direct dependencies hidden by concurrency, callbacks, factories, aliases, or lazy state", () => {
+    const hiddenForms = `
+      DirectAIService.run()
+      await AsyncAIService.run()
+      Task { TaskAIService.run() }
+      Task.detached { DetachedAIService.run() }
+      callback { CallbackAIService.run() }
+      let execute = AliasedAIService.run
+      lazy var service = LazyAIService()
+      let service = makeFactoryAIService()
+    `;
+
+    expect(directAIImplementationReferences(hiddenForms)).toEqual([
+      "AliasedAIService.run",
+      "AsyncAIService.run",
+      "CallbackAIService.run",
+      "DetachedAIService.run",
+      "DirectAIService.run",
+      "LazyAIService.<construction>",
+      "TaskAIService.run",
+      "makeFactoryAIService.<construction>",
+    ]);
+  });
+
+  it("keeps later construction gates and production runtime activation unauthorized", () => {
+    const registry = JSON.parse(
+      read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+    );
+    expect(registry.phase0Closure.gate2Status).toBe("sequenced_not_active");
+    expect(registry.phase0Closure.gate3Status).toBe("sequenced_not_active");
+    expect(registry.phase0Closure.gate4Status).toBe("sequenced_not_active");
+    expect(registry.phase0Closure.ef0A4BProductionActivation).toBe(
+      "not_authorized",
+    );
+    expect(registry.phase0Closure.phase075).toBe("not_authorized");
+  });
+});
