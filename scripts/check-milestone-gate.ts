@@ -554,7 +554,12 @@ export function renderDashboard(
                     "- MVP-T05 Gate 2 Persistence Boundary Closure: PAUSED / AUTHORIZATION AND EVIDENCE PRESERVED",
                   ]
               : [
+                  "- Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / HUMAN ACCEPTED",
+                  "- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES",
+                  "- Gate 1 Four-Dimension Review: PASS",
+                  "- Gate 1: COMPLETE",
                   "- MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED",
+                  "- MVP-T01–T04 Local Acceptance: 4/4 PASS",
                   "- MVP-T05 Gate 2 Persistence Boundary Closure: AUTHORIZED / NOT STARTED",
                 ]),
           ]
@@ -848,6 +853,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
 
+    if (isPhase0ClosureMvpT05ResumedRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP,
+      };
+    }
+
     if (isPhase0ClosureGate1EvidenceReachabilityHumanAcceptedRegistry(parsed, cwd)) {
       return {
         authorization: FROZEN_EF0_A4_B_STATUS,
@@ -1062,6 +1078,36 @@ const MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE = {
 
 const HISTORICAL_19_PATH_MANIFEST =
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md";
+
+function isPhase0ClosureMvpT05ResumedRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  const delivery = state.mvpDelivery as Record<string, unknown>;
+  if (
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    state.activeGate !== "gate2_persistence_boundary_closure" ||
+    state.allowedStep !== MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP ||
+    state.gate2Status !== "authorized_not_started" ||
+    "mvpT05PauseStatus" in delivery || "mvpT05PreservationPolicy" in delivery
+  ) return false;
+  const pausedState = {
+    ...state,
+    activeGate: "gate1_formal_evidence_reachability_closure",
+    allowedStep: MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP,
+    gate2Status: "authorized_paused",
+    mvpDelivery: {
+      ...delivery,
+      mvpT05PauseStatus: "paused_for_gate1_evidence_reachability_closure",
+      mvpT05PreservationPolicy: "preserve_authorization_assets_and_blocker_evidence",
+    },
+  };
+  return isPhase0ClosureGate1EvidenceReachabilityHumanAcceptedRegistry(
+    { ...registry, phase0Closure: pausedState },
+    cwd,
+  );
+}
 
 function hasMvpT01T04LocalAcceptanceEvidence(
   state: Record<string, unknown>,

@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "MVP-T05 Resumption Governance Decision only";
+  "MVP-T05 Gate 2 Persistence Boundary Closure only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -95,8 +95,6 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       mvpT03: "reused_pass_gate1_candidate",
       mvpT04: "reused_pass_gate1_freeze",
       mvpT05: "authorized_not_started",
-      mvpT05PauseStatus: "paused_for_gate1_evidence_reachability_closure",
-      mvpT05PreservationPolicy: "preserve_authorization_assets_and_blocker_evidence",
       ...localAcceptanceEvidence,
       formalPromotionSha: "40c68103aec060ba02e3aa1165789d853a071f91",
       formalPromotionTree: "0678acb6a0c9394c3663fadecc6008a011795936",
@@ -149,9 +147,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       manifestRecord: exact32Manifest,
     });
     expect(registry.phase0Closure.activeGate).toBe(
-      "gate1_formal_evidence_reachability_closure",
+      "gate2_persistence_boundary_closure",
     );
-    expect(registry.phase0Closure.gate2Status).toBe("authorized_paused");
+    expect(registry.phase0Closure.gate2Status).toBe("authorized_not_started");
     expect(packageSource).toContain("Exact 12-Path proposed ceiling");
     expect(packageSource).toContain("does not perform evidence restoration");
     expect(packageSource).toContain(
@@ -186,9 +184,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- MVP-T04 Gate 1 Freeze: REUSED PASS");
     expect(dashboard).toContain("- MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T01–T04 Local Acceptance: 4/4 PASS");
-    expect(dashboard).toContain("- MVP-T05 Gate 2 Persistence Boundary Closure: PAUSED / AUTHORIZATION AND EVIDENCE PRESERVED");
-    expect(dashboard).toContain("- Active Gate: Gate 1 — Formal Evidence Reachability Closure");
-    expect(dashboard).toContain("- Gate 2: AUTHORIZED / PAUSED");
+    expect(dashboard).toContain("- MVP-T05 Gate 2 Persistence Boundary Closure: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- Active Gate: Gate 2 — Persistence Boundary Closure");
+    expect(dashboard).toContain("- Gate 2: AUTHORIZED / NOT STARTED");
     expect(dashboard).toContain("- Gate 3–4: NOT ACTIVE");
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
@@ -214,7 +212,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     ["MVP-T02 not Human accepted", (r: any) => { r.phase0Closure.mvpDelivery.mvpT02 = "in_progress"; }],
     ["missing MVP-T02 Human decision", (r: any) => { r.phase0Closure.mvpDelivery.mvpT02HumanDecision = "pending"; }],
     ["MVP-T05 already started", (r: any) => { r.phase0Closure.mvpDelivery.mvpT05 = "in_progress"; }],
-    ["MVP-T05 pause removed", (r: any) => { delete r.phase0Closure.mvpDelivery.mvpT05PauseStatus; }],
+    ["MVP-T05 paused again", (r: any) => { r.phase0Closure.gate2Status = "authorized_paused"; }],
     ["correction exception removed", (r: any) => { delete r.phase0Closure.governanceCorrection; }],
     ["evidence closure not complete", (r: any) => { r.phase0Closure.governanceCorrection.evidenceSupplementation = "not_started"; }],
     ["Human result decision missing", (r: any) => { delete r.phase0Closure.governanceCorrection.humanResultDecision; }],

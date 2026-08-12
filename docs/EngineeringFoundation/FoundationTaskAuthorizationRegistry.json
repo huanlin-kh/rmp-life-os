@@ -114,8 +114,8 @@
     "phase": "Phase0",
     "authorizationStatus": "approved",
     "authority": "Human Approved",
-    "activeGate": "gate1_formal_evidence_reachability_closure",
-    "allowedStep": "MVP-T05 Resumption Governance Decision only",
+    "activeGate": "gate2_persistence_boundary_closure",
+    "allowedStep": "MVP-T05 Gate 2 Persistence Boundary Closure only",
     "gate1": {
       "id": "Gate1",
       "name": "AI Boundary Closure",
@@ -163,8 +163,6 @@
       "mvpT03": "reused_pass_gate1_candidate",
       "mvpT04": "reused_pass_gate1_freeze",
       "mvpT05": "authorized_not_started",
-      "mvpT05PauseStatus": "paused_for_gate1_evidence_reachability_closure",
-      "mvpT05PreservationPolicy": "preserve_authorization_assets_and_blocker_evidence",
       "mvpT01Evidence": "docs/EngineeringFoundation/MVP-T01-Current-Construction-State-Report.md",
       "mvpT01ThreeLayerMatrix": "docs/EngineeringFoundation/MVP-T01-Three-Layer-Asset-Matrix.md",
       "mvpT01WorkspaceOwnershipMatrix": "docs/EngineeringFoundation/MVP-T01-Workspace-Ownership-Matrix.md",
@@ -193,7 +191,7 @@
       "productRuntimeChanges": "forbidden",
       "successorActivation": "forbidden"
     },
-    "gate2Status": "authorized_paused",
+    "gate2Status": "authorized_not_started",
     "gate3Status": "sequenced_not_active",
     "gate4Status": "sequenced_not_active",
     "ef0A4BProductionActivation": "not_authorized",

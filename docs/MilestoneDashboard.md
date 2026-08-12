@@ -29,7 +29,7 @@
 ## Phase 0 Closure
 
 - Current Construction Gate: Phase 0 Closure
-- Active Gate: Gate 1 — Formal Evidence Reachability Closure
+- Active Gate: Gate 2 — Persistence Boundary Closure
 - Gate 1 Candidate Construction: COMPLETE / PASS
 - Gate 1 AI Boundary Candidate SHA: 45f3d7da2ab1e3370cddfc73e4b695bcc264829e
 - Gate 1 AI Boundary Candidate Tree: 20e06b3bdb652bd1ba68b950186cc516b53f7de4
@@ -45,10 +45,10 @@
 - Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES
 - Gate 1 Four-Dimension Review: PASS
 - Gate 1: COMPLETE
-- MVP-T01–T04 Local Acceptance: 4/4 PASS
 - MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED
-- MVP-T05 Gate 2 Persistence Boundary Closure: PAUSED / AUTHORIZATION AND EVIDENCE PRESERVED
-- Gate 2: AUTHORIZED / PAUSED
+- MVP-T01–T04 Local Acceptance: 4/4 PASS
+- MVP-T05 Gate 2 Persistence Boundary Closure: AUTHORIZED / NOT STARTED
+- Gate 2: AUTHORIZED / NOT STARTED
 - Gate 3–4: NOT ACTIVE
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0 Final Freeze: NOT AUTHORIZED
@@ -63,11 +63,10 @@
 ## Existing Product Track
 
 - Closed Beta Preparation (existing product track; M7 remains locked)
-- CBP-UI-001 Problem Solver Action Home only (existing authorization preserved; not the current Allowed Next Step)
 
 ## Allowed Next Step
 
-- MVP-T05 Resumption Governance Decision only
+- MVP-T05 Gate 2 Persistence Boundary Closure only
 
 ## Forbidden
 
