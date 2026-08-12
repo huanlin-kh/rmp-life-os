@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "Gate 1 Formal Evidence Reachability Closure Result Human Acceptance only";
+  "MVP-T05 Resumption Governance Decision only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -89,12 +89,13 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       exceptionRule: "human_approved",
       taskId: "Gate1-Formal-Evidence-Reachability-Closure",
       taskPackage,
-      admissionStatus: "complete_pass_pending_human_acceptance",
+      admissionStatus: "human_accepted_complete",
       exactAdmissionPathCount: 5,
       exactClosurePathCount: 12,
       recoveredEvidencePathCount: 8,
       evidenceSupplementation: "complete_verified",
       fourDimensionReview: "pass",
+      humanResultDecision: "option_a_accepted",
       productRuntimeChanges: "forbidden",
       successorActivation: "forbidden",
     });
@@ -156,9 +157,10 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- Gate 1 Freeze Review: COMPLETE / PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- Gate 1 Human Freeze Decision: OPTION A — APPROVED");
     expect(dashboard).toContain("- Gate 1 Freeze: FROZEN");
-    expect(dashboard).toContain("- Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / PENDING HUMAN ACCEPTANCE");
+    expect(dashboard).toContain("- Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES");
     expect(dashboard).toContain("- Gate 1 Four-Dimension Review: PASS");
+    expect(dashboard).toContain("- Gate 1: COMPLETE");
     expect(dashboard).toContain("- Formal Promotion: HUMAN ACCEPTED — `40c68103aec060ba02e3aa1165789d853a071f91`");
     expect(dashboard).toContain("- MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED");
     expect(dashboard).toContain("- MVP-T03 Gate 1 Candidate: REUSED PASS");
@@ -187,6 +189,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     ["MVP-T05 pause removed", (r: any) => { delete r.phase0Closure.mvpDelivery.mvpT05PauseStatus; }],
     ["correction exception removed", (r: any) => { delete r.phase0Closure.governanceCorrection; }],
     ["evidence closure not complete", (r: any) => { r.phase0Closure.governanceCorrection.evidenceSupplementation = "not_started"; }],
+    ["Human result decision missing", (r: any) => { delete r.phase0Closure.governanceCorrection.humanResultDecision; }],
     ["missing Candidate evidence reference", (r: any) => { delete r.phase0Closure.assetReconciliation.candidateConstructionEvidence; }],
     ["wrong formal promotion SHA", (r: any) => { r.phase0Closure.mvpDelivery.formalPromotionSha = "wrong"; }],
     ["wrong reuse mapping", (r: any) => { r.phase0Closure.mvpDelivery.mvpT03 = "not_started"; }],

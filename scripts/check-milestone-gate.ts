@@ -134,6 +134,8 @@ const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
   "Gate 1 Formal Evidence Reachability Closure Result Human Acceptance only";
+const MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP =
+  "MVP-T05 Resumption Governance Decision only";
 const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
 const AUTHORIZED_CBP_UI_STEP = "CBP-UI-001 Problem Solver Action Home only";
 const NO_AUTHORIZED_CLOSED_BETA_TASK = "NO_AUTHORIZED_CLOSED_BETA_TASK";
@@ -495,7 +497,8 @@ export function renderDashboard(
     foundationNextAction === MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP ||
     foundationNextAction === MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP ||
     foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP ||
-    foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP
+    foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP ||
+    foundationNextAction === MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP
   ) {
     lines.push(
       "",
@@ -505,7 +508,8 @@ export function renderDashboard(
       ...(foundationNextAction === MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP
         ? ["- Active Gate: Gate 2 — Persistence Boundary Closure"]
         : foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP ||
-          foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP
+          foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP ||
+          foundationNextAction === MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP
           ? ["- Active Gate: Gate 1 — Formal Evidence Reachability Closure"]
         : ["- Active Gate: Gate 1 — AI Boundary Closure"]),
       "- Gate 1 Candidate Construction: COMPLETE / PASS",
@@ -518,7 +522,8 @@ export function renderDashboard(
       ...(foundationNextAction === MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP ||
       foundationNextAction === MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP ||
       foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP ||
-      foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP
+      foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP ||
+      foundationNextAction === MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP
         ? [
             "- Formal Promotion: HUMAN ACCEPTED — `40c68103aec060ba02e3aa1165789d853a071f91`",
             "- MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED",
@@ -527,9 +532,17 @@ export function renderDashboard(
             ...(foundationNextAction === MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP
               ? ["- MVP-T02: AUTHORIZED / NOT STARTED"]
               : foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP ||
-                foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP
+                foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP ||
+                foundationNextAction === MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP
                 ? [
-                    ...(foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP
+                    ...(foundationNextAction === MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP
+                      ? [
+                          "- Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / HUMAN ACCEPTED",
+                          "- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES",
+                          "- Gate 1 Four-Dimension Review: PASS",
+                          "- Gate 1: COMPLETE",
+                        ]
+                      : foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP
                       ? [
                           "- Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / PENDING HUMAN ACCEPTANCE",
                           "- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES",
@@ -548,7 +561,8 @@ export function renderDashboard(
       ...(foundationNextAction === MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP
         ? ["- Gate 2: AUTHORIZED / NOT STARTED", "- Gate 3–4: NOT ACTIVE"]
         : foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP ||
-          foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP
+          foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP ||
+          foundationNextAction === MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP
           ? ["- Gate 2: AUTHORIZED / PAUSED", "- Gate 3–4: NOT ACTIVE"]
         : ["- Gate 2–4: NOT ACTIVE"]),
       "- EF0-A4-B Production Activation: NOT AUTHORIZED",
@@ -573,7 +587,8 @@ export function renderDashboard(
       foundationNextAction !== MVP_T02_WORKSPACE_ASSET_PROTECTION_STEP &&
       foundationNextAction !== MVP_T05_GATE_2_PERSISTENCE_BOUNDARY_STEP &&
       foundationNextAction !== GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP &&
-      foundationNextAction !== GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP
+      foundationNextAction !== GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP &&
+      foundationNextAction !== MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -589,7 +604,8 @@ export function renderDashboard(
       "",
       "- Closed Beta Preparation (existing product track; M7 remains locked)",
       ...((foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP ||
-      foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP) &&
+      foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP ||
+      foundationNextAction === MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP) &&
       closedBetaAuthorization !== NO_AUTHORIZED_CLOSED_BETA_TASK
         ? [`- ${closedBetaAuthorization} (existing authorization preserved; not the current Allowed Next Step)`]
         : []),
@@ -831,6 +847,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
 
+    if (isPhase0ClosureGate1EvidenceReachabilityHumanAcceptedRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP,
+      };
+    }
+
     if (isPhase0ClosureGate1EvidenceReachabilityClosedRegistry(parsed, cwd)) {
       return {
         authorization: FROZEN_EF0_A4_B_STATUS,
@@ -1023,6 +1050,32 @@ const GATE_1_FORMAL_EVIDENCE_BLOBS = {
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-32-Path-Candidate-Freeze-Review-Report.md": "dfb832140a1d5d32e0b6bea3025562b9009f4655",
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Formal-Branch-Promotion-Result-Human-Acceptance-Request.md": "a010322e5c9f58d1fd358a5bd5b1146add013b7c",
 } as const;
+
+function isPhase0ClosureGate1EvidenceReachabilityHumanAcceptedRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  const correction = state.governanceCorrection as Record<string, unknown>;
+  if (
+    typeof correction !== "object" || correction === null || Array.isArray(correction) ||
+    state.allowedStep !== MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP ||
+    correction.admissionStatus !== "human_accepted_complete" ||
+    correction.humanResultDecision !== "option_a_accepted"
+  ) return false;
+  const pendingCorrection = { ...correction };
+  delete pendingCorrection.humanResultDecision;
+  pendingCorrection.admissionStatus = "complete_pass_pending_human_acceptance";
+  const pendingState = {
+    ...state,
+    allowedStep: GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP,
+    governanceCorrection: pendingCorrection,
+  };
+  return isPhase0ClosureGate1EvidenceReachabilityClosedRegistry(
+    { ...registry, phase0Closure: pendingState },
+    cwd,
+  );
+}
 
 function isPhase0ClosureGate1EvidenceReachabilityClosedRegistry(value: unknown, cwd: string): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;

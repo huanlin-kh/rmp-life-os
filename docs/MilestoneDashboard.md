@@ -41,9 +41,10 @@
 - MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED
 - MVP-T03 Gate 1 Candidate: REUSED PASS
 - MVP-T04 Gate 1 Freeze: REUSED PASS
-- Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / PENDING HUMAN ACCEPTANCE
+- Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / HUMAN ACCEPTED
 - Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES
 - Gate 1 Four-Dimension Review: PASS
+- Gate 1: COMPLETE
 - MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED
 - MVP-T05 Gate 2 Persistence Boundary Closure: PAUSED / AUTHORIZATION AND EVIDENCE PRESERVED
 - Gate 2: AUTHORIZED / PAUSED
@@ -65,7 +66,7 @@
 
 ## Allowed Next Step
 
-- Gate 1 Formal Evidence Reachability Closure Result Human Acceptance only
+- MVP-T05 Resumption Governance Decision only
 
 ## Forbidden
 

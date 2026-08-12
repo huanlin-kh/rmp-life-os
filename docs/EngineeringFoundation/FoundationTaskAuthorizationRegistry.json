@@ -115,7 +115,7 @@
     "authorizationStatus": "approved",
     "authority": "Human Approved",
     "activeGate": "gate1_formal_evidence_reachability_closure",
-    "allowedStep": "Gate 1 Formal Evidence Reachability Closure Result Human Acceptance only",
+    "allowedStep": "MVP-T05 Resumption Governance Decision only",
     "gate1": {
       "id": "Gate1",
       "name": "AI Boundary Closure",
@@ -174,12 +174,13 @@
       "exceptionRule": "human_approved",
       "taskId": "Gate1-Formal-Evidence-Reachability-Closure",
       "taskPackage": "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md",
-      "admissionStatus": "complete_pass_pending_human_acceptance",
+      "admissionStatus": "human_accepted_complete",
       "exactAdmissionPathCount": 5,
       "exactClosurePathCount": 12,
       "recoveredEvidencePathCount": 8,
       "evidenceSupplementation": "complete_verified",
       "fourDimensionReview": "pass",
+      "humanResultDecision": "option_a_accepted",
       "productRuntimeChanges": "forbidden",
       "successorActivation": "forbidden"
     },
