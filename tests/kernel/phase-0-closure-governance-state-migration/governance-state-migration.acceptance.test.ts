@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -10,11 +11,29 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "Gate 1 Formal Evidence Reachability Closure only";
+  "Gate 1 Formal Evidence Reachability Closure Result Human Acceptance only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
 const candidateTree = "20e06b3bdb652bd1ba68b950186cc516b53f7de4";
+const evidenceBlobs = {
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md":
+    "84df861f20b9589372d725b41a9f538818c71981",
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Result-Human-Decision-Record.md":
+    "9b0cd6f70305b3da44044aaaa81954f0d315a880",
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Implementation-Authorization-Request.md":
+    "9ec7febce9bcb498d092d6025bf70379f2914835",
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Implementation-Human-Authorization-Decision-Record.md":
+    "0e0a767644b618bd0ca6a4386cd05c2292000cd5",
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-32-Path-Candidate-Construction-Evidence-Report.md":
+    "e870832da0852fc609aee4d8471bb6834200dc8a",
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-Unchanged-Serial-Fresh-Double-Replay-Validation-Retry-Evidence-Report.md":
+    "407fe75c981322753a868263f35444d954bb2691",
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-32-Path-Candidate-Freeze-Review-Report.md":
+    "dfb832140a1d5d32e0b6bea3025562b9009f4655",
+  "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Formal-Branch-Promotion-Result-Human-Acceptance-Request.md":
+    "a010322e5c9f58d1fd358a5bd5b1146add013b7c",
+} as const;
 
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
@@ -70,10 +89,12 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       exceptionRule: "human_approved",
       taskId: "Gate1-Formal-Evidence-Reachability-Closure",
       taskPackage,
-      admissionStatus: "authorized_not_started",
+      admissionStatus: "complete_pass_pending_human_acceptance",
       exactAdmissionPathCount: 5,
       exactClosurePathCount: 12,
-      evidenceSupplementation: "not_started",
+      recoveredEvidencePathCount: 8,
+      evidenceSupplementation: "complete_verified",
+      fourDimensionReview: "pass",
       productRuntimeChanges: "forbidden",
       successorActivation: "forbidden",
     });
@@ -98,6 +119,14 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       freezeReview: "complete_pass_human_accepted",
       freezeStatus: "frozen",
       freezeDecision: "option_a_approved",
+      candidateConstructionEvidence:
+        "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-32-Path-Candidate-Construction-Evidence-Report.md",
+      doubleReplayEvidence:
+        "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-Unchanged-Serial-Fresh-Double-Replay-Validation-Retry-Evidence-Report.md",
+      freezeReviewEvidence:
+        "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Exact-32-Path-Candidate-Freeze-Review-Report.md",
+      formalPromotionHumanAcceptance:
+        "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Formal-Branch-Promotion-Result-Human-Acceptance-Request.md",
     });
     expect(registry.phase0Closure.activeGate).toBe(
       "gate1_formal_evidence_reachability_closure",
@@ -113,6 +142,12 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     );
     expect(result.foundationNextAction).toBe(allowedStep);
     expect(result.gate).toBe("LOCKED");
+    for (const [path, expectedBlob] of Object.entries(evidenceBlobs)) {
+      const bytes = readFileSync(join(root, path));
+      const header = Buffer.from(`blob ${bytes.length}\0`);
+      const actualBlob = createHash("sha1").update(header).update(bytes).digest("hex");
+      expect(actualBlob, path).toBe(expectedBlob);
+    }
     expect(dashboard).toContain(`## Allowed Next Step\n\n- ${allowedStep}`);
     expect(dashboard).toContain("- Gate 1 Candidate Construction: COMPLETE / PASS");
     expect(dashboard).toContain(`- Gate 1 AI Boundary Candidate SHA: ${candidateSha}`);
@@ -121,7 +156,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- Gate 1 Freeze Review: COMPLETE / PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- Gate 1 Human Freeze Decision: OPTION A — APPROVED");
     expect(dashboard).toContain("- Gate 1 Freeze: FROZEN");
-    expect(dashboard).toContain("- Gate 1 Formal Evidence Reachability Closure: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / PENDING HUMAN ACCEPTANCE");
+    expect(dashboard).toContain("- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES");
+    expect(dashboard).toContain("- Gate 1 Four-Dimension Review: PASS");
     expect(dashboard).toContain("- Formal Promotion: HUMAN ACCEPTED — `40c68103aec060ba02e3aa1165789d853a071f91`");
     expect(dashboard).toContain("- MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED");
     expect(dashboard).toContain("- MVP-T03 Gate 1 Candidate: REUSED PASS");
@@ -149,6 +186,8 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     ["MVP-T05 already started", (r: any) => { r.phase0Closure.mvpDelivery.mvpT05 = "in_progress"; }],
     ["MVP-T05 pause removed", (r: any) => { delete r.phase0Closure.mvpDelivery.mvpT05PauseStatus; }],
     ["correction exception removed", (r: any) => { delete r.phase0Closure.governanceCorrection; }],
+    ["evidence closure not complete", (r: any) => { r.phase0Closure.governanceCorrection.evidenceSupplementation = "not_started"; }],
+    ["missing Candidate evidence reference", (r: any) => { delete r.phase0Closure.assetReconciliation.candidateConstructionEvidence; }],
     ["wrong formal promotion SHA", (r: any) => { r.phase0Closure.mvpDelivery.formalPromotionSha = "wrong"; }],
     ["wrong reuse mapping", (r: any) => { r.phase0Closure.mvpDelivery.mvpT03 = "not_started"; }],
   ])("fails closed on %s", (_label, mutate) => {
