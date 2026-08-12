@@ -10,7 +10,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "Gate 1 AI Boundary Freeze Result Human Decision only";
+  "MVP-T02 Workspace Asset Protection and Classification only";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
 const candidateTree = "20e06b3bdb652bd1ba68b950186cc516b53f7de4";
 
@@ -47,6 +47,16 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       freezeCriteria: "pass_human_accepted",
       humanFreezeDecision: "option_a_approved",
     });
+    expect(registry.phase0Closure.mvpDelivery).toEqual({
+      mvpT01: "pass_human_confirmed_read_only_audit",
+      mvpT02: "authorized_not_started",
+      mvpT03: "reused_pass_gate1_candidate",
+      mvpT04: "reused_pass_gate1_freeze",
+      formalPromotionSha: "40c68103aec060ba02e3aa1165789d853a071f91",
+      formalPromotionTree: "0678acb6a0c9394c3663fadecc6008a011795936",
+      formalPromotionDecision: "option_a_human_accepted",
+      successorPolicy: "mvp_t02_only_no_automatic_successor",
+    });
     expect(registry.phase0Closure.assetReconciliation).toMatchObject({
       discoveryStatus: "complete",
       discoveryResult: "result_a_complete_minimal_asset_manifest_found",
@@ -82,6 +92,11 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- Gate 1 Freeze Review: COMPLETE / PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- Gate 1 Human Freeze Decision: OPTION A — APPROVED");
     expect(dashboard).toContain("- Gate 1 Freeze: FROZEN");
+    expect(dashboard).toContain("- Formal Promotion: HUMAN ACCEPTED — `40c68103aec060ba02e3aa1165789d853a071f91`");
+    expect(dashboard).toContain("- MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED");
+    expect(dashboard).toContain("- MVP-T03 Gate 1 Candidate: REUSED PASS");
+    expect(dashboard).toContain("- MVP-T04 Gate 1 Freeze: REUSED PASS");
+    expect(dashboard).toContain("- MVP-T02: AUTHORIZED / NOT STARTED");
     expect(dashboard).toContain("- Gate 2–4: NOT ACTIVE");
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
@@ -96,6 +111,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     ["missing Freeze status", (r: any) => { r.phase0Closure.assetReconciliation.freezeStatus = "not_executed"; }],
     ["missing evidence", (r: any) => { delete r.phase0Closure.assetReconciliation.manifestRecord; }],
     ["successor activation", (r: any) => { r.phase0Closure.gate2Status = "active"; }],
+    ["MVP-T02 already started", (r: any) => { r.phase0Closure.mvpDelivery.mvpT02 = "in_progress"; }],
+    ["wrong formal promotion SHA", (r: any) => { r.phase0Closure.mvpDelivery.formalPromotionSha = "wrong"; }],
+    ["wrong reuse mapping", (r: any) => { r.phase0Closure.mvpDelivery.mvpT03 = "not_started"; }],
   ])("fails closed on %s", (_label, mutate) => {
     const cwd = fixture(mutate);
     const result = checkMilestoneGate("M7", {

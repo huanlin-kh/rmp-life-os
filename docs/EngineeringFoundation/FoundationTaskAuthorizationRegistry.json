@@ -115,7 +115,7 @@
     "authorizationStatus": "approved",
     "authority": "Human Approved",
     "activeGate": "gate1_ai_boundary_closure",
-    "allowedStep": "Gate 1 AI Boundary Freeze Result Human Decision only",
+    "allowedStep": "MVP-T02 Workspace Asset Protection and Classification only",
     "gate1": {
       "id": "Gate1",
       "name": "AI Boundary Closure",
@@ -150,6 +150,16 @@
       "resultHumanDecisionRecord": "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Result-Human-Decision-Record.md",
       "implementationAuthorizationRequest": "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Implementation-Authorization-Request.md",
       "implementationHumanDecisionRecord": "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Asset-Reconciliation-Implementation-Human-Authorization-Decision-Record.md"
+    },
+    "mvpDelivery": {
+      "mvpT01": "pass_human_confirmed_read_only_audit",
+      "mvpT02": "authorized_not_started",
+      "mvpT03": "reused_pass_gate1_candidate",
+      "mvpT04": "reused_pass_gate1_freeze",
+      "formalPromotionSha": "40c68103aec060ba02e3aa1165789d853a071f91",
+      "formalPromotionTree": "0678acb6a0c9394c3663fadecc6008a011795936",
+      "formalPromotionDecision": "option_a_human_accepted",
+      "successorPolicy": "mvp_t02_only_no_automatic_successor"
     },
     "gate2Status": "sequenced_not_active",
     "gate3Status": "sequenced_not_active",

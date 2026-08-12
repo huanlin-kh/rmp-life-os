@@ -37,6 +37,11 @@
 - Gate 1 Freeze Review: COMPLETE / PASS / HUMAN ACCEPTED
 - Gate 1 Human Freeze Decision: OPTION A — APPROVED
 - Gate 1 Freeze: FROZEN
+- Formal Promotion: HUMAN ACCEPTED — `40c68103aec060ba02e3aa1165789d853a071f91`
+- MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED
+- MVP-T03 Gate 1 Candidate: REUSED PASS
+- MVP-T04 Gate 1 Freeze: REUSED PASS
+- MVP-T02: AUTHORIZED / NOT STARTED
 - Gate 2–4: NOT ACTIVE
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0 Final Freeze: NOT AUTHORIZED
@@ -54,8 +59,7 @@
 
 ## Allowed Next Step
 
-- Gate 1 AI Boundary Freeze Result Human Decision only
-- CBP-UI-001 Problem Solver Action Home only
+- MVP-T02 Workspace Asset Protection and Classification only
 
 ## Forbidden
 
