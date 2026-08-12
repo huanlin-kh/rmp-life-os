@@ -160,6 +160,42 @@ describe("problem solver action home", () => {
     expect(archive).toContain(".ignoresSafeArea()");
   });
 
+  it("uses bc69 inside the existing circular coach avatar", () => {
+    const archive = readFileSync(archiveViewPath, "utf8");
+    const headerStart = archive.indexOf("private var sidebarHeader");
+    const headerEnd = archive.indexOf("private func sidebarGroup", headerStart);
+    const header = archive.slice(headerStart, headerEnd);
+
+    expect(header).toMatch(
+      /Image\("bc69"\)[\s\S]*?\.resizable\(\)[\s\S]*?\.scaledToFit\(\)[\s\S]*?\.padding\(6\)[\s\S]*?\.clipShape\(Circle\(\)\)/,
+    );
+    expect(header).toContain(".accessibilityHidden(true)");
+    expect(header).not.toContain('Image(systemName: "cloud.sun.fill")');
+  });
+
+  it("keeps sidebar icons inside the leading safe area", () => {
+    const archive = readFileSync(archiveViewPath, "utf8");
+    const bodyStart = archive.indexOf("var body: some View");
+    const bodyEnd = archive.indexOf("private var deleteConfirmation", bodyStart);
+    const body = archive.slice(bodyStart, bodyEnd);
+    const sidebarStart = archive.indexOf("private func sidebar(");
+    const sidebarEnd = archive.indexOf("private var sidebarHeader", sidebarStart);
+    const sidebar = archive.slice(sidebarStart, sidebarEnd);
+
+    expect(body).toContain(
+      "width: max(106, min(132, proxy.size.width * 0.255)) + proxy.safeAreaInsets.leading",
+    );
+    expect(body).toContain("leadingInset: proxy.safeAreaInsets.leading");
+    expect(sidebar).toContain("leadingInset: CGFloat");
+    expect(sidebar).toContain(
+      ".frame(width: max(0, width - leadingInset - 14), alignment: .leading)",
+    );
+    expect(sidebar).toContain(".padding(.leading, leadingInset + 7)");
+    expect(sidebar).toContain(".padding(.trailing, 7)");
+    expect(sidebar).toContain(".frame(width: width)");
+    expect(sidebar).toContain(".clipped()");
+  });
+
   it("gives both surface tabs a stable full-size hit target above the page content", () => {
     const home = readFileSync(viewPath, "utf8");
     const layout = readFileSync(actionLayoutPath, "utf8");

@@ -38,7 +38,8 @@ struct ProblemArchiveWorkspacePage: View {
 
                 HStack(spacing: 0) {
                     sidebar(
-                        width: max(106, min(132, proxy.size.width * 0.255)),
+                        width: max(106, min(132, proxy.size.width * 0.255)) + proxy.safeAreaInsets.leading,
+                        leadingInset: proxy.safeAreaInsets.leading,
                         topInset: contentTopInset,
                         bottomInset: proxy.safeAreaInsets.bottom
                     )
@@ -76,7 +77,12 @@ struct ProblemArchiveWorkspacePage: View {
         ProblemArchiveWorkspaceCatalog.workspace(id: store.state.selectedWorkspaceID)
     }
 
-    private func sidebar(width: CGFloat, topInset: CGFloat, bottomInset: CGFloat) -> some View {
+    private func sidebar(
+        width: CGFloat,
+        leadingInset: CGFloat,
+        topInset: CGFloat,
+        bottomInset: CGFloat
+    ) -> some View {
         ZStack(alignment: .bottom) {
             LinearGradient(
                 colors: [
@@ -115,7 +121,9 @@ struct ProblemArchiveWorkspacePage: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("problem-archive-sidebar-add")
                 }
-                .padding(.horizontal, 7)
+                .frame(width: max(0, width - leadingInset - 14), alignment: .leading)
+                .padding(.leading, leadingInset + 7)
+                .padding(.trailing, 7)
                 .padding(.top, topInset + 8)
                 .padding(.bottom, bottomInset + 18)
             }
@@ -144,13 +152,12 @@ struct ProblemArchiveWorkspacePage: View {
 
             ZStack {
                 Circle().fill(Color.white.opacity(0.92))
-                Image(systemName: "cloud.sun.fill")
-                    .font(.system(size: 35, weight: .medium))
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(
-                        Color(red: 0.10, green: 0.53, blue: 0.92),
-                        Color(red: 1.0, green: 0.78, blue: 0.16)
-                    )
+                Image("bc69")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(6)
+                    .clipShape(Circle())
+                    .accessibilityHidden(true)
             }
             .frame(width: 68, height: 68)
             .shadow(color: Color.blue.opacity(0.22), radius: 10, y: 5)
