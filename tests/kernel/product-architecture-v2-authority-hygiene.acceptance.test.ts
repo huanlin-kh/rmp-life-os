@@ -79,7 +79,7 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       .split("\n")
       .filter(Boolean);
     expect(dashboardAllowedSteps).toEqual([
-      "- MVP-T05 Gate 2 Persistence Boundary Closure only",
+      "- NO_AUTHORIZED_SUCCESSOR (MVP-T06 not authorized; M7 locked)",
     ]);
     expect(dashboardAllowedSteps).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only",

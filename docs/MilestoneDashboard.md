@@ -38,18 +38,23 @@
 - Gate 1 Human Freeze Decision: OPTION A — APPROVED
 - Gate 1 Freeze: FROZEN
 - Formal Promotion: HUMAN ACCEPTED — `40c68103aec060ba02e3aa1165789d853a071f91`
-- MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED
-- MVP-T03 Gate 1 Candidate: REUSED PASS
-- MVP-T04 Gate 1 Freeze: REUSED PASS
 - Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / HUMAN ACCEPTED
 - Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES
 - Gate 1 Four-Dimension Review: PASS
 - Gate 1: COMPLETE
+- MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED
 - MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED
+- MVP-T03 Gate 1 Candidate: REUSED PASS
+- MVP-T04 Gate 1 Freeze: REUSED PASS
 - MVP-T01–T04 Local Acceptance: 4/4 PASS
-- MVP-T05 Gate 2 Persistence Boundary Closure: AUTHORIZED / NOT STARTED
-- Gate 2: AUTHORIZED / NOT STARTED
+- MVP-T05 Gate 2 Persistence Boundary Closure: PASS / HUMAN ACCEPTED
+- Gate 2 Candidate SHA: 8070a0a8c19ddeffa0f6689d241a178f0834d5a2
+- Gate 2 Candidate Tree: 8efc9570ee762a690a22ded499cf0f916dddaaf4
+- Gate 2 Freeze: FROZEN
+- Gate 2 Four-Dimension Final Review: PASS
+- Gate 2: COMPLETE
 - Gate 3–4: NOT ACTIVE
+- M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0 Final Freeze: NOT AUTHORIZED
 - Phase 0.75: NOT AUTHORIZED
@@ -66,7 +71,7 @@
 
 ## Allowed Next Step
 
-- MVP-T05 Gate 2 Persistence Boundary Closure only
+- NO_AUTHORIZED_SUCCESSOR (MVP-T06 not authorized; M7 locked)
 
 ## Forbidden
 

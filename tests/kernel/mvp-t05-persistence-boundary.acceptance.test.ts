@@ -178,13 +178,36 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
     }
   });
 
-  it("keeps Dashboard admission and successors fail-closed", () => {
+  it("records the Human-accepted Gate 2 freeze and keeps successors fail-closed", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
-    expect(dashboard).toContain(
-      "MVP-T05 Gate 2 Persistence Boundary Closure only",
-    );
+    const registry = JSON.parse(read(
+      "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json",
+    ));
+    expect(registry.phase0Closure.mvpDelivery.mvpT05).toBe("pass_human_accepted");
+    expect(registry.phase0Closure.gate2Status).toBe("complete_frozen");
+    expect(registry.phase0Closure.gate2).toMatchObject({
+      candidateSha: "8070a0a8c19ddeffa0f6689d241a178f0834d5a2",
+      candidateTree: "8efc9570ee762a690a22ded499cf0f916dddaaf4",
+      humanResultDecision: "option_a_accepted",
+      freezeStatus: "frozen",
+      fourDimensionReview: "pass",
+    });
+    expect(dashboard).toContain("- MVP-T05 Gate 2 Persistence Boundary Closure: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- Gate 2 Freeze: FROZEN");
+    expect(dashboard).toContain("- Gate 2 Four-Dimension Final Review: PASS");
+    expect(dashboard).toContain("- Gate 2: COMPLETE");
     expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
-    expect(dashboard).toContain("- Gate 2: AUTHORIZED / NOT STARTED");
     expect(dashboard).toContain("- Gate 3–4: NOT ACTIVE");
+    expect(dashboard).toContain(
+      "- NO_AUTHORIZED_SUCCESSOR (MVP-T06 not authorized; M7 locked)",
+    );
+    for (const path of [
+      "docs/EngineeringFoundation/MVP-T05-Result-Human-Acceptance-Decision-Record.md",
+      "docs/EngineeringFoundation/Gate-2-Persistence-Boundary-Freeze-Decision-Record.md",
+      "docs/EngineeringFoundation/Gate-2-Persistence-Boundary-Final-Freeze-Closure-Report.md",
+      "docs/EngineeringFoundation/Gate-2-Persistence-Boundary-Four-Dimension-Final-Review.md",
+    ]) {
+      expect(existsSync(join(root, path)), path).toBe(true);
+    }
   });
 });
