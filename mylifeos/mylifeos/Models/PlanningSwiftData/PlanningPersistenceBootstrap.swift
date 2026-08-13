@@ -68,6 +68,7 @@ actor PlanningPersistenceBootstrap: PlanningAggregateRepository, PlanningBootstr
   private var task: Task<Resolution, Never>?
   private var resolution: Resolution?
   private var initialStateObserved = false
+  private var governanceAudit: any GovernanceAuditRecording { GovernanceAuditComposition.live }
 
   init<Repository: AnyObject & PlanningAggregateRepository>(
     swiftDataRepository: Repository,
@@ -109,7 +110,18 @@ actor PlanningPersistenceBootstrap: PlanningAggregateRepository, PlanningBootstr
   func recover(goalId: String) async throws -> PlanningRecoveryResult {
     let repository = await resolvedRepository()
     try Task.checkCancellation()
-    return try await repository.recover(goalId: goalId)
+    let result = try await repository.recover(goalId: goalId)
+    let now = ISO8601DateFormatter().string(from: Date())
+    _ = try await governanceAudit.record(GovernanceAuditDraft(
+      eventId: UUID().uuidString, eventType: .recovery, occurredAt: now,
+      actorType: .system, actorReference: "persistence-bootstrap",
+      sessionId: "planning-persistence", requestId: UUID().uuidString,
+      correlationId: goalId, causationId: nil, inputVersion: nil,
+      outputVersion: result.restoredVersion, resultStatus: .recovered,
+      reasonCode: "recovery_succeeded", source: "planning_persistence_bootstrap",
+      metadata: ["entityType": "planning_goal", "entityReference": goalId]
+    ))
+    return result
   }
 
   private func resolvedRepository() async -> any PlanningAggregateRepository {

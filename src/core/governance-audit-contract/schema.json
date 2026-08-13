@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life/schemas/governance-audit-event/1.0.0",
+  "title": "RMP Governance Audit Event Contract V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId", "eventType", "occurredAt", "recordedAt", "actorType",
+    "actorReference", "sessionId", "requestId", "correlationId", "causationId",
+    "contractVersion", "inputVersion", "outputVersion", "resultStatus",
+    "reasonCode", "source", "metadata", "schemaVersion", "previousEventHash"
+  ],
+  "properties": {
+    "eventId": { "$ref": "#/$defs/NonEmptyString" },
+    "eventType": {
+      "enum": [
+        "intent_received", "command_accepted", "command_rejected", "ai_generation",
+        "candidate_created", "human_decision", "version_commit", "persistence_failure",
+        "recovery", "data_deletion"
+      ]
+    },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "recordedAt": { "type": "string", "format": "date-time" },
+    "actorType": { "enum": ["user", "human", "ai", "system"] },
+    "actorReference": { "$ref": "#/$defs/NonEmptyString" },
+    "sessionId": { "$ref": "#/$defs/NonEmptyString" },
+    "requestId": { "$ref": "#/$defs/NonEmptyString" },
+    "correlationId": { "$ref": "#/$defs/NonEmptyString" },
+    "causationId": { "$ref": "#/$defs/NullableString" },
+    "contractVersion": { "const": "1.0.0" },
+    "inputVersion": { "$ref": "#/$defs/NullableVersion" },
+    "outputVersion": { "$ref": "#/$defs/NullableVersion" },
+    "resultStatus": {
+      "enum": [
+        "received", "accepted", "rejected", "succeeded", "failed", "cancelled",
+        "recovered", "deleted", "modified"
+      ]
+    },
+    "reasonCode": { "$ref": "#/$defs/NonEmptyString" },
+    "source": { "$ref": "#/$defs/NonEmptyString" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "capability": { "$ref": "#/$defs/MetadataValue" },
+        "entityType": { "$ref": "#/$defs/MetadataValue" },
+        "entityReference": { "$ref": "#/$defs/MetadataValue" },
+        "operation": { "$ref": "#/$defs/MetadataValue" },
+        "recordCount": { "$ref": "#/$defs/MetadataValue" },
+        "redactionResult": { "$ref": "#/$defs/MetadataValue" },
+        "resultFingerprint": { "$ref": "#/$defs/MetadataValue" },
+        "versionReference": { "$ref": "#/$defs/MetadataValue" }
+      }
+    },
+    "schemaVersion": { "const": "1.0.0" },
+    "previousEventHash": { "$ref": "#/$defs/NullableString" }
+  },
+  "$defs": {
+    "NonEmptyString": { "type": "string", "minLength": 1 },
+    "NullableString": { "type": ["string", "null"], "minLength": 1 },
+    "NullableVersion": { "type": ["integer", "null"], "minimum": 0 },
+    "MetadataValue": { "type": "string", "maxLength": 256 }
+  }
+}

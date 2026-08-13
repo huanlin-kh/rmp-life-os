@@ -49,6 +49,17 @@ const authorizedMvpT06Tests = [
   "tests/kernel/mvp-t06-store-write-guard.acceptance.test.ts",
   "tests/kernel/mvp-t06-userdefaults-key-guard.acceptance.test.ts",
 ];
+const authorizedMvpT07Tests = [
+  "tests/kernel/mvp-t07-audit-ai-boundary.integration.test.ts",
+  "tests/kernel/mvp-t07-audit-append-only.acceptance.test.ts",
+  "tests/kernel/mvp-t07-audit-application-entry.integration.test.ts",
+  "tests/kernel/mvp-t07-audit-contract.acceptance.test.ts",
+  "tests/kernel/mvp-t07-audit-frozen-regression.acceptance.test.ts",
+  "tests/kernel/mvp-t07-audit-persistence.integration.test.ts",
+  "tests/kernel/mvp-t07-audit-recovery-deletion.integration.test.ts",
+  "tests/kernel/mvp-t07-audit-redaction.acceptance.test.ts",
+  "tests/kernel/mvp-t07-audit-runtime.integration.test.ts",
+];
 
 function read(path: string): string {
   return readFileSync(path, "utf8");
@@ -90,11 +101,11 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
 
     const p0 = plan("p0");
     expect(p0.profile).toBe("p0");
-    expect(p0.canonicalUniverse.count).toBe(207);
+    expect(p0.canonicalUniverse.count).toBe(216);
     expect(p0.canonicalUniverse.sha256).toBe(
-      "e1c954196fd214cc09457766683dd057b76076010e141d0b4bb69c578f1cc014",
+      "a8ad44751ea4691b9fb73465347a464c23081265c5a1668e8465de8a66f4c62e",
     );
-    expect(p0.testFiles).toHaveLength(207);
+    expect(p0.testFiles).toHaveLength(216);
     const testsAbsentFromParent = p0.testFiles.filter((file: string) => {
       try {
         execFileSync("git", ["cat-file", "-e", `${admittedParent}:${file}`], {
@@ -109,6 +120,7 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
     expect(testsAbsentFromParent).toEqual([
       ...authorizedMvpT05Tests,
       ...authorizedMvpT06Tests,
+      ...authorizedMvpT07Tests,
     ].sort());
     expect(p0.vitestArgs).toEqual(["vitest", "run"]);
     expect(p0.repositoryWideAuthority).toBe(true);

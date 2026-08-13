@@ -16,6 +16,11 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
 const ef0A3Baseline = "1bb40f4f186337c8bac8f2f71a807145743e8c95";
 const persistenceExceptionPath =
   "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowCompatibility.swift";
+const t07AuditExceptionPaths = [
+  "mylifeos/mylifeos/Application/Planning/PlanningApplicationSession.swift",
+  "mylifeos/mylifeos/Application/Planning/PlanningEntryHandler.swift",
+  "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowBridge.swift",
+];
 const removedNoOpProjection = `
 @MainActor
 protocol ExpeditionBlueprintAuthoritativeProjectionPublishing {
@@ -94,7 +99,7 @@ describe("EF0-A4-B Runtime Coordination boundary", () => {
         "mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift",
         "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift",
       ]).split("\n").filter(Boolean),
-    ).toEqual([persistenceExceptionPath]);
+    ).toEqual([...t07AuditExceptionPaths, persistenceExceptionPath].sort());
 
     const baselineException = execFileSync(
       "git", ["show", `${ef0A3Baseline}:${persistenceExceptionPath}`],
@@ -104,6 +109,9 @@ describe("EF0-A4-B Runtime Coordination boundary", () => {
     expect(read(persistenceExceptionPath)).toBe(
       baselineException.replace(removedNoOpProjection, ""),
     );
+    for (const path of t07AuditExceptionPaths) {
+      expect(read(path), path).toContain("GovernanceAuditRecording");
+    }
 
     expect(
       diffNames("e7aa93998de76c7391b31c7185ae04be3d8726d5", [
@@ -112,13 +120,15 @@ describe("EF0-A4-B Runtime Coordination boundary", () => {
     ).toBe("");
   });
 
-  it("leaves the active product path unchanged since authorization", () => {
+  it("leaves the active product path unchanged except for the exact T07 audit bridge", () => {
     expect(
       diffNames("7470584b46edc2d5c0e5f07d1401935e2c5dcad8", [
         "mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift",
         "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowBridge.swift",
         "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift",
       ]),
-    ).toBe("");
+    ).toBe("mylifeos/mylifeos/Application/Planning/PlanningExistingFlowBridge.swift");
+    expect(read("mylifeos/mylifeos/Application/Planning/PlanningExistingFlowBridge.swift"))
+      .toContain("GovernanceAuditRecording");
   });
 });

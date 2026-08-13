@@ -1,0 +1,99 @@
+{
+  "events": [
+    {
+      "eventId": "audit-001", "eventType": "intent_received",
+      "occurredAt": "2026-08-13T06:00:00Z", "recordedAt": "2026-08-13T06:00:01Z",
+      "actorType": "user", "actorReference": "actor-user-001", "sessionId": "session-001",
+      "requestId": "request-001", "correlationId": "correlation-001", "causationId": "intent-source-001",
+      "contractVersion": "1.0.0", "inputVersion": 1, "outputVersion": 1,
+      "resultStatus": "received", "reasonCode": "intent_received", "source": "planning_entry",
+      "metadata": { "operation": "submit_intent", "redactionResult": "not_required" },
+      "schemaVersion": "1.0.0", "previousEventHash": "genesis"
+    },
+    {
+      "eventId": "audit-002", "eventType": "command_accepted",
+      "occurredAt": "2026-08-13T06:01:00Z", "recordedAt": "2026-08-13T06:01:01Z",
+      "actorType": "system", "actorReference": "application-boundary", "sessionId": "session-001",
+      "requestId": "request-002", "correlationId": "correlation-002", "causationId": "audit-001",
+      "contractVersion": "1.0.0", "inputVersion": 1, "outputVersion": 1,
+      "resultStatus": "accepted", "reasonCode": "command_admitted", "source": "planning_runtime",
+      "metadata": { "operation": "execute_command" }, "schemaVersion": "1.0.0", "previousEventHash": "hash-001"
+    },
+    {
+      "eventId": "audit-003", "eventType": "command_rejected",
+      "occurredAt": "2026-08-13T06:02:00Z", "recordedAt": "2026-08-13T06:02:01Z",
+      "actorType": "system", "actorReference": "application-boundary", "sessionId": "session-001",
+      "requestId": "request-003", "correlationId": "correlation-003", "causationId": "audit-001",
+      "contractVersion": "1.0.0", "inputVersion": 1, "outputVersion": null,
+      "resultStatus": "rejected", "reasonCode": "command_not_admitted", "source": "planning_runtime",
+      "metadata": { "operation": "reject_command" }, "schemaVersion": "1.0.0", "previousEventHash": "hash-002"
+    },
+    {
+      "eventId": "audit-004", "eventType": "ai_generation",
+      "occurredAt": "2026-08-13T06:03:00Z", "recordedAt": "2026-08-13T06:03:01Z",
+      "actorType": "ai", "actorReference": "governed-ai-capability", "sessionId": "session-001",
+      "requestId": "request-004", "correlationId": "correlation-004", "causationId": "audit-002",
+      "contractVersion": "1.0.0", "inputVersion": 1, "outputVersion": 2,
+      "resultStatus": "succeeded", "reasonCode": "validated_result", "source": "application_ai",
+      "metadata": { "capability": "planning", "resultFingerprint": "sha256-result" },
+      "schemaVersion": "1.0.0", "previousEventHash": "hash-003"
+    },
+    {
+      "eventId": "audit-005", "eventType": "candidate_created",
+      "occurredAt": "2026-08-13T06:04:00Z", "recordedAt": "2026-08-13T06:04:01Z",
+      "actorType": "system", "actorReference": "planning-application", "sessionId": "session-001",
+      "requestId": "request-005", "correlationId": "correlation-005", "causationId": "audit-004",
+      "contractVersion": "1.0.0", "inputVersion": 2, "outputVersion": 3,
+      "resultStatus": "succeeded", "reasonCode": "candidate_created", "source": "planning_bridge",
+      "metadata": { "entityType": "candidate", "entityReference": "candidate-001" },
+      "schemaVersion": "1.0.0", "previousEventHash": "hash-004"
+    },
+    {
+      "eventId": "audit-006", "eventType": "human_decision",
+      "occurredAt": "2026-08-13T06:05:00Z", "recordedAt": "2026-08-13T06:05:01Z",
+      "actorType": "human", "actorReference": "human-001", "sessionId": "session-001",
+      "requestId": "request-006", "correlationId": "correlation-005", "causationId": "audit-005",
+      "contractVersion": "1.0.0", "inputVersion": 3, "outputVersion": 3,
+      "resultStatus": "accepted", "reasonCode": "human_accepted", "source": "planning_bridge",
+      "metadata": { "entityType": "candidate", "entityReference": "candidate-001" },
+      "schemaVersion": "1.0.0", "previousEventHash": "hash-005"
+    },
+    {
+      "eventId": "audit-007", "eventType": "version_commit",
+      "occurredAt": "2026-08-13T06:06:00Z", "recordedAt": "2026-08-13T06:06:01Z",
+      "actorType": "system", "actorReference": "planning-repository", "sessionId": "session-001",
+      "requestId": "request-007", "correlationId": "correlation-005", "causationId": "audit-006",
+      "contractVersion": "1.0.0", "inputVersion": 3, "outputVersion": 4,
+      "resultStatus": "succeeded", "reasonCode": "version_committed", "source": "planning_repository",
+      "metadata": { "versionReference": "version-004" }, "schemaVersion": "1.0.0", "previousEventHash": "hash-006"
+    },
+    {
+      "eventId": "audit-008", "eventType": "persistence_failure",
+      "occurredAt": "2026-08-13T06:07:00Z", "recordedAt": "2026-08-13T06:07:01Z",
+      "actorType": "system", "actorReference": "planning-repository", "sessionId": "session-001",
+      "requestId": "request-008", "correlationId": "correlation-008", "causationId": "audit-002",
+      "contractVersion": "1.0.0", "inputVersion": 4, "outputVersion": 4,
+      "resultStatus": "failed", "reasonCode": "persistence_failed", "source": "planning_repository",
+      "metadata": { "operation": "save" }, "schemaVersion": "1.0.0", "previousEventHash": "hash-007"
+    },
+    {
+      "eventId": "audit-009", "eventType": "recovery",
+      "occurredAt": "2026-08-13T06:08:00Z", "recordedAt": "2026-08-13T06:08:01Z",
+      "actorType": "system", "actorReference": "persistence-bootstrap", "sessionId": "session-001",
+      "requestId": "request-009", "correlationId": "correlation-008", "causationId": "audit-008",
+      "contractVersion": "1.0.0", "inputVersion": 4, "outputVersion": 4,
+      "resultStatus": "recovered", "reasonCode": "recovery_succeeded", "source": "persistence_bootstrap",
+      "metadata": { "recordCount": "1" }, "schemaVersion": "1.0.0", "previousEventHash": "hash-008"
+    },
+    {
+      "eventId": "audit-010", "eventType": "data_deletion",
+      "occurredAt": "2026-08-13T06:09:00Z", "recordedAt": "2026-08-13T06:09:01Z",
+      "actorType": "human", "actorReference": "human-001", "sessionId": "session-001",
+      "requestId": "request-010", "correlationId": "correlation-010", "causationId": "audit-006",
+      "contractVersion": "1.0.0", "inputVersion": 4, "outputVersion": 5,
+      "resultStatus": "deleted", "reasonCode": "data_deleted", "source": "planning_repository",
+      "metadata": { "entityType": "planning_data", "entityReference": "deleted-reference-hash" },
+      "schemaVersion": "1.0.0", "previousEventHash": "hash-009"
+    }
+  ]
+}

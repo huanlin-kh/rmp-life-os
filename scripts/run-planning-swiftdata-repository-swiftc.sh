@@ -29,6 +29,10 @@ def run(command, timeout):
 command = ["xcrun", "--sdk", "macosx", "swiftc", "-parse-as-library", "-swift-version", "5", "-warnings-as-errors", "-default-isolation", "MainActor"]
 for feature in features: command.extend(["-enable-upcoming-feature", feature])
 sources = [
+    "mylifeos/mylifeos/Application/Governance/GovernanceAuditContract.swift",
+    "mylifeos/mylifeos/Application/Governance/GovernanceAuditRuntime.swift",
+    "mylifeos/mylifeos/Application/Governance/GovernanceAuditComposition.swift",
+    "mylifeos/mylifeos/Models/GovernanceAudit/GovernanceAuditLocalStore.swift",
     "mylifeos/mylifeos/Models/Planning/PlanningContractModels.swift",
     "mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceKnowledge.swift",
     "mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceContract.swift",

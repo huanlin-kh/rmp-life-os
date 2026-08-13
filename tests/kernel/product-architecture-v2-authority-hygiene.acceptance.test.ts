@@ -79,7 +79,7 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       .split("\n")
       .filter(Boolean);
     expect(dashboardAllowedSteps).toEqual([
-      "- MVP-T06 Gate 3 Legacy Classification and Isolation only",
+      "- MVP-T07 Gate 4 Governance Runtime Audit Trail only",
     ]);
     expect(dashboardAllowedSteps).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only",

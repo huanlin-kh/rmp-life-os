@@ -30,6 +30,10 @@ const compatibilityExceptionPaths = new Set([
   "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningPersistenceProductionComposition.swift",
   "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRepository.swift",
 ]);
+const t07AuditExceptionPaths = new Set([
+  "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningPersistenceBootstrap.swift",
+  "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRepository.swift",
+]);
 
 describe("EF0-A3-B Boundary Integration Completion", () => {
   it("records exact Human authority and the narrow compatibility Exception", () => {
@@ -75,7 +79,7 @@ describe("EF0-A3-B Boundary Integration Completion", () => {
     }
   });
 
-  it("restores historical assets exactly except for the approved symbol rename", () => {
+  it("restores historical assets exactly except for the approved symbol rename and T07 audit exception", () => {
     const paths = execFileSync(
       "git",
       ["ls-tree", "-r", "--name-only", historicalBaseline, "--", ...historicalRoots],
@@ -90,6 +94,12 @@ describe("EF0-A3-B Boundary Integration Completion", () => {
         cwd: root,
         encoding: "utf8",
       });
+      if (t07AuditExceptionPaths.has(path)) {
+        const current = readFileSync(join(root, path), "utf8");
+        expect(current, path).toContain("GovernanceAuditRecording");
+        expect(current, path).toContain("GovernanceAuditDraft");
+        continue;
+      }
       const expected = compatibilityExceptionPaths.has(path)
         ? historical.replace(/\bPlanningGoalSummary\b/g, "PlanningStoredGoalSummary")
         : historical;

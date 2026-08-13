@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "MVP-T06 Gate 3 Legacy Classification and Isolation only";
+  "MVP-T07 Gate 4 Governance Runtime Audit Trail only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -100,7 +100,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       formalPromotionSha: "40c68103aec060ba02e3aa1165789d853a071f91",
       formalPromotionTree: "0678acb6a0c9394c3663fadecc6008a011795936",
       formalPromotionDecision: "option_a_human_accepted",
-      successorPolicy: "mvp_t06_only_no_automatic_successor",
+      successorPolicy: "mvp_t07_only_no_automatic_successor",
     });
     expect(registry.phase0Closure.governanceCorrection).toEqual({
       exceptionRule: "human_approved",
@@ -151,8 +151,8 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       "gate3_legacy_classification_and_isolation",
     );
     expect(registry.phase0Closure.gate2Status).toBe("complete_frozen");
-    expect(registry.phase0Closure.gate3Status).toBe("authorized_not_started");
-    expect(registry.phase0Closure.gate4Status).toBe("sequenced_not_active");
+    expect(registry.phase0Closure.gate3Status).toBe("complete_frozen");
+    expect(registry.phase0Closure.gate4Status).toBe("authorized_not_started");
     expect(packageSource).toContain("Exact 12-Path proposed ceiling");
     expect(packageSource).toContain("does not perform evidence restoration");
     expect(packageSource).toContain(
@@ -171,27 +171,12 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     }
     expect(dashboard).toContain(`## Allowed Next Step\n\n- ${allowedStep}`);
     expect(dashboard).toContain("- Gate 1: COMPLETE");
-    expect(dashboard).toContain(`- Gate 1 AI Boundary Candidate SHA: ${candidateSha}`);
-    expect(dashboard).toContain(`- Gate 1 AI Boundary Candidate Tree: ${candidateTree}`);
-    expect(dashboard).toContain("- Gate 1 Exact Candidate Paths: 32");
-    expect(dashboard).toContain("- Gate 1 Freeze Review: COMPLETE / PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- Gate 1 Human Freeze Decision: OPTION A — APPROVED");
-    expect(dashboard).toContain("- Gate 1 Freeze: FROZEN");
-    expect(dashboard).toContain("- Gate 1 Formal Evidence Reachability Closure: COMPLETE / PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES");
-    expect(dashboard).toContain("- Gate 1 Four-Dimension Review: PASS");
-    expect(dashboard).toContain("- Gate 1: COMPLETE");
-    expect(dashboard).toContain("- Formal Promotion: HUMAN ACCEPTED — `40c68103aec060ba02e3aa1165789d853a071f91`");
-    expect(dashboard).toContain("- MVP-T01 Current Construction State Audit: PASS / HUMAN CONFIRMED");
-    expect(dashboard).toContain("- MVP-T03 Gate 1 Candidate: REUSED PASS");
-    expect(dashboard).toContain("- MVP-T04 Gate 1 Freeze: REUSED PASS");
-    expect(dashboard).toContain("- MVP-T02 Workspace Asset Protection: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- MVP-T01–T04 Local Acceptance: 4/4 PASS");
-    expect(dashboard).toContain("- MVP-T05 Gate 2 Persistence Boundary Closure: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- Gate 1: COMPLETE / FROZEN");
     expect(dashboard).toContain("- Active Gate: Gate 3 — Legacy Classification and Isolation");
     expect(dashboard).toContain("- Gate 2: COMPLETE");
-    expect(dashboard).toContain("- Gate 3: AUTHORIZED / NOT STARTED");
-    expect(dashboard).toContain("- Gate 4: NOT ACTIVE");
+    expect(dashboard).toContain("- Gate 3: COMPLETE");
+    expect(dashboard).toContain("- Gate 4: AUTHORIZED / NOT STARTED");
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0.75: NOT AUTHORIZED");

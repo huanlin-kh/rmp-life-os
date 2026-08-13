@@ -19,6 +19,10 @@ xcrun --sdk macosx swiftc \
   -enable-upcoming-feature InferIsolatedConformances \
   -enable-upcoming-feature NonisolatedNonsendingByDefault \
   -sdk "$SDK_PATH" \
+  "$ROOT/mylifeos/mylifeos/Application/Governance/GovernanceAuditContract.swift" \
+  "$ROOT/mylifeos/mylifeos/Application/Governance/GovernanceAuditRuntime.swift" \
+  "$ROOT/mylifeos/mylifeos/Application/Governance/GovernanceAuditComposition.swift" \
+  "$ROOT/mylifeos/mylifeos/Models/GovernanceAudit/GovernanceAuditLocalStore.swift" \
   "$ROOT/mylifeos/mylifeos/Models/GoalReadinessModels.swift" \
   "$ROOT/mylifeos/mylifeos/Models/GoalReadinessEngine.swift" \
   "$ROOT/mylifeos/mylifeos/Models/GoalPathArchitectureModels.swift" \

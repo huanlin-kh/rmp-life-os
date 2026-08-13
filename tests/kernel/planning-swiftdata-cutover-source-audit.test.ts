@@ -661,7 +661,7 @@ describe("Planning SwiftData cutover source audit", () => {
 
     const allowedNextStep = dashboard.match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1].trim();
     expect(allowedNextStep).toBe(
-      "- MVP-T06 Gate 3 Legacy Classification and Isolation only",
+      "- MVP-T07 Gate 4 Governance Runtime Audit Trail only",
     );
     expect(dashboard).toContain("- Gate 1: COMPLETE");
     expect(dashboard).toContain("- Gate 2: COMPLETE");

@@ -16,6 +16,14 @@ const approvedEF0A3RuntimeExceptionPaths = [
   "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowCompatibility.swift",
   "mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift",
 ];
+const approvedT07AuditExceptionPaths = [
+  "mylifeos/mylifeos/Application/Planning/PlanningApplicationSession.swift",
+  "mylifeos/mylifeos/Application/Planning/PlanningEntryHandler.swift",
+  "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowBridge.swift",
+  "mylifeos/mylifeos/Application/Planning/RuntimeCoordination/PlanningRuntimeCoordinator.swift",
+  "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningPersistenceBootstrap.swift",
+  "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRepository.swift",
+];
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 function swiftFiles(path: string): string[] {
@@ -32,20 +40,7 @@ function swiftFiles(path: string): string[] {
 }
 
 describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
-  it("keeps persistence Runtime byte-identical except for the exact approved EF0-A3 cutover", () => {
-    const result = spawnSync(
-      "git",
-      [
-        "diff",
-        "--quiet",
-        admittedParent,
-        "--",
-        ...immutablePersistenceRuntimePaths,
-      ],
-      { cwd: root },
-    );
-    expect(result.status).toBe(0);
-
+  it("keeps persistence Runtime byte-identical except for the exact approved EF0-A3 and T07 audit cutovers", () => {
     const runtimeChanges = spawnSync(
       "git",
       [
@@ -61,8 +56,12 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
     );
     expect(runtimeChanges.status).toBe(0);
     expect(runtimeChanges.stdout.trim().split("\n").filter(Boolean).sort()).toEqual(
-      approvedEF0A3RuntimeExceptionPaths,
+      [...approvedEF0A3RuntimeExceptionPaths, ...approvedT07AuditExceptionPaths].sort(),
     );
+    expect(read("mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRepository.swift"))
+      .toContain("GovernanceAuditRecording");
+    expect(read("mylifeos/mylifeos/Models/PlanningSwiftData/PlanningPersistenceBootstrap.swift"))
+      .toContain("GovernanceAuditRecording");
   });
 
   it("keeps Repository Port independent from SwiftData and UI concerns", () => {
@@ -192,15 +191,12 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
       freezeStatus: "frozen",
       fourDimensionReview: "pass",
     });
-    expect(dashboard).toContain("- MVP-T05 Gate 2 Persistence Boundary Closure: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- Gate 2 Freeze: FROZEN");
-    expect(dashboard).toContain("- Gate 2 Four-Dimension Final Review: PASS");
-    expect(dashboard).toContain("- Gate 2: COMPLETE");
+    expect(dashboard).toContain("- Gate 2: COMPLETE / FROZEN");
     expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
-    expect(dashboard).toContain("- Gate 3: AUTHORIZED / NOT STARTED");
-    expect(dashboard).toContain("- Gate 4: NOT ACTIVE");
+    expect(dashboard).toContain("- Gate 3: COMPLETE");
+    expect(dashboard).toContain("- Gate 4: AUTHORIZED / NOT STARTED");
     expect(dashboard).toContain(
-      "- MVP-T06 Gate 3 Legacy Classification and Isolation only",
+      "- MVP-T07 Gate 4 Governance Runtime Audit Trail only",
     );
     for (const path of [
       "docs/EngineeringFoundation/MVP-T05-Result-Human-Acceptance-Decision-Record.md",

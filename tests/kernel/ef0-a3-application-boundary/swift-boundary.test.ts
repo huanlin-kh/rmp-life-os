@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 
 const repoRoot = resolve(import.meta.dirname, "../../..");
 const swiftRoot = join(repoRoot, "mylifeos/mylifeos/Application/Planning");
+const applicationRoot = join(repoRoot, "mylifeos/mylifeos/Application");
+const modelsRoot = join(repoRoot, "mylifeos/mylifeos/Models");
 
 describe("EF0-A3 Swift application boundary", () => {
   it("mirrors entry decisions and owns the in-flight request lifecycle", () => {
@@ -18,6 +20,10 @@ describe("EF0-A3 Swift application boundary", () => {
         "/usr/bin/xcrun",
         [
           "swiftc",
+          join(applicationRoot, "Governance/GovernanceAuditContract.swift"),
+          join(applicationRoot, "Governance/GovernanceAuditRuntime.swift"),
+          join(applicationRoot, "Governance/GovernanceAuditComposition.swift"),
+          join(modelsRoot, "GovernanceAudit/GovernanceAuditLocalStore.swift"),
           join(swiftRoot, "PlanningApplicationContract.swift"),
           join(swiftRoot, "PlanningEntryAuthorizationResult.swift"),
           join(swiftRoot, "PlanningEntryHandler.swift"),

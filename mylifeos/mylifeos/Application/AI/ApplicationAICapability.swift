@@ -25,6 +25,32 @@ enum ApplicationAIResultStatus: String, Sendable {
     case cancelled
 }
 
+private extension ApplicationAIResultStatus {
+    var governanceStatus: GovernanceAuditResultStatus {
+        switch self {
+        case .succeeded: return .succeeded
+        case .failed: return .failed
+        case .cancelled: return .cancelled
+        }
+    }
+}
+
+enum ApplicationAISafeError: Error, Equatable, Sendable {
+    case auditUnavailable
+
+    var userMessage: String {
+        switch self {
+        case .auditUnavailable:
+            return "暂时无法安全记录本次操作，请稍后再试。"
+        }
+    }
+}
+
+enum ApplicationAIExecutionResult<Output: Sendable>: Sendable {
+    case success(Output)
+    case failure(ApplicationAISafeError)
+}
+
 struct ApplicationAIAuditEvent: Identifiable, Sendable {
     let id: UUID
     let occurredAt: Date
@@ -41,15 +67,22 @@ final class ApplicationAICapability: ObservableObject {
     @Published private(set) var isStreaming = false
     private(set) var auditEvents: [ApplicationAIAuditEvent] = []
     private let sopService: SOPAIService
+    private let governanceAudit: any GovernanceAuditRecording
 
-    init() {
-        self.sopService = SOPAIService()
+    init(
+        sopService: SOPAIService,
+        governanceAudit: any GovernanceAuditRecording
+    ) {
+        self.sopService = sopService
+        self.governanceAudit = governanceAudit
         bindSOPState()
     }
 
-    init(sopService: SOPAIService) {
-        self.sopService = sopService
-        bindSOPState()
+    convenience init(governanceAudit: any GovernanceAuditRecording) {
+        self.init(
+            sopService: SOPAIService(),
+            governanceAudit: governanceAudit
+        )
     }
 
     private func bindSOPState() {
@@ -68,13 +101,19 @@ final class ApplicationAICapability: ObservableObject {
     ) async throws -> Output {
         do {
             let output = try await operation()
-            record(source: source, capability: capability, status: .succeeded)
+            try await record(source: source, capability: capability, status: .succeeded)
             return output
         } catch is CancellationError {
-            record(source: source, capability: capability, status: .cancelled)
+            try await record(source: source, capability: capability, status: .cancelled)
             throw CancellationError()
+        } catch let error as ApplicationAISafeError {
+            throw error
         } catch {
-            record(source: source, capability: capability, status: .failed)
+            do {
+                try await record(source: source, capability: capability, status: .failed)
+            } catch {
+                throw ApplicationAISafeError.auditUnavailable
+            }
             throw error
         }
     }
@@ -83,17 +122,26 @@ final class ApplicationAICapability: ObservableObject {
         source: String,
         capability: ApplicationAICapabilityKind,
         operation: () async -> Output
-    ) async -> Output {
+    ) async -> ApplicationAIExecutionResult<Output> where Output: Sendable {
         let output = await operation()
-        record(source: source, capability: capability, status: .succeeded)
-        return output
+        do {
+            let generation = try await record(source: source, capability: capability, status: .succeeded)
+            try await recordCandidate(
+                source: source,
+                capability: capability,
+                causationId: generation.eventId
+            )
+            return .success(output)
+        } catch {
+            return .failure(.auditUnavailable)
+        }
     }
 
     private func record(
         source: String,
         capability: ApplicationAICapabilityKind,
         status: ApplicationAIResultStatus
-    ) {
+    ) async throws -> GovernanceAuditEvent {
         auditEvents.append(.init(
             id: UUID(),
             occurredAt: Date(),
@@ -101,6 +149,56 @@ final class ApplicationAICapability: ObservableObject {
             capability: capability,
             status: status
         ))
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+        return try await governanceAudit.record(GovernanceAuditDraft(
+            eventId: UUID().uuidString,
+            eventType: .aiGeneration,
+            occurredAt: timestamp,
+            actorType: .ai,
+            actorReference: "application-ai",
+            sessionId: "application-ai-session",
+            requestId: UUID().uuidString,
+            correlationId: UUID().uuidString,
+            causationId: nil,
+            inputVersion: nil,
+            outputVersion: nil,
+            resultStatus: status.governanceStatus,
+            reasonCode: "ai_\(status.rawValue)",
+            source: source,
+            metadata: [
+                "capability": capability.rawValue,
+                "redactionResult": "not_required",
+            ]
+        ))
+    }
+
+    private func recordCandidate(
+        source: String,
+        capability: ApplicationAICapabilityKind,
+        causationId: String
+    ) async throws {
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+        let generation = GovernanceAuditDraft(
+            eventId: UUID().uuidString,
+            eventType: .candidateCreated,
+            occurredAt: timestamp,
+            actorType: .system,
+            actorReference: "application-ai-boundary",
+            sessionId: "application-ai-session",
+            requestId: UUID().uuidString,
+            correlationId: causationId,
+            causationId: causationId,
+            inputVersion: nil,
+            outputVersion: nil,
+            resultStatus: .succeeded,
+            reasonCode: "candidate_created",
+            source: source,
+            metadata: [
+                "capability": capability.rawValue,
+                "redactionResult": "not_required",
+            ]
+        )
+        _ = try await governanceAudit.record(generation)
     }
 
     func generateBlueprintResearchReport(
@@ -213,25 +311,23 @@ final class ApplicationAICapability: ObservableObject {
         }
     }
 
-    nonisolated func runResultClarificationConversationTurn(
+    func runResultClarificationConversationTurn(
         userMessage: String,
         priorResult: ResultClarificationAIService.ClarifiedResult,
         answeredQuestionIds: Set<String>,
         initialWish: String,
         userTurnCount: Int,
         source: String
-    ) async -> ResultClarificationAIService.TurnResult {
-        let output = ResultClarificationAIService.rcoConversationTurn(
-            userMessage: userMessage,
-            priorResult: priorResult,
-            answeredQuestionIds: answeredQuestionIds,
-            initialWish: initialWish,
-            userTurnCount: userTurnCount
-        )
-        await MainActor.run {
-            record(source: source, capability: .resultClarification, status: .succeeded)
+    ) async -> ApplicationAIExecutionResult<ResultClarificationAIService.TurnResult> {
+        await executeNonThrowing(source: source, capability: .resultClarification) {
+            ResultClarificationAIService.rcoConversationTurn(
+                userMessage: userMessage,
+                priorResult: priorResult,
+                answeredQuestionIds: answeredQuestionIds,
+                initialWish: initialWish,
+                userTurnCount: userTurnCount
+            )
         }
-        return output
     }
 
     func generateResultClarificationReport(
@@ -328,7 +424,7 @@ final class ApplicationAICapability: ObservableObject {
         territoryName: String = "",
         resultCategory: String = "",
         source: String
-    ) async -> VerificationGoalAIService.Result {
+    ) async -> ApplicationAIExecutionResult<VerificationGoalAIService.Result> {
         await executeNonThrowing(source: source, capability: .goalVerification) {
             await VerificationGoalAIService.generate(
                 northStar: northStar,
@@ -350,7 +446,7 @@ final class ApplicationAICapability: ObservableObject {
         territoryName: String = "",
         resultCategory: String = "",
         source: String
-    ) async -> VerificationGoalAIService.Result {
+    ) async -> ApplicationAIExecutionResult<VerificationGoalAIService.Result> {
         await executeNonThrowing(source: source, capability: .goalVerification) {
             await VerificationGoalAIService.handleAccuracyChoice(
                 choice: choice,
@@ -400,7 +496,7 @@ final class ApplicationAICapability: ObservableObject {
         supplement: String = "",
         resultCategory: String = "",
         source: String
-    ) async -> TerritoryPlanningStepAIService.GoalConfirmationResult {
+    ) async -> ApplicationAIExecutionResult<TerritoryPlanningStepAIService.GoalConfirmationResult> {
         await executeNonThrowing(source: source, capability: .planningStep) {
             await TerritoryPlanningStepAIService.suggestGoalConfirmation(
                 planningContext: planningContext,
@@ -417,7 +513,7 @@ final class ApplicationAICapability: ObservableObject {
         planningContext: String,
         candidateOptions: [TerritoryPlanningObstacleSuggestion],
         source: String
-    ) async -> TerritoryPlanningStepAIService.ObstacleRecommendation {
+    ) async -> ApplicationAIExecutionResult<TerritoryPlanningStepAIService.ObstacleRecommendation> {
         await executeNonThrowing(source: source, capability: .planningStep) {
             await TerritoryPlanningStepAIService.recommendObstacle(
                 planningContext: planningContext,
@@ -430,7 +526,7 @@ final class ApplicationAICapability: ObservableObject {
         planningContext: String,
         candidateOptions: [TerritoryPlanningObstacleSuggestion],
         source: String
-    ) async -> String {
+    ) async -> ApplicationAIExecutionResult<String> {
         await executeNonThrowing(source: source, capability: .planningStep) {
             await TerritoryPlanningStepAIService.explainObstacleChoice(
                 planningContext: planningContext,
@@ -442,7 +538,7 @@ final class ApplicationAICapability: ObservableObject {
     func recommendActionResources(
         planningContext: String,
         source: String
-    ) async -> TerritoryPlanningStepAIService.ActionResourcesRecommendation {
+    ) async -> ApplicationAIExecutionResult<TerritoryPlanningStepAIService.ActionResourcesRecommendation> {
         await executeNonThrowing(source: source, capability: .planningStep) {
             await TerritoryPlanningStepAIService.recommendActionResources(planningContext: planningContext)
         }
@@ -460,7 +556,7 @@ final class ApplicationAICapability: ObservableObject {
         stepContent: String,
         problemInput: String,
         source: String
-    ) async -> String {
+    ) async -> ApplicationAIExecutionResult<String> {
         await executeNonThrowing(source: source, capability: .sopGeneration) {
             await sopService.streamSolution(
                 taskName: taskName,
@@ -475,7 +571,7 @@ final class ApplicationAICapability: ObservableObject {
         userLine: String,
         history: [ExpeditionChatMessage],
         source: String
-    ) async -> String {
+    ) async -> ApplicationAIExecutionResult<String> {
         await executeNonThrowing(source: source, capability: .expeditionPlanning) {
             await sopService.expeditionPlanningReply(userLine: userLine, history: history)
         }
@@ -490,7 +586,7 @@ final class ApplicationAICapability: ObservableObject {
     func expeditionExtractPlan(
         history: [ExpeditionChatMessage],
         source: String
-    ) async -> (ultimate: String, milestones: [String]) {
+    ) async -> ApplicationAIExecutionResult<(ultimate: String, milestones: [String])> {
         await executeNonThrowing(source: source, capability: .expeditionPlanning) {
             await sopService.expeditionExtractPlan(history: history)
         }
@@ -505,7 +601,7 @@ final class ApplicationAICapability: ObservableObject {
         quickDirectionJSON: String? = nil,
         strategicDiagnosisJSON: String? = nil,
         source: String
-    ) async -> [ExpeditionGeneratedLevel] {
+    ) async -> ApplicationAIExecutionResult<[ExpeditionGeneratedLevel]> {
         await executeNonThrowing(source: source, capability: .expeditionGeneration) {
             await sopService.expeditionGeneratePrimaryLevels(
                 territoryTheme: territoryTheme,
@@ -529,7 +625,7 @@ final class ApplicationAICapability: ObservableObject {
         strategicDiagnosisJSON: String? = nil,
         onAuditLog: ((ExpeditionRouteGenerationAuditLog) -> Void)? = nil,
         source: String
-    ) async -> [ExpeditionGeneratedLevel] {
+    ) async -> ApplicationAIExecutionResult<[ExpeditionGeneratedLevel]> {
         await executeNonThrowing(source: source, capability: .expeditionGeneration) {
             await sopService.expeditionGenerateLevels(
                 territoryTheme: territoryTheme,
@@ -552,7 +648,7 @@ final class ApplicationAICapability: ObservableObject {
         levelDetail: String,
         estimatedMinutes: Int,
         source: String
-    ) async -> [String] {
+    ) async -> ApplicationAIExecutionResult<[String]> {
         await executeNonThrowing(source: source, capability: .expeditionGeneration) {
             await sopService.expeditionGenerateLevelMilestones(
                 territoryTheme: territoryTheme,

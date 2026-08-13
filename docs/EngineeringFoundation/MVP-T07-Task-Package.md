@@ -41,6 +41,19 @@ The trail must cover these nine minimum event classes:
 
 ## Architecture boundary
 
+Contract authority is fixed as:
+
+```text
+TypeScript types + closed JSON Schema + TypeScript Validator
+→ shared parity Fixture
+→ Swift Contract Mirror
+→ Application Governance Audit Runtime
+```
+
+Swift is never an independent Contract authority. The Audit Local Store is
+append-only evidence storage and must not join Planning SwiftData schema,
+replace the Planning Repository or become Domain state.
+
 The intended authority chain is:
 
 ```text
@@ -98,13 +111,13 @@ MVP-T07 may be marked PASS only when:
 - audit failure cannot silently change the business result;
 - Gate 1, Gate 2 and Gate 3 Frozen authority remains intact;
 - focused tests, applicable profiles, TypeScript and iOS Debug Build pass;
-- Exact 34 paths and canonical test identity are reproduced;
+- Exact 57 paths and canonical test identity are reproduced;
 - six-part local acceptance and Gate 4 four-dimension pre-review pass; and
 - a single Candidate identity and rollback method are recorded.
 
 ## Stop conditions
 
-Stop immediately on a 35th path, a tenth new test, a new UI integration path,
+Stop immediately on a 58th path, a tenth new test, an unlisted UI integration path,
 any need to store raw sensitive content, destructive migration, data loss risk,
 unapproved Frozen semantic change, second audit/persistence authority, test or
 Build failure, Candidate drift, M7 unlock, Gate 5/successor activation, or any
@@ -112,6 +125,9 @@ need to change the task architecture.
 
 ## Current authority ceiling
 
-This Task Package defines future construction only. Governance opening does not
-authorize implementation. MVP-T07 remains **AUTHORIZED / NOT STARTED** until a
-separate Human construction authorization is received.
+Human construction authorization and the Contract Authority Manifest
+Reconciliation Exception are approved. MVP-T07 is **AUTHORIZED / IN
+CONSTRUCTION** under the reconciled Exact 57 paths, including the exact three-path
+P1 Swift Harness Dependency Exception, and the Human-approved Gate 1
+Audit Error-Propagation Exception; no result is accepted and no successor is
+authorized.

@@ -14,6 +14,11 @@ const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 const ef0A3Baseline = "1bb40f4f186337c8bac8f2f71a807145743e8c95";
 const persistenceExceptionPath =
   "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowCompatibility.swift";
+const t07AuditExceptionPaths = [
+  "mylifeos/mylifeos/Application/Planning/PlanningApplicationSession.swift",
+  "mylifeos/mylifeos/Application/Planning/PlanningEntryHandler.swift",
+  "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowBridge.swift",
+];
 const removedNoOpProjection = `
 @MainActor
 protocol ExpeditionBlueprintAuthoritativeProjectionPublishing {
@@ -103,7 +108,7 @@ describe("EF0-A4-A application composition boundary", () => {
       ["diff", "--name-only", ef0A3Baseline, "--", ...frozenPaths],
       { cwd: repoRoot, encoding: "utf8" },
     ).trim().split("\n").filter(Boolean);
-    expect(drift).toEqual([persistenceExceptionPath]);
+    expect(drift).toEqual([...t07AuditExceptionPaths, persistenceExceptionPath].sort());
 
     const baselineException = execFileSync(
       "git", ["show", `${ef0A3Baseline}:${persistenceExceptionPath}`],
@@ -113,6 +118,9 @@ describe("EF0-A4-A application composition boundary", () => {
     expect(read(persistenceExceptionPath)).toBe(
       baselineException.replace(removedNoOpProjection, ""),
     );
+    for (const path of t07AuditExceptionPaths) {
+      expect(read(path), path).toContain("GovernanceAuditRecording");
+    }
   });
 
   it("contains only the three authorized Swift composition assets", () => {

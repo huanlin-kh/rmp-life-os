@@ -102,19 +102,30 @@ describe("EF0-A4-B Human Freeze Decision", () => {
     );
   });
 
-  it("freezes the exact reviewed Runtime Coordination source", () => {
+  it("freezes the reviewed Runtime Coordination source except for the exact T07 audit coordinator", () => {
     const drift = spawnSync(
       "git",
       [
         "diff",
-        "--quiet",
+        "--name-only",
         freezeBaseline,
         "--",
         "mylifeos/mylifeos/Application/Planning/RuntimeCoordination",
       ],
-      { cwd: root },
+      { cwd: root, encoding: "utf8" },
     );
-
     expect(drift.status).toBe(0);
+    expect(drift.stdout.trim()).toBe(
+      "mylifeos/mylifeos/Application/Planning/RuntimeCoordination/PlanningRuntimeCoordinator.swift",
+    );
+    expect(read("mylifeos/mylifeos/Application/Planning/RuntimeCoordination/PlanningRuntimeCoordinator.swift"))
+      .toContain("GovernanceAuditRecording");
+    const contract = "mylifeos/mylifeos/Application/Planning/RuntimeCoordination/PlanningRuntimeCoordinationContract.swift";
+    const baselineContract = spawnSync("git", ["show", `${freezeBaseline}:${contract}`], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(baselineContract.status).toBe(0);
+    expect(read(contract)).toBe(baselineContract.stdout);
   });
 });

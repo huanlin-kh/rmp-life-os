@@ -1,0 +1,27 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+
+const read = (path: string) => readFileSync(path, "utf8");
+
+describe("MVP-T07 Application entry audit", () => {
+  test("records intent and accepted/rejected command outcomes through the injected runtime", () => {
+    const handler = read("mylifeos/mylifeos/Application/Planning/PlanningEntryHandler.swift");
+    const coordinator = read("mylifeos/mylifeos/Application/Planning/RuntimeCoordination/PlanningRuntimeCoordinator.swift");
+    const session = read("mylifeos/mylifeos/Application/Planning/PlanningApplicationSession.swift");
+    expect(handler).toContain("GovernanceAuditRecording");
+    expect(handler).toContain(".intentReceived");
+    expect(handler).toContain(".commandRejected");
+    expect(coordinator).toContain(".commandAccepted");
+    expect(coordinator).toContain(".commandRejected");
+    expect(session).toContain("governanceAudit");
+  });
+
+  test("records explicit Human Decision evidence before governed dispatch", () => {
+    const bridge = read("mylifeos/mylifeos/Application/Planning/PlanningExistingFlowBridge.swift");
+    expect(bridge).toContain("GovernanceAuditRecording");
+    expect(bridge).toContain(".humanDecision");
+    expect(bridge).toContain("actorType: .human");
+    expect(bridge).toContain("await recordGovernanceEvent(for: command)");
+    expect(bridge).not.toContain("try? await governanceAudit.record");
+  });
+});

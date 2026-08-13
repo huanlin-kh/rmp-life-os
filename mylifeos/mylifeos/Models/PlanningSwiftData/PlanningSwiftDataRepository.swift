@@ -24,9 +24,32 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
 
   private var saveFailureHook: SaveFailureHook = {}
   private var verifiedImports: [String: String] = [:]
+  private var governanceAudit: any GovernanceAuditRecording { GovernanceAuditComposition.live }
 
   func setSaveFailureHook(_ hook: @escaping SaveFailureHook) {
     saveFailureHook = hook
+  }
+
+  func recordDataDeletionProof(
+    actorReference: String,
+    deletedReference: String,
+    outputVersion: Int
+  ) async throws {
+    let now = ISO8601DateFormatter().string(from: Date())
+    _ = try await governanceAudit.record(GovernanceAuditDraft(
+      eventId: UUID().uuidString, eventType: .dataDeletion, occurredAt: now,
+      actorType: .human, actorReference: actorReference,
+      sessionId: "planning-persistence", requestId: UUID().uuidString,
+      correlationId: deletedReference, causationId: nil,
+      inputVersion: nil, outputVersion: outputVersion,
+      resultStatus: .deleted, reasonCode: "data_deleted",
+      source: "planning_swiftdata_repository",
+      metadata: [
+        "entityType": "planning_data",
+        "entityReference": deletedReference,
+        "redactionResult": "not_required",
+      ]
+    ))
   }
 
   func importValidatedAggregate(_ request: PlanningSwiftDataImportRequest) async throws
@@ -510,9 +533,16 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
           warnings: [])
       }
       guard let receipt else { throw repositoryError(.ioOperationFailed, goalId: request.aggregate.id) }
+      try await recordGovernanceAudit(
+        .versionCommit, goalId: request.aggregate.id,
+        inputVersion: max(0, request.aggregate.aggregateVersion - 1),
+        outputVersion: receipt.storedVersion, status: .succeeded,
+        reason: "version_committed",
+        causationId: request.aggregate.processedCommandIds.last ?? request.aggregate.id)
       return receipt
     } catch let error as PlanningPersistenceError {
       modelContext.rollback()
+      await recordPersistenceFailure(goalId: request.aggregate.id, reason: error.code.rawValue)
       throw error
     } catch is PlanningSwiftDataCodecError {
       modelContext.rollback()
@@ -522,6 +552,7 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
       throw repositoryError(.integrityMismatch, goalId: request.aggregate.id)
     } catch {
       modelContext.rollback()
+      await recordPersistenceFailure(goalId: request.aggregate.id, reason: "io_operation_failed")
       throw repositoryError(.ioOperationFailed, goalId: request.aggregate.id)
     }
   }
@@ -606,6 +637,10 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
           ])
       }
       guard let result else { throw repositoryError(.storeCorrupted, goalId: goalId) }
+      try await recordGovernanceAudit(
+        .recovery, goalId: goalId, inputVersion: nil,
+        outputVersion: result.restoredVersion, status: .recovered,
+        reason: "recovery_succeeded")
       return result
     } catch let error as PlanningPersistenceError {
       modelContext.rollback()
@@ -1179,6 +1214,38 @@ actor PlanningSwiftDataRepository: PlanningAggregateRepository, PlanningMigratio
 
   private func commitContext() throws {
     try modelContext.save()
+  }
+
+  private func recordPersistenceFailure(goalId: String, reason: String) async {
+    do {
+      try await recordGovernanceAudit(
+        .persistenceFailure, goalId: goalId, inputVersion: nil,
+        outputVersion: nil, status: .failed, reason: reason)
+    } catch {
+      // The business operation has already failed. Audit unavailability is not
+      // converted into a successful result or an automatic retry.
+    }
+  }
+
+  private func recordGovernanceAudit(
+    _ eventType: GovernanceAuditEventType,
+    goalId: String,
+    inputVersion: Int?,
+    outputVersion: Int?,
+    status: GovernanceAuditResultStatus,
+    reason: String,
+    causationId: String? = nil
+  ) async throws {
+    let now = ISO8601DateFormatter().string(from: Date())
+    _ = try await governanceAudit.record(GovernanceAuditDraft(
+      eventId: UUID().uuidString, eventType: eventType, occurredAt: now,
+      actorType: .system, actorReference: "planning-repository",
+      sessionId: "planning-persistence", requestId: UUID().uuidString,
+      correlationId: goalId, causationId: causationId,
+      inputVersion: inputVersion, outputVersion: outputVersion,
+      resultStatus: status, reasonCode: reason, source: "planning_swiftdata_repository",
+      metadata: ["entityType": "planning_goal", "entityReference": goalId]
+    ))
   }
 
   private func codepointLess(_ lhs: String, _ rhs: String) -> Bool {

@@ -99,4 +99,76 @@ enum LegacyRuntimeBoundary {
         }
         return LegacyRuntimeSnapshot(key: key, valueWasPresent: defaults.object(forKey: key) != nil)
     }
+
+    /// Audited adapter for newly admitted legacy operations. Frozen callers may
+    /// retain the synchronous compatibility API until separately migrated.
+    @discardableResult
+    static func sendGoverned(
+        _ command: LegacyRuntimeCommand,
+        requestId: String,
+        governanceAudit: any GovernanceAuditRecording = GovernanceAuditComposition.live,
+        defaults: UserDefaults = .standard
+    ) async throws -> LegacyRuntimeSnapshot {
+        let key = command.key
+        do {
+            try authorizeLegacyWrite(key)
+        } catch {
+            try await record(
+                .commandRejected,
+                key: key,
+                requestId: requestId,
+                status: .rejected,
+                reason: "legacy_key_rejected",
+                governanceAudit: governanceAudit
+            )
+            throw error
+        }
+        try await record(
+            .commandAccepted,
+            key: key,
+            requestId: requestId,
+            status: .accepted,
+            reason: "legacy_write_admitted",
+            governanceAudit: governanceAudit
+        )
+        return try send(command, defaults: defaults)
+    }
+
+    private static func record(
+        _ eventType: GovernanceAuditEventType,
+        key: String,
+        requestId: String,
+        status: GovernanceAuditResultStatus,
+        reason: String,
+        governanceAudit: any GovernanceAuditRecording
+    ) async throws {
+        let now = ISO8601DateFormatter().string(from: Date())
+        _ = try await governanceAudit.record(GovernanceAuditDraft(
+            eventId: UUID().uuidString,
+            eventType: eventType,
+            occurredAt: now,
+            actorType: .system,
+            actorReference: "legacy-runtime-boundary",
+            sessionId: "legacy-runtime",
+            requestId: requestId,
+            correlationId: requestId,
+            causationId: nil,
+            inputVersion: nil,
+            outputVersion: nil,
+            resultStatus: status,
+            reasonCode: reason,
+            source: "legacy_runtime_boundary",
+            metadata: ["entityReference": key, "operation": "legacy_write"]
+        ))
+    }
+}
+
+private extension LegacyRuntimeCommand {
+    var key: String {
+        switch self {
+        case let .setString(_, key), let .setInteger(_, key),
+             let .setData(_, key), let .setIntegerArray(_, key), let .remove(key):
+            return key
+        }
+    }
 }

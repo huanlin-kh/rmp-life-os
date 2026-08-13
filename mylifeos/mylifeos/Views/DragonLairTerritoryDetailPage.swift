@@ -1521,7 +1521,7 @@ struct DragonLairTerritoryDetailPage: View {
         let snap = blueprintStore.snapshot(for: source)
         let capturedTitle = taskTitle
         Task {
-            let refined = await applicationAI.expeditionGenerateLevelMilestones(
+            let execution = await applicationAI.expeditionGenerateLevelMilestones(
                 territoryTheme: theme,
                 ultimateGoal: snap.ultimateGoal,
                 pathMilestones: snap.pathMilestones,
@@ -1530,6 +1530,7 @@ struct DragonLairTerritoryDetailPage: View {
                 estimatedMinutes: level.estimatedMinutes,
                 source: "DragonLairTerritoryDetailPage.milestoneRefinement"
             )
+            guard case .success(let refined) = execution else { return }
             await MainActor.run {
                 guard let tIdx = allTasks.firstIndex(where: { $0.source == source && $0.name == capturedTitle }) else { return }
                 let current = allTasks[tIdx].attachedCardSteps ?? []
@@ -1766,6 +1767,7 @@ private struct LevelDesignChatSheet: View {
     @State private var isSending = false
     @State private var isGenerating = false
     @State private var readinessHint = ""
+    @State private var applicationAIErrorText = ""
 
     private var readiness: (ready: Bool, hint: String) {
         let snap = blueprintStore.snapshot(for: source)
@@ -1867,11 +1869,21 @@ private struct LevelDesignChatSheet: View {
         isSending = true
         defer { isSending = false }
         let hist = messages
-        let reply = await ai.expeditionPlanningReply(
+        let execution = await ai.expeditionPlanningReply(
             userLine: line,
             history: hist,
             source: "LevelDesignChatSheet.reply"
         )
+        let reply: String
+        switch execution {
+        case .success(let value):
+            applicationAIErrorText = ""
+            reply = value
+        case .failure(let error):
+            applicationAIErrorText = error.userMessage
+            readinessHint = error.userMessage
+            return
+        }
         let processed = ai.summarizeStrategicDiagnosisIfNeeded(reply)
         let userMsg = ExpeditionChatMessage(role: "user", content: line)
         let assistantMsg = ExpeditionChatMessage(role: "assistant", content: processed.displayText)
@@ -1896,7 +1908,7 @@ private struct LevelDesignChatSheet: View {
 
         let snap = blueprintStore.snapshot(for: source)
         let territory = blueprintStore.displayName(for: source)
-        let levels = await ai.expeditionGenerateLevels(
+        let execution = await ai.expeditionGenerateLevels(
             territoryTheme: territory,
             ultimateGoal: snap.ultimateGoal,
             pathMilestones: snap.pathMilestones,
@@ -1906,8 +1918,13 @@ private struct LevelDesignChatSheet: View {
             strategicDiagnosisJSON: snap.strategicDiagnosisJSON,
             source: "LevelDesignChatSheet.generateLevels"
         )
-        await MainActor.run {
-            onGenerate(levels)
+        switch execution {
+        case .success(let levels):
+            applicationAIErrorText = ""
+            await MainActor.run { onGenerate(levels) }
+        case .failure(let error):
+            applicationAIErrorText = error.userMessage
+            readinessHint = error.userMessage
         }
     }
 }
@@ -1921,6 +1938,7 @@ private struct TerritoryPlanningChatSheet: View {
     @State private var input = ""
     @State private var isSending = false
     @State private var isExtracting = false
+    @State private var applicationAIErrorText = ""
 
     var body: some View {
         NavigationStack {
@@ -1988,11 +2006,20 @@ private struct TerritoryPlanningChatSheet: View {
         isSending = true
         defer { isSending = false }
         let hist = blueprintStore.snapshot(for: source).chatMessages
-        let reply = await ai.expeditionPlanningReply(
+        let execution = await ai.expeditionPlanningReply(
             userLine: line,
             history: hist,
             source: "TerritoryPlanningChatSheet.reply"
         )
+        let reply: String
+        switch execution {
+        case .success(let value):
+            applicationAIErrorText = ""
+            reply = value
+        case .failure(let error):
+            applicationAIErrorText = error.userMessage
+            return
+        }
         let processed = ai.summarizeStrategicDiagnosisIfNeeded(reply)
         blueprintStore.appendChat(ExpeditionChatMessage(role: "user", content: line), for: source)
         blueprintStore.appendChat(ExpeditionChatMessage(role: "assistant", content: processed.displayText), for: source)
@@ -2006,10 +2033,19 @@ private struct TerritoryPlanningChatSheet: View {
         isExtracting = true
         defer { isExtracting = false }
         let hist = blueprintStore.snapshot(for: source).chatMessages
-        let result = await ai.expeditionExtractPlan(
+        let execution = await ai.expeditionExtractPlan(
             history: hist,
             source: "TerritoryPlanningChatSheet.extractPlan"
         )
+        let result: (ultimate: String, milestones: [String])
+        switch execution {
+        case .success(let value):
+            applicationAIErrorText = ""
+            result = value
+        case .failure(let error):
+            applicationAIErrorText = error.userMessage
+            return
+        }
         blueprintStore.updatePlan(ultimateGoal: result.ultimate, pathMilestones: result.milestones, for: source)
         onClose()
     }

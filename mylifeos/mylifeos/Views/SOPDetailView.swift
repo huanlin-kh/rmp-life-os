@@ -849,6 +849,7 @@ private struct SOPChatSheet: View {
 
     @State private var problemInput = ""
     @State private var committed = false
+    @State private var applicationAIErrorText = ""
     /// 本条流式会话内是否已经把 `<<<ACTION>>>` 写入当前 TaskSOP。
     @State private var didInsertCoachPatchFromStream = false
     @FocusState private var inputFocused: Bool
@@ -914,13 +915,20 @@ private struct SOPChatSheet: View {
                                     inputFocused = false
                                     committed = true
                                     Task {
-                                        await aiService.streamSolution(
+                                        let execution = await aiService.streamSolution(
                                             taskName: taskName,
                                             stageName: stageName,
                                             stepContent: stepTitle,
                                             problemInput: problemInput,
                                             source: "SOPDetailView.streamSolution"
                                         )
+                                        switch execution {
+                                        case .success:
+                                            applicationAIErrorText = ""
+                                        case .failure(let error):
+                                            committed = false
+                                            applicationAIErrorText = error.userMessage
+                                        }
                                     }
                                 } label: {
                                     Text(problemInput.trimmingCharacters(in: .whitespaces).isEmpty ? "直接帮我分析" : "发送给 AI")
@@ -929,6 +937,10 @@ private struct SOPChatSheet: View {
                                         .background(Capsule().fill(LinearGradient(colors: [P.blue, Color(red: 0.18, green: 0.44, blue: 0.88)], startPoint: .leading, endPoint: .trailing)))
                                 }.buttonStyle(.plain)
                             }
+                        } else if !applicationAIErrorText.isEmpty {
+                            Text(applicationAIErrorText)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(.red)
                         } else {
                             // User bubble
                             HStack {

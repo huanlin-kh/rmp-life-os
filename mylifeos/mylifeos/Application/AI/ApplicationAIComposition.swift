@@ -2,7 +2,9 @@ import SwiftUI
 
 @MainActor
 enum ApplicationAIComposition {
-    static let live = ApplicationAICapability()
+    static let live = ApplicationAICapability(
+        governanceAudit: GovernanceAuditComposition.live
+    )
 }
 
 private struct ApplicationAIEnvironmentKey: EnvironmentKey {

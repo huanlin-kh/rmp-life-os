@@ -10,6 +10,8 @@ const runtimeRoot = join(
   repoRoot,
   "mylifeos/mylifeos/Application/Planning/RuntimeCoordination",
 );
+const applicationRoot = join(repoRoot, "mylifeos/mylifeos/Application");
+const modelsRoot = join(repoRoot, "mylifeos/mylifeos/Models");
 
 describe("EF0-A4-B isolated Runtime Coordination", () => {
   it("closes every authorization lifecycle without creating execution ownership", () => {
@@ -21,6 +23,10 @@ describe("EF0-A4-B isolated Runtime Coordination", () => {
         "/usr/bin/xcrun",
         [
           "swiftc",
+          join(applicationRoot, "Governance/GovernanceAuditContract.swift"),
+          join(applicationRoot, "Governance/GovernanceAuditRuntime.swift"),
+          join(applicationRoot, "Governance/GovernanceAuditComposition.swift"),
+          join(modelsRoot, "GovernanceAudit/GovernanceAuditLocalStore.swift"),
           join(runtimeRoot, "PlanningRuntimeCoordinationContract.swift"),
           join(runtimeRoot, "PlanningRuntimeCoordinator.swift"),
           join(import.meta.dirname, "swift-runtime-coordination-main.swift"),

@@ -303,6 +303,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
     @State private var wizardProposedGoalDraft: String = ""
     @State private var selectedTweakDimension: VerificationGoalAIService.TweakDimension?
     @State private var isProcessingAccuracy = false
+    @State private var applicationAIErrorText = ""
     @FocusState private var customFocused: Bool
     @FocusState private var followUpFocused: Bool
     @FocusState private var wizardEditableFocused: Bool
@@ -680,7 +681,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             wizardStep = .loading
         }
 
-        let result = await applicationAI.verifyGoal(
+        let execution = await applicationAI.verifyGoal(
             northStar: northStarResult,
             mainLine: mainLine,
             supplement: supplementInfo,
@@ -689,6 +690,15 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             source: "TerritoryPlanningSetSpecificGoalPage.loadVerification"
         )
         isLoadingVerification = false
+        let result: VerificationGoalAIService.Result
+        switch execution {
+        case .success(let value):
+            applicationAIErrorText = ""
+            result = value
+        case .failure(let error):
+            applicationAIErrorText = error.userMessage
+            return
+        }
         loadedVerificationKey = key
         applyVerificationResult(result)
         if isPathPage {
@@ -1140,7 +1150,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
         .filter { !$0.isEmpty }
         .joined(separator: "\n")
 
-        let result = await applicationAI.verifyGoal(
+        let execution = await applicationAI.verifyGoal(
             northStar: northStarResult,
             mainLine: verificationMainLine,
             supplement: mergedSupplement,
@@ -1148,6 +1158,15 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             resultCategory: resultCategory,
             source: "TerritoryPlanningSetSpecificGoalPage.followUp"
         )
+        let result: VerificationGoalAIService.Result
+        switch execution {
+        case .success(let value):
+            applicationAIErrorText = ""
+            result = value
+        case .failure(let error):
+            applicationAIErrorText = error.userMessage
+            return
+        }
         applyVerificationResult(result)
         followUpDraft = ""
         presentVerificationWizard(for: result)
@@ -1303,7 +1322,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
         isProcessingAccuracy = true
         defer { isProcessingAccuracy = false }
 
-        let updated = await applicationAI.handleGoalAccuracyChoice(
+        let execution = await applicationAI.handleGoalAccuracyChoice(
             choice: choice,
             northStar: northStarResult,
             mainLine: verificationMainLine,
@@ -1314,6 +1333,15 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             resultCategory: resultCategory,
             source: "TerritoryPlanningSetSpecificGoalPage.accuracyChoice"
         )
+        let updated: VerificationGoalAIService.Result
+        switch execution {
+        case .success(let value):
+            applicationAIErrorText = ""
+            updated = value
+        case .failure(let error):
+            applicationAIErrorText = error.userMessage
+            return
+        }
         applyVerificationResult(updated)
         followUpDraft = ""
         selectedTweakDimension = nil

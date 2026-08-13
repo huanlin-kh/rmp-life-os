@@ -408,7 +408,7 @@ struct TerritoryPlanningAIChatPage: View {
         )
 
         Task {
-            let turn = await Task.detached(priority: .userInitiated) {
+            let result = await Task.detached(priority: .userInitiated) {
                 await applicationAI.runResultClarificationConversationTurn(
                     userMessage: line,
                     priorResult: priorResult,
@@ -421,7 +421,13 @@ struct TerritoryPlanningAIChatPage: View {
 
             await MainActor.run {
                 guard serial == turnSerial, isSending else { return }
-                applyTurn(turn, recoveryDepth: 0, fallbackPriorResult: priorResult)
+                switch result {
+                case .success(let turn):
+                    applyTurn(turn, recoveryDepth: 0, fallbackPriorResult: priorResult)
+                case .failure(let error):
+                    isSending = false
+                    errorText = error.userMessage
+                }
             }
         }
     }

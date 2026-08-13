@@ -4,13 +4,18 @@ import Foundation
 @MainActor
 final class PlanningExistingFlowBridge: ObservableObject {
     private let coordinator: PlanningCoordinator
+    private let governanceAudit: any GovernanceAuditRecording
     private var coordinatorObservation: AnyCancellable?
     private var activeTask: Task<Void, Never>?
 
     var viewState: PlanningMockFlowViewState { coordinator.viewState }
 
-    init(coordinator: PlanningCoordinator) {
+    init(
+        coordinator: PlanningCoordinator,
+        governanceAudit: any GovernanceAuditRecording = GovernanceAuditComposition.live
+    ) {
         self.coordinator = coordinator
+        self.governanceAudit = governanceAudit
         coordinatorObservation = coordinator.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
         }
@@ -89,7 +94,41 @@ final class PlanningExistingFlowBridge: ObservableObject {
             payload: payload
         )
         activeTask = Task { [weak self] in
-            await self?.coordinator.send(command)
+            guard let self,
+                  await recordGovernanceEvent(for: command) else { return }
+            await coordinator.send(command)
+        }
+    }
+
+    private func recordGovernanceEvent(for command: PlanningMockFlowCommand) async -> Bool {
+        switch command.type {
+        case .confirmGoalUnderstanding, .selectStage, .answerPositionFollowUp,
+             .enterCurrentQuest, .openMilestone, .addStepToToday:
+            break
+        case .submitGoal, .reinterpretGoal, .retryActiveRequest, .navigateBack, .resume:
+            return true
+        }
+        do {
+            _ = try await governanceAudit.record(GovernanceAuditDraft(
+                eventId: UUID().uuidString,
+                eventType: .humanDecision,
+                occurredAt: command.occurredAt,
+                actorType: .human,
+                actorReference: "planning-user",
+                sessionId: "planning-existing-flow",
+                requestId: command.commandId,
+                correlationId: command.goalId ?? command.commandId,
+                causationId: command.commandId,
+                inputVersion: command.expectedAggregateVersion,
+                outputVersion: nil,
+                resultStatus: .accepted,
+                reasonCode: "human_decision_recorded",
+                source: "planning_existing_flow_bridge",
+                metadata: ["operation": command.type.rawValue]
+            ))
+            return true
+        } catch {
+            return false
         }
     }
 }
