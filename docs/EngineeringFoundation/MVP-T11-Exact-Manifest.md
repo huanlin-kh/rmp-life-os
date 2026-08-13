@@ -1,4 +1,4 @@
-# MVP-T11 Exact 26-Path Construction Manifest
+# MVP-T11 Exact 27-Path Construction Manifest
 
 Status: **FIXED / GOVERNANCE OPEN / CONSTRUCTION NOT AUTHORIZED**
 
@@ -45,15 +45,24 @@ hash is pre-authorized and no Profile selector/filter semantics may change.
 These tests may recognize only the exact three Runtime Exceptions while
 continuing to byte-freeze every other protected path and authority invariant.
 
+## Validation authority Exception — 1 MODIFY
+
+22. `tests/kernel/mvp-t05-persistence-boundary.acceptance.test.ts`
+
+This test may add only
+`mylifeos/mylifeos/Application/Planning/PlanningApplicationComposition.swift`
+to the existing approved Runtime Exception set. Every other Frozen path and
+assertion remains unchanged.
+
 ## Result evidence — 5 ADD
 
-22. `docs/EngineeringFoundation/MVP-T11-Architecture-Review.md`
-23. `docs/EngineeringFoundation/MVP-T11-Validation-Evidence.md`
-24. `docs/EngineeringFoundation/MVP-T11-Local-Acceptance-Report.md`
-25. `docs/EngineeringFoundation/MVP-T11-Completion-Report.md`
-26. `docs/EngineeringFoundation/MVP-T11-Result-Human-Acceptance-Request.md`
+23. `docs/EngineeringFoundation/MVP-T11-Architecture-Review.md`
+24. `docs/EngineeringFoundation/MVP-T11-Validation-Evidence.md`
+25. `docs/EngineeringFoundation/MVP-T11-Local-Acceptance-Report.md`
+26. `docs/EngineeringFoundation/MVP-T11-Completion-Report.md`
+27. `docs/EngineeringFoundation/MVP-T11-Result-Human-Acceptance-Request.md`
 
-No 27th path is authorized. The EF0-A4-A three-file Assembly seam,
+No 28th path is authorized. The EF0-A4-A three-file Assembly seam,
 `PlanningApplicationSession`, `PlanningExistingFlowBridge`,
 `PlanningCoordinator`, persistence/audit Runtime, Registry, Dashboard and all
 other Phase 0 Frozen assets remain byte-identical.
