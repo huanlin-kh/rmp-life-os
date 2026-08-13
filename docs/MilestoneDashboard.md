@@ -29,14 +29,18 @@
 ## Phase 0 Closure
 
 - Current Construction Gate: Phase 0 Closure
-- Active Task: MVP-T08 — Phase 0 Full Engineering Regression
+- Active Task: MVP-T09 — Phase 0 Formal Acceptance and Final Freeze
 - Gate 1–4: COMPLETE / FROZEN
-- MVP-T01–T07: HUMAN ACCEPTED / EVIDENCE REACHABLE
-- MVP-T08: AUTHORIZED / NOT STARTED
-- MVP-T09: NOT AUTHORIZED
+- MVP-T01–T08: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
+- MVP-T08 Candidate SHA: 56b196977867f3da0e82676c1e3e96aa07e209ab
+- MVP-T08 Candidate Tree: ed326ac53e66d289887237cf2c2d4a3e0c67a461
+- MVP-T08 Double Clean Replay: PASS / IDENTICAL
+- MVP-T08 Phase 0 Four-Dimension Pre-Review: PASS
+- MVP-T09: AUTHORIZED / NOT STARTED
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
-- Phase 0 Final Freeze: NOT AUTHORIZED
+- Phase 0 Final Freeze: NOT AUTHORIZED / NOT EXECUTED
+- Phase 0.5: NOT AUTHORIZED
 - Phase 0.75: NOT AUTHORIZED
 
 ## Golden Dataset
@@ -51,7 +55,7 @@
 
 ## Allowed Next Step
 
-- MVP-T08 Phase 0 Full Engineering Regression only
+- MVP-T09 Phase 0 Formal Acceptance and Final Freeze only
 
 ## Forbidden
 
