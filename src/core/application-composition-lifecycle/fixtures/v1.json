@@ -1,0 +1,31 @@
+{
+  "snapshots": [
+    {
+      "schemaVersion": "1.0.0",
+      "lifecycleId": "app-composition",
+      "generation": 0,
+      "state": "idle",
+      "recoveryStatus": "not_started",
+      "contextAvailable": false,
+      "failureReason": null
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "lifecycleId": "app-composition",
+      "generation": 1,
+      "state": "active",
+      "recoveryStatus": "succeeded",
+      "contextAvailable": true,
+      "failureReason": null
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "lifecycleId": "app-composition",
+      "generation": 1,
+      "state": "unavailable",
+      "recoveryStatus": "failed",
+      "contextAvailable": false,
+      "failureReason": "composition_unavailable"
+    }
+  ]
+}

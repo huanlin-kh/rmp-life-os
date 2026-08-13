@@ -60,6 +60,12 @@ const authorizedMvpT07Tests = [
   "tests/kernel/mvp-t07-audit-redaction.acceptance.test.ts",
   "tests/kernel/mvp-t07-audit-runtime.integration.test.ts",
 ];
+const authorizedMvpT11Tests = [
+  "tests/kernel/mvp-t11-application-composition-architecture.acceptance.test.ts",
+  "tests/kernel/mvp-t11-application-composition-contract.acceptance.test.ts",
+  "tests/kernel/mvp-t11-application-composition-lifecycle.integration.test.ts",
+  "tests/kernel/mvp-t11-application-composition-swift.test.ts",
+];
 
 function read(path: string): string {
   return readFileSync(path, "utf8");
@@ -101,11 +107,11 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
 
     const p0 = plan("p0");
     expect(p0.profile).toBe("p0");
-    expect(p0.canonicalUniverse.count).toBe(216);
+    expect(p0.canonicalUniverse.count).toBe(220);
     expect(p0.canonicalUniverse.sha256).toBe(
-      "a8ad44751ea4691b9fb73465347a464c23081265c5a1668e8465de8a66f4c62e",
+      "63716468fb3f9bebe1ad7a0a3d07603f6bba3b928ad135e4812dea9896371a68",
     );
-    expect(p0.testFiles).toHaveLength(216);
+    expect(p0.testFiles).toHaveLength(220);
     const testsAbsentFromParent = p0.testFiles.filter((file: string) => {
       try {
         execFileSync("git", ["cat-file", "-e", `${admittedParent}:${file}`], {
@@ -121,6 +127,7 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
       ...authorizedMvpT05Tests,
       ...authorizedMvpT06Tests,
       ...authorizedMvpT07Tests,
+      ...authorizedMvpT11Tests,
     ].sort());
     expect(p0.vitestArgs).toEqual(["vitest", "run"]);
     expect(p0.repositoryWideAuthority).toBe(true);

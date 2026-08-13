@@ -1,18 +1,15 @@
 import Foundation
 
 @MainActor
-struct PlanningBoundaryRuntime {
-    let entrySession: PlanningApplicationSession
-    let existingFlow: PlanningExistingFlowBridge
-}
-
-@MainActor
 enum PlanningApplicationComposition {
-    static func makeDefaultRuntime() -> PlanningBoundaryRuntime {
+    static func makeDefaultContext() -> PlanningCompositionContext {
         let coordinator = PlanningCoordinator.makeDefaultMockFlow()
-        return PlanningBoundaryRuntime(
-            entrySession: PlanningApplicationSession(),
-            existingFlow: PlanningExistingFlowBridge(coordinator: coordinator)
+        let assembly = PlanningApplicationAssembly(
+            dependencies: PlanningCompositionDependencies(
+                makeEntrySession: { PlanningApplicationSession() },
+                makeExistingFlow: { PlanningExistingFlowBridge(coordinator: coordinator) }
+            )
         )
+        return assembly.makeContext()
     }
 }

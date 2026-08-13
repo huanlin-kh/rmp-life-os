@@ -77,6 +77,8 @@ describe("EF0-A3-B Boundary Integration Completion", () => {
       const source = readFileSync(join(root, path), "utf8");
       expect(source, path).not.toMatch(/AIService|Repository|SwiftData|UserDefaults|FileManager/);
     }
+    expect(readFileSync(join(root, containerPath), "utf8"))
+      .not.toMatch(/makeDefaultRuntime|PlanningApplicationSession\(|PlanningCoordinator\(/);
   });
 
   it("restores historical assets exactly except for the approved symbol rename and T07 audit exception", () => {

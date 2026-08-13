@@ -19,6 +19,10 @@ const t07AuditExceptionPaths = [
   "mylifeos/mylifeos/Application/Planning/PlanningEntryHandler.swift",
   "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowBridge.swift",
 ];
+const t11CompositionExceptionPaths = [
+  "mylifeos/mylifeos/Application/Planning/PlanningApplicationComposition.swift",
+  "mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift",
+];
 const removedNoOpProjection = `
 @MainActor
 protocol ExpeditionBlueprintAuthoritativeProjectionPublishing {
@@ -89,7 +93,8 @@ describe("EF0-A4-A application composition boundary", () => {
     const execution = container.indexOf("existingFlow.submitGoal");
     expect(authorization).toBeGreaterThanOrEqual(0);
     expect(execution).toBeGreaterThan(authorization);
-    expect(container).toContain("existingFlow.resumeLatest()");
+    expect(container).toContain("applicationCompositionRoot.planningContext");
+    expect(container).not.toContain("existingFlow.resumeLatest()");
 
     const frozenPaths = [
       "src/core/planning-application-boundary",
@@ -108,7 +113,11 @@ describe("EF0-A4-A application composition boundary", () => {
       ["diff", "--name-only", ef0A3Baseline, "--", ...frozenPaths],
       { cwd: repoRoot, encoding: "utf8" },
     ).trim().split("\n").filter(Boolean);
-    expect(drift).toEqual([...t07AuditExceptionPaths, persistenceExceptionPath].sort());
+    expect(drift).toEqual([
+      ...t07AuditExceptionPaths,
+      ...t11CompositionExceptionPaths,
+      persistenceExceptionPath,
+    ].sort());
 
     const baselineException = execFileSync(
       "git", ["show", `${ef0A3Baseline}:${persistenceExceptionPath}`],

@@ -9,13 +9,18 @@ import SwiftUI
 
 @main
 struct mylifeosApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var gameState: GameState
+    @StateObject private var applicationCompositionRoot: ApplicationCompositionRoot
 
     init() {
         GamePageLayout.resetStaleActionTabChromeFlagsOnColdLaunch()
         UIImageAssetBundleFallback.installIfNeeded()
         ButtonSFXManager.shared.installIfNeeded()
         _gameState = StateObject(wrappedValue: GameState())
+        _applicationCompositionRoot = StateObject(
+            wrappedValue: ApplicationCompositionRoot.live()
+        )
         TelemetryTracker.shared.trackAppOpened(openSource: "app_launch")
         #if DEBUG
         debugPrintLevelFocusHoursTableLevels1Through100()
@@ -26,7 +31,21 @@ struct mylifeosApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(gameState)
-            .environment(\.applicationAI, ApplicationAIComposition.live)
+                .environmentObject(applicationCompositionRoot)
+                .environment(\.applicationAI, ApplicationAIComposition.live)
+                .task { await applicationCompositionRoot.start() }
+                .onChange(of: scenePhase) { _, phase in
+                    switch phase {
+                    case .active:
+                        Task { await applicationCompositionRoot.start() }
+                    case .background:
+                        applicationCompositionRoot.suspend()
+                    case .inactive:
+                        break
+                    @unknown default:
+                        applicationCompositionRoot.suspend()
+                    }
+                }
         }
     }
 }

@@ -6,6 +6,8 @@ describe("MVP-T06 production target guard", () => {
     const root = readFileSync("mylifeos/mylifeos/mylifeosApp.swift", "utf8");
     expect(root).not.toMatch(/Next|MockRepository|Fixture|Preview/);
     expect(root).toContain("ApplicationAIComposition.live");
+    expect(root).toContain("ApplicationCompositionRoot.live()");
+    expect(root.match(/ApplicationCompositionRoot\.live\(\)/g)).toHaveLength(1);
   });
 
   test("keeps legacy View unreachable from production composition", () => {

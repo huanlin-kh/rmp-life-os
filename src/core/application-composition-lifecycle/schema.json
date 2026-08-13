@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life/schemas/application-composition-lifecycle/1.0.0",
+  "title": "RMP Application Composition Lifecycle V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "lifecycleId", "generation", "state",
+    "recoveryStatus", "contextAvailable", "failureReason"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "lifecycleId": { "type": "string", "minLength": 1 },
+    "generation": { "type": "integer", "minimum": 0 },
+    "state": {
+      "enum": ["idle", "starting", "active", "suspended", "unavailable", "destroyed"]
+    },
+    "recoveryStatus": {
+      "enum": ["not_started", "in_progress", "succeeded", "failed", "cancelled"]
+    },
+    "contextAvailable": { "type": "boolean" },
+    "failureReason": { "type": ["string", "null"], "minLength": 1 }
+  }
+}

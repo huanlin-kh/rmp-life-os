@@ -24,6 +24,9 @@ const approvedT07AuditExceptionPaths = [
   "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningPersistenceBootstrap.swift",
   "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRepository.swift",
 ];
+const approvedT11CompositionExceptionPaths = [
+  "mylifeos/mylifeos/Application/Planning/PlanningApplicationComposition.swift",
+];
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 function swiftFiles(path: string): string[] {
@@ -56,7 +59,11 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
     );
     expect(runtimeChanges.status).toBe(0);
     expect(runtimeChanges.stdout.trim().split("\n").filter(Boolean).sort()).toEqual(
-      [...approvedEF0A3RuntimeExceptionPaths, ...approvedT07AuditExceptionPaths].sort(),
+      [
+        ...approvedEF0A3RuntimeExceptionPaths,
+        ...approvedT07AuditExceptionPaths,
+        ...approvedT11CompositionExceptionPaths,
+      ].sort(),
     );
     expect(read("mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRepository.swift"))
       .toContain("GovernanceAuditRecording");

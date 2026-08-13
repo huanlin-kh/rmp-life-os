@@ -110,6 +110,8 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
     const app = read("mylifeos/mylifeos/mylifeosApp.swift");
     expect(app).toContain(".environment(\\.applicationAI");
     expect(app).toContain("ApplicationAIComposition.live");
+    expect(app).toContain("ApplicationCompositionRoot.live()");
+    expect(app).toContain(".environmentObject(applicationCompositionRoot)");
   });
 
   it("rejects every unclassified direct AI implementation reference in active Views", () => {
