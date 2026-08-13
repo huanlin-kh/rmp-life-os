@@ -124,7 +124,9 @@ struct ActionFocusStepChecklistPage: View {
     let onOpenMap: () -> Void
     let onDismiss: () -> Void
 
-    @AppStorage("game_total_coins_v1") private var liveCoinBalance: Int = 0
+    private var liveCoinBalance: Int {
+        LegacyRuntimeBoundary.integer(for: .gameTotalCoinsV1)
+    }
 
     private var fillScale: CGFloat { scale }
 

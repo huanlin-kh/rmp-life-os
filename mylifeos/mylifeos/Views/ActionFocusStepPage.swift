@@ -390,7 +390,9 @@ struct ActionFocusStepPage: View {
     @State private var showChrome = false
     @State private var sessionStart = Date()
     @State private var elapsedSeconds = 0
-    @AppStorage("game_total_coins_v1") private var liveCoinBalance: Int = 0
+    private var liveCoinBalance: Int {
+        LegacyRuntimeBoundary.integer(for: .gameTotalCoinsV1)
+    }
     @State private var flyingCoins: [FocusFlyingCoin] = []
     @State private var coinBadgePulse = false
     @State private var coinBadgeCenter: CGPoint = .zero

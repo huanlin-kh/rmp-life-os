@@ -20,7 +20,8 @@ enum ExpeditionLevelFocusTargetStore {
 
     private static func saveMap(_ m: [String: Int]) {
         guard let data = try? JSONEncoder().encode(m) else { return }
-        ud.set(data, forKey: key)
+        guard (try? LegacyRuntimeBoundary.authorizeLegacyWrite(key)) != nil else { return }
+        try? LegacyRuntimeBoundary.send(.setData(data, key: key), defaults: ud)
     }
 
     private static func cacheKey(source: TaskItemSource, order: Int) -> String {

@@ -451,9 +451,19 @@ struct GamePageContainer<Content: View>: View {
     private func beginTodaySessionFromCompanionSelection(_ selection: CompanionTodaySessionSelection) {
         if selection.persistDailyTarget {
             if let minutes = selection.dailyTargetMinutes {
-                UserDefaults.standard.set(max(1, minutes), forKey: "action_focus_daily_target_minutes_v1")
+                try? LegacyRuntimeBoundary.send(
+                    .setInteger(
+                        max(1, minutes),
+                        key: LegacyRuntimeKey.actionFocusDailyTargetMinutesV1.rawValue
+                    )
+                )
             }
-            UserDefaults.standard.set(selection.dailyTargetTaskId ?? "", forKey: "action_focus_daily_target_task_id_v1")
+            try? LegacyRuntimeBoundary.send(
+                .setString(
+                    selection.dailyTargetTaskId ?? "",
+                    key: LegacyRuntimeKey.actionFocusDailyTargetTaskIdV1.rawValue
+                )
+            )
         }
         selectedTab = .action
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
@@ -557,7 +567,9 @@ private struct GamePageCompanionOrb: View {
 
     let screenWidth: CGFloat
     @Binding var selectedTab: MainTab
-    @AppStorage("action_tasks_v2") private var actionTasksStore: String = ""
+    private var actionTasksStore: String {
+        LegacyRuntimeBoundary.string(for: .actionTasksV2)
+    }
     @AppStorage("blueprint_created_sources_v1") private var createdSourcesStore: String = ""
 
     /// 双击后在全屏封面展示「我的伙伴」页

@@ -81,7 +81,9 @@ struct CompanionReviewAdjustPickerOverlay: View {
     @Binding var isPresented: Bool
     let onConfirm: (CompanionReviewAdjustSelection) -> Void
 
-    @AppStorage("action_tasks_v2") private var actionTasksStore: String = ""
+    private var actionTasksStore: String {
+        LegacyRuntimeBoundary.string(for: .actionTasksV2)
+    }
     @AppStorage("blueprint_created_sources_v1") private var blueprintCreatedSourcesStore: String = ""
     @AppStorage("insightTamingMonsters.v1") private var tamingMonstersData: Data = Data()
 

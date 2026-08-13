@@ -89,10 +89,16 @@ struct CompanionTodaySessionPickerOverlay: View {
     @Binding var isPresented: Bool
     let onConfirm: (CompanionTodaySessionSelection) -> Void
 
-    @AppStorage("action_tasks_v2") private var actionTasksStore: String = ""
+    private var actionTasksStore: String {
+        LegacyRuntimeBoundary.string(for: .actionTasksV2)
+    }
     @AppStorage("blueprint_created_sources_v1") private var blueprintCreatedSourcesStore: String = ""
-    @AppStorage("action_focus_daily_target_minutes_v1") private var storedDailyTargetMinutes = 15
-    @AppStorage("action_focus_daily_target_task_id_v1") private var storedDailyTargetTaskId: String = ""
+    private var storedDailyTargetMinutes: Int {
+        LegacyRuntimeBoundary.integer(for: .actionFocusDailyTargetMinutesV1, default: 15)
+    }
+    private var storedDailyTargetTaskId: String {
+        LegacyRuntimeBoundary.string(for: .actionFocusDailyTargetTaskIdV1)
+    }
     @AppStorage("insightTamingMonsters.v1") private var tamingMonstersData: Data = Data()
 
     @ObservedObject private var blueprintStore = ExpeditionBlueprintStore.shared

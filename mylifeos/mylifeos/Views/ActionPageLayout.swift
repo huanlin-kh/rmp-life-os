@@ -132,12 +132,16 @@ private func bootstrapActionTasksFromStore() -> [ActionTaskItem] {
         preferred = ""
     }
     let normalized = normalizeExpeditionHomeTaskPool(loaded, preferredMainTaskId: &preferred)
-    UserDefaults.standard.set(preferred, forKey: "action_preferred_main_task_id_v1")
+    try? LegacyRuntimeBoundary.send(
+        .setString(preferred, key: LegacyRuntimeKey.actionPreferredMainTaskIdV1.rawValue)
+    )
     if let data = try? JSONEncoder().encode(normalized),
        let encoded = String(data: data, encoding: .utf8),
        encoded != raw
     {
-        UserDefaults.standard.set(encoded, forKey: TaskViewModel.storageKey)
+        try? LegacyRuntimeBoundary.send(
+            .setString(encoded, key: LegacyRuntimeKey.actionTasksV2.rawValue)
+        )
     }
     return normalized
 }
@@ -4484,7 +4488,12 @@ struct ActionPageContent: View {
     private func markFocusStepCoinCredited(taskId: String, stepIndex: Int) {
         var credited = loadFocusStepCreditedIndices(taskId: taskId)
         credited.insert(stepIndex)
-        UserDefaults.standard.set(Array(credited).sorted(), forKey: focusStepCreditedCoinsKey(taskId: taskId))
+        try? LegacyRuntimeBoundary.send(
+            .setIntegerArray(
+                Array(credited).sorted(),
+                key: focusStepCreditedCoinsKey(taskId: taskId)
+            )
+        )
     }
 
     /// 已完成步骤补发金币（每步仅一次），避免动画中断或页面刷新导致漏记。

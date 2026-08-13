@@ -81,7 +81,9 @@ enum ActionSOPAssistPersistence {
     static func save(taskId: String, _ payload: ActionSOPAssistPersistedPayload) {
         guard !taskId.isEmpty else { return }
         guard let data = try? JSONEncoder().encode(payload) else { return }
-        UserDefaults.standard.set(data, forKey: key(taskId: taskId))
+        let storageKey = key(taskId: taskId)
+        guard (try? LegacyRuntimeBoundary.authorizeLegacyWrite(storageKey)) != nil else { return }
+        try? LegacyRuntimeBoundary.send(.setData(data, key: storageKey))
     }
 
     /// 专注倒计时归零后调用：勾掉当前进行中的拆解子步骤并激活下一项。
@@ -108,7 +110,9 @@ enum ActionCompletedTaskSOPSnapshot {
     static func save(taskId: String, _ payload: ActionSOPAssistPersistedPayload) {
         guard !taskId.isEmpty else { return }
         guard let data = try? JSONEncoder().encode(payload) else { return }
-        UserDefaults.standard.set(data, forKey: key(taskId))
+        let storageKey = key(taskId)
+        guard (try? LegacyRuntimeBoundary.authorizeLegacyWrite(storageKey)) != nil else { return }
+        try? LegacyRuntimeBoundary.send(.setData(data, key: storageKey))
     }
 
     static func load(taskId: String) -> ActionSOPAssistPersistedPayload? {
@@ -120,6 +124,8 @@ enum ActionCompletedTaskSOPSnapshot {
 
     static func remove(taskId: String) {
         guard !taskId.isEmpty else { return }
-        UserDefaults.standard.removeObject(forKey: key(taskId))
+        let storageKey = key(taskId)
+        guard (try? LegacyRuntimeBoundary.authorizeLegacyWrite(storageKey)) != nil else { return }
+        try? LegacyRuntimeBoundary.send(.remove(key: storageKey))
     }
 }

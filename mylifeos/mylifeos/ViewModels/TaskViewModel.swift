@@ -36,7 +36,9 @@ final class TaskViewModel: ObservableObject {
         tasks = list
         guard let data = try? JSONEncoder().encode(list),
               let encoded = String(data: data, encoding: .utf8) else { return }
-        UserDefaults.standard.set(encoded, forKey: Self.storageKey)
+        try? LegacyRuntimeBoundary.send(
+            .setString(encoded, key: LegacyRuntimeKey.actionTasksV2.rawValue)
+        )
         NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)
     }
 

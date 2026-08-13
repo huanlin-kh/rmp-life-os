@@ -25,11 +25,13 @@ enum ExpeditionStepFocusBridge {
 
     static func setPending(_ ctx: Context) {
         guard let data = try? JSONEncoder().encode(ctx) else { return }
-        ud.set(data, forKey: ctxKey)
+        guard (try? LegacyRuntimeBoundary.authorizeLegacyWrite(ctxKey)) != nil else { return }
+        try? LegacyRuntimeBoundary.send(.setData(data, key: ctxKey), defaults: ud)
     }
 
     static func clearPending() {
-        ud.removeObject(forKey: ctxKey)
+        guard (try? LegacyRuntimeBoundary.authorizeLegacyWrite(ctxKey)) != nil else { return }
+        try? LegacyRuntimeBoundary.send(.remove(key: ctxKey), defaults: ud)
     }
 
     static func peekPending() -> Context? {
@@ -55,7 +57,8 @@ enum ExpeditionStepFocusBridge {
 
     private static func saveAccMap(_ m: [String: Int]) {
         guard let data = try? JSONEncoder().encode(m) else { return }
-        ud.set(data, forKey: accKey)
+        guard (try? LegacyRuntimeBoundary.authorizeLegacyWrite(accKey)) != nil else { return }
+        try? LegacyRuntimeBoundary.send(.setData(data, key: accKey), defaults: ud)
     }
 
     private static func loadStepTargetMap() -> [String: Int] {
@@ -66,7 +69,8 @@ enum ExpeditionStepFocusBridge {
 
     private static func saveStepTargetMap(_ m: [String: Int]) {
         guard let data = try? JSONEncoder().encode(m) else { return }
-        ud.set(data, forKey: stepTgtOverrideKey)
+        guard (try? LegacyRuntimeBoundary.authorizeLegacyWrite(stepTgtOverrideKey)) != nil else { return }
+        try? LegacyRuntimeBoundary.send(.setData(data, key: stepTgtOverrideKey), defaults: ud)
     }
 
     /// 清除某关全部「单步目标秒数」覆盖（阶段操作保存前调用，再按行写回）。

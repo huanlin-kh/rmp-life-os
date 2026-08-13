@@ -50,7 +50,7 @@ struct HomeView: View {
     @AppStorage(Self.starterGuideSeenKey) private var hasSeenStarterGuide = false
     @AppStorage(Self.pendingExpeditionRoadWelcomeKey) private var pendingExpeditionRoadWelcomeDialog = false
     @AppStorage(Self.pendingStarterGuidePositionEntryDialogKey) private var pendingStarterGuidePositionEntryDialog = false
-    @AppStorage("action_tasks_v2") private var actionTasksStore: String = ""
+    @State private var actionTasksStore = LegacyRuntimeBoundary.string(for: .actionTasksV2)
     @State private var suppressBlueprintGlobalChrome = false
     @State private var showingStarterGuide: Bool
     @State private var starterGuideInitialStep = 0
@@ -545,7 +545,12 @@ struct HomeView: View {
            let str = String(data: data, encoding: .utf8)
         {
             actionTasksStore = str
-            UserDefaults.standard.set(beginnerTask.id, forKey: "action_preferred_main_task_id_v1")
+            try? LegacyRuntimeBoundary.send(
+                .setString(str, key: LegacyRuntimeKey.actionTasksV2.rawValue)
+            )
+            try? LegacyRuntimeBoundary.send(
+                .setString(beginnerTask.id, key: LegacyRuntimeKey.actionPreferredMainTaskIdV1.rawValue)
+            )
             NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)
         }
 
@@ -1056,6 +1061,9 @@ struct HomeView: View {
            let str = String(data: data, encoding: .utf8)
         {
             actionTasksStore = str
+            try? LegacyRuntimeBoundary.send(
+                .setString(str, key: LegacyRuntimeKey.actionTasksV2.rawValue)
+            )
             NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)
         }
     }
