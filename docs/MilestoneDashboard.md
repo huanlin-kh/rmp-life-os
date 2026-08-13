@@ -41,8 +41,9 @@
 - Gate 3 Four-Dimension Final Review: PASS
 - Gate 3 Human Freeze Decision: OPTION A — APPROVED
 - Gate 3 Freeze: FROZEN
-- Gate 3: COMPLETE
-- Gate 4: NOT ACTIVE
+- Gate 3: COMPLETE / FROZEN
+- Gate 4: AUTHORIZED / NOT STARTED
+- MVP-T07 Exact Candidate Manifest: 34 PATHS
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0 Final Freeze: NOT AUTHORIZED
@@ -60,7 +61,7 @@
 
 ## Allowed Next Step
 
-- NO_AUTHORIZED_SUCCESSOR (MVP-T07 not authorized; Gate 4 inactive; M7 locked)
+- MVP-T07 Gate 4 Governance Runtime Audit Trail only
 
 ## Forbidden
 

@@ -115,7 +115,7 @@
     "authorizationStatus": "approved",
     "authority": "Human Approved",
     "activeGate": "gate3_legacy_classification_and_isolation",
-    "allowedStep": "NO_AUTHORIZED_SUCCESSOR (MVP-T07 not authorized; Gate 4 inactive; M7 locked)",
+    "allowedStep": "MVP-T07 Gate 4 Governance Runtime Audit Trail only",
     "gate1": {
       "id": "Gate1",
       "name": "AI Boundary Closure",
@@ -168,6 +168,10 @@
       "mvpT06": "pass_human_accepted",
       "mvpT06HumanDecision": "option_a_accepted",
       "mvpT06DecisionRecord": "docs/EngineeringFoundation/MVP-T06-Result-Human-Acceptance-Decision-Record.md",
+      "mvpT07": "authorized_not_started",
+      "mvpT07TaskPackage": "docs/EngineeringFoundation/MVP-T07-Task-Package.md",
+      "mvpT07ExactManifest": "docs/EngineeringFoundation/MVP-T07-Exact-Manifest.md",
+      "mvpT07GovernanceAuthorization": "docs/EngineeringFoundation/MVP-T07-Governance-Opening-Authorization-Record.md",
       "mvpT01Evidence": "docs/EngineeringFoundation/MVP-T01-Current-Construction-State-Report.md",
       "mvpT01ThreeLayerMatrix": "docs/EngineeringFoundation/MVP-T01-Three-Layer-Asset-Matrix.md",
       "mvpT01WorkspaceOwnershipMatrix": "docs/EngineeringFoundation/MVP-T01-Workspace-Ownership-Matrix.md",
@@ -180,7 +184,7 @@
       "formalPromotionSha": "40c68103aec060ba02e3aa1165789d853a071f91",
       "formalPromotionTree": "0678acb6a0c9394c3663fadecc6008a011795936",
       "formalPromotionDecision": "option_a_human_accepted",
-      "successorPolicy": "no_authorized_successor_mvp_t07_locked"
+      "successorPolicy": "mvp_t07_only_no_automatic_successor"
     },
     "governanceCorrection": {
       "exceptionRule": "human_approved",
@@ -230,9 +234,21 @@
       "freezeDecisionRecord": "docs/EngineeringFoundation/Gate-3-Freeze-Decision-Record.md",
       "closureReport": "docs/EngineeringFoundation/Gate-3-Final-Freeze-Closure-Report.md"
     },
+    "gate4": {
+      "id": "Gate4",
+      "name": "Governance Runtime Audit Trail",
+      "authorizationStatus": "authorized_not_started",
+      "taskId": "MVP-T07",
+      "taskPackage": "docs/EngineeringFoundation/MVP-T07-Task-Package.md",
+      "exactManifest": "docs/EngineeringFoundation/MVP-T07-Exact-Manifest.md",
+      "exactManifestPathCount": 34,
+      "governanceAuthorization": "docs/EngineeringFoundation/MVP-T07-Governance-Opening-Authorization-Record.md",
+      "governanceCompletion": "docs/EngineeringFoundation/MVP-T07-Governance-Opening-Completion-Report.md",
+      "implementationStatus": "not_started"
+    },
     "gate2Status": "complete_frozen",
     "gate3Status": "complete_frozen",
-    "gate4Status": "sequenced_not_active",
+    "gate4Status": "authorized_not_started",
     "ef0A4BProductionActivation": "not_authorized",
     "phase0FinalFreeze": "not_authorized",
     "phase075": "not_authorized"

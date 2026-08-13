@@ -136,6 +136,8 @@ const MVP_T06_GATE_3_LEGACY_CLASSIFICATION_STEP =
   "MVP-T06 Gate 3 Legacy Classification and Isolation only";
 const NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP =
   "NO_AUTHORIZED_SUCCESSOR (MVP-T07 not authorized; Gate 4 inactive; M7 locked)";
+const MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP =
+  "MVP-T07 Gate 4 Governance Runtime Audit Trail only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -498,7 +500,10 @@ export function renderDashboard(
     );
   }
 
-  if (foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP) {
+  if (
+    foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP ||
+    foundationNextAction === MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
+  ) {
     lines.push(
       "",
       "## Phase 0 Closure",
@@ -516,8 +521,13 @@ export function renderDashboard(
       "- Gate 3 Four-Dimension Final Review: PASS",
       "- Gate 3 Human Freeze Decision: OPTION A — APPROVED",
       "- Gate 3 Freeze: FROZEN",
-      "- Gate 3: COMPLETE",
-      "- Gate 4: NOT ACTIVE",
+      ...(foundationNextAction === MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
+        ? [
+            "- Gate 3: COMPLETE / FROZEN",
+            "- Gate 4: AUTHORIZED / NOT STARTED",
+            "- MVP-T07 Exact Candidate Manifest: 34 PATHS",
+          ]
+        : ["- Gate 3: COMPLETE", "- Gate 4: NOT ACTIVE"]),
       "- M7: LOCKED",
       "- EF0-A4-B Production Activation: NOT AUTHORIZED",
       "- Phase 0 Final Freeze: NOT AUTHORIZED",
@@ -676,6 +686,7 @@ export function renderDashboard(
       && foundationNextAction !== NO_AUTHORIZED_GATE_2_SUCCESSOR_STEP
       && foundationNextAction !== MVP_T06_GATE_3_LEGACY_CLASSIFICATION_STEP
       && foundationNextAction !== NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP
+      && foundationNextAction !== MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -933,6 +944,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isPhase0ClosureMvpT07OpenRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP,
+      };
+    }
 
     if (isPhase0ClosureGate3FrozenRegistry(parsed, cwd)) {
       return {
@@ -1192,6 +1214,60 @@ const MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE = {
 
 const HISTORICAL_19_PATH_MANIFEST =
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md";
+
+function isPhase0ClosureMvpT07OpenRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  const delivery = state.mvpDelivery as Record<string, unknown>;
+  const gate4 = state.gate4 as Record<string, unknown>;
+  if (
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof gate4 !== "object" || gate4 === null || Array.isArray(gate4) ||
+    state.activeGate !== "gate3_legacy_classification_and_isolation" ||
+    state.allowedStep !== MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP ||
+    state.gate3Status !== "complete_frozen" ||
+    state.gate4Status !== "authorized_not_started" ||
+    delivery.mvpT06 !== "pass_human_accepted" ||
+    delivery.mvpT07 !== "authorized_not_started" ||
+    delivery.successorPolicy !== "mvp_t07_only_no_automatic_successor" ||
+    gate4.authorizationStatus !== "authorized_not_started" ||
+    gate4.taskId !== "MVP-T07" ||
+    gate4.exactManifestPathCount !== 34 ||
+    gate4.implementationStatus !== "not_started"
+  ) return false;
+
+  for (const path of [
+    delivery.mvpT07TaskPackage,
+    delivery.mvpT07ExactManifest,
+    delivery.mvpT07GovernanceAuthorization,
+    gate4.taskPackage,
+    gate4.exactManifest,
+    gate4.governanceAuthorization,
+    gate4.governanceCompletion,
+  ]) {
+    if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
+  }
+
+  const legacyDelivery = { ...delivery };
+  delete legacyDelivery.mvpT07;
+  delete legacyDelivery.mvpT07TaskPackage;
+  delete legacyDelivery.mvpT07ExactManifest;
+  delete legacyDelivery.mvpT07GovernanceAuthorization;
+  legacyDelivery.successorPolicy = "no_authorized_successor_mvp_t07_locked";
+  const legacyState = {
+    ...state,
+    allowedStep: NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP,
+    gate4Status: "sequenced_not_active",
+    mvpDelivery: legacyDelivery,
+  } as Record<string, unknown>;
+  delete legacyState.gate4;
+  return isPhase0ClosureGate3FrozenRegistry(
+    { ...registry, phase0Closure: legacyState },
+    cwd,
+  );
+}
 
 function isPhase0ClosureGate3FrozenRegistry(value: unknown, cwd: string): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
