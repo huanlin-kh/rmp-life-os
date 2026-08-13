@@ -756,7 +756,7 @@ describe("Milestone Gate Checker", () => {
     );
   });
 
-  test("records MVP-T10 Human Acceptance without opening a successor", () => {
+  test("opens MVP-T11 governance without executing construction", () => {
     const root = process.cwd();
     const result = checkMilestoneGate("M7", {
       cwd: root,
@@ -766,16 +766,18 @@ describe("Milestone Gate Checker", () => {
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
 
     expect(result.foundationNextAction).toBe(
-      "NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)",
+      "MVP-T11 Application Composition Production Lifecycle only",
     );
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- MVP-T01–T10: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
-    expect(dashboard).toContain("- MVP-T10: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- MVP-T11: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T12: NOT AUTHORIZED");
+    expect(dashboard).toContain("- Exact 26 Construction Manifest: FIXED / NOT EXECUTED");
+    expect(dashboard).toContain("- Runtime Exceptions: 3 FIXED / NOT APPLIED");
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
-    expect(dashboard).toContain("- MVP-T11: NOT AUTHORIZED");
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)",
+      "## Allowed Next Step\n\n- MVP-T11 Application Composition Production Lifecycle only",
     );
   });
 });

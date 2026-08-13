@@ -160,12 +160,13 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
     expect(registry.phase0Closure.mvpDelivery.mvpT08).toBe("pass_human_accepted");
     expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("pass_human_accepted");
     expect(registry.phase0Closure.mvpDelivery.mvpT10).toBe("pass_human_accepted");
-    expect(registry.phase0Closure.mvpDelivery.mvpT11).toBe("not_authorized");
+    expect(registry.phase0Closure.mvpDelivery.mvpT11).toBe("authorized_not_started");
+    expect(registry.phase0Closure.mvpDelivery.mvpT12).toBe("not_authorized");
     expect(registry.phase0Closure.mvpDelivery.successorPolicy).toBe(
-      "no_authorized_successor_phase05_m7_locked",
+      "mvp_t11_only_no_mvp_t12_phase05_or_m7",
     );
     expect(registry.phase0Closure.allowedStep).toBe(
-      "NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)",
+      "MVP-T11 Application Composition Production Lifecycle only",
     );
     expect(registry.phase0Closure.phase0FormalAcceptance.phase0FinalFreeze).toBe(
       "frozen_human_approved",
