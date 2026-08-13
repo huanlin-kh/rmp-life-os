@@ -28,13 +28,14 @@ describe("MVP-T07 Frozen regression", () => {
       freezeDecision: "option_a_approved",
     });
     expect(registry.phase0Closure.gate4Status).toBe("complete_frozen");
-    expect(registry.phase0Closure.phase0FinalFreeze).toBe("not_authorized");
+    expect(registry.phase0Closure.phase0FinalFreeze).toBe("frozen_human_approved");
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
     expect(registry.phase0Closure.mvpDelivery.mvpT08).toBe("pass_human_accepted");
-    expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("authorized_not_started");
-    expect(dashboard).toContain("- MVP-T09 Phase 0 Formal Acceptance and Final Freeze only");
-    expect(dashboard).toContain("- MVP-T09: AUTHORIZED / NOT STARTED");
-    expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED / NOT EXECUTED");
+    expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("pass_human_accepted");
+    expect(dashboard).toContain("- NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)");
+    expect(dashboard).toContain("- MVP-T09: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- Phase 0 Final Freeze: FROZEN / HUMAN APPROVED");
+    expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
   });

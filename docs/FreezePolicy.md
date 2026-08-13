@@ -210,6 +210,40 @@ This freeze does not authorize EF0-A4 implementation, new Coordinator behavior, 
 
 Changes require an explicit governance exception, boundary impact analysis, updated Freeze Evidence and Human Decision records, and passing EF0-A2, EF0-A3, EF0-A3-B, full regression, typecheck, governance Gate, and iOS Debug Build validation. The only permitted successor action is an `EF0-A4 Authorization Request`.
 
+## Phase 0 Product Boundary and Governance Foundation Frozen
+
+Status: **COMPLETE / FROZEN / GREEN**
+
+Candidate: `56b196977867f3da0e82676c1e3e96aa07e209ab`
+
+Tree: `ed326ac53e66d289887237cf2c2d4a3e0c67a461`
+
+The Phase 0 freeze protects:
+
+- the Gate 1 Application AI boundary and Human authority;
+- the Gate 2 single Persistence write authority, immutable history and recovery;
+- the Gate 3 Legacy classification and isolation boundary;
+- the Gate 4 append-only, privacy-minimized Governance Audit boundary;
+- TypeScript Contract/Schema/state-machine semantic authority;
+- SwiftUI as product delivery surface and PlanningCoordinator as the unique
+  Planning orchestration entry;
+- all Gate 1–4 Human decisions, Freeze evidence and accepted Candidate identities;
+- the accepted MVP-T08 double-clean engineering regression identity.
+
+Any Phase 0 Frozen change requires an explicit Exception Rule, impact analysis,
+updated Architecture Review and Human decision, plus the applicable Gate,
+Frozen, TypeScript, governance, Dashboard parity and iOS Build validations.
+
+This freeze does not unlock M7, authorize Production Activation, open Phase
+0.5, Memory, Personal Model, Evolution Loop or any successor Phase.
+
+Freeze evidence:
+
+- `docs/EngineeringFoundation/Phase-0-Formal-Architecture-Acceptance-Report.md`;
+- `docs/EngineeringFoundation/Phase-0-Engineering-Evidence-Report.md`;
+- `docs/EngineeringFoundation/MVP-T09-Human-Decision-Record.md`;
+- `docs/EngineeringFoundation/Phase-0-Final-Freeze-Report.md`.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:

@@ -370,6 +370,29 @@ Rules:
 - Feedback Engine returns only feedback patch data.
 - Feedback Engine must not modify `currentStep`.
 
+## Phase 0 Product Boundary and Governance Foundation
+
+Status: **COMPLETE / FROZEN / GREEN**
+
+Accepted Candidate:
+
+- SHA: `56b196977867f3da0e82676c1e3e96aa07e209ab`;
+- Tree: `ed326ac53e66d289887237cf2c2d4a3e0c67a461`.
+
+Completed scope:
+
+- Gate 1 AI Boundary Closure;
+- Gate 2 Persistence Boundary Closure;
+- Gate 3 Legacy Classification and Isolation;
+- Gate 4 Governance Runtime Audit Trail;
+- MVP-T01 through MVP-T09 Human-accepted evidence chain;
+- reproducible double-clean Phase 0 engineering regression;
+- Phase 0 formal four-dimension acceptance and Human Final Freeze.
+
+M7 remains Not Started and LOCKED. Phase 0.5, Production Activation and every
+successor Phase remain unauthorized. A separate Dashboard governance opening is
+required before any successor work.
+
 ## Release Path
 
 ```text

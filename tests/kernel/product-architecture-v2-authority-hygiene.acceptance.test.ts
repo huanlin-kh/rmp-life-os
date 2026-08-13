@@ -79,14 +79,15 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       .split("\n")
       .filter(Boolean);
     expect(dashboardAllowedSteps).toEqual([
-      "- MVP-T08 Phase 0 Full Engineering Regression only",
+      "- NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)",
     ]);
     expect(dashboardAllowedSteps).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only",
     );
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
-    expect(dashboard).toContain("- MVP-T09: NOT AUTHORIZED");
-    expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T09: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- Phase 0 Final Freeze: FROZEN / HUMAN APPROVED");
+    expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
   });
 });

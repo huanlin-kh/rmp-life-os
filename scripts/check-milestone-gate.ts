@@ -144,6 +144,8 @@ const MVP_T08_PHASE_0_FULL_ENGINEERING_REGRESSION_STEP =
   "MVP-T08 Phase 0 Full Engineering Regression only";
 const MVP_T09_PHASE_0_FORMAL_ACCEPTANCE_FINAL_FREEZE_STEP =
   "MVP-T09 Phase 0 Formal Acceptance and Final Freeze only";
+const PHASE_0_COMPLETE_FROZEN_NO_SUCCESSOR_STEP =
+  "NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -573,6 +575,27 @@ export function renderDashboard(
     );
   }
 
+  if (foundationNextAction === PHASE_0_COMPLETE_FROZEN_NO_SUCCESSOR_STEP) {
+    lines.push(
+      "",
+      "## Phase 0 Closure",
+      "",
+      "- Current Construction Gate: Phase 0 Closure",
+      "- Phase 0: COMPLETE / FROZEN / GREEN",
+      "- Gate 1–4: COMPLETE / FROZEN",
+      "- MVP-T01–T09: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE",
+      "- Phase 0 Candidate SHA: 56b196977867f3da0e82676c1e3e96aa07e209ab",
+      "- Phase 0 Candidate Tree: ed326ac53e66d289887237cf2c2d4a3e0c67a461",
+      "- Phase 0 Formal Four-Dimension Acceptance: 4/4 PASS",
+      "- MVP-T09: PASS / HUMAN ACCEPTED",
+      "- Phase 0 Final Freeze: FROZEN / HUMAN APPROVED",
+      "- M7: LOCKED",
+      "- EF0-A4-B Production Activation: NOT AUTHORIZED",
+      "- Phase 0.5: NOT AUTHORIZED",
+      "- Phase 0.75: NOT AUTHORIZED",
+    );
+  }
+
   if (
     foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP ||
     foundationNextAction === MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
@@ -763,6 +786,7 @@ export function renderDashboard(
       && foundationNextAction !== NO_AUTHORIZED_GATE_4_SUCCESSOR_STEP
       && foundationNextAction !== MVP_T08_PHASE_0_FULL_ENGINEERING_REGRESSION_STEP
       && foundationNextAction !== MVP_T09_PHASE_0_FORMAL_ACCEPTANCE_FINAL_FREEZE_STEP
+      && foundationNextAction !== PHASE_0_COMPLETE_FROZEN_NO_SUCCESSOR_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -1020,6 +1044,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isPhase0CompleteFrozenRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: PHASE_0_COMPLETE_FROZEN_NO_SUCCESSOR_STEP,
+      };
+    }
 
     if (isPhase0ClosureMvpT09OpenRegistry(parsed, cwd)) {
       return {
@@ -1323,6 +1358,50 @@ const MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE = {
 
 const HISTORICAL_19_PATH_MANIFEST =
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md";
+
+function isPhase0CompleteFrozenRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  const delivery = state.mvpDelivery as Record<string, unknown>;
+  const formalAcceptance = state.phase0FormalAcceptance as Record<string, unknown>;
+  if (
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof formalAcceptance !== "object" || formalAcceptance === null || Array.isArray(formalAcceptance) ||
+    state.authorizationStatus !== "frozen" ||
+    state.activeGate !== "phase0_complete_frozen" ||
+    state.allowedStep !== PHASE_0_COMPLETE_FROZEN_NO_SUCCESSOR_STEP ||
+    state.phase0Status !== "complete_frozen_green" ||
+    state.gate2Status !== "complete_frozen" ||
+    state.gate3Status !== "complete_frozen" ||
+    state.gate4Status !== "complete_frozen" ||
+    state.phase0FinalFreeze !== "frozen_human_approved" ||
+    state.phase075 !== "not_authorized" ||
+    delivery.mvpT08 !== "pass_human_accepted" ||
+    delivery.mvpT09 !== "pass_human_accepted" ||
+    delivery.successorPolicy !== "no_authorized_successor_phase05_m7_locked" ||
+    formalAcceptance.authorizationStatus !== "human_accepted" ||
+    formalAcceptance.implementationStatus !== "complete_frozen" ||
+    formalAcceptance.phase0FinalFreeze !== "frozen_human_approved" ||
+    formalAcceptance.phase05 !== "not_authorized" ||
+    formalAcceptance.acceptedCandidateSha !== "56b196977867f3da0e82676c1e3e96aa07e209ab" ||
+    formalAcceptance.acceptedCandidateTree !== "ed326ac53e66d289887237cf2c2d4a3e0c67a461"
+  ) return false;
+  for (const path of [
+    delivery.mvpT09DecisionRecord,
+    formalAcceptance.formalArchitectureAcceptanceReport,
+    formalAcceptance.constructionReport,
+    formalAcceptance.architectureReview,
+    formalAcceptance.engineeringEvidenceReport,
+    formalAcceptance.lifecycleReadinessReport,
+    formalAcceptance.humanDecisionRecord,
+    formalAcceptance.finalFreezeReport,
+  ]) {
+    if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
+  }
+  return true;
+}
 
 function isPhase0ClosureMvpT09OpenRegistry(value: unknown, cwd: string): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;

@@ -145,7 +145,7 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
     ]);
   });
 
-  it("keeps all four Gates frozen while opening only MVP-T09 acceptance", () => {
+  it("keeps all four Gates frozen after Phase 0 Final Freeze", () => {
     const registry = JSON.parse(
       read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
     );
@@ -156,17 +156,17 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
       "not_authorized",
     );
     expect(registry.phase0Closure.phase075).toBe("not_authorized");
-    expect(registry.phase0Closure.phase0FinalFreeze).toBe("not_authorized");
+    expect(registry.phase0Closure.phase0FinalFreeze).toBe("frozen_human_approved");
     expect(registry.phase0Closure.mvpDelivery.mvpT08).toBe("pass_human_accepted");
-    expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("authorized_not_started");
+    expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("pass_human_accepted");
     expect(registry.phase0Closure.mvpDelivery.successorPolicy).toBe(
-      "mvp_t09_only_no_phase0_freeze_or_successor_phase",
+      "no_authorized_successor_phase05_m7_locked",
     );
     expect(registry.phase0Closure.allowedStep).toBe(
-      "MVP-T09 Phase 0 Formal Acceptance and Final Freeze only",
+      "NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)",
     );
     expect(registry.phase0Closure.phase0FormalAcceptance.phase0FinalFreeze).toBe(
-      "not_authorized_not_executed",
+      "frozen_human_approved",
     );
     expect(registry.phase0Closure.phase0FormalAcceptance.phase05).toBe(
       "not_authorized",
