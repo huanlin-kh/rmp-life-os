@@ -585,11 +585,13 @@ export function renderDashboard(
       "- Current Construction Gate: Phase 0 Closure",
       "- Phase 0: COMPLETE / FROZEN / GREEN",
       "- Gate 1–4: COMPLETE / FROZEN",
-      "- MVP-T01–T09: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE",
+      "- MVP-T01–T10: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE",
       "- Phase 0 Candidate SHA: 56b196977867f3da0e82676c1e3e96aa07e209ab",
       "- Phase 0 Candidate Tree: ed326ac53e66d289887237cf2c2d4a3e0c67a461",
       "- Phase 0 Formal Four-Dimension Acceptance: 4/4 PASS",
       "- MVP-T09: PASS / HUMAN ACCEPTED",
+      "- MVP-T10: PASS / HUMAN ACCEPTED",
+      "- MVP-T11: NOT AUTHORIZED",
       "- Phase 0 Final Freeze: FROZEN / HUMAN APPROVED",
       "- M7: LOCKED",
       "- EF0-A4-B Production Activation: NOT AUTHORIZED",
@@ -1450,6 +1452,8 @@ function isPhase0CompleteFrozenRegistry(value: unknown, cwd: string): boolean {
     state.phase075 !== "not_authorized" ||
     delivery.mvpT08 !== "pass_human_accepted" ||
     delivery.mvpT09 !== "pass_human_accepted" ||
+    delivery.mvpT10 !== "pass_human_accepted" ||
+    delivery.mvpT11 !== "not_authorized" ||
     delivery.successorPolicy !== "no_authorized_successor_phase05_m7_locked" ||
     formalAcceptance.authorizationStatus !== "human_accepted" ||
     formalAcceptance.implementationStatus !== "complete_frozen" ||
@@ -1460,6 +1464,8 @@ function isPhase0CompleteFrozenRegistry(value: unknown, cwd: string): boolean {
   ) return false;
   for (const path of [
     delivery.mvpT09DecisionRecord,
+    delivery.mvpT10DecisionRecord,
+    delivery.mvpT10ConstructionManifest,
     formalAcceptance.formalArchitectureAcceptanceReport,
     formalAcceptance.constructionReport,
     formalAcceptance.architectureReview,

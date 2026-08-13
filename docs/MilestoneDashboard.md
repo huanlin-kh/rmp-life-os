@@ -28,13 +28,17 @@
 
 ## Phase 0 Closure
 
-- Current Construction Gate: MVP Governance
+- Current Construction Gate: Phase 0 Closure
 - Phase 0: COMPLETE / FROZEN / GREEN
 - Gate 1–4: COMPLETE / FROZEN
-- MVP-T01–T09: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
+- MVP-T01–T10: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
 - Phase 0 Candidate SHA: 56b196977867f3da0e82676c1e3e96aa07e209ab
-- MVP-T10: AUTHORIZED / NOT STARTED
+- Phase 0 Candidate Tree: ed326ac53e66d289887237cf2c2d4a3e0c67a461
+- Phase 0 Formal Four-Dimension Acceptance: 4/4 PASS
+- MVP-T09: PASS / HUMAN ACCEPTED
+- MVP-T10: PASS / HUMAN ACCEPTED
 - MVP-T11: NOT AUTHORIZED
+- Phase 0 Final Freeze: FROZEN / HUMAN APPROVED
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0.5: NOT AUTHORIZED
@@ -52,7 +56,7 @@
 
 ## Allowed Next Step
 
-- MVP-T10 MVP Scope and Phase 0 Reuse Baseline Freeze only
+- NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)
 
 ## Forbidden
 
