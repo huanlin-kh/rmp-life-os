@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)";
+  "MVP-T10 MVP Scope and Phase 0 Reuse Baseline Freeze only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -102,7 +102,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       formalPromotionDecision: "option_a_human_accepted",
       mvpT08: "pass_human_accepted",
       mvpT09: "pass_human_accepted",
-      successorPolicy: "no_authorized_successor_phase05_m7_locked",
+      mvpT10: "authorized_not_started",
+      mvpT11: "not_authorized",
+      successorPolicy: "mvp_t10_only_no_mvp_t11_phase05_or_m7",
     });
     expect(registry.phase0Closure.governanceCorrection).toEqual({
       exceptionRule: "human_approved",
@@ -150,7 +152,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       manifestRecord: exact32Manifest,
     });
     expect(registry.phase0Closure.activeGate).toBe(
-      "phase0_complete_frozen",
+      "mvp_scope_phase0_reuse_baseline",
     );
     expect(registry.phase0Closure.gate2Status).toBe("complete_frozen");
     expect(registry.phase0Closure.gate3Status).toBe("complete_frozen");
@@ -174,10 +176,11 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain(`## Allowed Next Step\n\n- ${allowedStep}`);
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
     expect(dashboard).toContain("- MVP-T01–T09: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
-    expect(dashboard).toContain("- MVP-T09: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- MVP-T10: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T11: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");
-    expect(dashboard).toContain("- Phase 0 Final Freeze: FROZEN / HUMAN APPROVED");
+    expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0.75: NOT AUTHORIZED");
     for (const path of Object.values(localAcceptanceEvidence).filter(

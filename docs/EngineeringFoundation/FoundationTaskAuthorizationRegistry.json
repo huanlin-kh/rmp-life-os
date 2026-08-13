@@ -114,8 +114,8 @@
     "phase": "Phase0",
     "authorizationStatus": "frozen",
     "authority": "Human Approved",
-    "activeGate": "phase0_complete_frozen",
-    "allowedStep": "NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)",
+    "activeGate": "mvp_scope_phase0_reuse_baseline",
+    "allowedStep": "MVP-T10 MVP Scope and Phase 0 Reuse Baseline Freeze only",
     "phase0Status": "complete_frozen_green",
     "gate1": {
       "id": "Gate1",
@@ -189,6 +189,11 @@
       "mvpT09HumanAcceptanceFinalFreezePlan": "docs/EngineeringFoundation/MVP-T09-Human-Acceptance-and-Final-Freeze-Plan.md",
       "mvpT09GovernanceManifest": "docs/EngineeringFoundation/MVP-T09-Governance-Opening-Manifest.md",
       "mvpT09DecisionRecord": "docs/EngineeringFoundation/MVP-T09-Human-Decision-Record.md",
+      "mvpT10": "authorized_not_started",
+      "mvpT10TaskPackage": "docs/EngineeringFoundation/MVP-T10-Task-Package.md",
+      "mvpT10ScopeNonGoalsReusePlan": "docs/EngineeringFoundation/MVP-T10-Scope-Non-Goals-and-Reuse-Matrix-Plan.md",
+      "mvpT10GovernanceManifest": "docs/EngineeringFoundation/MVP-T10-Governance-Opening-Manifest.md",
+      "mvpT11": "not_authorized",
       "mvpT01Evidence": "docs/EngineeringFoundation/MVP-T01-Current-Construction-State-Report.md",
       "mvpT01ThreeLayerMatrix": "docs/EngineeringFoundation/MVP-T01-Three-Layer-Asset-Matrix.md",
       "mvpT01WorkspaceOwnershipMatrix": "docs/EngineeringFoundation/MVP-T01-Workspace-Ownership-Matrix.md",
@@ -201,7 +206,7 @@
       "formalPromotionSha": "40c68103aec060ba02e3aa1165789d853a071f91",
       "formalPromotionTree": "0678acb6a0c9394c3663fadecc6008a011795936",
       "formalPromotionDecision": "option_a_human_accepted",
-      "successorPolicy": "no_authorized_successor_phase05_m7_locked"
+      "successorPolicy": "mvp_t10_only_no_mvp_t11_phase05_or_m7"
     },
     "governanceCorrection": {
       "exceptionRule": "human_approved",
@@ -324,6 +329,22 @@
       "lifecycleReadinessReport": "docs/EngineeringFoundation/Phase-0-Lifecycle-Readiness-Report.md",
       "humanDecisionRecord": "docs/EngineeringFoundation/MVP-T09-Human-Decision-Record.md",
       "finalFreezeReport": "docs/EngineeringFoundation/Phase-0-Final-Freeze-Report.md"
+    },
+    "mvpScopeBaseline": {
+      "id": "MVP-Scope-Phase0-Reuse-Baseline",
+      "taskId": "MVP-T10",
+      "name": "MVP Scope and Phase 0 Reuse Baseline Freeze",
+      "authorizationStatus": "authorized_not_started",
+      "implementationStatus": "not_started",
+      "taskPackage": "docs/EngineeringFoundation/MVP-T10-Task-Package.md",
+      "scopeNonGoalsReusePlan": "docs/EngineeringFoundation/MVP-T10-Scope-Non-Goals-and-Reuse-Matrix-Plan.md",
+      "governanceManifest": "docs/EngineeringFoundation/MVP-T10-Governance-Opening-Manifest.md",
+      "governanceAuthorization": "docs/EngineeringFoundation/MVP-T10-Governance-Opening-Authorization-Record.md",
+      "phase0ReuseBaseline": "frozen_read_only",
+      "phase0CandidateSha": "56b196977867f3da0e82676c1e3e96aa07e209ab",
+      "phase0CandidateTree": "ed326ac53e66d289887237cf2c2d4a3e0c67a461",
+      "phase05": "not_authorized",
+      "m7": "locked"
     },
     "gate2Status": "complete_frozen",
     "gate3Status": "complete_frozen",

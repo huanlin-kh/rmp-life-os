@@ -146,6 +146,8 @@ const MVP_T09_PHASE_0_FORMAL_ACCEPTANCE_FINAL_FREEZE_STEP =
   "MVP-T09 Phase 0 Formal Acceptance and Final Freeze only";
 const PHASE_0_COMPLETE_FROZEN_NO_SUCCESSOR_STEP =
   "NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)";
+const MVP_T10_SCOPE_REUSE_BASELINE_FREEZE_STEP =
+  "MVP-T10 MVP Scope and Phase 0 Reuse Baseline Freeze only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -596,6 +598,25 @@ export function renderDashboard(
     );
   }
 
+  if (foundationNextAction === MVP_T10_SCOPE_REUSE_BASELINE_FREEZE_STEP) {
+    lines.push(
+      "",
+      "## Phase 0 Closure",
+      "",
+      "- Current Construction Gate: MVP Governance",
+      "- Phase 0: COMPLETE / FROZEN / GREEN",
+      "- Gate 1–4: COMPLETE / FROZEN",
+      "- MVP-T01–T09: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE",
+      "- Phase 0 Candidate SHA: 56b196977867f3da0e82676c1e3e96aa07e209ab",
+      "- MVP-T10: AUTHORIZED / NOT STARTED",
+      "- MVP-T11: NOT AUTHORIZED",
+      "- M7: LOCKED",
+      "- EF0-A4-B Production Activation: NOT AUTHORIZED",
+      "- Phase 0.5: NOT AUTHORIZED",
+      "- Phase 0.75: NOT AUTHORIZED",
+    );
+  }
+
   if (
     foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP ||
     foundationNextAction === MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
@@ -787,6 +808,7 @@ export function renderDashboard(
       && foundationNextAction !== MVP_T08_PHASE_0_FULL_ENGINEERING_REGRESSION_STEP
       && foundationNextAction !== MVP_T09_PHASE_0_FORMAL_ACCEPTANCE_FINAL_FREEZE_STEP
       && foundationNextAction !== PHASE_0_COMPLETE_FROZEN_NO_SUCCESSOR_STEP
+      && foundationNextAction !== MVP_T10_SCOPE_REUSE_BASELINE_FREEZE_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -1044,6 +1066,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isMvpT10GovernanceOpenRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: MVP_T10_SCOPE_REUSE_BASELINE_FREEZE_STEP,
+      };
+    }
 
     if (isPhase0CompleteFrozenRegistry(parsed, cwd)) {
       return {
@@ -1358,6 +1391,43 @@ const MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE = {
 
 const HISTORICAL_19_PATH_MANIFEST =
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md";
+
+function isMvpT10GovernanceOpenRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  const delivery = state?.mvpDelivery as Record<string, unknown>;
+  const mvpScope = state?.mvpScopeBaseline as Record<string, unknown>;
+  if (
+    typeof state !== "object" || state === null || Array.isArray(state) ||
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof mvpScope !== "object" || mvpScope === null || Array.isArray(mvpScope) ||
+    state.authorizationStatus !== "frozen" ||
+    state.phase0Status !== "complete_frozen_green" ||
+    state.activeGate !== "mvp_scope_phase0_reuse_baseline" ||
+    state.allowedStep !== MVP_T10_SCOPE_REUSE_BASELINE_FREEZE_STEP ||
+    state.phase0FinalFreeze !== "frozen_human_approved" ||
+    state.phase075 !== "not_authorized" ||
+    delivery.mvpT09 !== "pass_human_accepted" ||
+    delivery.mvpT10 !== "authorized_not_started" ||
+    delivery.mvpT11 !== "not_authorized" ||
+    delivery.successorPolicy !== "mvp_t10_only_no_mvp_t11_phase05_or_m7" ||
+    mvpScope.taskId !== "MVP-T10" ||
+    mvpScope.authorizationStatus !== "authorized_not_started" ||
+    mvpScope.implementationStatus !== "not_started" ||
+    mvpScope.phase0ReuseBaseline !== "frozen_read_only" ||
+    mvpScope.phase05 !== "not_authorized"
+  ) return false;
+  for (const path of [
+    mvpScope.taskPackage,
+    mvpScope.scopeNonGoalsReusePlan,
+    mvpScope.governanceManifest,
+    mvpScope.governanceAuthorization,
+  ]) {
+    if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
+  }
+  return true;
+}
 
 function isPhase0CompleteFrozenRegistry(value: unknown, cwd: string): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;

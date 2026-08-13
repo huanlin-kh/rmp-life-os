@@ -723,14 +723,25 @@ describe("Milestone Gate Checker", () => {
 
   test("records Phase 0 complete and frozen without opening a successor", () => {
     const root = process.cwd();
-    const result = checkMilestoneGate("M7", {
+    const result = checkMilestoneGate("M6", {
       cwd: root,
       runCommands: false,
       writeDashboard: false,
     });
-    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    const historicalNextAction =
+      "NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)";
+    const dashboard = renderDashboard(
+      [result],
+      result.foundationAuthorization,
+      result.closedBetaAuthorization,
+      result.foundationPredecessor,
+      historicalNextAction,
+      result.foundationFrozenFoundation,
+      result.foundationFreezeCriteria,
+      result.foundationHumanFreezeDecision,
+    );
 
-    expect(result.foundationNextAction).toBe(
+    expect(historicalNextAction).toBe(
       "NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)",
     );
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
@@ -740,6 +751,29 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
     expect(dashboard).toContain(
       "## Allowed Next Step\n\n- NO_AUTHORIZED_SUCCESSOR (Phase 0 COMPLETE/FROZEN; Phase 0.5 and M7 locked)",
+    );
+  });
+
+  test("opens only MVP-T10 scope and reuse baseline governance", () => {
+    const root = process.cwd();
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(result.foundationNextAction).toBe(
+      "MVP-T10 MVP Scope and Phase 0 Reuse Baseline Freeze only",
+    );
+    expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
+    expect(dashboard).toContain("- MVP-T01–T09: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
+    expect(dashboard).toContain("- MVP-T10: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- M7: LOCKED");
+    expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T11: NOT AUTHORIZED");
+    expect(dashboard).toContain(
+      "## Allowed Next Step\n\n- MVP-T10 MVP Scope and Phase 0 Reuse Baseline Freeze only",
     );
   });
 });
