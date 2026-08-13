@@ -115,7 +115,7 @@
     "authorizationStatus": "approved",
     "authority": "Human Approved",
     "activeGate": "gate3_legacy_classification_and_isolation",
-    "allowedStep": "MVP-T06 Gate 3 Legacy Classification and Isolation only",
+    "allowedStep": "NO_AUTHORIZED_SUCCESSOR (MVP-T07 not authorized; Gate 4 inactive; M7 locked)",
     "gate1": {
       "id": "Gate1",
       "name": "AI Boundary Closure",
@@ -165,6 +165,9 @@
       "mvpT05": "pass_human_accepted",
       "mvpT05HumanDecision": "option_a_accepted",
       "mvpT05DecisionRecord": "docs/EngineeringFoundation/MVP-T05-Result-Human-Acceptance-Decision-Record.md",
+      "mvpT06": "pass_human_accepted",
+      "mvpT06HumanDecision": "option_a_accepted",
+      "mvpT06DecisionRecord": "docs/EngineeringFoundation/MVP-T06-Result-Human-Acceptance-Decision-Record.md",
       "mvpT01Evidence": "docs/EngineeringFoundation/MVP-T01-Current-Construction-State-Report.md",
       "mvpT01ThreeLayerMatrix": "docs/EngineeringFoundation/MVP-T01-Three-Layer-Asset-Matrix.md",
       "mvpT01WorkspaceOwnershipMatrix": "docs/EngineeringFoundation/MVP-T01-Workspace-Ownership-Matrix.md",
@@ -177,7 +180,7 @@
       "formalPromotionSha": "40c68103aec060ba02e3aa1165789d853a071f91",
       "formalPromotionTree": "0678acb6a0c9394c3663fadecc6008a011795936",
       "formalPromotionDecision": "option_a_human_accepted",
-      "successorPolicy": "mvp_t06_only_no_automatic_successor"
+      "successorPolicy": "no_authorized_successor_mvp_t07_locked"
     },
     "governanceCorrection": {
       "exceptionRule": "human_approved",
@@ -209,8 +212,26 @@
       "fourDimensionReview": "pass",
       "fourDimensionReviewRecord": "docs/EngineeringFoundation/Gate-2-Persistence-Boundary-Four-Dimension-Final-Review.md"
     },
+    "gate3": {
+      "id": "Gate3",
+      "name": "Legacy Classification and Isolation",
+      "candidateSha": "2aa335e4fb2f2da0fc6a2ccfb99a6eafbed6df80",
+      "candidateTree": "667429508bb529550afac30de71a4b85aa76ee84",
+      "candidateParent": "ad9546c1910be99ed53d32e16c07d5445ba7b716",
+      "candidatePathCount": 36,
+      "humanResultDecision": "option_a_accepted",
+      "resultDecisionRecord": "docs/EngineeringFoundation/MVP-T06-Result-Human-Acceptance-Decision-Record.md",
+      "localAcceptance": "pass",
+      "fourDimensionReview": "pass",
+      "finalReviewRecord": "docs/EngineeringFoundation/Gate-3-Final-Four-Dimension-Review.md",
+      "freezeEvidenceRecord": "docs/EngineeringFoundation/Gate-3-Freeze-Evidence-Report.md",
+      "freezeStatus": "frozen",
+      "freezeDecision": "option_a_approved",
+      "freezeDecisionRecord": "docs/EngineeringFoundation/Gate-3-Freeze-Decision-Record.md",
+      "closureReport": "docs/EngineeringFoundation/Gate-3-Final-Freeze-Closure-Report.md"
+    },
     "gate2Status": "complete_frozen",
-    "gate3Status": "authorized_not_started",
+    "gate3Status": "complete_frozen",
     "gate4Status": "sequenced_not_active",
     "ef0A4BProductionActivation": "not_authorized",
     "phase0FinalFreeze": "not_authorized",

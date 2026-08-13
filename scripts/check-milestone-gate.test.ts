@@ -562,4 +562,27 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("## Forbidden");
     expect(dashboard).toContain("修改 M1-M6 Frozen 模块，除非 Exception Rule。");
   });
+
+  test("records Gate 3 frozen without opening MVP-T07 or Gate 4", () => {
+    const root = process.cwd();
+    const result = checkMilestoneGate("M6", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(result.foundationNextAction).toBe(
+      "NO_AUTHORIZED_SUCCESSOR (MVP-T07 not authorized; Gate 4 inactive; M7 locked)",
+    );
+    expect(dashboard).toContain("- MVP-T06 Gate 3 Legacy Classification and Isolation: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- Gate 3 Freeze: FROZEN");
+    expect(dashboard).toContain("- Gate 3 Four-Dimension Final Review: PASS");
+    expect(dashboard).toContain("- Gate 3: COMPLETE");
+    expect(dashboard).toContain("- Gate 4: NOT ACTIVE");
+    expect(dashboard).toContain("- M7: LOCKED");
+    expect(dashboard).toContain(
+      "## Allowed Next Step\n\n- NO_AUTHORIZED_SUCCESSOR (MVP-T07 not authorized; Gate 4 inactive; M7 locked)",
+    );
+  });
 });

@@ -134,6 +134,8 @@ const NO_AUTHORIZED_GATE_2_SUCCESSOR_STEP =
   "NO_AUTHORIZED_SUCCESSOR (MVP-T06 not authorized; M7 locked)";
 const MVP_T06_GATE_3_LEGACY_CLASSIFICATION_STEP =
   "MVP-T06 Gate 3 Legacy Classification and Isolation only";
+const NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP =
+  "NO_AUTHORIZED_SUCCESSOR (MVP-T07 not authorized; Gate 4 inactive; M7 locked)";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -496,6 +498,33 @@ export function renderDashboard(
     );
   }
 
+  if (foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP) {
+    lines.push(
+      "",
+      "## Phase 0 Closure",
+      "",
+      "- Current Construction Gate: Phase 0 Closure",
+      "- Active Gate: Gate 3 — Legacy Classification and Isolation",
+      "- Gate 1: COMPLETE / FROZEN",
+      "- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES",
+      "- Gate 2: COMPLETE / FROZEN",
+      "- MVP-T06 Gate 3 Legacy Classification and Isolation: PASS / HUMAN ACCEPTED",
+      "- Gate 3 Candidate SHA: 2aa335e4fb2f2da0fc6a2ccfb99a6eafbed6df80",
+      "- Gate 3 Candidate Tree: 667429508bb529550afac30de71a4b85aa76ee84",
+      "- Gate 3 Exact Candidate Paths: 36",
+      "- Gate 3 Six-Part Local Acceptance: 6/6 PASS",
+      "- Gate 3 Four-Dimension Final Review: PASS",
+      "- Gate 3 Human Freeze Decision: OPTION A — APPROVED",
+      "- Gate 3 Freeze: FROZEN",
+      "- Gate 3: COMPLETE",
+      "- Gate 4: NOT ACTIVE",
+      "- M7: LOCKED",
+      "- EF0-A4-B Production Activation: NOT AUTHORIZED",
+      "- Phase 0 Final Freeze: NOT AUTHORIZED",
+      "- Phase 0.75: NOT AUTHORIZED",
+    );
+  }
+
   if (
     foundationNextAction === NO_AUTHORIZED_GATE_2_SUCCESSOR_STEP ||
     foundationNextAction === MVP_T06_GATE_3_LEGACY_CLASSIFICATION_STEP
@@ -646,6 +675,7 @@ export function renderDashboard(
       foundationNextAction !== MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP
       && foundationNextAction !== NO_AUTHORIZED_GATE_2_SUCCESSOR_STEP
       && foundationNextAction !== MVP_T06_GATE_3_LEGACY_CLASSIFICATION_STEP
+      && foundationNextAction !== NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -904,6 +934,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
 
+    if (isPhase0ClosureGate3FrozenRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP,
+      };
+    }
+
     if (isPhase0ClosureMvpT06OpenRegistry(parsed, cwd)) {
       return {
         authorization: FROZEN_EF0_A4_B_STATUS,
@@ -1151,6 +1192,64 @@ const MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE = {
 
 const HISTORICAL_19_PATH_MANIFEST =
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md";
+
+function isPhase0ClosureGate3FrozenRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  const delivery = state.mvpDelivery as Record<string, unknown>;
+  const gate3 = state.gate3 as Record<string, unknown>;
+  if (
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof gate3 !== "object" || gate3 === null || Array.isArray(gate3) ||
+    state.activeGate !== "gate3_legacy_classification_and_isolation" ||
+    state.allowedStep !== NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP ||
+    state.gate2Status !== "complete_frozen" ||
+    state.gate3Status !== "complete_frozen" ||
+    state.gate4Status !== "sequenced_not_active" ||
+    delivery.mvpT06 !== "pass_human_accepted" ||
+    delivery.mvpT06HumanDecision !== "option_a_accepted" ||
+    delivery.successorPolicy !== "no_authorized_successor_mvp_t07_locked" ||
+    gate3.candidateSha !== "2aa335e4fb2f2da0fc6a2ccfb99a6eafbed6df80" ||
+    gate3.candidateTree !== "667429508bb529550afac30de71a4b85aa76ee84" ||
+    gate3.candidateParent !== "ad9546c1910be99ed53d32e16c07d5445ba7b716" ||
+    gate3.candidatePathCount !== 36 ||
+    gate3.humanResultDecision !== "option_a_accepted" ||
+    gate3.localAcceptance !== "pass" ||
+    gate3.fourDimensionReview !== "pass" ||
+    gate3.freezeStatus !== "frozen" ||
+    gate3.freezeDecision !== "option_a_approved"
+  ) return false;
+
+  for (const path of [
+    delivery.mvpT06DecisionRecord,
+    gate3.resultDecisionRecord,
+    gate3.finalReviewRecord,
+    gate3.freezeEvidenceRecord,
+    gate3.freezeDecisionRecord,
+    gate3.closureReport,
+  ]) {
+    if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
+  }
+
+  const legacyDelivery = { ...delivery };
+  delete legacyDelivery.mvpT06;
+  delete legacyDelivery.mvpT06HumanDecision;
+  delete legacyDelivery.mvpT06DecisionRecord;
+  legacyDelivery.successorPolicy = "mvp_t06_only_no_automatic_successor";
+  const legacyState = {
+    ...state,
+    allowedStep: MVP_T06_GATE_3_LEGACY_CLASSIFICATION_STEP,
+    gate3Status: "authorized_not_started",
+    mvpDelivery: legacyDelivery,
+  } as Record<string, unknown>;
+  delete legacyState.gate3;
+  return isPhase0ClosureMvpT06OpenRegistry(
+    { ...registry, phase0Closure: legacyState },
+    cwd,
+  );
+}
 
 function isPhase0ClosureMvpT06OpenRegistry(value: unknown, cwd: string): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
