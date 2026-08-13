@@ -79,19 +79,18 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       .split("\n")
       .filter(Boolean);
     expect(dashboardAllowedSteps).toEqual([
-      "- MVP-T11 Application Composition Production Lifecycle only",
+      "- NO_AUTHORIZED_SUCCESSOR",
     ]);
     expect(dashboardAllowedSteps).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only",
     );
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
-    expect(dashboard).toContain("- MVP-T01–T10: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
-    expect(dashboard).toContain("- MVP-T11: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T01–T11: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- MVP-T12: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
-    expect(dashboard).toContain("- Exact 26 Construction Manifest: FIXED / NOT EXECUTED");
-    expect(dashboard).toContain("- Runtime Exceptions: 3 FIXED / NOT APPLIED");
+    expect(dashboard).toContain("- MVP-T11 Exact 27 Manifest: VERIFIED");
+    expect(dashboard).toContain("- MVP-T11 Local Acceptance: 6/6 PASS");
     expect(dashboard).toContain("- M7: LOCKED");
   });
 });
