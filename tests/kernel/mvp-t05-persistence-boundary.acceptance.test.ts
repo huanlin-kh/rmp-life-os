@@ -197,9 +197,10 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
     expect(dashboard).toContain("- Gate 2 Four-Dimension Final Review: PASS");
     expect(dashboard).toContain("- Gate 2: COMPLETE");
     expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
-    expect(dashboard).toContain("- Gate 3–4: NOT ACTIVE");
+    expect(dashboard).toContain("- Gate 3: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- Gate 4: NOT ACTIVE");
     expect(dashboard).toContain(
-      "- NO_AUTHORIZED_SUCCESSOR (MVP-T06 not authorized; M7 locked)",
+      "- MVP-T06 Gate 3 Legacy Classification and Isolation only",
     );
     for (const path of [
       "docs/EngineeringFoundation/MVP-T05-Result-Human-Acceptance-Decision-Record.md",

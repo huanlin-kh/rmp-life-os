@@ -79,7 +79,7 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       .split("\n")
       .filter(Boolean);
     expect(dashboardAllowedSteps).toEqual([
-      "- NO_AUTHORIZED_SUCCESSOR (MVP-T06 not authorized; M7 locked)",
+      "- MVP-T06 Gate 3 Legacy Classification and Isolation only",
     ]);
     expect(dashboardAllowedSteps).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only",

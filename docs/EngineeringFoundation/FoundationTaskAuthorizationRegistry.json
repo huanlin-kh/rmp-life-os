@@ -114,8 +114,8 @@
     "phase": "Phase0",
     "authorizationStatus": "approved",
     "authority": "Human Approved",
-    "activeGate": "gate2_persistence_boundary_closure",
-    "allowedStep": "NO_AUTHORIZED_SUCCESSOR (MVP-T06 not authorized; M7 locked)",
+    "activeGate": "gate3_legacy_classification_and_isolation",
+    "allowedStep": "MVP-T06 Gate 3 Legacy Classification and Isolation only",
     "gate1": {
       "id": "Gate1",
       "name": "AI Boundary Closure",
@@ -177,7 +177,7 @@
       "formalPromotionSha": "40c68103aec060ba02e3aa1165789d853a071f91",
       "formalPromotionTree": "0678acb6a0c9394c3663fadecc6008a011795936",
       "formalPromotionDecision": "option_a_human_accepted",
-      "successorPolicy": "no_authorized_successor_mvp_t06_locked"
+      "successorPolicy": "mvp_t06_only_no_automatic_successor"
     },
     "governanceCorrection": {
       "exceptionRule": "human_approved",
@@ -210,7 +210,7 @@
       "fourDimensionReviewRecord": "docs/EngineeringFoundation/Gate-2-Persistence-Boundary-Four-Dimension-Final-Review.md"
     },
     "gate2Status": "complete_frozen",
-    "gate3Status": "sequenced_not_active",
+    "gate3Status": "authorized_not_started",
     "gate4Status": "sequenced_not_active",
     "ef0A4BProductionActivation": "not_authorized",
     "phase0FinalFreeze": "not_authorized",

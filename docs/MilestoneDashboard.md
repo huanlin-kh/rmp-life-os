@@ -29,7 +29,7 @@
 ## Phase 0 Closure
 
 - Current Construction Gate: Phase 0 Closure
-- Active Gate: Gate 2 — Persistence Boundary Closure
+- Active Gate: Gate 3 — Legacy Classification and Isolation
 - Gate 1 Candidate Construction: COMPLETE / PASS
 - Gate 1 AI Boundary Candidate SHA: 45f3d7da2ab1e3370cddfc73e4b695bcc264829e
 - Gate 1 AI Boundary Candidate Tree: 20e06b3bdb652bd1ba68b950186cc516b53f7de4
@@ -53,7 +53,8 @@
 - Gate 2 Freeze: FROZEN
 - Gate 2 Four-Dimension Final Review: PASS
 - Gate 2: COMPLETE
-- Gate 3–4: NOT ACTIVE
+- Gate 3: AUTHORIZED / NOT STARTED
+- Gate 4: NOT ACTIVE
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0 Final Freeze: NOT AUTHORIZED
@@ -71,7 +72,7 @@
 
 ## Allowed Next Step
 
-- NO_AUTHORIZED_SUCCESSOR (MVP-T06 not authorized; M7 locked)
+- MVP-T06 Gate 3 Legacy Classification and Isolation only
 
 ## Forbidden
 

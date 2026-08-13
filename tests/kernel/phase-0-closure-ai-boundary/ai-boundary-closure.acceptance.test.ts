@@ -143,19 +143,19 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
     ]);
   });
 
-  it("keeps later construction gates and production runtime activation unauthorized", () => {
+  it("opens only Gate 3 while keeping later construction and production activation unauthorized", () => {
     const registry = JSON.parse(
       read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
     );
     expect(registry.phase0Closure.gate2Status).toBe("complete_frozen");
-    expect(registry.phase0Closure.gate3Status).toBe("sequenced_not_active");
+    expect(registry.phase0Closure.gate3Status).toBe("authorized_not_started");
     expect(registry.phase0Closure.gate4Status).toBe("sequenced_not_active");
     expect(registry.phase0Closure.ef0A4BProductionActivation).toBe(
       "not_authorized",
     );
     expect(registry.phase0Closure.phase075).toBe("not_authorized");
     expect(registry.phase0Closure.allowedStep).toBe(
-      "NO_AUTHORIZED_SUCCESSOR (MVP-T06 not authorized; M7 locked)",
+      "MVP-T06 Gate 3 Legacy Classification and Isolation only",
     );
   });
 });
