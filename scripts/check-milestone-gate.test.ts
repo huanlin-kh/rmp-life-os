@@ -592,9 +592,36 @@ describe("Milestone Gate Checker", () => {
     );
   });
 
-  test("opens only MVP-T07 after Gate 3 freeze while M7 stays locked", () => {
+  test("renders the historical MVP-T07 opening without weakening the M7 lock", () => {
     const root = process.cwd();
     const result = checkMilestoneGate("M6", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const dashboard = renderDashboard(
+      [result],
+      result.foundationAuthorization,
+      result.closedBetaAuthorization,
+      result.foundationPredecessor,
+      "MVP-T07 Gate 4 Governance Runtime Audit Trail only",
+      result.foundationFrozenFoundation,
+      result.foundationFreezeCriteria,
+      result.foundationHumanFreezeDecision,
+    );
+    expect(dashboard).toContain("- Gate 3: COMPLETE / FROZEN");
+    expect(dashboard).toContain("- Gate 4: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T07 Exact Candidate Manifest: 57 PATHS");
+    expect(dashboard).toContain("- M7: LOCKED");
+    expect(dashboard).toContain(
+      "## Allowed Next Step\n\n- MVP-T07 Gate 4 Governance Runtime Audit Trail only",
+    );
+    expect(dashboard).not.toContain("- Gate 4: COMPLETE / FROZEN");
+  });
+
+  test("records Gate 4 frozen without opening MVP-T08, MVP-T09, or Phase 0 Final Freeze", () => {
+    const root = process.cwd();
+    const result = checkMilestoneGate("M7", {
       cwd: root,
       runCommands: false,
       writeDashboard: false,
@@ -602,15 +629,19 @@ describe("Milestone Gate Checker", () => {
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
 
     expect(result.foundationNextAction).toBe(
-      "MVP-T07 Gate 4 Governance Runtime Audit Trail only",
+      "NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)",
     );
-    expect(dashboard).toContain("- Gate 3: COMPLETE / FROZEN");
-    expect(dashboard).toContain("- Gate 4: AUTHORIZED / NOT STARTED");
-    expect(dashboard).toContain("- MVP-T07 Exact Candidate Manifest: 34 PATHS");
+    expect(dashboard).toContain("- MVP-T07 Gate 4 Governance Runtime Audit Trail: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- Gate 4 Exact Candidate Paths: 57");
+    expect(dashboard).toContain("- Gate 4 Four-Dimension Final Review: PASS");
+    expect(dashboard).toContain("- Gate 4 Human Freeze Decision: OPTION A — APPROVED");
+    expect(dashboard).toContain("- Gate 4: COMPLETE / FROZEN");
     expect(dashboard).toContain("- M7: LOCKED");
+    expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- MVP-T07 Gate 4 Governance Runtime Audit Trail only",
+      "## Allowed Next Step\n\n- NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)",
     );
-    expect(dashboard).not.toContain("MVP-T07: IMPLEMENTED");
+    expect(dashboard).not.toContain("MVP-T08 only");
+    expect(dashboard).not.toContain("MVP-T09 only");
   });
 });

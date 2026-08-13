@@ -29,21 +29,20 @@
 ## Phase 0 Closure
 
 - Current Construction Gate: Phase 0 Closure
-- Active Gate: Gate 3 — Legacy Classification and Isolation
+- Active Gate: Gate 4 — Governance Runtime Audit Trail
 - Gate 1: COMPLETE / FROZEN
 - Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES
 - Gate 2: COMPLETE / FROZEN
-- MVP-T06 Gate 3 Legacy Classification and Isolation: PASS / HUMAN ACCEPTED
-- Gate 3 Candidate SHA: 2aa335e4fb2f2da0fc6a2ccfb99a6eafbed6df80
-- Gate 3 Candidate Tree: 667429508bb529550afac30de71a4b85aa76ee84
-- Gate 3 Exact Candidate Paths: 36
-- Gate 3 Six-Part Local Acceptance: 6/6 PASS
-- Gate 3 Four-Dimension Final Review: PASS
-- Gate 3 Human Freeze Decision: OPTION A — APPROVED
-- Gate 3 Freeze: FROZEN
 - Gate 3: COMPLETE / FROZEN
-- Gate 4: AUTHORIZED / NOT STARTED
-- MVP-T07 Exact Candidate Manifest: 34 PATHS
+- MVP-T07 Gate 4 Governance Runtime Audit Trail: PASS / HUMAN ACCEPTED
+- Gate 4 Candidate SHA: 5689a43e7f324eabc10c7bb8560627e422425765
+- Gate 4 Candidate Tree: 4a8ee47aba881264156da98b2df7047b28208316
+- Gate 4 Exact Candidate Paths: 57
+- Gate 4 Six-Part Local Acceptance: 6/6 PASS
+- Gate 4 Four-Dimension Final Review: PASS
+- Gate 4 Human Freeze Decision: OPTION A — APPROVED
+- Gate 4 Freeze: FROZEN
+- Gate 4: COMPLETE / FROZEN
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0 Final Freeze: NOT AUTHORIZED
@@ -61,7 +60,7 @@
 
 ## Allowed Next Step
 
-- MVP-T07 Gate 4 Governance Runtime Audit Trail only
+- NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)
 
 ## Forbidden
 

@@ -3,18 +3,21 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 describe("MVP-T07 Frozen regression", () => {
-  test("limits construction to Exact 57 and preserves the governed entry", () => {
+  test("freezes the Exact 57 Candidate and preserves the fail-closed successor ceiling", () => {
     const manifest = readFileSync("docs/EngineeringFoundation/MVP-T07-Exact-Manifest.md", "utf8");
     const paths = [...manifest.matchAll(/`((?:src|mylifeos|tests|docs|scripts)\/[^`]+)`/g)].map((match) => match[1]);
     expect(new Set(paths).size).toBe(57);
-    const tracked = execFileSync("git", ["diff", "--name-only", "HEAD"], { encoding: "utf8" })
-      .trim().split(/\n/).filter(Boolean);
-    const untracked = execFileSync("git", ["ls-files", "--others", "--exclude-standard"], { encoding: "utf8" })
-      .trim().split(/\n/).filter(Boolean);
-    const changed = [...tracked, ...untracked];
-    expect(changed.every((path) => new Set(paths).has(path))).toBe(true);
+    const candidate = "5689a43e7f324eabc10c7bb8560627e422425765";
+    const changed = execFileSync(
+      "git", ["diff-tree", "--no-commit-id", "--name-only", "-r", candidate],
+      { encoding: "utf8" },
+    ).trim().split(/\n/).filter(Boolean);
+    expect(changed.sort()).toEqual([...new Set(paths)].sort());
+    expect(execFileSync("git", ["rev-parse", `${candidate}^{tree}`], { encoding: "utf8" }).trim())
+      .toBe("4a8ee47aba881264156da98b2df7047b28208316");
     const dashboard = readFileSync("docs/MilestoneDashboard.md", "utf8");
-    expect(dashboard).toContain("MVP-T07 Gate 4 Governance Runtime Audit Trail only");
+    expect(dashboard).toContain("- Gate 4: COMPLETE / FROZEN");
+    expect(dashboard).toContain("MVP-T08/MVP-T09 not authorized");
     expect(dashboard).toContain("M7: LOCKED");
   });
 

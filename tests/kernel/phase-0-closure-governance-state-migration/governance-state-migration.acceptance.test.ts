@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "MVP-T07 Gate 4 Governance Runtime Audit Trail only";
+  "NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -100,7 +100,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       formalPromotionSha: "40c68103aec060ba02e3aa1165789d853a071f91",
       formalPromotionTree: "0678acb6a0c9394c3663fadecc6008a011795936",
       formalPromotionDecision: "option_a_human_accepted",
-      successorPolicy: "mvp_t07_only_no_automatic_successor",
+      successorPolicy: "no_authorized_successor_mvp_t08_mvp_t09_phase0_freeze_locked",
     });
     expect(registry.phase0Closure.governanceCorrection).toEqual({
       exceptionRule: "human_approved",
@@ -148,11 +148,11 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       manifestRecord: exact32Manifest,
     });
     expect(registry.phase0Closure.activeGate).toBe(
-      "gate3_legacy_classification_and_isolation",
+      "gate4_governance_runtime_audit_trail",
     );
     expect(registry.phase0Closure.gate2Status).toBe("complete_frozen");
     expect(registry.phase0Closure.gate3Status).toBe("complete_frozen");
-    expect(registry.phase0Closure.gate4Status).toBe("authorized_not_started");
+    expect(registry.phase0Closure.gate4Status).toBe("complete_frozen");
     expect(packageSource).toContain("Exact 12-Path proposed ceiling");
     expect(packageSource).toContain("does not perform evidence restoration");
     expect(packageSource).toContain(
@@ -173,10 +173,10 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- Gate 1: COMPLETE");
     expect(dashboard).toContain("- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES");
     expect(dashboard).toContain("- Gate 1: COMPLETE / FROZEN");
-    expect(dashboard).toContain("- Active Gate: Gate 3 — Legacy Classification and Isolation");
+    expect(dashboard).toContain("- Active Gate: Gate 4 — Governance Runtime Audit Trail");
     expect(dashboard).toContain("- Gate 2: COMPLETE");
     expect(dashboard).toContain("- Gate 3: COMPLETE");
-    expect(dashboard).toContain("- Gate 4: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- Gate 4: COMPLETE / FROZEN");
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0.75: NOT AUTHORIZED");

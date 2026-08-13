@@ -138,6 +138,8 @@ const NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP =
   "NO_AUTHORIZED_SUCCESSOR (MVP-T07 not authorized; Gate 4 inactive; M7 locked)";
 const MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP =
   "MVP-T07 Gate 4 Governance Runtime Audit Trail only";
+const NO_AUTHORIZED_GATE_4_SUCCESSOR_STEP =
+  "NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -500,6 +502,33 @@ export function renderDashboard(
     );
   }
 
+  if (foundationNextAction === NO_AUTHORIZED_GATE_4_SUCCESSOR_STEP) {
+    lines.push(
+      "",
+      "## Phase 0 Closure",
+      "",
+      "- Current Construction Gate: Phase 0 Closure",
+      "- Active Gate: Gate 4 — Governance Runtime Audit Trail",
+      "- Gate 1: COMPLETE / FROZEN",
+      "- Gate 1 Formal Evidence: 8/8 READABLE / ZERO DANGLING REFERENCES",
+      "- Gate 2: COMPLETE / FROZEN",
+      "- Gate 3: COMPLETE / FROZEN",
+      "- MVP-T07 Gate 4 Governance Runtime Audit Trail: PASS / HUMAN ACCEPTED",
+      "- Gate 4 Candidate SHA: 5689a43e7f324eabc10c7bb8560627e422425765",
+      "- Gate 4 Candidate Tree: 4a8ee47aba881264156da98b2df7047b28208316",
+      "- Gate 4 Exact Candidate Paths: 57",
+      "- Gate 4 Six-Part Local Acceptance: 6/6 PASS",
+      "- Gate 4 Four-Dimension Final Review: PASS",
+      "- Gate 4 Human Freeze Decision: OPTION A — APPROVED",
+      "- Gate 4 Freeze: FROZEN",
+      "- Gate 4: COMPLETE / FROZEN",
+      "- M7: LOCKED",
+      "- EF0-A4-B Production Activation: NOT AUTHORIZED",
+      "- Phase 0 Final Freeze: NOT AUTHORIZED",
+      "- Phase 0.75: NOT AUTHORIZED",
+    );
+  }
+
   if (
     foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP ||
     foundationNextAction === MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
@@ -525,7 +554,7 @@ export function renderDashboard(
         ? [
             "- Gate 3: COMPLETE / FROZEN",
             "- Gate 4: AUTHORIZED / NOT STARTED",
-            "- MVP-T07 Exact Candidate Manifest: 34 PATHS",
+            "- MVP-T07 Exact Candidate Manifest: 57 PATHS",
           ]
         : ["- Gate 3: COMPLETE", "- Gate 4: NOT ACTIVE"]),
       "- M7: LOCKED",
@@ -687,6 +716,7 @@ export function renderDashboard(
       && foundationNextAction !== MVP_T06_GATE_3_LEGACY_CLASSIFICATION_STEP
       && foundationNextAction !== NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP
       && foundationNextAction !== MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
+      && foundationNextAction !== NO_AUTHORIZED_GATE_4_SUCCESSOR_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -944,6 +974,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isPhase0ClosureGate4FrozenRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: NO_AUTHORIZED_GATE_4_SUCCESSOR_STEP,
+      };
+    }
 
     if (isPhase0ClosureMvpT07OpenRegistry(parsed, cwd)) {
       return {
@@ -1214,6 +1255,78 @@ const MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE = {
 
 const HISTORICAL_19_PATH_MANIFEST =
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md";
+
+function isPhase0ClosureGate4FrozenRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  const delivery = state.mvpDelivery as Record<string, unknown>;
+  const gate4 = state.gate4 as Record<string, unknown>;
+  if (
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof gate4 !== "object" || gate4 === null || Array.isArray(gate4) ||
+    state.activeGate !== "gate4_governance_runtime_audit_trail" ||
+    state.allowedStep !== NO_AUTHORIZED_GATE_4_SUCCESSOR_STEP ||
+    state.gate3Status !== "complete_frozen" ||
+    state.gate4Status !== "complete_frozen" ||
+    state.phase0FinalFreeze !== "not_authorized" ||
+    delivery.mvpT07 !== "pass_human_accepted" ||
+    delivery.mvpT07HumanDecision !== "option_a_accepted" ||
+    delivery.successorPolicy !== "no_authorized_successor_mvp_t08_mvp_t09_phase0_freeze_locked" ||
+    gate4.authorizationStatus !== "frozen" ||
+    gate4.implementationStatus !== "frozen" ||
+    gate4.candidateSha !== "5689a43e7f324eabc10c7bb8560627e422425765" ||
+    gate4.candidateTree !== "4a8ee47aba881264156da98b2df7047b28208316" ||
+    gate4.candidateParent !== "738132019a5794f23af08979016b233f7719759b" ||
+    gate4.candidatePathCount !== 57 ||
+    gate4.humanResultDecision !== "option_a_accepted" ||
+    gate4.localAcceptance !== "pass" ||
+    gate4.fourDimensionReview !== "pass" ||
+    gate4.freezeStatus !== "frozen" ||
+    gate4.freezeDecision !== "option_a_approved"
+  ) return false;
+
+  for (const path of [
+    delivery.mvpT07DecisionRecord,
+    gate4.resultDecisionRecord,
+    gate4.finalReviewRecord,
+    gate4.freezeEvidenceRecord,
+    gate4.freezeDecisionRecord,
+    gate4.closureReport,
+  ]) {
+    if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
+  }
+
+  const legacyDelivery = { ...delivery };
+  legacyDelivery.mvpT07 = "authorized_not_started";
+  delete legacyDelivery.mvpT07HumanDecision;
+  delete legacyDelivery.mvpT07DecisionRecord;
+  legacyDelivery.successorPolicy = "mvp_t07_only_no_automatic_successor";
+  const legacyState = {
+    ...state,
+    activeGate: "gate3_legacy_classification_and_isolation",
+    allowedStep: MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP,
+    gate4Status: "authorized_not_started",
+    mvpDelivery: legacyDelivery,
+    gate4: {
+      id: "Gate4",
+      name: "Governance Runtime Audit Trail",
+      authorizationStatus: "authorized_not_started",
+      taskId: "MVP-T07",
+      taskPackage: gate4.taskPackage,
+      exactManifest: gate4.exactManifest,
+      exactManifestPathCount: 34,
+      governanceAuthorization: gate4.governanceAuthorization,
+      governanceCompletion: gate4.governanceCompletion,
+      implementationStatus: "not_started",
+    },
+  };
+  return isPhase0ClosureMvpT07OpenRegistry(
+    { ...registry, phase0Closure: legacyState },
+    cwd,
+  );
+}
 
 function isPhase0ClosureMvpT07OpenRegistry(value: unknown, cwd: string): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
