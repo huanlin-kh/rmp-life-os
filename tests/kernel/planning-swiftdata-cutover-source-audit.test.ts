@@ -661,9 +661,11 @@ describe("Planning SwiftData cutover source audit", () => {
 
     const allowedNextStep = dashboard.match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1].trim();
     expect(allowedNextStep).toBe(
-      "- MVP-T07 Gate 4 Governance Runtime Audit Trail only",
+      "- MVP-T08 Phase 0 Full Engineering Regression only",
     );
-    expect(dashboard).toContain("- Gate 1: COMPLETE");
-    expect(dashboard).toContain("- Gate 2: COMPLETE");
+    expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
+    expect(dashboard).toContain("- MVP-T09: NOT AUTHORIZED");
+    expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
+    expect(dashboard).toContain("- M7: LOCKED");
   });
 });

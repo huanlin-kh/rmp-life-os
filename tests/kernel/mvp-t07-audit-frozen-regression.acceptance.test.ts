@@ -15,10 +15,24 @@ describe("MVP-T07 Frozen regression", () => {
     expect(changed.sort()).toEqual([...new Set(paths)].sort());
     expect(execFileSync("git", ["rev-parse", `${candidate}^{tree}`], { encoding: "utf8" }).trim())
       .toBe("4a8ee47aba881264156da98b2df7047b28208316");
+    const registry = JSON.parse(readFileSync(
+      "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json",
+      "utf8",
+    ));
     const dashboard = readFileSync("docs/MilestoneDashboard.md", "utf8");
-    expect(dashboard).toContain("- Gate 4: COMPLETE / FROZEN");
-    expect(dashboard).toContain("MVP-T08/MVP-T09 not authorized");
-    expect(dashboard).toContain("M7: LOCKED");
+    expect(registry.phase0Closure.gate4).toMatchObject({
+      candidateSha: candidate,
+      candidateTree: "4a8ee47aba881264156da98b2df7047b28208316",
+      humanResultDecision: "option_a_accepted",
+      freezeStatus: "frozen",
+      freezeDecision: "option_a_approved",
+    });
+    expect(registry.phase0Closure.gate4Status).toBe("complete_frozen");
+    expect(registry.phase0Closure.phase0FinalFreeze).toBe("not_authorized");
+    expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
+    expect(dashboard).toContain("- MVP-T08 Phase 0 Full Engineering Regression only");
+    expect(dashboard).toContain("- MVP-T09: NOT AUTHORIZED");
+    expect(dashboard).toContain("- M7: LOCKED");
   });
 
   test("keeps Legacy writes policy-owned and exposes one fail-closed audited adapter", () => {

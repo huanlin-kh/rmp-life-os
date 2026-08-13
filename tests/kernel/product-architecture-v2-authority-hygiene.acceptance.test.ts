@@ -79,10 +79,14 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       .split("\n")
       .filter(Boolean);
     expect(dashboardAllowedSteps).toEqual([
-      "- MVP-T07 Gate 4 Governance Runtime Audit Trail only",
+      "- MVP-T08 Phase 0 Full Engineering Regression only",
     ]);
     expect(dashboardAllowedSteps).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only",
     );
+    expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
+    expect(dashboard).toContain("- MVP-T09: NOT AUTHORIZED");
+    expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
+    expect(dashboard).toContain("- M7: LOCKED");
   });
 });

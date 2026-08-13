@@ -191,13 +191,16 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
       freezeStatus: "frozen",
       fourDimensionReview: "pass",
     });
-    expect(dashboard).toContain("- Gate 2: COMPLETE / FROZEN");
+    expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
     expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
-    expect(dashboard).toContain("- Gate 3: COMPLETE");
-    expect(dashboard).toContain("- Gate 4: AUTHORIZED / NOT STARTED");
+    expect(registry.phase0Closure.gate3Status).toBe("complete_frozen");
+    expect(registry.phase0Closure.gate4Status).toBe("complete_frozen");
+    expect(registry.phase0Closure.phase0FinalFreeze).toBe("not_authorized");
     expect(dashboard).toContain(
-      "- MVP-T07 Gate 4 Governance Runtime Audit Trail only",
+      "- MVP-T08 Phase 0 Full Engineering Regression only",
     );
+    expect(dashboard).toContain("- MVP-T09: NOT AUTHORIZED");
+    expect(dashboard).toContain("- M7: LOCKED");
     for (const path of [
       "docs/EngineeringFoundation/MVP-T05-Result-Human-Acceptance-Decision-Record.md",
       "docs/EngineeringFoundation/Gate-2-Persistence-Boundary-Freeze-Decision-Record.md",

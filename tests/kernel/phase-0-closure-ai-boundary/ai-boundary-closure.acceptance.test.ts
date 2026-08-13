@@ -145,19 +145,24 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
     ]);
   });
 
-  it("opens only Gate 4 while keeping later construction and production activation unauthorized", () => {
+  it("keeps all four Gates frozen while opening only MVP-T08", () => {
     const registry = JSON.parse(
       read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
     );
     expect(registry.phase0Closure.gate2Status).toBe("complete_frozen");
     expect(registry.phase0Closure.gate3Status).toBe("complete_frozen");
-    expect(registry.phase0Closure.gate4Status).toBe("authorized_not_started");
+    expect(registry.phase0Closure.gate4Status).toBe("complete_frozen");
     expect(registry.phase0Closure.ef0A4BProductionActivation).toBe(
       "not_authorized",
     );
     expect(registry.phase0Closure.phase075).toBe("not_authorized");
+    expect(registry.phase0Closure.phase0FinalFreeze).toBe("not_authorized");
+    expect(registry.phase0Closure.mvpDelivery.mvpT08).toBe("authorized_not_started");
+    expect(registry.phase0Closure.mvpDelivery.successorPolicy).toBe(
+      "mvp_t08_only_no_mvp_t09_or_phase0_freeze",
+    );
     expect(registry.phase0Closure.allowedStep).toBe(
-      "MVP-T07 Gate 4 Governance Runtime Audit Trail only",
+      "MVP-T08 Phase 0 Full Engineering Regression only",
     );
   });
 });
