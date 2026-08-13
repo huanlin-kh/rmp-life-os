@@ -4,6 +4,10 @@ Task: **MVP-T10 — MVP Scope and Phase 0 Reuse Baseline Freeze**
 
 Task type: **Read-only product scope governance and reuse baseline freeze**
 
+Construction parent: `d959cad37e917cc7a4493ecba017b7b1a50875e5`
+Construction scope: **Exact 14 paths**
+Result: **PASS / HUMAN ACCEPTED**
+
 ## Objective
 
 Define the MVP product boundary, explicit non-goals and the authoritative set of
@@ -27,6 +31,18 @@ Phase 0 assets that later MVP tasks must reuse rather than rebuild.
 5. Validate no duplicate Contract, Store, AI entry, Legacy entry or Audit
    authority is introduced.
 6. Run local six-part acceptance and produce one Human Result Acceptance Request.
+
+## Authorized deliverables
+
+- MVP Scope and Non-goals;
+- Phase 0 Reuse Matrix and MVP-T01–T44 traceability;
+- exact success metrics, Closed Beta user definition, and data/privacy boundary;
+- Validation Plan and Evidence, six-part Local Acceptance, and one Result Human
+  Acceptance Request.
+
+MVP-T11 through MVP-T44 have no formal Task Cards in the admitted authority
+set. Their traceability entries must remain `BLOCKED — Missing Formal Task Card`
+without inferred names, scope, sequencing, or completion state.
 
 ## Completion rule
 

@@ -1,6 +1,6 @@
 # MVP-T10 Scope, Non-goals and Reuse Matrix Plan
 
-Status: **AUTHORIZED PLAN / EXECUTION NOT STARTED**
+Status: **EXECUTED / HUMAN ACCEPTED**
 
 ## Scope plan
 
@@ -33,6 +33,15 @@ Inventory at minimum:
 The final Reuse Matrix must bind exact evidence paths, Candidate or Freeze
 identity, authority owner, allowed consumers, prohibited duplication,
 validation and rollback.
+
+## Classification rule
+
+Every admitted capability is classified as exactly one of `SATISFIED`, `REUSE`,
+`UPGRADE`, `NEW BUILD`, or `BLOCKED`. `SATISFIED` means its MVP completion
+condition is already met by accepted evidence. `REUSE` means later work must use
+the existing Frozen authority unchanged. `UPGRADE` and `NEW BUILD` require a
+future formal Task Card and Dashboard authorization. `BLOCKED` means the
+authority needed to define or construct it is absent.
 
 ## Validation and rollback
 
