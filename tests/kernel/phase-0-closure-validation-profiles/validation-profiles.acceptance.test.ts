@@ -9,6 +9,36 @@ const registryPath = join(
   "docs/EngineeringFoundation/FoundationValidationProfileRegistry.json",
 );
 const runnerPath = join(root, "scripts/run-validation-profile.ts");
+const admittedParent = "31a4408a6827496be247f2ab579fb77f76a2361b";
+const authorizedMvpT05Tests = [
+  "src/core/planning-contract/planning-business-rules.test.ts",
+  "src/core/planning-contract/planning-contract.test.ts",
+  "src/core/planning-contract/planning-schema.test.ts",
+  "src/core/planning-knowledge-library/planning-knowledge-library.test.ts",
+  "src/core/planning-persistence-knowledge-library/planning-persistence-knowledge-library.test.ts",
+  "src/core/planning-state-machine/planning-state-machine.test.ts",
+  "src/core/planning-swiftdata-contract/planning-swiftdata-contract.test.ts",
+  "src/core/planning-swiftdata-engine/planning-swiftdata-engine.test.ts",
+  "src/core/planning-swiftdata-knowledge-library/planning-swiftdata-knowledge-library.test.ts",
+  "tests/kernel/mvp-t05-persistence-boundary.acceptance.test.ts",
+  "tests/kernel/planning-architecture.acceptance.test.ts",
+  "tests/kernel/planning-contract.acceptance.test.ts",
+  "tests/kernel/planning-legacy-migration.integration.test.ts",
+  "tests/kernel/planning-persistence-architecture.acceptance.test.ts",
+  "tests/kernel/planning-persistence-contract.acceptance.test.ts",
+  "tests/kernel/planning-persistence-engine.acceptance.test.ts",
+  "tests/kernel/planning-persistence-repository.integration.test.ts",
+  "tests/kernel/planning-state-machine.integration.test.ts",
+  "tests/kernel/planning-swiftdata-bootstrap.integration.test.ts",
+  "tests/kernel/planning-swiftdata-codec.acceptance.test.ts",
+  "tests/kernel/planning-swiftdata-contract.acceptance.test.ts",
+  "tests/kernel/planning-swiftdata-coordinator-composition.integration.test.ts",
+  "tests/kernel/planning-swiftdata-cutover-source-audit.test.ts",
+  "tests/kernel/planning-swiftdata-engine.acceptance.test.ts",
+  "tests/kernel/planning-swiftdata-history.integration.test.ts",
+  "tests/kernel/planning-swiftdata-repository.integration.test.ts",
+  "tests/kernel/planning-swiftdata-store-guard.acceptance.test.ts",
+];
 
 function read(path: string): string {
   return readFileSync(path, "utf8");
@@ -50,11 +80,23 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
 
     const p0 = plan("p0");
     expect(p0.profile).toBe("p0");
-    expect(p0.canonicalUniverse.count).toBe(172);
+    expect(p0.canonicalUniverse.count).toBe(199);
     expect(p0.canonicalUniverse.sha256).toBe(
-      "0221819bdc299f6d2c743b92146c9c33329b535494dd2172457ab4150dad9622",
+      "74aa166867f4f3748b853ca6180d705a23e77ce331a9d62db2cf5743e056e2e7",
     );
-    expect(p0.testFiles).toHaveLength(172);
+    expect(p0.testFiles).toHaveLength(199);
+    const testsAbsentFromParent = p0.testFiles.filter((file: string) => {
+      try {
+        execFileSync("git", ["cat-file", "-e", `${admittedParent}:${file}`], {
+          cwd: root,
+          stdio: "ignore",
+        });
+        return false;
+      } catch {
+        return true;
+      }
+    });
+    expect(testsAbsentFromParent).toEqual(authorizedMvpT05Tests);
     expect(p0.vitestArgs).toEqual(["vitest", "run"]);
     expect(p0.repositoryWideAuthority).toBe(true);
   });

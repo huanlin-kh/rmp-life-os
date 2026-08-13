@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "persistence-metadata.schema.json", "type": "object", "additionalProperties": false,
+  "required": ["storageFormatVersion", "schemaVersion", "goalId", "aggregateVersion", "parentAggregateVersion", "parentCommitHash", "aggregateHash", "eventDeltaHash", "eventVersionStart", "eventVersionEnd", "normalizedText", "goalStatus", "updatedAt", "committedAt", "commitHash"],
+  "properties": {
+    "storageFormatVersion": { "const": 1 }, "schemaVersion": { "$ref": "persistence-common.schema.json#/$defs/nonEmptyString" }, "goalId": { "$ref": "persistence-common.schema.json#/$defs/nonEmptyString" }, "aggregateVersion": { "$ref": "persistence-common.schema.json#/$defs/positiveInteger" },
+    "parentAggregateVersion": { "oneOf": [{ "$ref": "persistence-common.schema.json#/$defs/positiveInteger" }, { "type": "null" }] }, "parentCommitHash": { "oneOf": [{ "$ref": "persistence-common.schema.json#/$defs/sha256" }, { "type": "null" }] },
+    "aggregateHash": { "$ref": "persistence-common.schema.json#/$defs/sha256" }, "eventDeltaHash": { "$ref": "persistence-common.schema.json#/$defs/sha256" }, "eventVersionStart": { "$ref": "persistence-common.schema.json#/$defs/positiveInteger" }, "eventVersionEnd": { "$ref": "persistence-common.schema.json#/$defs/positiveInteger" },
+    "normalizedText": { "$ref": "persistence-common.schema.json#/$defs/nonEmptyString" }, "goalStatus": { "$ref": "persistence-common.schema.json#/$defs/goalStatus" }, "updatedAt": { "$ref": "persistence-common.schema.json#/$defs/isoDate" }, "committedAt": { "$ref": "persistence-common.schema.json#/$defs/isoDate" }, "commitHash": { "$ref": "persistence-common.schema.json#/$defs/sha256" }
+  }
+}

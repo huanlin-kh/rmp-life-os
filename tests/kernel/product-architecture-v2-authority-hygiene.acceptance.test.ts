@@ -12,6 +12,8 @@ const paths = {
   dashboard: "docs/MilestoneDashboard.md",
   registry:
     "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json",
+  closedBetaRegistry:
+    "docs/ClosedBeta/ClosedBetaTaskAuthorizationRegistry.json",
 } as const;
 
 describe("Product Architecture v2.0 authority hygiene", () => {
@@ -48,6 +50,7 @@ describe("Product Architecture v2.0 authority hygiene", () => {
     const correction = read(paths.correction);
     const dashboard = read(paths.dashboard);
     const allowedStep = JSON.parse(read(paths.registry)).phase0Closure.allowedStep;
+    const closedBeta = JSON.parse(read(paths.closedBetaRegistry));
 
     expect(correction).toContain("Correction Type: FROZEN BASELINE RESTORATION");
     expect(correction).toContain("User Confirmation: CONFIRMED — 2026-08-08");
@@ -65,6 +68,21 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       `- ${allowedStep}`,
     );
     expect(dashboard).not.toContain("- EF0-A2 Application Contract only");
-    expect(dashboard).toContain("- CBP-UI-001 Problem Solver Action Home only");
+    expect(closedBeta).toMatchObject({
+      id: "CBP-UI-001",
+      authorizationStatus: "approved",
+      allowedStep: "Problem Solver Action Home only",
+    });
+    const dashboardAllowedSteps = dashboard
+      .match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1]
+      .trim()
+      .split("\n")
+      .filter(Boolean);
+    expect(dashboardAllowedSteps).toEqual([
+      "- MVP-T05 Gate 2 Persistence Boundary Closure only",
+    ]);
+    expect(dashboardAllowedSteps).not.toContain(
+      "- CBP-UI-001 Problem Solver Action Home only",
+    );
   });
 });

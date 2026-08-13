@@ -1,0 +1,190 @@
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { spawnSync } from "node:child_process";
+
+import { describe, expect, it } from "vitest";
+
+const root = process.cwd();
+const admittedParent = "31a4408a6827496be247f2ab579fb77f76a2361b";
+const immutablePersistenceRuntimePaths = [
+  "mylifeos/mylifeos/Models/PlanningPersistence",
+  "mylifeos/mylifeos/Models/PlanningSwiftData",
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift",
+  "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningMockFlowDependencies.swift",
+];
+const approvedEF0A3RuntimeExceptionPaths = [
+  "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowCompatibility.swift",
+  "mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift",
+];
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+function swiftFiles(path: string): string[] {
+  const absolute = join(root, path);
+  if (!existsSync(absolute)) return [];
+  return readdirSync(absolute).flatMap((entry) => {
+    const child = join(absolute, entry);
+    return statSync(child).isDirectory()
+      ? swiftFiles(relative(root, child))
+      : child.endsWith(".swift")
+        ? [relative(root, child)]
+        : [];
+  });
+}
+
+describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
+  it("keeps persistence Runtime byte-identical except for the exact approved EF0-A3 cutover", () => {
+    const result = spawnSync(
+      "git",
+      [
+        "diff",
+        "--quiet",
+        admittedParent,
+        "--",
+        ...immutablePersistenceRuntimePaths,
+      ],
+      { cwd: root },
+    );
+    expect(result.status).toBe(0);
+
+    const runtimeChanges = spawnSync(
+      "git",
+      [
+        "diff",
+        "--name-only",
+        admittedParent,
+        "--",
+        ...immutablePersistenceRuntimePaths,
+        "mylifeos/mylifeos/Application/Planning",
+        "mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift",
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+    expect(runtimeChanges.status).toBe(0);
+    expect(runtimeChanges.stdout.trim().split("\n").filter(Boolean).sort()).toEqual(
+      approvedEF0A3RuntimeExceptionPaths,
+    );
+  });
+
+  it("keeps Repository Port independent from SwiftData and UI concerns", () => {
+    const contract = read(
+      "mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceContract.swift",
+    );
+    expect(contract).toContain("protocol PlanningAggregateRepository: Sendable");
+    expect(contract).toContain("func save(_ request: PlanningSaveRequest)");
+    expect(contract).toContain("func load(goalId: String)");
+    expect(contract).toContain("func list()");
+    expect(contract).toContain("func recover(goalId: String)");
+    expect(contract).toContain("expectedStoredVersion");
+    expect(contract).not.toMatch(/import SwiftData|ModelContext|ModelContainer|@Model|ViewState|SwiftUI/);
+  });
+
+  it("confines SwiftData types to the persistence adapter", () => {
+    const forbiddenRoots = [
+      "mylifeos/mylifeos/Views",
+      "mylifeos/mylifeos/Application",
+      "mylifeos/mylifeos/Models/Planning",
+      "mylifeos/mylifeos/Models/PlanningMockFlow",
+      "mylifeos/mylifeos/Models/PlanningPersistence",
+    ];
+    for (const path of forbiddenRoots.flatMap(swiftFiles)) {
+      expect(read(path), path).not.toMatch(
+        /import SwiftData|@Query|@Environment\(\\\.modelContext\)|\bModelContext\b|\bModelContainer\b|@Model\b/,
+      );
+    }
+    for (const path of swiftFiles("mylifeos/mylifeos/Models/PlanningSwiftData")) {
+      expect(path).toContain("/PlanningSwiftData/");
+    }
+  });
+
+  it("keeps legacy UserDefaults and file sources read-only", () => {
+    const userDefaults = read(
+      "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningLegacyUserDefaultsSource.swift",
+    );
+    const fileSource = read(
+      "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningLegacyFileSource.swift",
+    );
+    expect(userDefaults).not.toMatch(/\.set\(|\.removeObject\(|\.synchronize\(/);
+    expect(fileSource).not.toMatch(/write\(|createFile|removeItem|moveItem|replaceItem/);
+    expect(read(
+      "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningLegacyReadOnlyRepository.swift",
+    )).toContain("PlanningLegacyReadOnlyRepository");
+  });
+
+  it("uses one production persistence composition and no Next.js product authority", () => {
+    const coordinator = read(
+      "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift",
+    );
+    expect(coordinator.match(/PlanningPersistenceProductionComposition\.makeRepository\(\)/g))
+      .toHaveLength(1);
+    expect(read(
+      "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningPersistenceProductionComposition.swift",
+    )).toContain("private static let productionRepository");
+    for (const path of swiftFiles("mylifeos/mylifeos/Views")) {
+      expect(read(path), path).not.toMatch(/PlanningAggregateRepository|PlanningSwiftDataRepository/);
+    }
+    for (const path of readdirSync(join(root, "app")).filter((name) => name.endsWith(".ts") || name.endsWith(".tsx"))) {
+      if (path.endsWith(".test.ts") || path.endsWith(".test.tsx")) continue;
+      expect(read(join("app", path)), path).not.toMatch(/PlanningSwiftData|PlanningFileRepository/);
+    }
+  });
+
+  it("preserves transaction, idempotency, version, migration, and recovery fail-closed semantics", () => {
+    const repository = read(
+      "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningSwiftDataRepository.swift",
+    );
+    expect(repository).toContain("try modelContext.transaction");
+    expect(repository).toContain("modelContext.rollback()");
+    expect(repository).toContain("processedCommandReceipt");
+    expect(read(
+      "mylifeos/mylifeos/Models/PlanningPersistence/PlanningPersistenceContract.swift",
+    )).toContain("expectedStoredVersion");
+    expect(repository).toContain("recoveredFromHistoricalCommit");
+    const bootstrap = read(
+      "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningPersistenceBootstrap.swift",
+    );
+    expect(bootstrap).toContain("PlanningPersistenceReadOnlyRepository");
+    expect(bootstrap).toContain("readOnlyRecovery");
+    expect(bootstrap).toContain("MISSING_FALLBACK_EVIDENCE");
+    const migration = read(
+      "mylifeos/mylifeos/Models/PlanningSwiftData/PlanningLegacyMigration.swift",
+    );
+    expect(migration).toContain("alreadyCompleted");
+    expect(migration).toContain("sourceConflict");
+    expect(migration).toContain("overwriteAllowed");
+  });
+
+  it("restores executable Contract and persistence validation assets", () => {
+    for (const path of [
+      "src/core/planning-persistence-contract/types.ts",
+      "tests/kernel/planning-persistence-contract.acceptance.test.ts",
+      "tests/kernel/planning-persistence-repository.integration.test.ts",
+      "tests/kernel/planning-swiftdata-repository.integration.test.ts",
+      "tests/kernel/planning-legacy-migration.integration.test.ts",
+      "tests/kernel/planning-swiftdata-bootstrap.integration.test.ts",
+      "tests/kernel/planning-swiftdata-store-guard.acceptance.test.ts",
+    ]) {
+      expect(existsSync(join(root, path)), path).toBe(true);
+    }
+  });
+
+  it("records the current-state audit, authority map, and Repository contract", () => {
+    for (const path of [
+      "docs/EngineeringFoundation/Gate-2-Persistence-Current-State-Audit.md",
+      "docs/EngineeringFoundation/MVP-T05-Persistence-Authority-Map.md",
+      "docs/EngineeringFoundation/MVP-T05-Repository-Port-Contract.md",
+      "docs/superpowers/specs/2026-08-12-mvp-t05-persistence-boundary-design.md",
+    ]) {
+      expect(existsSync(join(root, path)), path).toBe(true);
+    }
+  });
+
+  it("keeps Dashboard admission and successors fail-closed", () => {
+    const dashboard = read("docs/MilestoneDashboard.md");
+    expect(dashboard).toContain(
+      "MVP-T05 Gate 2 Persistence Boundary Closure only",
+    );
+    expect(dashboard).toContain("| M7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔒 |");
+    expect(dashboard).toContain("- Gate 2: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- Gate 3–4: NOT ACTIVE");
+  });
+});

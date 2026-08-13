@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life-os/schemas/planning/planning-view-state.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "screen", "aggregateVersion", "data", "error"],
+  "properties": {
+    "status": { "enum": ["idle", "loading", "content", "empty", "failed", "retrying", "stale"] },
+    "screen": { "enum": ["goal_input", "goal_understanding", "stage_selection", "position_follow_up", "quest_generation", "current_quest", "milestones", "steps", "roadmap_overview"] },
+    "aggregateVersion": { "type": ["integer", "null"], "minimum": 0 },
+    "data": {
+      "type": ["object", "null"],
+      "propertyNames": { "not": { "enum": ["rawResponse", "model", "promptVersion", "providerRequestId"] } }
+    },
+    "error": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message", "retryable"],
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" },
+            "retryable": { "type": "boolean" }
+          }
+        }
+      ]
+    }
+  }
+}

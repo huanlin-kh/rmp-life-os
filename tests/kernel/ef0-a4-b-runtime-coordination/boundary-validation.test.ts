@@ -13,6 +13,28 @@ const runtimeFiles = [
 ];
 
 const read = (path: string) => readFileSync(join(root, path), "utf8");
+const ef0A3Baseline = "1bb40f4f186337c8bac8f2f71a807145743e8c95";
+const persistenceExceptionPath =
+  "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowCompatibility.swift";
+const removedNoOpProjection = `
+@MainActor
+protocol ExpeditionBlueprintAuthoritativeProjectionPublishing {
+    func publish(_ snapshot: ExpeditionTerritorySnapshot)
+}
+
+@MainActor
+private struct PlanningExistingFlowNoOpProjectionPublisher:
+    ExpeditionBlueprintAuthoritativeProjectionPublishing
+{
+    func publish(_ snapshot: ExpeditionTerritorySnapshot) {}
+}
+
+@MainActor
+enum PlanningCoordinatorExpeditionProjectionCapability {
+    static let publisher: any ExpeditionBlueprintAuthoritativeProjectionPublishing =
+        PlanningExistingFlowNoOpProjectionPublisher()
+}
+`;
 
 const diffNames = (baseline: string, paths: string[]) =>
   execFileSync("git", ["diff", "--name-only", baseline, "--", ...paths], {
@@ -61,7 +83,7 @@ describe("EF0-A4-B Runtime Coordination boundary", () => {
     ).toBe("");
 
     expect(
-      diffNames("1bb40f4f186337c8bac8f2f71a807145743e8c95", [
+      diffNames(ef0A3Baseline, [
         "src/core/planning-application-boundary",
         "mylifeos/mylifeos/Application/Planning/PlanningApplicationSession.swift",
         "mylifeos/mylifeos/Application/Planning/PlanningEntryAuthorizationResult.swift",
@@ -71,8 +93,17 @@ describe("EF0-A4-B Runtime Coordination boundary", () => {
         "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowCompatibility.swift",
         "mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift",
         "mylifeos/mylifeos/Models/PlanningMockFlow/PlanningCoordinator.swift",
-      ]),
-    ).toBe("");
+      ]).split("\n").filter(Boolean),
+    ).toEqual([persistenceExceptionPath]);
+
+    const baselineException = execFileSync(
+      "git", ["show", `${ef0A3Baseline}:${persistenceExceptionPath}`],
+      { cwd: root, encoding: "utf8" },
+    );
+    expect(baselineException).toContain(removedNoOpProjection);
+    expect(read(persistenceExceptionPath)).toBe(
+      baselineException.replace(removedNoOpProjection, ""),
+    );
 
     expect(
       diffNames("e7aa93998de76c7391b31c7185ae04be3d8726d5", [

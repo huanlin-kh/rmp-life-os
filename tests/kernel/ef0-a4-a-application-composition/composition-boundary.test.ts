@@ -11,6 +11,28 @@ const compositionRoot = join(
 );
 
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+const ef0A3Baseline = "1bb40f4f186337c8bac8f2f71a807145743e8c95";
+const persistenceExceptionPath =
+  "mylifeos/mylifeos/Application/Planning/PlanningExistingFlowCompatibility.swift";
+const removedNoOpProjection = `
+@MainActor
+protocol ExpeditionBlueprintAuthoritativeProjectionPublishing {
+    func publish(_ snapshot: ExpeditionTerritorySnapshot)
+}
+
+@MainActor
+private struct PlanningExistingFlowNoOpProjectionPublisher:
+    ExpeditionBlueprintAuthoritativeProjectionPublishing
+{
+    func publish(_ snapshot: ExpeditionTerritorySnapshot) {}
+}
+
+@MainActor
+enum PlanningCoordinatorExpeditionProjectionCapability {
+    static let publisher: any ExpeditionBlueprintAuthoritativeProjectionPublishing =
+        PlanningExistingFlowNoOpProjectionPublisher()
+}
+`;
 
 describe("EF0-A4-A application composition boundary", () => {
   it("defines one explicit dependency creation authority with no execution behavior", () => {
@@ -78,10 +100,19 @@ describe("EF0-A4-A application composition boundary", () => {
     ];
     const drift = execFileSync(
       "git",
-      ["diff", "--name-only", "1bb40f4f186337c8bac8f2f71a807145743e8c95", "--", ...frozenPaths],
+      ["diff", "--name-only", ef0A3Baseline, "--", ...frozenPaths],
       { cwd: repoRoot, encoding: "utf8" },
-    ).trim();
-    expect(drift).toBe("");
+    ).trim().split("\n").filter(Boolean);
+    expect(drift).toEqual([persistenceExceptionPath]);
+
+    const baselineException = execFileSync(
+      "git", ["show", `${ef0A3Baseline}:${persistenceExceptionPath}`],
+      { cwd: repoRoot, encoding: "utf8" },
+    );
+    expect(baselineException).toContain(removedNoOpProjection);
+    expect(read(persistenceExceptionPath)).toBe(
+      baselineException.replace(removedNoOpProjection, ""),
+    );
   });
 
   it("contains only the three authorized Swift composition assets", () => {

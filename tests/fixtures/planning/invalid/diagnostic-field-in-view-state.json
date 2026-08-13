@@ -1,0 +1,17 @@
+{
+  "fixtureVersion": "1.0.0",
+  "schema": "planning-view-state",
+  "expected": "invalid",
+  "expectedErrorCodes": [
+    "PUBLIC_VIEW_STATE_INVALID"
+  ],
+  "value": {
+    "status": "content",
+    "screen": "goal_understanding",
+    "aggregateVersion": 8,
+    "data": {
+      "rawResponse": "private"
+    },
+    "error": null
+  }
+}

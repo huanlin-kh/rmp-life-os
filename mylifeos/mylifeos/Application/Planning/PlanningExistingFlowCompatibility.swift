@@ -54,21 +54,3 @@ extension GoalPathArchitectAIService {
         )
     }
 }
-
-@MainActor
-protocol ExpeditionBlueprintAuthoritativeProjectionPublishing {
-    func publish(_ snapshot: ExpeditionTerritorySnapshot)
-}
-
-@MainActor
-private struct PlanningExistingFlowNoOpProjectionPublisher:
-    ExpeditionBlueprintAuthoritativeProjectionPublishing
-{
-    func publish(_ snapshot: ExpeditionTerritorySnapshot) {}
-}
-
-@MainActor
-enum PlanningCoordinatorExpeditionProjectionCapability {
-    static let publisher: any ExpeditionBlueprintAuthoritativeProjectionPublishing =
-        PlanningExistingFlowNoOpProjectionPublisher()
-}

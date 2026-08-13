@@ -1,0 +1,21 @@
+{
+  "fixtureVersion": 1, "caseId": "valid-sequential-commit", "scenario": "sequential_commit", "expected": { "valid": true },
+  "documents": {
+    "head": { "storageFormatVersion": 1, "goalId": "goal-a", "aggregateVersion": 2, "commitDirectory": "v00000002", "commitHash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" },
+    "metadata": { "storageFormatVersion": 1, "schemaVersion": "1.0.0", "goalId": "goal-a", "aggregateVersion": 2, "parentAggregateVersion": 1, "parentCommitHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "aggregateHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "eventDeltaHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "eventVersionStart": 2, "eventVersionEnd": 2, "normalizedText": "Goal A", "goalStatus": "active", "updatedAt": "2026-07-13T02:00:00.000Z", "committedAt": "2026-07-13T02:00:01.000Z", "commitHash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" },
+    "saveRequest": {
+      "aggregate": {
+        "id": "goal-a", "schemaVersion": "1.0.0", "aggregateVersion": 2,
+        "goal": { "id": "goal-a", "schemaVersion": "1.0.0", "entityVersion": 2, "createdAt": "2026-07-13T01:00:00.000Z", "updatedAt": "2026-07-13T02:00:00.000Z", "originalText": "Goal A", "normalizedText": "Goal A", "successDefinition": "Done", "deadline": "2026-12-31", "optionalContext": null, "status": "active", "activeRoadmapVersionId": "roadmap-version-a" },
+        "roadmapVersions": [{ "id": "roadmap-version-a", "schemaVersion": "1.0.0", "entityVersion": 1, "createdAt": "2026-07-13T01:00:00.000Z", "updatedAt": "2026-07-13T02:00:00.000Z", "goalId": "goal-a", "roadmapId": "roadmap-a", "parentVersionId": null, "changeReason": "initial", "creationSource": "system", "confirmedAt": "2026-07-13T02:00:00.000Z", "isActive": true, "snapshot": {} }],
+        "roadmaps": [], "stages": [], "quests": [], "milestones": [], "steps": [], "positioningSessions": [], "aiGenerations": [], "userCorrections": [],
+        "events": [{ "id": "event-a-2", "schemaVersion": "1.0.0", "entityVersion": 1, "createdAt": "2026-07-13T02:00:00.000Z", "updatedAt": "2026-07-13T02:00:00.000Z", "eventType": "goal_updated", "aggregateVersion": 2 }],
+        "todayActionLinks": [], "processedCommandIds": ["command-a-2"]
+      },
+      "expectedStoredVersion": 1,
+      "savedAt": "2026-07-13T02:00:01.000Z"
+    },
+    "receipt": { "goalId": "goal-a", "storedVersion": 2, "commitHash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "committedAt": "2026-07-13T02:00:01.000Z", "warnings": [] }
+  },
+  "evidence": { "storedVersion": 1, "eventVersions": [2], "recoverySelectedVersion": null, "createdEmptyReplacement": false }
+}
