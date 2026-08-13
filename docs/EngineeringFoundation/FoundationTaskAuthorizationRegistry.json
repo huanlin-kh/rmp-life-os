@@ -114,8 +114,8 @@
     "phase": "Phase0",
     "authorizationStatus": "approved",
     "authority": "Human Approved",
-    "activeGate": "gate4_governance_runtime_audit_trail",
-    "allowedStep": "NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)",
+    "activeGate": "phase0_full_engineering_regression",
+    "allowedStep": "MVP-T08 Phase 0 Full Engineering Regression only",
     "gate1": {
       "id": "Gate1",
       "name": "AI Boundary Closure",
@@ -174,6 +174,11 @@
       "mvpT07TaskPackage": "docs/EngineeringFoundation/MVP-T07-Task-Package.md",
       "mvpT07ExactManifest": "docs/EngineeringFoundation/MVP-T07-Exact-Manifest.md",
       "mvpT07GovernanceAuthorization": "docs/EngineeringFoundation/MVP-T07-Governance-Opening-Authorization-Record.md",
+      "mvpT08": "authorized_not_started",
+      "mvpT08TaskPackage": "docs/EngineeringFoundation/MVP-T08-Task-Package.md",
+      "mvpT08ValidationChecklist": "docs/EngineeringFoundation/MVP-T08-Full-Validation-and-Clean-Replay-Plan.md",
+      "mvpT08CleanReplayPlan": "docs/EngineeringFoundation/MVP-T08-Full-Validation-and-Clean-Replay-Plan.md",
+      "mvpT08GovernanceManifest": "docs/EngineeringFoundation/MVP-T08-Governance-Opening-Manifest.md",
       "mvpT01Evidence": "docs/EngineeringFoundation/MVP-T01-Current-Construction-State-Report.md",
       "mvpT01ThreeLayerMatrix": "docs/EngineeringFoundation/MVP-T01-Three-Layer-Asset-Matrix.md",
       "mvpT01WorkspaceOwnershipMatrix": "docs/EngineeringFoundation/MVP-T01-Workspace-Ownership-Matrix.md",
@@ -186,7 +191,7 @@
       "formalPromotionSha": "40c68103aec060ba02e3aa1165789d853a071f91",
       "formalPromotionTree": "0678acb6a0c9394c3663fadecc6008a011795936",
       "formalPromotionDecision": "option_a_human_accepted",
-      "successorPolicy": "no_authorized_successor_mvp_t08_mvp_t09_phase0_freeze_locked"
+      "successorPolicy": "mvp_t08_only_no_mvp_t09_or_phase0_freeze"
     },
     "governanceCorrection": {
       "exceptionRule": "human_approved",
@@ -261,6 +266,22 @@
       "freezeDecision": "option_a_approved",
       "freezeDecisionRecord": "docs/EngineeringFoundation/Gate-4-Freeze-Decision-Record.md",
       "closureReport": "docs/EngineeringFoundation/Gate-4-Final-Freeze-Closure-Report.md"
+    },
+    "phase0EngineeringRegression": {
+      "id": "Phase0-Engineering-Regression",
+      "taskId": "MVP-T08",
+      "name": "Phase 0 Full Engineering Regression",
+      "authorizationStatus": "authorized_not_started",
+      "implementationStatus": "not_started",
+      "taskPackage": "docs/EngineeringFoundation/MVP-T08-Task-Package.md",
+      "validationChecklist": "docs/EngineeringFoundation/MVP-T08-Full-Validation-and-Clean-Replay-Plan.md",
+      "cleanReplayPlan": "docs/EngineeringFoundation/MVP-T08-Full-Validation-and-Clean-Replay-Plan.md",
+      "governanceManifest": "docs/EngineeringFoundation/MVP-T08-Governance-Opening-Manifest.md",
+      "governanceAuthorization": "docs/EngineeringFoundation/MVP-T08-Governance-Opening-Authorization-Record.md",
+      "gate1Through4": "complete_frozen",
+      "mvpT01ThroughT07Evidence": "reachable",
+      "cleanReplayCount": 2,
+      "phaseCandidateStatus": "not_constructed"
     },
     "gate2Status": "complete_frozen",
     "gate3Status": "complete_frozen",

@@ -140,6 +140,8 @@ const MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP =
   "MVP-T07 Gate 4 Governance Runtime Audit Trail only";
 const NO_AUTHORIZED_GATE_4_SUCCESSOR_STEP =
   "NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)";
+const MVP_T08_PHASE_0_FULL_ENGINEERING_REGRESSION_STEP =
+  "MVP-T08 Phase 0 Full Engineering Regression only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -529,6 +531,24 @@ export function renderDashboard(
     );
   }
 
+  if (foundationNextAction === MVP_T08_PHASE_0_FULL_ENGINEERING_REGRESSION_STEP) {
+    lines.push(
+      "",
+      "## Phase 0 Closure",
+      "",
+      "- Current Construction Gate: Phase 0 Closure",
+      "- Active Task: MVP-T08 — Phase 0 Full Engineering Regression",
+      "- Gate 1–4: COMPLETE / FROZEN",
+      "- MVP-T01–T07: HUMAN ACCEPTED / EVIDENCE REACHABLE",
+      "- MVP-T08: AUTHORIZED / NOT STARTED",
+      "- MVP-T09: NOT AUTHORIZED",
+      "- M7: LOCKED",
+      "- EF0-A4-B Production Activation: NOT AUTHORIZED",
+      "- Phase 0 Final Freeze: NOT AUTHORIZED",
+      "- Phase 0.75: NOT AUTHORIZED",
+    );
+  }
+
   if (
     foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP ||
     foundationNextAction === MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
@@ -717,6 +737,7 @@ export function renderDashboard(
       && foundationNextAction !== NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP
       && foundationNextAction !== MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
       && foundationNextAction !== NO_AUTHORIZED_GATE_4_SUCCESSOR_STEP
+      && foundationNextAction !== MVP_T08_PHASE_0_FULL_ENGINEERING_REGRESSION_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -974,6 +995,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isPhase0ClosureMvpT08OpenRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: MVP_T08_PHASE_0_FULL_ENGINEERING_REGRESSION_STEP,
+      };
+    }
 
     if (isPhase0ClosureGate4FrozenRegistry(parsed, cwd)) {
       return {
@@ -1255,6 +1287,70 @@ const MVP_T01_T04_LOCAL_ACCEPTANCE_EVIDENCE = {
 
 const HISTORICAL_19_PATH_MANIFEST =
   "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Complete-Minimal-Asset-Manifest.md";
+
+function isPhase0ClosureMvpT08OpenRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  const delivery = state.mvpDelivery as Record<string, unknown>;
+  const regression = state.phase0EngineeringRegression as Record<string, unknown>;
+  if (
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof regression !== "object" || regression === null || Array.isArray(regression) ||
+    state.activeGate !== "phase0_full_engineering_regression" ||
+    state.allowedStep !== MVP_T08_PHASE_0_FULL_ENGINEERING_REGRESSION_STEP ||
+    state.gate2Status !== "complete_frozen" ||
+    state.gate3Status !== "complete_frozen" ||
+    state.gate4Status !== "complete_frozen" ||
+    state.phase0FinalFreeze !== "not_authorized" ||
+    delivery.mvpT07 !== "pass_human_accepted" ||
+    delivery.mvpT08 !== "authorized_not_started" ||
+    delivery.successorPolicy !== "mvp_t08_only_no_mvp_t09_or_phase0_freeze" ||
+    regression.taskId !== "MVP-T08" ||
+    regression.authorizationStatus !== "authorized_not_started" ||
+    regression.implementationStatus !== "not_started" ||
+    regression.gate1Through4 !== "complete_frozen" ||
+    regression.mvpT01ThroughT07Evidence !== "reachable" ||
+    regression.cleanReplayCount !== 2
+  ) return false;
+
+  for (const path of [
+    delivery.mvpT01Evidence,
+    delivery.mvpT02DecisionRecord,
+    delivery.mvpT03ManifestRecord,
+    (state.assetReconciliation as Record<string, unknown>)?.freezeReviewEvidence,
+    delivery.mvpT05DecisionRecord,
+    delivery.mvpT06DecisionRecord,
+    delivery.mvpT07DecisionRecord,
+    regression.taskPackage,
+    regression.validationChecklist,
+    regression.cleanReplayPlan,
+    regression.governanceManifest,
+    regression.governanceAuthorization,
+  ]) {
+    if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
+  }
+
+  const legacyDelivery = { ...delivery };
+  delete legacyDelivery.mvpT08;
+  delete legacyDelivery.mvpT08TaskPackage;
+  delete legacyDelivery.mvpT08ValidationChecklist;
+  delete legacyDelivery.mvpT08CleanReplayPlan;
+  delete legacyDelivery.mvpT08GovernanceManifest;
+  legacyDelivery.successorPolicy = "no_authorized_successor_mvp_t08_mvp_t09_phase0_freeze_locked";
+  const legacyState = {
+    ...state,
+    activeGate: "gate4_governance_runtime_audit_trail",
+    allowedStep: NO_AUTHORIZED_GATE_4_SUCCESSOR_STEP,
+    mvpDelivery: legacyDelivery,
+  } as Record<string, unknown>;
+  delete legacyState.phase0EngineeringRegression;
+  return isPhase0ClosureGate4FrozenRegistry(
+    { ...registry, phase0Closure: legacyState },
+    cwd,
+  );
+}
 
 function isPhase0ClosureGate4FrozenRegistry(value: unknown, cwd: string): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;

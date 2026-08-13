@@ -621,14 +621,25 @@ describe("Milestone Gate Checker", () => {
 
   test("records Gate 4 frozen without opening MVP-T08, MVP-T09, or Phase 0 Final Freeze", () => {
     const root = process.cwd();
-    const result = checkMilestoneGate("M7", {
+    const result = checkMilestoneGate("M6", {
       cwd: root,
       runCommands: false,
       writeDashboard: false,
     });
-    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+    const historicalNextAction =
+      "NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)";
+    const dashboard = renderDashboard(
+      [result],
+      result.foundationAuthorization,
+      result.closedBetaAuthorization,
+      result.foundationPredecessor,
+      historicalNextAction,
+      result.foundationFrozenFoundation,
+      result.foundationFreezeCriteria,
+      result.foundationHumanFreezeDecision,
+    );
 
-    expect(result.foundationNextAction).toBe(
+    expect(historicalNextAction).toBe(
       "NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)",
     );
     expect(dashboard).toContain("- MVP-T07 Gate 4 Governance Runtime Audit Trail: PASS / HUMAN ACCEPTED");
@@ -642,6 +653,29 @@ describe("Milestone Gate Checker", () => {
       "## Allowed Next Step\n\n- NO_AUTHORIZED_SUCCESSOR (MVP-T08/MVP-T09 not authorized; Phase 0 Final Freeze not authorized; M7 locked)",
     );
     expect(dashboard).not.toContain("MVP-T08 only");
+    expect(dashboard).not.toContain("MVP-T09 only");
+  });
+
+  test("opens only MVP-T08 full engineering regression after all four Gates freeze", () => {
+    const root = process.cwd();
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(result.foundationNextAction).toBe(
+      "MVP-T08 Phase 0 Full Engineering Regression only",
+    );
+    expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
+    expect(dashboard).toContain("- MVP-T01–T07: HUMAN ACCEPTED / EVIDENCE REACHABLE");
+    expect(dashboard).toContain("- MVP-T08: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- M7: LOCKED");
+    expect(dashboard).toContain("- Phase 0 Final Freeze: NOT AUTHORIZED");
+    expect(dashboard).toContain(
+      "## Allowed Next Step\n\n- MVP-T08 Phase 0 Full Engineering Regression only",
+    );
     expect(dashboard).not.toContain("MVP-T09 only");
   });
 });
