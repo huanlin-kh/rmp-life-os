@@ -25,3 +25,14 @@ describe("MVP-T07 Application entry audit", () => {
     expect(bridge).not.toContain("try? await governanceAudit.record");
   });
 });
+
+describe("MVP-T12 unified Application entry audit", () => {
+  test("fails closed when Intent audit recording is unavailable", () => {
+    const handler = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentHandler.swift");
+    const app = read("mylifeos/mylifeos/mylifeosApp.swift");
+    expect(handler).toContain("return .failure(.auditUnavailable)");
+    expect(handler).not.toContain("try? await audit(intent, .accepted)");
+    expect(app).toContain(".environment(\\.applicationIntent, applicationCompositionRoot.intentRouter)");
+    expect(app).not.toContain(".environment(\\.applicationAI");
+  });
+});

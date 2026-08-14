@@ -21,7 +21,8 @@ const executionViews = [
 ];
 
 const allowedPresentationDependencies: Record<string, string[]> = {
-  "BlueprintPageLayout.swift": [
+  "BlueprintPageLayout.swift": [],
+  "__migratedBlueprintDependencies": [
     "EndpointRecommendationAIService.isInvalidCompletionProof",
     "EndpointRecommendationAIService.localCompletionProofSuggestions",
     "ResultClarificationAIService.ClarifiedResult",
@@ -35,13 +36,17 @@ const allowedPresentationDependencies: Record<string, string[]> = {
     "TerritoryPlanningStepAIService.GoalConfirmationResult",
     "TerritoryPlanningStepAIService.ObstacleRecommendation",
   ],
-  "DragonLairTerritoryDetailPage.swift": [
+  "DragonLairTerritoryDetailPage.swift": [],
+  "__migratedDragonDependencies": [
     "SOPAIService.expeditionReadinessForLevelGeneration",
     "SOPAIService.localExpeditionLevelMilestones",
   ],
-  "HomeView.swift": ["StartingPointAIService.localFallbackTurn"],
-  "SOPDetailView.swift": ["SOPAIService.localFallback"],
-  "TerritoryPlanningAIChatPage.swift": [
+  "HomeView.swift": [],
+  "__migratedHomeDependencies": ["StartingPointAIService.localFallbackTurn"],
+  "SOPDetailView.swift": [],
+  "__migratedSOPDependencies": ["SOPAIService.localFallback"],
+  "TerritoryPlanningAIChatPage.swift": [],
+  "__migratedAIChatDependencies": [
     "ResultClarificationAIService.ClarifiedResult",
     "ResultClarificationAIService.TurnResult",
     "ResultClarificationAIService.displayContent",
@@ -53,29 +58,35 @@ const allowedPresentationDependencies: Record<string, string[]> = {
     "ResultClarificationAIService.restoreRCOClarifiedState",
     "ResultClarificationAIService.syncPresentationFields",
   ],
-  "TerritoryPlanningDeepDiagnosisPage.swift": [
+  "TerritoryPlanningDeepDiagnosisPage.swift": [],
+  "__migratedDeepDiagnosisDependencies": [
     "DeepDiagnosisAIService.ExtractedInsights",
     "DeepDiagnosisAIService.localFallbackReport",
     "DeepDiagnosisAIService.openingMessage",
   ],
-  "TerritoryPlanningPositionAnalysisChatPage.swift": [
+  "TerritoryPlanningPositionAnalysisChatPage.swift": [],
+  "__migratedPositionAnalysisDependencies": [
     "TerritoryPlanningPositionAnalysisAIService.openingMessage",
   ],
-  "TerritoryPlanningQuickDirectionPage.swift": [
+  "TerritoryPlanningQuickDirectionPage.swift": [],
+  "__migratedQuickDirectionDependencies": [
     "QuickDirectionAIService.ExtractedInsights",
     "QuickDirectionAIService.localFallbackResult",
     "QuickDirectionAIService.maximumQuestionRounds",
     "QuickDirectionAIService.openingMessage",
   ],
-  "TerritoryPlanningResultClarificationDeepPage.swift": [
+  "TerritoryPlanningResultClarificationDeepPage.swift": [],
+  "__migratedResultClarificationDependencies": [
     "ResultClarificationDeepAIService.maximumQuestionRounds",
     "ResultClarificationDeepAIService.openingMessage",
   ],
   "TerritoryPlanningSetSpecificGoalPage.swift": [
-    "TerritoryPlanningStepAIService.localSpecificGoalCandidates",
     "VerificationGoalAIService.AccuracyChoice",
     "VerificationGoalAIService.Result",
     "VerificationGoalAIService.TweakDimension",
+  ],
+  "__migratedSpecificGoalDependencies": [
+    "TerritoryPlanningStepAIService.localSpecificGoalCandidates",
   ],
 };
 
@@ -108,8 +119,8 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
 
   it("injects the Application capability at the product composition root", () => {
     const app = read("mylifeos/mylifeos/mylifeosApp.swift");
-    expect(app).toContain(".environment(\\.applicationAI");
-    expect(app).toContain("ApplicationAIComposition.live");
+    expect(app).toContain(".environment(\\.applicationIntent, applicationCompositionRoot.intentRouter)");
+    expect(app).not.toContain(".environment(\\.applicationAI");
     expect(app).toContain("ApplicationCompositionRoot.live()");
     expect(app).toContain(".environmentObject(applicationCompositionRoot)");
   });
@@ -120,6 +131,15 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
       expect(directAIImplementationReferences(source), file).toEqual(
         [...(allowedPresentationDependencies[file] ?? [])].sort(),
       );
+    }
+    const intentRouter = read(
+      "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift",
+    );
+    for (const [key, dependencies] of Object.entries(allowedPresentationDependencies)) {
+      if (!key.startsWith("__migrated")) continue;
+      for (const dependency of dependencies) {
+        expect(intentRouter, dependency).toContain(dependency);
+      }
     }
   });
 

@@ -18,6 +18,10 @@ const growthRulesSource = readFileSync(
   "mylifeos/mylifeos/Models/GrowthValueRules.swift",
   "utf8",
 );
+const intentRouterSource = readFileSync(
+  "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift",
+  "utf8",
+);
 
 describe("action growth detail sheets", () => {
   it("binds expedition streaks to settled focus rounds rather than active days", () => {
@@ -26,11 +30,14 @@ describe("action growth detail sheets", () => {
     const modelBody = layoutSource.slice(modelStart, modelEnd);
 
     expect(modelBody).toContain(
-      "consecutiveRounds: FocusRoundStatsStore.consecutiveSuccessfulCount()",
+      "consecutiveRounds: applicationIntent.focusRoundViewState().consecutiveRounds",
     );
     expect(modelBody).toContain(
-      "highestConsecutiveRounds: FocusRoundStatsStore.highestConsecutiveSuccessfulCount()",
+      "highestConsecutiveRounds: applicationIntent.focusRoundViewState().highestConsecutiveRounds",
     );
+    expect(modelBody).not.toContain("FocusRoundStatsStore.");
+    expect(intentRouterSource).toContain("consecutiveRounds: FocusRoundStatsStore.consecutiveSuccessfulCountForDisplay()");
+    expect(intentRouterSource).toContain("highestConsecutiveRounds: FocusRoundStatsStore.highestConsecutiveSuccessfulCountForDisplay()");
     expect(modelBody).not.toContain("consecutiveDays:");
     expect(modelBody).not.toContain("accumulatedActiveDays");
   });
@@ -50,9 +57,12 @@ describe("action growth detail sheets", () => {
   });
 
   it("binds growth detail data in expedition home model", () => {
-    expect(layoutSource).toContain("highestConsecutiveRounds: FocusRoundStatsStore.highestConsecutiveSuccessfulCount()");
-    expect(layoutSource).toContain("consecutiveStreakRanks: FocusRoundStatsStore.rankedConsecutiveStreaks()");
-    expect(layoutSource).toContain("roundHistory: FocusRoundStatsStore.roundHistory()");
+    expect(layoutSource).toContain("highestConsecutiveRounds: applicationIntent.focusRoundViewState().highestConsecutiveRounds");
+    expect(layoutSource).toContain("consecutiveStreakRanks: applicationIntent.focusRoundViewState().consecutiveStreakRanks");
+    expect(layoutSource).toContain("roundHistory: applicationIntent.focusRoundViewState().roundHistory");
+    expect(layoutSource).not.toMatch(/FocusRoundStatsStore\.(?:highestConsecutiveSuccessfulCount|rankedConsecutiveStreaks|roundHistory)\(/);
+    expect(intentRouterSource).toContain("consecutiveStreakRanks: FocusRoundStatsStore.rankedConsecutiveStreaksForDisplay()");
+    expect(intentRouterSource).toContain("roundHistory: FocusRoundStatsStore.roundHistoryForDisplay()");
     expect(layoutSource).toContain(
       "effectiveActionMinutes: GrowthValueRules.effectiveMinutes(fromGrowthValue: GrowthValueStore.total())",
     );
@@ -117,12 +127,14 @@ describe("action growth detail sheets", () => {
 
   it("records concrete task titles for each round", () => {
     expect(layoutSource).toContain("patchFocusRoundTaskTitleIfNeeded()");
-    expect(layoutSource).toContain("FocusRoundStatsStore.patchLatestSessionTaskTitle");
+    expect(layoutSource).toContain("applicationIntent.patchFocusRoundTaskTitle(");
+    expect(layoutSource).not.toContain("FocusRoundStatsStore.patchLatestSessionTaskTitle");
+    expect(intentRouterSource).toContain("FocusRoundStatsStore.patchLatestSessionTaskTitle(title, plannedMinutes: plannedMinutes)");
     expect(layoutSource).toContain("taskTitle: title.isEmpty ? nil : title");
     expect(roundStatsSource).toContain("missingTaskTitleFallback");
     expect(roundStatsSource).toContain("isMissingTaskTitle");
     expect(roundStatsSource).toContain("roundHistory(\n        forDayKey");
-    expect(layoutSource).toContain("daysWithRounds: FocusRoundStatsStore.daysWithRounds()");
+    expect(layoutSource).toContain("daysWithRounds: applicationIntent.focusRoundViewState().daysWithRounds");
   });
 
   it("formats growth value duration for the detail sheet", () => {

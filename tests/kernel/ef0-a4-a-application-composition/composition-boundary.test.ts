@@ -140,3 +140,13 @@ describe("EF0-A4-A application composition boundary", () => {
     ]);
   });
 });
+
+describe("MVP-T12 composition exception", () => {
+  it("keeps one App-owned Intent router and does not alter the three frozen Planning assembly assets", () => {
+    const root = read("mylifeos/mylifeos/Application/ApplicationCompositionRoot.swift");
+    const app = read("mylifeos/mylifeos/mylifeosApp.swift");
+    expect(root.match(/let intentRouter: ApplicationIntentRouter/g)).toHaveLength(1);
+    expect(app.match(/\.environment\(\\\.applicationIntent/g)).toHaveLength(1);
+    expect(app).not.toContain("ApplicationIntentSession(");
+  });
+});

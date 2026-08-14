@@ -148,7 +148,7 @@ private struct LabeledChoice: Identifiable {
 }
 
 struct InsightGoalSettingPage: View {
-    @Environment(\.applicationAI) private var applicationAI
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     @Binding var form: GoalSettingFormData
     var context: GoalSettingPageContext = .insightExplore
@@ -672,7 +672,7 @@ struct InsightGoalSettingPage: View {
         generateError = nil
         defer { isGenerating = false }
         do {
-            form.researchReport = try await applicationAI.generateGoalSettingResearchSummary(
+            form.researchReport = try await applicationIntent.generateGoalSettingResearchSummary(
                 form: form,
                 source: "InsightGoalSettingPage"
             )

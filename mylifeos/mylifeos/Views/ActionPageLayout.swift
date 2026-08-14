@@ -117,35 +117,6 @@ private func decodeActionTasksStore(_ raw: String) -> [ActionTaskItem]? {
     return decoded
 }
 
-/// 冷启动首帧即从本地池恢复，避免行动 Tab 先闪「暂无主线」灰态再 `onAppear` 灌数据。
-private func bootstrapActionTasksFromStore() -> [ActionTaskItem] {
-    let raw = UserDefaults.standard.string(forKey: TaskViewModel.storageKey) ?? ""
-    var preferred = UserDefaults.standard.string(forKey: "action_preferred_main_task_id_v1") ?? ""
-    var loaded: [ActionTaskItem]
-    if var decoded = decodeActionTasksStore(raw) {
-        for i in decoded.indices where decoded[i].source == .cognitionBreakdown && decoded[i].type == .sideLine {
-            decoded[i].type = .mainLine
-        }
-        loaded = decoded
-    } else {
-        loaded = makeDefaultActionTasks()
-        preferred = ""
-    }
-    let normalized = normalizeExpeditionHomeTaskPool(loaded, preferredMainTaskId: &preferred)
-    try? LegacyRuntimeBoundary.send(
-        .setString(preferred, key: LegacyRuntimeKey.actionPreferredMainTaskIdV1.rawValue)
-    )
-    if let data = try? JSONEncoder().encode(normalized),
-       let encoded = String(data: data, encoding: .utf8),
-       encoded != raw
-    {
-        try? LegacyRuntimeBoundary.send(
-            .setString(encoded, key: LegacyRuntimeKey.actionTasksV2.rawValue)
-        )
-    }
-    return normalized
-}
-
 /// 任务池只允许一条未完成「主线」；优先保留用户手动晋升的那条。
 private func enforceSingleMainLineInvariant(
     tasks: inout [ActionTaskItem],
@@ -280,8 +251,11 @@ private func actionTaskAbilityLabel(_ task: ActionTaskItem) -> String {
     return task.type == .mainLine ? "主线推进能力" : "支线执行能力"
 }
 
-private func actionTaskStepProgress(_ task: ActionTaskItem) -> (title: String, index: Int, total: Int, doneBefore: Int)? {
-    guard let payload = ActionSOPAssistPersistence.load(taskId: task.id), !payload.steps.isEmpty else {
+private func actionTaskStepProgress(
+    _ task: ActionTaskItem,
+    payload: ActionSOPAssistPersistedPayload?
+) -> (title: String, index: Int, total: Int, doneBefore: Int)? {
+    guard let payload, !payload.steps.isEmpty else {
         return nil
     }
     let steps = payload.steps
@@ -295,8 +269,8 @@ private func actionTaskStepProgress(_ task: ActionTaskItem) -> (title: String, i
     return (title: title, index: index + 1, total: steps.count, doneBefore: doneBefore)
 }
 
-private func actionTaskGoalText(_ task: ActionTaskItem) -> String {
-    if let step = actionTaskStepProgress(task) {
+private func actionTaskGoalText(_ task: ActionTaskItem, payload: ActionSOPAssistPersistedPayload?) -> String {
+    if let step = actionTaskStepProgress(task, payload: payload) {
         return "完成「\(step.title)」1 个小节"
     }
     if let standard = actionTrimmed(task.completionStandard) {
@@ -312,7 +286,8 @@ private func makeActionTaskLivePopupSummary(
     settlementResult: CompetitiveTaskSettlementResult? = nil,
     blueprintHonorLines: [String]? = nil,
     /// 认知 SOP /  Insight 链路下刚完成专注的那条原子文案（与现实动作对齐）。
-    focusCompletedMicroTitle: String? = nil
+    focusCompletedMicroTitle: String? = nil,
+    sopPayload: ActionSOPAssistPersistedPayload? = nil
 ) -> ActionTaskLivePopupSummary {
     let safeMinutes = max(1, elapsedSeconds.map { Int((Double(max(0, $0)) / 60.0).rounded()) } ?? plannedMinutes)
     let safeDifficulty = min(3, max(1, task.difficulty))
@@ -323,7 +298,7 @@ private func makeActionTaskLivePopupSummary(
     let domainGrowth = Double(safeDifficulty + (task.type == .mainLine ? 1 : 0)) * 0.8
     let domainTitle = actionTaskDomainTitle(task)
     let abilityLabel = actionTaskAbilityLabel(task)
-    let step = actionTaskStepProgress(task)
+    let step = actionTaskStepProgress(task, payload: sopPayload)
     let taskTitle = actionTrimmed(task.name) ?? "当前任务"
     let completedTitle: String = {
         if let step {
@@ -369,7 +344,7 @@ private func makeActionTaskLivePopupSummary(
     }
     return ActionTaskLivePopupSummary(
         progressingTitle: domainTitle,
-        currentGoal: actionTaskGoalText(task),
+        currentGoal: actionTaskGoalText(task, payload: sopPayload),
         expectedBenefitLines: expectedBenefitLines,
         completedTitle: completedTitle,
         realResult: realResult,
@@ -491,6 +466,7 @@ private struct ActionRankPromotionCelebrationContext: Identifiable {
 }
 
 struct ActionPageContent: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     private struct InsightFocusCompletionContext {
         var monsterId: String
         var moduleName: String
@@ -499,10 +475,7 @@ struct ActionPageContent: View {
         var sopRowId: String?
     }
 
-    @EnvironmentObject private var gameState: GameState
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var cognition = CognitionViewModel()
-    @ObservedObject private var expeditionSemanticStateAuthority: ActionExpeditionSemanticStateAuthority
     let onOpenRankDetail: (() -> Void)?
     let onOpenDailyReview: (() -> Void)?
     let onSelectTab: ((MainTab) -> Void)?
@@ -531,34 +504,47 @@ struct ActionPageContent: View {
         case territory(TaskItemSource)
     }
 
-    @ObservedObject private var expeditionBlueprint = ExpeditionBlueprintStore.shared
-    @AppStorage("blueprint_created_sources_v1") private var blueprintCreatedSourcesStore: String = ""
-
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
-    /// 用户手动「升为主线」后锁定展示与「开始战斗」所用任务 id（避免仍命中旧远征模板主线）。
-    @AppStorage("action_preferred_main_task_id_v1") private var preferredMainTaskId: String = ""
+    @State private var actionPersistence: ActionApplicationViewState
+    private var blueprintCreatedSourcesStore: String { actionPersistence.blueprintCreatedSourcesStore }
+    private var tasksStore: String {
+        get { actionPersistence.tasksStore }
+        nonmutating set { actionPersistence.tasksStore = newValue }
+    }
+    private var preferredMainTaskId: String {
+        get { actionPersistence.preferredMainTaskID }
+        nonmutating set { actionPersistence.preferredMainTaskID = newValue }
+    }
     @State private var suppressTasksStoreExternalReload = false
-    @AppStorage("game_total_xp_v1") private var totalXP: Int = 0
-    @AppStorage("game_total_coins_v1") private var totalCoins: Int = 0
-    @AppStorage("game_milestone_certificates_v2") private var milestoneCertificatesStore: String = ""
-    @AppStorage("game_inventory_v1") private var inventoryStore: String = ""
-    @AppStorage("game_chest_opened_v1") private var chestOpenedToday = false
-    @AppStorage("user_total_focus_seconds_v1") private var totalFocusSeconds: Int = 0
-    @AppStorage("user_calendar_focus_seconds_today_v1") private var calendarFocusSecondsToday: Int = 0
-    @AppStorage("user_calendar_focus_day_anchor_v1") private var calendarFocusDayAnchor: Double = 0
-    @AppStorage("user_monsters_tamed_v1") private var userMonstersTamed: Int = 0
-    @AppStorage("user_gates_attacked_v1") private var userGatesAttacked: Int = 0
-    @AppStorage("user_level_reward_milestone_v1") private var levelRewardMilestone: Int = 0
-    @AppStorage("user_level_milestone_claimed_v2") private var levelMilestoneClaimedStore: String = ""
+    private var totalXP: Int { get { actionPersistence.totalXP } nonmutating set { actionPersistence.totalXP = newValue } }
+    private var totalCoins: Int { get { actionPersistence.totalCoins } nonmutating set { actionPersistence.totalCoins = newValue } }
+    private var milestoneCertificatesStore: String { get { actionPersistence.milestoneCertificatesStore } nonmutating set { actionPersistence.milestoneCertificatesStore = newValue } }
+    private var inventoryStore: String { get { actionPersistence.inventoryStore } nonmutating set { actionPersistence.inventoryStore = newValue } }
+    private var chestOpenedToday: Bool { get { actionPersistence.chestOpenedToday } nonmutating set { actionPersistence.chestOpenedToday = newValue } }
+    private var totalFocusSeconds: Int { get { actionPersistence.totalFocusSeconds } nonmutating set { actionPersistence.totalFocusSeconds = newValue } }
+    private var calendarFocusSecondsToday: Int { get { actionPersistence.calendarFocusSecondsToday } nonmutating set { actionPersistence.calendarFocusSecondsToday = newValue } }
+    private var calendarFocusDayAnchor: Double { get { actionPersistence.calendarFocusDayAnchor } nonmutating set { actionPersistence.calendarFocusDayAnchor = newValue } }
+    private var userMonstersTamed: Int { get { actionPersistence.userMonstersTamed } nonmutating set { actionPersistence.userMonstersTamed = newValue } }
+    private var userGatesAttacked: Int { get { actionPersistence.userGatesAttacked } nonmutating set { actionPersistence.userGatesAttacked = newValue } }
+    private var levelRewardMilestone: Int { get { actionPersistence.levelRewardMilestone } nonmutating set { actionPersistence.levelRewardMilestone = newValue } }
+    private var levelMilestoneClaimedStore: String { get { actionPersistence.levelMilestoneClaimedStore } nonmutating set { actionPersistence.levelMilestoneClaimedStore = newValue } }
     /// 上次确认的专注计时方向（倒计时 / 正计时）。
-    @AppStorage("action_focus_pref_countdown_v1") private var focusPrefStoresCountdown = true
+    private var focusPrefStoresCountdown: Bool { get { actionPersistence.focusPrefStoresCountdown } nonmutating set { actionPersistence.focusPrefStoresCountdown = newValue } }
     /// 今日累计专注达标线（分钟）：达到即视为今日节奏达标。
-    @AppStorage("action_focus_daily_target_minutes_v1") private var focusDailyTargetMinutes = 15
+    private var focusDailyTargetMinutes: Int { get { actionPersistence.focusDailyTargetMinutes } nonmutating set { actionPersistence.focusDailyTargetMinutes = newValue } }
     /// 今日达标线绑定的任务 id（空表示不绑定具体任务）。
-    @AppStorage("action_focus_daily_target_task_id_v1") private var focusDailyTargetTaskId: String = ""
+    private var focusDailyTargetTaskId: String { get { actionPersistence.focusDailyTargetTaskID } nonmutating set { actionPersistence.focusDailyTargetTaskID = newValue } }
     @State private var dailyTargetLineSheetMode: DailyTargetLineSheetMode?
-    @AppStorage("action_focus_covenant_planned_start_v1") private var focusCovenantPlannedStartTimestamp: Double = 0
-    @AppStorage("action_focus_phone_lock_enabled_v1") private var focusPhoneLockEnabled = false
+    private var focusCovenantPlannedStartTimestamp: Double { get { actionPersistence.focusCovenantPlannedStartTimestamp } nonmutating set { actionPersistence.focusCovenantPlannedStartTimestamp = newValue } }
+    private var focusPhoneLockEnabled: Bool { get { actionPersistence.focusPhoneLockEnabled } nonmutating set { actionPersistence.focusPhoneLockEnabled = newValue } }
+    private var focusDailyTargetMinutesBinding: Binding<Int> {
+        Binding(get: { focusDailyTargetMinutes }, set: { focusDailyTargetMinutes = $0 })
+    }
+    private var focusDailyTargetTaskIDBinding: Binding<String> {
+        Binding(get: { focusDailyTargetTaskId }, set: { focusDailyTargetTaskId = $0 })
+    }
+    private var focusPhoneLockEnabledBinding: Binding<Bool> {
+        Binding(get: { focusPhoneLockEnabled }, set: { focusPhoneLockEnabled = $0 })
+    }
     @State private var flow: Flow = .main
     /// 沙滩步进专注页专用任务快照，避免 `activeTaskID` 首帧未就绪时全屏页空白。
     @State private var focusEntryTask: ActionTaskItem?
@@ -787,7 +773,7 @@ struct ActionPageContent: View {
     }
 
     private func effectiveFocusMinutes(for task: ActionTaskItem) -> Int {
-        if let prefs = MainLineTaskFocusPrefsStore.load(taskId: task.id, source: task.source),
+        if let prefs = applicationIntent.mainLineFocusPreferences(taskID: task.id, source: task.source),
            let m = prefs.estimatedMinutes, m > 0
         {
             return normalizedTaskMinutes(m)
@@ -815,7 +801,7 @@ struct ActionPageContent: View {
         let totalMinutes = max(taskRoundedMinutes, timerTodayMinutes)
         let rawLoot = min(2.0, 1.0 + Double(totalMinutes) / 30.0)
         /// 认知带宽归零后，「成长向」战利品倍率不再加成（倍率锁在 x1.0）；身价与经验仍走结算逻辑。
-        let loot = gameState.currentEnergy > 0 ? rawLoot : 1.0
+        let loot = applicationIntent.actionGameState.currentEnergy > 0 ? rawLoot : 1.0
         let foot = actionLootMultiplierFootnote(rawLoot: rawLoot)
         return ActionTodayResultData(totalMinutes: totalMinutes, lootMultiplier: loot, lootMultiplierFootnote: foot)
     }
@@ -836,7 +822,7 @@ struct ActionPageContent: View {
     }
 
     private func actionLootMultiplierFootnote(rawLoot: Double) -> String {
-        if gameState.currentEnergy <= 0 {
+        if applicationIntent.actionGameState.currentEnergy <= 0 {
             return "认知带宽已耗尽，成长向倍率锁定 x1.0"
         }
         if rawLoot >= 1.995 {
@@ -846,40 +832,40 @@ struct ActionPageContent: View {
         return "再专注约 \(need) 分钟可升至 x2.0"
     }
 
-    private var rankInfo: RankDisplay { rankDisplay(forRankIndex: gameState.rankIndex) }
-    private var xpToNextLevel: Int { xpRequiredForNextLevel(level: gameState.level) }
-    private var xpProgress: Double { min(1, Double(gameState.xp) / Double(max(1, xpToNextLevel))) }
+    private var rankInfo: RankDisplay { rankDisplay(forRankIndex: applicationIntent.actionGameState.rankIndex) }
+    private var xpToNextLevel: Int { xpRequiredForNextLevel(level: applicationIntent.actionGameState.level) }
+    private var xpProgress: Double { min(1, Double(applicationIntent.actionGameState.xp) / Double(max(1, xpToNextLevel))) }
     private let milestoneOptions = ["完成一个梦想墙里程碑", "提交一次作品并复盘", "完成一次关键沟通"]
 
     /// 积分与里程碑已亮「待晋级」，但累计活跃专注日未满下一段门槛。
     private var rankPromotionPracticeShortfallHint: String? {
-        guard gameState.promotionPending else { return nil }
-        guard !gameState.promotionEligibleForChallenge else { return nil }
-        guard let req = promotionAccumulatedDaysRequirement(rankConfigs: GameState.rankConfigs, forRankIndex: gameState.rankIndex) else {
+        guard applicationIntent.actionGameState.promotionPending else { return nil }
+        guard !applicationIntent.actionGameState.promotionEligibleForChallenge else { return nil }
+        guard let req = promotionAccumulatedDaysRequirement(rankConfigs: applicationIntent.rankConfigs, forRankIndex: applicationIntent.actionGameState.rankIndex) else {
             return nil
         }
-        let need = max(0, req - gameState.accumulatedActiveDays)
+        let need = max(0, req - applicationIntent.actionGameState.accumulatedActiveDays)
         guard need > 0 else { return nil }
         return "修行时间尚短，距离晋升还需活跃 \(need) 天"
     }
 
     /// 三色条件（分 / 里程碑 / 活跃日）齐备，可完成晋级凭证。
     private var rankPromotionShowsReadyBadge: Bool {
-        gameState.promotionPending && gameState.promotionEligibleForChallenge
+        applicationIntent.actionGameState.promotionPending && applicationIntent.actionGameState.promotionEligibleForChallenge
     }
     private var rankPromotionScoreReady: Bool {
-        guard let req = promotionPointsRequirement(forRankIndex: gameState.rankIndex) else { return true }
-        return gameState.competitiveScore >= req
+        guard let req = promotionPointsRequirement(forRankIndex: applicationIntent.actionGameState.rankIndex) else { return true }
+        return applicationIntent.actionGameState.competitiveScore >= req
     }
     private var rankPromotionMilestoneReady: Bool {
-        guard let req = promotionMilestoneRequirement(forRankIndex: gameState.rankIndex) else { return true }
-        return gameState.milestoneCount >= req
+        guard let req = promotionMilestoneRequirement(forRankIndex: applicationIntent.actionGameState.rankIndex) else { return true }
+        return applicationIntent.actionGameState.milestoneCount >= req
     }
     private var rankPromotionActiveDaysReady: Bool {
-        guard let req = promotionAccumulatedDaysRequirement(rankConfigs: GameState.rankConfigs, forRankIndex: gameState.rankIndex) else {
+        guard let req = promotionAccumulatedDaysRequirement(rankConfigs: applicationIntent.rankConfigs, forRankIndex: applicationIntent.actionGameState.rankIndex) else {
             return true
         }
-        return gameState.accumulatedActiveDays >= req
+        return applicationIntent.actionGameState.accumulatedActiveDays >= req
     }
 
     /// 满足「下一大段」竞技分 + 活跃日 + 里程碑时自动打开「段位详情」（内含晋升条件说明）；用户从该页进入「晋级挑战」完成凭证与突破。
@@ -887,10 +873,10 @@ struct ActionPageContent: View {
         guard flow == .main else { return }
         guard !showFocusStepEntryCover, !showSOPAssistCover else { return }
         guard focusEntryTask == nil else { return }
-        guard gameState.promotionEligibleForChallenge else { return }
+        guard applicationIntent.actionGameState.promotionEligibleForChallenge else { return }
         guard !userDismissedAutoPromotionRankDetailWhileEligible else { return }
         /// `HomeView` 的全局晋升说明 `alert` 与行动页 `fullScreenCover` 不能同时抢模态，否则会卡死交互。
-        guard !gameState.promotionGuidancePresented else { return }
+        guard !applicationIntent.actionGameState.promotionGuidancePresented else { return }
         /// 避免与其它 fullScreenCover 竞争导致状态卡住。
         guard levelCelebrationContext == nil, !showLevelSystemPage else { return }
         guard !showActionRankDetailSheet else { return }
@@ -936,10 +922,14 @@ struct ActionPageContent: View {
         let hideCompanionOrb = focusImmersive || flow != .main || showFocusStepEntryCover || showSOPAssistCover
         let suppressTabBackground = shouldSuppressTabContainerBackground
         let victorySettlement = flow == .victory || flow == .levelMilestoneReward
-        UserDefaults.standard.set(suppressChrome, forKey: GamePageLayout.actionTabSuppressGlobalChromeKey)
-        UserDefaults.standard.set(suppressTabBackground, forKey: GamePageLayout.actionTabSuppressTabBackgroundKey)
-        UserDefaults.standard.set(victorySettlement, forKey: GamePageLayout.actionTabVictorySettlementKey)
-        UserDefaults.standard.set(focusImmersive, forKey: GamePageLayout.actionTabFocusStepImmersiveKey)
+        Task {
+            _ = await applicationIntent.updateActionChrome(
+                suppressGlobalChrome: suppressChrome,
+                suppressTabBackground: suppressTabBackground,
+                victorySettlement: victorySettlement,
+                focusStepImmersive: focusImmersive
+            )
+        }
         NotificationCenter.default.post(name: .insightOverlayModeChanged, object: suppressChrome)
         NotificationCenter.default.post(name: .gameContainerHideCompanionOrb, object: hideCompanionOrb)
         NotificationCenter.default.post(name: .actionFocusStepImmersive, object: focusImmersive)
@@ -948,10 +938,14 @@ struct ActionPageContent: View {
     }
 
     private func clearActionTabOverlayChromePersistence() {
-        UserDefaults.standard.set(false, forKey: GamePageLayout.actionTabSuppressGlobalChromeKey)
-        UserDefaults.standard.set(false, forKey: GamePageLayout.actionTabSuppressTabBackgroundKey)
-        UserDefaults.standard.set(false, forKey: GamePageLayout.actionTabVictorySettlementKey)
-        UserDefaults.standard.set(false, forKey: GamePageLayout.actionTabFocusStepImmersiveKey)
+        Task {
+            _ = await applicationIntent.updateActionChrome(
+                suppressGlobalChrome: false,
+                suppressTabBackground: false,
+                victorySettlement: false,
+                focusStepImmersive: false
+            )
+        }
         NotificationCenter.default.post(name: .insightOverlayModeChanged, object: false)
         NotificationCenter.default.post(name: .gameContainerHideCompanionOrb, object: false)
         NotificationCenter.default.post(name: .actionFocusStepImmersive, object: false)
@@ -961,9 +955,14 @@ struct ActionPageContent: View {
 
     /// 结算页首帧须同帧恢复 Tab 底图；`@AppStorage` 对 imperative `UserDefaults.set` 可能晚一帧才刷新。
     private func prepareVictorySettlementChromeForPresentation() {
-        UserDefaults.standard.set(true, forKey: GamePageLayout.actionTabVictorySettlementKey)
-        UserDefaults.standard.set(false, forKey: GamePageLayout.actionTabSuppressTabBackgroundKey)
-        UserDefaults.standard.set(false, forKey: GamePageLayout.actionTabFocusStepImmersiveKey)
+        Task {
+            _ = await applicationIntent.updateActionChrome(
+                suppressGlobalChrome: applicationIntent.lifecycleViewState.actionTabSuppressGlobalChrome,
+                suppressTabBackground: false,
+                victorySettlement: true,
+                focusStepImmersive: false
+            )
+        }
         /// 冷启动时 `GamePageContainer.onReceive` 可能尚未就绪；通知 + AppStorage 双通道恢复 Tab 底图。
         NotificationCenter.default.post(name: .insightSuppressTabBackground, object: false)
         NotificationCenter.default.post(name: .actionFocusStepImmersive, object: false)
@@ -1072,18 +1071,18 @@ struct ActionPageContent: View {
     }
 
     init(
-        expeditionSemanticStateAuthority: ActionExpeditionSemanticStateAuthority,
+        initialApplicationState: ActionApplicationViewState,
         onOpenRankDetail: (() -> Void)? = nil,
         onOpenDailyReview: (() -> Void)? = nil,
         onSelectTab: ((MainTab) -> Void)? = nil,
         onOpenWorldOverview: (() -> Void)? = nil
     ) {
-        self.expeditionSemanticStateAuthority = expeditionSemanticStateAuthority
         self.onOpenRankDetail = onOpenRankDetail
         self.onOpenDailyReview = onOpenDailyReview
         self.onSelectTab = onSelectTab
         self.onOpenWorldOverview = onOpenWorldOverview
-        _tasks = State(initialValue: bootstrapActionTasksFromStore())
+        _actionPersistence = State(initialValue: initialApplicationState)
+        _tasks = State(initialValue: decodeActionTasksStore(initialApplicationState.tasksStore) ?? makeDefaultActionTasks())
     }
 
     var body: some View {
@@ -1099,6 +1098,9 @@ struct ActionPageContent: View {
         let base = AnyView(flowPage(scale: scale))
         let lifecycleBound = AnyView(
             base
+                .onChange(of: actionPersistence) { _, state in
+                    Task { _ = await applicationIntent.persistActionViewState(state) }
+                }
                 .onAppear {
                     withBatchTaskMutation {
                         reconcileCalendarFocusAnchorIfNeeded()
@@ -1145,23 +1147,23 @@ struct ActionPageContent: View {
         )
         let promotionBound = AnyView(
             lifecycleBound
-                .onChange(of: gameState.promotionEligibleForChallenge) { _, eligible in
+                .onChange(of: applicationIntent.actionGameState.promotionEligibleForChallenge) { _, eligible in
                     if !eligible {
                         userDismissedAutoPromotionRankDetailWhileEligible = false
                     } else {
                         tryPresentAutoPromotionRankDetailIfEligible()
                     }
                 }
-                .onChange(of: gameState.competitiveScore) { _, _ in
+                .onChange(of: applicationIntent.actionGameState.competitiveScore) { _, _ in
                     tryPresentAutoPromotionRankDetailIfEligible()
                 }
-                .onChange(of: gameState.milestoneCount) { _, _ in
+                .onChange(of: applicationIntent.actionGameState.milestoneCount) { _, _ in
                     tryPresentAutoPromotionRankDetailIfEligible()
                 }
-                .onChange(of: gameState.accumulatedActiveDays) { _, _ in
+                .onChange(of: applicationIntent.actionGameState.accumulatedActiveDays) { _, _ in
                     tryPresentAutoPromotionRankDetailIfEligible()
                 }
-                .onChange(of: gameState.rankIndex) { _, _ in
+                .onChange(of: applicationIntent.actionGameState.rankIndex) { _, _ in
                     tryPresentAutoPromotionRankDetailIfEligible()
                 }
                 .onChange(of: showActionRankDetailSheet) { _, presented in
@@ -1169,7 +1171,7 @@ struct ActionPageContent: View {
                     pendingPromotionChallengeAfterRankDetailDismiss = false
                     flow = .promotionChallenge
                 }
-                .onChange(of: gameState.promotionGuidancePresented) { _, presented in
+                .onChange(of: applicationIntent.actionGameState.promotionGuidancePresented) { _, presented in
                     if presented {
                         showActionRankDetailSheet = false
                         showLevelSystemPage = false
@@ -1206,7 +1208,7 @@ struct ActionPageContent: View {
                     handleFocusBattleScenePhaseChange(phase)
                 }
                 .onReceive(battleTicker) { _ in
-                    tickBattleSecond()
+                    Task { await tickBattleSecond() }
                 }
         )
         let eventBound = AnyView(
@@ -1222,16 +1224,18 @@ struct ActionPageContent: View {
                     let moduleName = (payload["moduleName"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
                     let sopRowId = (payload["sopRowId"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
                     let autoStartSource = (payload["source"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-                    autoEnterFocusBattleFromInsight(
-                        forceAbyss: forceAbyss,
-                        preferredTaskId: preferredTaskId,
-                        preferredStepTitle: stepTitle,
-                        preferredMinutes: stepMinutes,
-                        monsterId: monsterId,
-                        moduleName: moduleName,
-                        sopRowId: sopRowId,
-                        autoStartSource: autoStartSource
-                    )
+                    Task {
+                        await autoEnterFocusBattleFromInsight(
+                            forceAbyss: forceAbyss,
+                            preferredTaskId: preferredTaskId,
+                            preferredStepTitle: stepTitle,
+                            preferredMinutes: stepMinutes,
+                            monsterId: monsterId,
+                            moduleName: moduleName,
+                            sopRowId: sopRowId,
+                            autoStartSource: autoStartSource
+                        )
+                    }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .insightShowActionCovenant)) { _ in
                     loadTasksIfNeeded()
@@ -1254,18 +1258,21 @@ struct ActionPageContent: View {
         return AnyView(
             eventBound
                 .onChange(of: activeTaskID) { _, newId in
-                    if gameState.currentActiveTask?.stepID != nil { return }
+                    if applicationIntent.actionGameState.currentActiveTask?.stepID != nil { return }
                     guard let id = newId,
                           let task = tasks.first(where: { $0.id == id }) else { return }
-                    gameState.startFocusTask(
-                        snapshot: ActiveFocusTaskSnapshot(
+                    Task {
+                        let accepted = await applicationIntent.startActionFocusTask(
+                            snapshot: ActiveFocusTaskSnapshot(
                             id: task.id,
                             title: task.name,
                             estimatedMinutes: normalizedTaskMinutes(task.estimatedMinutes),
                             stepID: nil,
                             stageIndex: nil
                         )
-                    )
+                        )
+                        if !accepted { focusDifficultyConvertError = "操作暂时无法安全记录，本次专注未启动。" }
+                    }
                 }
         )
     }
@@ -1305,11 +1312,13 @@ struct ActionPageContent: View {
                 let signalReason = focusSessionIsBeginnerExpedition
                     ? "新手引导专注切屏，中断了第一次行动闭环。"
                     : "主页专注切屏，中断了本次行动闭环。"
-                gameState.recordVersionUpdateSignal(
-                    troubleName: focusSessionIsBeginnerExpedition ? "新手引导专注" : "主页专注",
-                    trigger: focusSessionIsBeginnerExpedition ? "beginner_focus_screen_switch" : "home_focus_screen_switch",
-                    reason: signalReason
-                )
+                Task {
+                    _ = await applicationIntent.recordActionVersionUpdate(
+                        troubleName: focusSessionIsBeginnerExpedition ? "新手引导专注" : "主页专注",
+                        trigger: focusSessionIsBeginnerExpedition ? "beginner_focus_screen_switch" : "home_focus_screen_switch",
+                        reason: signalReason
+                    )
+                }
             }
             return
         }
@@ -1343,15 +1352,15 @@ struct ActionPageContent: View {
         showAbyssDepthInterruptOverlay = true
         focusSessionSuppressCompetitiveForBackgroundAway = true
         focusAbyssCumulativeFailActivated = true
-        gameState.recordAbyssDepthRuptureEvent()
         let name = tasks.first(where: { $0.id == activeTaskID })?.sourceTitle
             ?? tasks.first(where: { $0.id == activeTaskID })?.name
             ?? "当前烦恼"
-        gameState.recordVersionUpdateSignal(
-            troubleName: name,
-            trigger: "abyss_rupture",
-            reason: "行动页深渊中断，脚手架代价设计与现实约束不匹配。"
-        )
+        Task {
+            _ = await applicationIntent.recordActionAbyssRupture(
+                troubleName: name,
+                reason: "行动页深渊中断，脚手架代价设计与现实约束不匹配。"
+            )
+        }
         AudioServicesPlaySystemSound(1107)
     }
 
@@ -1364,7 +1373,7 @@ struct ActionPageContent: View {
         showAbyssGazeWarning = true
     }
 
-    private func tickBattleSecond() {
+    private func tickBattleSecond() async {
         guard flow == .battle, !isPaused, !focusSessionAwaitingSetup else { return }
         let sopForcesCountdown: Bool = {
             if case .sopAssistSubSegment = focusTimerSessionMode { return true }
@@ -1373,46 +1382,53 @@ struct ActionPageContent: View {
         let isCountdown = sopForcesCountdown || focusTimerUsesCountDown
 
         guard isCountdown else {
-            elapsedSeconds += 1
-            let oldLevel = gameState.level
-            let oldXP = gameState.xp
-            var leveling = LevelingState(level: oldLevel, xp: gameState.xp)
+            let oldLevel = applicationIntent.actionGameState.level
+            let oldXP = applicationIntent.actionGameState.xp
+            var leveling = LevelingState(level: oldLevel, xp: applicationIntent.actionGameState.xp)
             applyFocusXP(state: &leveling, gainedXP: 1)
-            gameState.level = leveling.level
-            gameState.xp = leveling.xp
-            gameState.noteExperienceGainedWhileCompetitiveSoftCapped(1)
+            guard await applicationIntent.applyActionFocusXP(level: leveling.level, xp: leveling.xp, gainedXP: 1) else {
+                isPaused = true
+                focusDifficultyConvertError = "操作暂时无法安全记录，专注已暂停。"
+                return
+            }
+            elapsedSeconds += 1
             if leveling.level > oldLevel {
                 let required = xpRequiredForNextLevel(level: oldLevel)
                 let gainedForDisplay = max(1, required - oldXP)
-                handleLevelUp(from: oldLevel, to: leveling.level, xpGainForDisplay: gainedForDisplay)
+                await handleLevelUp(from: oldLevel, to: leveling.level, xpGainForDisplay: gainedForDisplay)
             }
             recordOneFocusTimerSecond()
             return
         }
 
         guard remainingSeconds > 0 else { return }
+        let oldLevel = applicationIntent.actionGameState.level
+        let oldXP = applicationIntent.actionGameState.xp
+        var leveling = LevelingState(level: oldLevel, xp: applicationIntent.actionGameState.xp)
+        applyFocusXP(state: &leveling, gainedXP: 1)
+        guard await applicationIntent.applyActionFocusXP(level: leveling.level, xp: leveling.xp, gainedXP: 1) else {
+            isPaused = true
+            focusDifficultyConvertError = "操作暂时无法安全记录，专注已暂停。"
+            return
+        }
         remainingSeconds -= 1
         elapsedSeconds += 1
-        let oldLevel = gameState.level
-        let oldXP = gameState.xp
-        var leveling = LevelingState(level: oldLevel, xp: gameState.xp)
-        applyFocusXP(state: &leveling, gainedXP: 1)
-        gameState.level = leveling.level
-        gameState.xp = leveling.xp
-        gameState.noteExperienceGainedWhileCompetitiveSoftCapped(1)
         if leveling.level > oldLevel {
             let required = xpRequiredForNextLevel(level: oldLevel)
             let gainedForDisplay = max(1, required - oldXP)
-            handleLevelUp(from: oldLevel, to: leveling.level, xpGainForDisplay: gainedForDisplay)
+            await handleLevelUp(from: oldLevel, to: leveling.level, xpGainForDisplay: gainedForDisplay)
         }
 
         recordOneFocusTimerSecond()
         /// 竞技分专注部分仅在任务结算时按秒入账，避免时钟内重复计分。
         if remainingSeconds == 0 {
             if case .sopAssistSubSegment(let tid) = focusTimerSessionMode {
-                ActionSOPAssistPersistence.markActiveAtomDoneAfterFocusTimer(taskId: tid)
-                gameState.finalizeSOPStepCompletion()
-                handleSOPAssistSubSegmentFocusTimerEnded(taskId: tid)
+                guard await applicationIntent.markActiveActionSOPAtomDone(taskID: tid),
+                      await applicationIntent.finalizeActionSOPStep() else {
+                    focusDifficultyConvertError = "操作暂时无法安全记录，SOP 完成状态未改变。"
+                    return
+                }
+                await handleSOPAssistSubSegmentFocusTimerEnded(taskId: tid)
             } else if focusSessionIsBeginnerExpedition {
                 // 新手远征：满 1 分钟后点亮「完成本步」，由用户手动确认，不自动结算。
                 return
@@ -1539,7 +1555,7 @@ struct ActionPageContent: View {
         .alert("重置段位？", isPresented: $showingResetRankAlert) {
             Button("取消", role: .cancel) {}
             Button("确认重置", role: .destructive) {
-                resetRankProgress()
+                Task { await resetRankProgress() }
             }
         } message: {
             Text("将段位重置为青铜 V，并清除晋升待突破状态。")
@@ -1547,13 +1563,13 @@ struct ActionPageContent: View {
         .alert("一键清零所有核心进度？", isPresented: $showingResetAllAlert) {
             Button("取消", role: .cancel) {}
             Button("确认清零", role: .destructive) {
-                resetAllCoreProgress()
+                Task { await resetAllCoreProgress() }
             }
         } message: {
             Text("会将身价、竞技分、等级、段位恢复到最初状态。")
         }
         .onAppear {
-            gameState.refreshCurrentEnergyIfNewCalendarDay()
+            Task { _ = await applicationIntent.refreshActionEnergy() }
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
                 chestPulse = true
             }
@@ -1606,8 +1622,8 @@ struct ActionPageContent: View {
                 toLevel: celebration.toLevel,
                 xpRequiredPreviousTier: celebration.xpRequiredPreviousTier,
                 xpGain: celebration.xpGain,
-                xpInCurrentLevel: gameState.xp,
-                lifetimeTotalXP: max(totalXP, careerXpThroughLevelProgress(level: celebration.toLevel, xpTowardNextLevel: gameState.xp)),
+                xpInCurrentLevel: applicationIntent.actionGameState.xp,
+                lifetimeTotalXP: max(totalXP, careerXpThroughLevelProgress(level: celebration.toLevel, xpTowardNextLevel: applicationIntent.actionGameState.xp)),
                 xpNeededForCurrentLevel: xpRequiredForNextLevel(level: celebration.toLevel),
                 shareMessage: "我在 Life OS 升到 Lv.\(celebration.toLevel) 了！",
                 onBack: {
@@ -1620,7 +1636,6 @@ struct ActionPageContent: View {
                     levelCelebrationContext = nil
                 }
             )
-            .environmentObject(gameState)
         }
         .fullScreenCover(isPresented: $showLevelSystemPage, onDismiss: {
             if deferLevelRewardAfterLevelSystem {
@@ -1631,14 +1646,13 @@ struct ActionPageContent: View {
             }
         }) {
             ActionLevelSystemPage(scale: scale, onBack: { showLevelSystemPage = false })
-                .environmentObject(gameState)
         }
         .fullScreenCover(isPresented: $showActionRankDetailSheet) {
             ActionRankDetailPage(
                 scale: scale,
                 onBack: {
                     pendingPromotionChallengeAfterRankDetailDismiss = false
-                    if gameState.promotionEligibleForChallenge {
+                    if applicationIntent.actionGameState.promotionEligibleForChallenge {
                         userDismissedAutoPromotionRankDetailWhileEligible = true
                     }
                     showActionRankDetailSheet = false
@@ -1648,7 +1662,6 @@ struct ActionPageContent: View {
                     showActionRankDetailSheet = false
                 }
             )
-            .environmentObject(gameState)
         }
         .fullScreenCover(item: $rankPromotionCelebrationContext, onDismiss: {
             flow = .main
@@ -1673,7 +1686,6 @@ struct ActionPageContent: View {
                     flow = .main
                 }
             )
-            .environmentObject(gameState)
         }
         .fullScreenCover(isPresented: $showMainlineTaskPage) {
             ActionMainlineTaskPage(
@@ -1751,8 +1763,8 @@ struct ActionPageContent: View {
                 tasks: dailyTargetLinePickerTasks,
                 minuteRange: taskMinuteRange,
                 clampMinutes: { normalizedTaskMinutes($0) },
-                targetMinutes: $focusDailyTargetMinutes,
-                linkedTaskId: $focusDailyTargetTaskId,
+                targetMinutes: focusDailyTargetMinutesBinding,
+                linkedTaskId: focusDailyTargetTaskIDBinding,
                 onCancel: { dailyTargetLineSheetMode = nil },
                 onSave: { dailyTargetLineSheetMode = nil },
                 onEditLinkedTask: {
@@ -1769,21 +1781,22 @@ struct ActionPageContent: View {
                 scale: scale,
                 clampMinutes: { normalizedTaskMinutes($0) },
                 minutes: $pendingFocusMinutesChoice,
-                dailyTargetMinutes: $focusDailyTargetMinutes,
+                dailyTargetMinutes: focusDailyTargetMinutesBinding,
                 covenantStake: $covenantStake,
                 covenantPlannedStart: focusCovenantPlannedStartBinding,
-                phoneLockEnabled: $focusPhoneLockEnabled,
+                phoneLockEnabled: focusPhoneLockEnabledBinding,
                 onCancel: { cancelFocusSetupAndReturnHome() },
                 onStart: {
-                    gameState.abyssModeEnabled = focusPhoneLockEnabled
-                    focusSessionIsBeginnerExpedition = false
-                    applyConfirmedFocusSetup(
-                        minutes: pendingFocusMinutesChoice,
-                        countdown: true
-                    )
+                    Task {
+                        guard await applicationIntent.setActionAbyssMode(focusPhoneLockEnabled) else {
+                            focusDifficultyConvertError = "操作暂时无法安全记录，本次专注未启动。"
+                            return
+                        }
+                        focusSessionIsBeginnerExpedition = false
+                        applyConfirmedFocusSetup(minutes: pendingFocusMinutesChoice, countdown: true)
+                    }
                 }
             )
-            .environmentObject(gameState)
             .presentationDetents([.medium, .large])
             .interactiveDismissDisabled(true)
         }
@@ -1793,14 +1806,17 @@ struct ActionPageContent: View {
                 let name = tasks.first(where: { $0.id == activeTaskID })?.sourceTitle
                     ?? tasks.first(where: { $0.id == activeTaskID })?.name
                     ?? "当前烦恼"
-                gameState.recordVersionUpdateSignal(
-                    troubleName: name,
-                    trigger: "sop_need_help",
-                    reason: "用户在执行页主动上报困难，v1.0 脚手架需要升级。"
-                )
-                abyssNotifyLeftDedicatedFocusSurface()
-                if let task = activeTask {
-                    presentSOPAssistPage(for: task, returnFlow: .battle)
+                Task {
+                    guard await applicationIntent.recordActionVersionUpdate(
+                        troubleName: name,
+                        trigger: "sop_need_help",
+                        reason: "用户在执行页主动上报困难，v1.0 脚手架需要升级。"
+                    ) else {
+                        focusDifficultyConvertError = "操作暂时无法安全记录，本次版本更新未启动。"
+                        return
+                    }
+                    abyssNotifyLeftDedicatedFocusSurface()
+                    if let task = activeTask { presentSOPAssistPage(for: task, returnFlow: .battle) }
                 }
             }
         } message: {
@@ -1833,7 +1849,6 @@ struct ActionPageContent: View {
             handleFocusStepEntryCoverDismissed()
         }) {
             focusStepEntryCoverContent(scale: scale)
-                .environmentObject(gameState)
                 .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $showDeepFocusFlow) {
@@ -1848,7 +1863,6 @@ struct ActionPageContent: View {
             handleSOPAssistCoverDismissed()
         }) {
             sopAssistPage(scale: scale)
-                .environmentObject(gameState)
         }
         .overlay(alignment: .bottomLeading) {
             if flow == .main, !showFocusStepEntryCover, !showSOPAssistCover {
@@ -2089,7 +2103,7 @@ struct ActionPageContent: View {
                         showActionRankDetailSheet = true
                     } label: {
                         HStack(alignment: .center, spacing: 10 * scale) {
-                            Image(rankBadgeAsset(forRankIndex: gameState.rankIndex))
+                            Image(rankBadgeAsset(forRankIndex: applicationIntent.actionGameState.rankIndex))
                                 .renderingMode(.original)
                                 .resizable()
                                 .scaledToFit()
@@ -2338,7 +2352,7 @@ struct ActionPageContent: View {
             }
             .buttonStyle(.plain)
             Button {
-                oneTapPromoteMajorRankForPreview()
+                Task { await oneTapPromoteMajorRankForPreview() }
             } label: {
                 HStack(spacing: 6 * scale) {
                     Image(systemName: "sparkles")
@@ -2352,7 +2366,7 @@ struct ActionPageContent: View {
             }
             .buttonStyle(.plain)
             Button {
-                oneTapPromoteSubTierForPreview()
+                Task { await oneTapPromoteSubTierForPreview() }
             } label: {
                 HStack(spacing: 6 * scale) {
                     Image(systemName: "chevron.up.circle.fill")
@@ -2366,7 +2380,7 @@ struct ActionPageContent: View {
             }
             .buttonStyle(.plain)
             Button {
-                oneTapLevelUpForPreview()
+                Task { await oneTapLevelUpForPreview() }
             } label: {
                 HStack(spacing: 6 * scale) {
                     Image(systemName: "arrow.up.circle.fill")
@@ -2380,7 +2394,7 @@ struct ActionPageContent: View {
             }
             .buttonStyle(.plain)
             Button {
-                oneTapJumpToLevelForPreview(50)
+                Task { await oneTapJumpToLevelForPreview(50) }
             } label: {
                 HStack(spacing: 6 * scale) {
                     Image(systemName: "bolt.circle.fill")
@@ -2394,7 +2408,7 @@ struct ActionPageContent: View {
             }
             .buttonStyle(.plain)
             Button {
-                oneTapJumpToLevelForPreview(100)
+                Task { await oneTapJumpToLevelForPreview(100) }
             } label: {
                 HStack(spacing: 6 * scale) {
                     Image(systemName: "bolt.fill")
@@ -2437,7 +2451,7 @@ struct ActionPageContent: View {
                 .foregroundStyle(AP.textMain.opacity(0.72))
                 .fixedSize(horizontal: false, vertical: true)
             Button {
-                fillMaxCompetitiveScoreAndMilestoneCertificatesForTest()
+                Task { await fillMaxCompetitiveScoreAndMilestoneCertificatesForTest() }
             } label: {
                 Text("加满竞技分 + 里程碑凭证（测）")
                     .gameFont(.rowTitle, scale: scale)
@@ -2452,7 +2466,7 @@ struct ActionPageContent: View {
             }
             .buttonStyle(.plain)
             Button {
-                gameState.debugSetFocusDaysForPromotionCheck(366)
+                Task { _ = await applicationIntent.debugSetActionFocusDays(366) }
             } label: {
                 Text("活跃专注日设为 366（测·验王者 365 天门槛）")
                     .gameFont(.rowTitle, scale: scale)
@@ -2585,8 +2599,8 @@ struct ActionPageContent: View {
                 model: routeModel,
                 routeAdvanceToken: 0,
                 routeAdvanceStartRounds: nil,
-                routeProgressStep: expeditionSemanticStateAuthority.snapshot.routeProgressStep,
-                failedRouteNodeIndices: expeditionSemanticStateAuthority.snapshot.failedRouteNodeIndices,
+                routeProgressStep: applicationIntent.expeditionSemanticState.routeProgressStep,
+                failedRouteNodeIndices: applicationIntent.expeditionSemanticState.failedRouteNodeIndices,
                 onRouteAdvanceAnimationHandled: {
                     // Route advance bridge is intentionally disabled on the home mount.
                 },
@@ -2614,10 +2628,10 @@ struct ActionPageContent: View {
                     showActionRankDetailSheet = true
                 },
                 onLevelUpForDebug: {
-                    oneTapLevelUpForPreview()
+                    Task { await oneTapLevelUpForPreview() }
                 },
                 onPromoteMajorRankForDebug: {
-                    oneTapPromoteMajorRankForPreview()
+                    Task { await oneTapPromoteMajorRankForPreview() }
                 },
                 onOpenActionCard: {
                     showLevelSystemPage = false
@@ -2630,8 +2644,10 @@ struct ActionPageContent: View {
                     showMainlineTaskPage = true
                 },
                 onOpenAbyssMode: {
-                    gameState.abyssModeEnabled = true
-                    startExpeditionFocusFromHome()
+                    Task {
+                        guard await applicationIntent.setActionAbyssMode(true) else { return }
+                        startExpeditionFocusFromHome()
+                    }
                 },
                 onOpenDailyReview: {
                     onOpenDailyReview?()
@@ -2675,7 +2691,6 @@ struct ActionPageContent: View {
                 handleFocusCoverVictorySettlementDismissed()
             }) {
                 victorySettlementPage(scale: scale, hostedInFocusCover: true)
-                    .environmentObject(gameState)
                     .presentationBackground(.clear)
             }
             .onChange(of: showVictorySettlementInFocusCover) { _, showing in
@@ -2715,10 +2730,10 @@ struct ActionPageContent: View {
             lootCardLabels: victoryLootCardLabels,
             allChecklistStepsComplete: victoryAllChecklistStepsComplete,
             pickedCardIndex: $pickedCardIndex,
-            onPick: { pickRewardCard($0) },
+            onPick: { index in Task { await pickRewardCard(index) } },
             onFlipNow: {
                 guard pickedCardIndex == nil else { return }
-                pickRewardCard(Int.random(in: 0...2))
+                Task { await pickRewardCard(Int.random(in: 0...2)) }
             },
             onDefer: {
                 if hostedInFocusCover {
@@ -2766,7 +2781,6 @@ struct ActionPageContent: View {
                 }
             )
             .id("\(taskId)-\(focusStepUIRefreshToken)")
-            .environmentObject(gameState)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onAppear {
                 reconcileFocusStepCoinCredits(taskId: taskId)
@@ -3033,10 +3047,10 @@ struct ActionPageContent: View {
                     }
                 },
                 onSign: {
-                    beginFocusFromCovenant(signContract: true)
+                    Task { await beginFocusFromCovenant(signContract: true) }
                 },
                 onSkip: {
-                    beginFocusFromCovenant(signContract: false)
+                    Task { await beginFocusFromCovenant(signContract: false) }
                 }
             )
         } else if flow == .proofUpload {
@@ -3051,7 +3065,7 @@ struct ActionPageContent: View {
                     if shouldShowExecutionFeedbackBeforeSettlement {
                         flow = .executionFeedback
                     } else {
-                        finalizeTaskSettlement()
+                        Task { await finalizeTaskSettlement() }
                     }
                 }
             )
@@ -3060,9 +3074,9 @@ struct ActionPageContent: View {
                 scale: scale,
                 stepTitle: insightFocusCompletionContext?.stepTitle
                     ?? executionFeedbackStepTitleOverride,
-                onBack: { finalizeTaskSettlement() },
-                onSave: { finalizeTaskSettlement() },
-                onNextStep: { finalizeTaskSettlement() },
+                onBack: { Task { await finalizeTaskSettlement() } },
+                onSave: { Task { await finalizeTaskSettlement() } },
+                onNextStep: { Task { await finalizeTaskSettlement() } },
                 onReviewAdjust: { openExecutionFeedbackTacticsAdjust() }
             )
             .frame(maxWidth: .infinity, minHeight: UIScreen.main.bounds.height)
@@ -3070,12 +3084,11 @@ struct ActionPageContent: View {
             if let mid = executionFeedbackMonsterId {
                 InsightSOPTacticsAdjustView(
                     scale: scale,
-                    cognition: cognition,
+                    applicationIntent: applicationIntent,
                     monsterId: mid,
                     onBack: { flow = .executionFeedback },
-                    onAdoptNewTactics: { finalizeTaskSettlement() },
+                    onAdoptNewTactics: { Task { await finalizeTaskSettlement() } },
                     onReadjust: {
-                        cognition.openMonsterChatThread(monsterId: mid)
                         flow = .executionFeedback
                     }
                 )
@@ -3104,28 +3117,29 @@ struct ActionPageContent: View {
                 selectedMilestone: $selectedMilestone,
                 proofUploaded: $promotionProofUploaded,
                 promotionProofToken: $promotionProofToken,
-                competitiveScore: gameState.competitiveScore,
-                breakthroughFullyUnlocked: gameState.promotionEligibleForChallenge,
+                competitiveScore: applicationIntent.actionGameState.competitiveScore,
+                breakthroughFullyUnlocked: applicationIntent.actionGameState.promotionEligibleForChallenge,
                 scoreConditionReady: rankPromotionScoreReady,
                 milestoneConditionReady: rankPromotionMilestoneReady,
                 activeDaysConditionReady: rankPromotionActiveDaysReady,
                 dailyPracticeHint: rankPromotionPracticeShortfallHint,
-                rankTitle: rankDisplay(forRankIndex: gameState.rankIndex).title,
+                rankTitle: rankDisplay(forRankIndex: applicationIntent.actionGameState.rankIndex).title,
                 onBack: {
                     userDismissedAutoPromotionRankDetailWhileEligible = true
                     flow = .main
                 },
                 onConfirm: {
-                    if confirmPromotionBreakthrough() {
-                        userDismissedAutoPromotionRankDetailWhileEligible = true
-                        flow = .promotionCelebrate
-                    } else {
-                        promotionSubmitFailedReason = promotionSubmitFailureReason()
-                        showPromotionSubmitFailedAlert = true
+                    Task {
+                        if await confirmPromotionBreakthrough() {
+                            userDismissedAutoPromotionRankDetailWhileEligible = true
+                            flow = .promotionCelebrate
+                        } else {
+                            promotionSubmitFailedReason = promotionSubmitFailureReason()
+                            showPromotionSubmitFailedAlert = true
+                        }
                     }
                 }
             )
-            .environmentObject(gameState)
             .frame(maxWidth: .infinity, minHeight: UIScreen.main.bounds.height)
         } else if flow == .promotionCelebrate {
             ActionPromotionCelebratePage(
@@ -3148,7 +3162,6 @@ struct ActionPageContent: View {
                     flow = .main
                 }
             )
-            .environmentObject(gameState)
             .frame(maxWidth: .infinity, minHeight: UIScreen.main.bounds.height)
         } else {
             mainPage(scale: scale)
@@ -3201,11 +3214,11 @@ struct ActionPageContent: View {
 
     /// 将 `makeDefaultActionTasks()` 中的远征主线格式写入用户任务池（只跑一次；专治「主页仍显示旧主线/无完成标准」）。
     private func migrateExpeditionHomeCardTemplateIfNeeded() {
-        guard !UserDefaults.standard.bool(forKey: kExpeditionHomeTemplateMigrationKey) else { return }
+        guard !actionPersistence.expeditionTemplateMigrated else { return }
         guard !tasks.contains(where: isBeginnerExpeditionTask) else { return }
         let pack = makeDefaultActionTasks()
         guard let tmpl = pack.first(where: { $0.type == .mainLine }) else {
-            UserDefaults.standard.set(true, forKey: kExpeditionHomeTemplateMigrationKey)
+            actionPersistence.expeditionTemplateMigrated = true
             return
         }
 
@@ -3242,7 +3255,7 @@ struct ActionPageContent: View {
         }
 
         if changed { persistTasksIfAllowed() }
-        UserDefaults.standard.set(true, forKey: kExpeditionHomeTemplateMigrationKey)
+        actionPersistence.expeditionTemplateMigrated = true
     }
 
     /// 已加载到内存的任务里，将旧版「认知拆解 + 支线」升级为主线，与 Home 同步逻辑一致。
@@ -3386,12 +3399,12 @@ struct ActionPageContent: View {
 
         return ActionExpeditionHomeReplica.Model(
             greetingName: "远征者",
-            level: gameState.level,
-            rankIndex: gameState.rankIndex,
-            xpCurrent: gameState.xp,
+            level: applicationIntent.actionGameState.level,
+            rankIndex: applicationIntent.actionGameState.rankIndex,
+            xpCurrent: applicationIntent.actionGameState.xp,
             xpRequired: xpToNextLevel,
             actionCrystals: totalCoins,
-            energy: gameState.currentEnergy,
+            energy: applicationIntent.actionGameState.currentEnergy,
             mainGoalTitle: mainTitle.isEmpty ? "RMP Life OS 上架" : mainTitle,
             mainGoalDeadline: goalDeadline,
             mainGoalProgressPercent: progressPct,
@@ -3401,12 +3414,12 @@ struct ActionPageContent: View {
             todayCrystalsEarned: max(0, calendarFocusSecondsToday / 300),
             crystalRecords: [],
             totalCrystals: max(0, totalCoins),
-            totalRounds: FocusRoundStatsStore.totalStartedCount(),
-            consecutiveRounds: FocusRoundStatsStore.consecutiveSuccessfulCount(),
-            highestConsecutiveRounds: FocusRoundStatsStore.highestConsecutiveSuccessfulCount(),
-            consecutiveStreakRanks: FocusRoundStatsStore.rankedConsecutiveStreaks(),
-            roundHistory: FocusRoundStatsStore.roundHistory(),
-            daysWithRounds: FocusRoundStatsStore.daysWithRounds(),
+            totalRounds: applicationIntent.focusRoundViewState().totalRounds,
+            consecutiveRounds: applicationIntent.focusRoundViewState().consecutiveRounds,
+            highestConsecutiveRounds: applicationIntent.focusRoundViewState().highestConsecutiveRounds,
+            consecutiveStreakRanks: applicationIntent.focusRoundViewState().consecutiveStreakRanks,
+            roundHistory: applicationIntent.focusRoundViewState().roundHistory,
+            daysWithRounds: applicationIntent.focusRoundViewState().daysWithRounds,
             growthValue: GrowthValueStore.total(),
             effectiveActionMinutes: GrowthValueRules.effectiveMinutes(fromGrowthValue: GrowthValueStore.total()),
             actionWinRatePercent: growthRates.actionWinRatePercent,
@@ -3439,7 +3452,7 @@ struct ActionPageContent: View {
     }
 
     private var firstStepFocusTask: ActionTaskItem? {
-        let selectedID = expeditionSemanticStateAuthority.snapshot.selectedTaskID
+        let selectedID = applicationIntent.expeditionSemanticState.selectedTaskID
         if let selectedID,
            let selected = tasks.first(where: { $0.id == selectedID && $0.status != .completed })
         {
@@ -3450,9 +3463,9 @@ struct ActionPageContent: View {
     }
 
     private func reconcileFirstStepSelectedTaskIfNeeded() {
-        guard let selectedID = expeditionSemanticStateAuthority.snapshot.selectedTaskID else { return }
+        guard let selectedID = applicationIntent.expeditionSemanticState.selectedTaskID else { return }
         guard !tasks.contains(where: { $0.id == selectedID && $0.status != .completed }) else { return }
-        expeditionSemanticStateAuthority.selectFirstStepTask(id: firstStepFocusTask?.id)
+        Task { _ = await applicationIntent.selectFirstExpeditionStep(taskID: firstStepFocusTask?.id) }
     }
 
     private func firstStepDialogPresentation(for task: ActionTaskItem?) -> (title: String, subtitle: String) {
@@ -3468,7 +3481,7 @@ struct ActionPageContent: View {
 
     private func selectFirstStepTask(taskID: String) {
         guard let selected = tasks.first(where: { $0.id == taskID && $0.status != .completed }) else { return }
-        expeditionSemanticStateAuthority.selectFirstStepTask(id: selected.id)
+        Task { _ = await applicationIntent.selectFirstExpeditionStep(taskID: selected.id) }
         let minutes = mainLineSelectedFocusMinutes(for: selected)
         firstStepDurationDraft = minutes
         let presentation = firstStepDialogPresentation(for: selected)
@@ -3490,11 +3503,13 @@ struct ActionPageContent: View {
         else { return }
         let resolved = normalizedTaskMinutes(minutes)
         let task = tasks[index]
-        MainLineTaskFocusPrefsStore.save(
-            taskId: task.id,
-            source: task.source,
-            prefs: MainLineTaskFocusPrefs(levelOrder: nil, stepIndex: nil, estimatedMinutes: resolved)
-        )
+        Task {
+            _ = await applicationIntent.saveMainLineFocusPreferences(
+                taskID: task.id,
+                source: task.source,
+                preferences: MainLineTaskFocusPrefs(levelOrder: nil, stepIndex: nil, estimatedMinutes: resolved)
+            )
+        }
         tasks[index].estimatedMinutes = resolved
         persistTasks()
     }
@@ -3516,17 +3531,20 @@ struct ActionPageContent: View {
 
         let minutes = normalizedTaskMinutes(focusMinutes)
         syncTaskEstimatedMinutesForFocusEntry(taskID: task.id, minutes: minutes)
-        pendingCommittedActionRecordId = CommittedActionStore.registerConfirmedForToday(
-            taskId: task.id,
-            completionStandard: task.completionStandard
-        )
-        activeCommittedActionTaskId = task.id
-        focusRoundStartRecordedForSession = false
-        gameState.abyssModeEnabled = engageAbyss
-        focusPhoneLockEnabled = engageAbyss
-        pendingFocusMinutesChoice = minutes
-        committedFocusPlanMinutes = minutes
-        presentFocusStepEntrySurface(for: task)
+        Task {
+            guard let recordID = await applicationIntent.registerCommittedAction(
+                taskID: task.id,
+                completionStandard: task.completionStandard
+            ) else { return }
+            pendingCommittedActionRecordId = recordID
+            activeCommittedActionTaskId = task.id
+            focusRoundStartRecordedForSession = false
+            guard await applicationIntent.setActionAbyssMode(engageAbyss) else { return }
+            focusPhoneLockEnabled = engageAbyss
+            pendingFocusMinutesChoice = minutes
+            committedFocusPlanMinutes = minutes
+            presentFocusStepEntrySurface(for: task)
+        }
     }
 
     private func expeditionRoutePlanItems(for task: ActionTaskItem) -> [ActionExpeditionHomeReplica.PlanItem] {
@@ -3557,7 +3575,7 @@ struct ActionPageContent: View {
     private func triggerExpeditionRouteAdvance(fromRounds startRounds: Int) {
         showExpeditionTaskListPage = false
         selectedExpeditionListTaskID = nil
-        let visibleStartRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep
+        let visibleStartRounds = applicationIntent.expeditionSemanticState.routeProgressStep
         ActionCrystalRewardSFX.play()
         if flow == .victory || showFocusStepEntryCover || showVictorySettlementInFocusCover {
             pendingExpeditionRouteAdvanceStartRounds = visibleStartRounds
@@ -3570,32 +3588,36 @@ struct ActionPageContent: View {
     }
 
     private func performExpeditionRouteAdvance(fromRounds startRounds: Int) {
-        guard expeditionSemanticStateAuthority.advanceCurrentNodeSuccessfully(
-            expectedProgress: startRounds,
-            pathNodeCount: 9
-        ) else { return }
-        expeditionRouteAdvanceStartRounds = startRounds
-        expeditionRouteAdvanceToken += 1
-        totalCoins += 1
-        let token = expeditionRouteAdvanceToken
-        let endRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep
-        print("[ActionPageLayout] route advance animation scheduled startRounds=\(startRounds) token=\(token)")
-        print("[ActionPageLayout] collected route crystal totalCoins=\(totalCoins)")
-        postExpeditionRouteAdvanceNotification(token: token, startRounds: startRounds, endRounds: endRounds)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+        Task {
+            guard await applicationIntent.advanceCurrentExpeditionNode(
+                expectedProgress: startRounds,
+                pathNodeCount: 9
+            ) else { return }
+            expeditionRouteAdvanceStartRounds = startRounds
+            expeditionRouteAdvanceToken += 1
+            totalCoins += 1
+            let token = expeditionRouteAdvanceToken
+            let endRounds = startRounds + 1
+            print("[ActionPageLayout] route advance animation scheduled startRounds=\(startRounds) token=\(token)")
+            print("[ActionPageLayout] collected route crystal totalCoins=\(totalCoins)")
             postExpeditionRouteAdvanceNotification(token: token, startRounds: startRounds, endRounds: endRounds)
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
-            postExpeditionRouteAdvanceNotification(token: token, startRounds: startRounds, endRounds: endRounds)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+                postExpeditionRouteAdvanceNotification(token: token, startRounds: startRounds, endRounds: endRounds)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+                postExpeditionRouteAdvanceNotification(token: token, startRounds: startRounds, endRounds: endRounds)
+            }
         }
     }
 
     private func markExpeditionRouteNodeFailed() {
-        let expectedProgress = expeditionSemanticStateAuthority.snapshot.routeProgressStep
-        _ = expeditionSemanticStateAuthority.markCurrentNodeFailed(
-            expectedProgress: expectedProgress,
-            pathNodeCount: 9
-        )
+        let expectedProgress = applicationIntent.expeditionSemanticState.routeProgressStep
+        Task {
+            _ = await applicationIntent.markCurrentExpeditionNodeFailed(
+                expectedProgress: expectedProgress,
+                pathNodeCount: 9
+            )
+        }
     }
 
     private func postExpeditionRouteAdvanceNotification(token: Int, startRounds: Int, endRounds: Int) {
@@ -3764,7 +3786,7 @@ struct ActionPageContent: View {
             )
         }
 
-        let payload = ActionSOPAssistPersistence.load(taskId: task.id)
+        let payload = applicationIntent.loadActionSOP(taskID: task.id)
         let persistedSteps = payload?.steps ?? []
         let persistedStages = payload?.stages.filter {
             !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -3954,7 +3976,7 @@ struct ActionPageContent: View {
         return bases.compactMap { src in
             guard !seen.contains(src.rawValue) else { return nil }
             seen.insert(src.rawValue)
-            return (src, expeditionBlueprint.displayName(for: src))
+            return (src, applicationIntent.expeditionDisplayName(for: src))
         }
     }
 
@@ -3962,7 +3984,7 @@ struct ActionPageContent: View {
     private func expeditionTerritoryChoicesForPickersEnsuring(_ fallback: TaskItemSource?) -> [(TaskItemSource, String)] {
         var pairs = expeditionTerritoryChoicesForPickers()
         if let f = fallback, !pairs.contains(where: { $0.0 == f }) {
-            pairs.append((f, expeditionBlueprint.displayName(for: f)))
+            pairs.append((f, applicationIntent.expeditionDisplayName(for: f)))
         }
         return pairs
     }
@@ -4003,7 +4025,7 @@ struct ActionPageContent: View {
     private func addManualExpeditionListTask(name: String, lineKind: GameTaskType, territory: TaskItemSource, minutes: Int) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        let territoryLabel = expeditionBlueprint.displayName(for: territory).trimmingCharacters(in: .whitespacesAndNewlines)
+        let territoryLabel = applicationIntent.expeditionDisplayName(for: territory).trimmingCharacters(in: .whitespacesAndNewlines)
         let id = UUID().uuidString
         var row = ActionTaskItem(
             id: id,
@@ -4057,11 +4079,7 @@ struct ActionPageContent: View {
     }
 
     private func mainLineBlueprintContext(for task: ActionTaskItem) -> ExpeditionBlueprintMainLineContext? {
-        if let ctx = resolveExpeditionBlueprintMainLineContext(
-            task: task,
-            allTasks: tasks,
-            blueprintStore: expeditionBlueprint
-        ) {
+        if let ctx = applicationIntent.resolveMainLineContext(task: task, allTasks: tasks) {
             return ctx
         }
         let attached = (task.attachedCardSteps ?? [])
@@ -4076,7 +4094,7 @@ struct ActionPageContent: View {
             return []
         }()
         guard !steps.isEmpty else { return nil }
-        let territory = expeditionBlueprint.displayName(for: task.source)
+        let territory = applicationIntent.expeditionDisplayName(for: task.source)
         let levelLine = task.name.trimmingCharacters(in: .whitespacesAndNewlines)
         let options = steps.enumerated().map { idx, raw in
             ExpeditionBlueprintKeyStepOption(
@@ -4114,7 +4132,7 @@ struct ActionPageContent: View {
         for task: ActionTaskItem,
         context: ExpeditionBlueprintMainLineContext
     ) -> MainLineResolvedFocusPrefs {
-        let prefs = MainLineTaskFocusPrefsStore.load(taskId: task.id, source: context.source)
+        let prefs = applicationIntent.mainLineFocusPreferences(taskID: task.id, source: context.source)
         let levelOrder: Int = {
             if let o = prefs?.levelOrder, context.levelOption(for: o) != nil { return o }
             return context.defaultLevelOrder
@@ -4151,15 +4169,17 @@ struct ActionPageContent: View {
             return min(max(0, stepIndex), max(0, lvl.keyStepOptions.count - 1))
         }()
         let m = normalizedTaskMinutes(minutes)
-        MainLineTaskFocusPrefsStore.save(
-            taskId: task.id,
-            source: context.source,
-            prefs: MainLineTaskFocusPrefs(
-                levelOrder: lvlOrder,
-                stepIndex: stepIdx,
-                estimatedMinutes: m
+        Task {
+            _ = await applicationIntent.saveMainLineFocusPreferences(
+                taskID: task.id,
+                source: context.source,
+                preferences: MainLineTaskFocusPrefs(
+                    levelOrder: lvlOrder,
+                    stepIndex: stepIdx,
+                    estimatedMinutes: m
+                )
             )
-        )
+        }
         if let tIdx = tasks.firstIndex(where: { $0.id == task.id }) {
             tasks[tIdx].estimatedMinutes = m
             if let lvl, stepIdx < lvl.keyStepOptions.count {
@@ -4186,11 +4206,7 @@ struct ActionPageContent: View {
             )
         }
 
-        if let detail = resolveExpeditionBlueprintMainLineDetail(
-            task: task,
-            allTasks: tasks,
-            blueprintStore: expeditionBlueprint
-        ) {
+        if let detail = applicationIntent.resolveMainLineDetail(task: task, allTasks: tasks) {
             return MainLineTaskDetailSnapshot(
                 territory: detail.territory,
                 currentStage: detail.currentStage,
@@ -4200,7 +4216,7 @@ struct ActionPageContent: View {
             )
         }
 
-        let territory = expeditionBlueprint.displayName(for: task.source)
+        let territory = applicationIntent.expeditionDisplayName(for: task.source)
         let minutes = expeditionRouteEstimatedMinutes(
             order: 1,
             level: ExpeditionGeneratedLevel(
@@ -4229,7 +4245,7 @@ struct ActionPageContent: View {
 
     private func cognitionTaskProgress(for task: ActionTaskItem) -> CognitionTaskProgressSnapshot? {
         guard task.source == .cognitionBreakdown else { return nil }
-        guard let payload = ActionSOPAssistPersistence.load(taskId: task.id), !payload.steps.isEmpty else {
+        guard let payload = applicationIntent.loadActionSOP(taskID: task.id), !payload.steps.isEmpty else {
             return CognitionTaskProgressSnapshot(doneCount: 0, totalCount: 0, nextStep: nil, moduleTag: task.attachedModuleTag ?? "未分组")
         }
         let done = payload.steps.filter { $0.status == .done }.count
@@ -4264,8 +4280,7 @@ struct ActionPageContent: View {
 
     /// 认知库「装配」等路径直接写入 `action_tasks_v2` 时，与本页内存数组同步。
     private func reloadTasksFromSharedStore() {
-        let raw = UserDefaults.standard.string(forKey: TaskViewModel.storageKey)
-            ?? tasksStore
+        let raw = applicationIntent.actionViewState.tasksStore
         guard !raw.isEmpty,
               let data = raw.data(using: .utf8),
               let decoded = try? JSONDecoder().decode([ActionTaskItem].self, from: data),
@@ -4282,7 +4297,7 @@ struct ActionPageContent: View {
 
     /// 去掉完成标准里已不再展示的旧话术（与用户当前稿一致）。
     private func sanitizeCompletionStandardDeadDataPhraseIfNeeded() {
-        guard !UserDefaults.standard.bool(forKey: kCompletionStandardDeadDataPhraseStrippedKey) else { return }
+        guard !actionPersistence.completionStandardSanitized else { return }
         let removals = ["。而且这些不能是死数据死信息", "而且这些不能是死数据死信息"]
         var changed = false
         for i in tasks.indices {
@@ -4300,7 +4315,7 @@ struct ActionPageContent: View {
             changed = true
         }
         if changed { persistTasksIfAllowed() }
-        UserDefaults.standard.set(true, forKey: kCompletionStandardDeadDataPhraseStrippedKey)
+        actionPersistence.completionStandardSanitized = true
     }
 
     /// 从「已完成任务详情」恢复草稿并直接进入子步骤专注倒计时。
@@ -4310,8 +4325,8 @@ struct ActionPageContent: View {
         globalStepIndex: Int,
         segmentMinutes: Int
     ) {
-        let resolved = ActionCompletedTaskSOPSnapshot.load(taskId: taskId)
-            ?? ActionSOPAssistPersistence.load(taskId: taskId)
+        let resolved = applicationIntent.loadCompletedActionSOP(taskID: taskId)
+            ?? applicationIntent.loadActionSOP(taskID: taskId)
             ?? ActionSOPAssistPersistedPayload(
                 stages: ["整任务交付"],
                 stageIDs: ["stage-whole"],
@@ -4338,7 +4353,7 @@ struct ActionPageContent: View {
         p.steps[globalStepIndex].status = .active
         let routing = CompletedTaskFlowModel(payload: p, stageBrowseOverride: nil)
         p.selectedStageFilterIndex = routing.stageIndexContaining(globalStep: globalStepIndex)
-        ActionSOPAssistPersistence.save(taskId: taskId, p)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: p) }
 
         guard let tidx = tasks.firstIndex(where: { $0.id == taskId && $0.status == .completed }) else { return }
         for i in tasks.indices where tasks[i].status == .inProgress {
@@ -4366,7 +4381,7 @@ struct ActionPageContent: View {
         showAbyssDepthInterruptOverlay = false
         focusSessionSuppressCompetitiveForBackgroundAway = false
         focusSessionIsBeginnerExpedition = false
-        focusAbyssEngagedForSession = gameState.abyssModeEnabled
+        focusAbyssEngagedForSession = applicationIntent.actionGameState.abyssModeEnabled
         focusAbyssCumulativeFailActivated = false
         if focusAbyssEngagedForSession {
             FocusEngine.beginAbyssSession(taskId: taskId)
@@ -4481,24 +4496,18 @@ struct ActionPageContent: View {
     }
 
     private func loadFocusStepCreditedIndices(taskId: String) -> Set<Int> {
-        let stored = UserDefaults.standard.array(forKey: focusStepCreditedCoinsKey(taskId: taskId)) as? [Int] ?? []
-        return Set(stored)
+        applicationIntent.focusStepCreditedIndices(taskID: taskId)
     }
 
     private func markFocusStepCoinCredited(taskId: String, stepIndex: Int) {
         var credited = loadFocusStepCreditedIndices(taskId: taskId)
         credited.insert(stepIndex)
-        try? LegacyRuntimeBoundary.send(
-            .setIntegerArray(
-                Array(credited).sorted(),
-                key: focusStepCreditedCoinsKey(taskId: taskId)
-            )
-        )
+        Task { _ = await applicationIntent.markFocusStepCoinCredited(taskID: taskId, indices: credited) }
     }
 
     /// 已完成步骤补发金币（每步仅一次），避免动画中断或页面刷新导致漏记。
     private func reconcileFocusStepCoinCredits(taskId: String) {
-        guard let payload = ActionSOPAssistPersistence.load(taskId: taskId) else { return }
+        guard let payload = applicationIntent.loadActionSOP(taskID: taskId) else { return }
         var credited = loadFocusStepCreditedIndices(taskId: taskId)
         var didCredit = false
         for (idx, step) in payload.steps.enumerated() where step.status == .done {
@@ -4536,7 +4545,7 @@ struct ActionPageContent: View {
     }
 
     private func focusStepDisplayContext(taskId: String, task: ActionTaskItem) -> ActionFocusStepDisplayContext {
-        if let payload = ActionSOPAssistPersistence.load(taskId: taskId),
+        if let payload = applicationIntent.loadActionSOP(taskID: taskId),
            !payload.steps.isEmpty {
             let steps = payload.steps
             let activeIdx = steps.firstIndex(where: { $0.status == .active })
@@ -4633,7 +4642,7 @@ struct ActionPageContent: View {
     }
 
     private func focusStepMapDisplayContext(taskId: String, task: ActionTaskItem) -> ActionFocusStepMapDisplayContext {
-        let snap = expeditionBlueprint.snapshot(for: task.source)
+        let snap = applicationIntent.expeditionSnapshot(for: task.source)
         let levels = snap.generatedLevels.sorted { $0.order < $1.order }
         let chapterTotal = max(8, levels.count)
 
@@ -4706,7 +4715,7 @@ struct ActionPageContent: View {
 
     /// 各步均已插旗领币或持久化已全部 `.done` 时，对齐持久化并刷新步进页 context。
     private func syncFocusStepCompletionState(taskId: String, task: ActionTaskItem) {
-        if let payload = ActionSOPAssistPersistence.load(taskId: taskId), !payload.steps.isEmpty {
+        if let payload = applicationIntent.loadActionSOP(taskID: taskId), !payload.steps.isEmpty {
             let credited = loadFocusStepCreditedIndices(taskId: taskId)
             let allCredited = payload.steps.indices.allSatisfy { credited.contains($0) }
             let allDone = payload.steps.allSatisfy { $0.status == .done }
@@ -4722,7 +4731,7 @@ struct ActionPageContent: View {
     private func completeFocusEntryStep(taskId: String, stepIndex: Int, sessionElapsedSeconds: Int) {
         guard stepIndex >= 0 else { return }
 
-        guard var payload = ActionSOPAssistPersistence.load(taskId: taskId),
+        guard var payload = applicationIntent.loadActionSOP(taskID: taskId),
               stepIndex < payload.steps.count
         else {
             guard stepIndex == 0,
@@ -4746,7 +4755,7 @@ struct ActionPageContent: View {
         if let nextIdx = payload.steps.indices.first(where: { payload.steps[$0].status != .done }) {
             payload.steps[nextIdx].status = .active
         }
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
         creditFocusStepCompletion(
             taskId: taskId,
             stepIndex: stepIndex,
@@ -4791,20 +4800,20 @@ struct ActionPageContent: View {
 
     /// 步进页已全部点亮时，将持久化清单步骤统一写为 `.done`（避免点击进入结算无响应）。
     private func forceAllFocusStepsDoneInPersistence(taskId: String) {
-        guard var payload = ActionSOPAssistPersistence.load(taskId: taskId),
+        guard var payload = applicationIntent.loadActionSOP(taskID: taskId),
               !payload.steps.isEmpty
         else { return }
         guard !payload.steps.allSatisfy({ $0.status == .done }) else { return }
         for i in payload.steps.indices {
             payload.steps[i].status = .done
         }
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
         focusStepStatusesRevision += 1
         focusStepUIRefreshToken += 1
     }
 
     private func makeRecoveredFocusStepSettlementTask(taskId: String) -> ActionTaskItem? {
-        guard let payload = ActionSOPAssistPersistence.load(taskId: taskId),
+        guard let payload = applicationIntent.loadActionSOP(taskID: taskId),
               !payload.steps.isEmpty
         else { return nil }
 
@@ -4896,7 +4905,7 @@ struct ActionPageContent: View {
             return
         }
 
-        if let payload = ActionSOPAssistPersistence.load(taskId: taskId),
+        if let payload = applicationIntent.loadActionSOP(taskID: taskId),
            !payload.steps.isEmpty,
            payload.steps.allSatisfy({ $0.status == .done })
         {
@@ -4918,7 +4927,7 @@ struct ActionPageContent: View {
 
     /// 沙滩步进 UI 已全部点亮但持久化未同步为 `.done` 时，对齐后再允许进入结算。
     private func reconcileFocusStepPersistenceAllDoneIfNeeded(taskId: String, task: ActionTaskItem) {
-        guard var payload = ActionSOPAssistPersistence.load(taskId: taskId),
+        guard var payload = applicationIntent.loadActionSOP(taskID: taskId),
               !payload.steps.isEmpty,
               !payload.steps.allSatisfy({ $0.status == .done })
         else { return }
@@ -4934,14 +4943,14 @@ struct ActionPageContent: View {
         for i in payload.steps.indices {
             payload.steps[i].status = .done
         }
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
         focusStepStatusesRevision += 1
         focusStepUIRefreshToken += 1
     }
 
     /// 清单步进页：各步已插旗领币但持久化仍有个别未 `.done` 时，对齐后再允许进入结算。
     private func forceFocusStepsPersistedDoneFromCredits(taskId: String) {
-        guard var payload = ActionSOPAssistPersistence.load(taskId: taskId),
+        guard var payload = applicationIntent.loadActionSOP(taskID: taskId),
               !payload.steps.isEmpty,
               !payload.steps.allSatisfy({ $0.status == .done })
         else { return }
@@ -4952,7 +4961,7 @@ struct ActionPageContent: View {
         for i in payload.steps.indices {
             payload.steps[i].status = .done
         }
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
         focusStepStatusesRevision += 1
     }
 
@@ -4960,7 +4969,7 @@ struct ActionPageContent: View {
         focusDifficultyStepIndex = max(0, stepIndex)
         activeTaskID = taskId
         sopHelpReturnFlow = .focusStepEntry
-        if let payload = ActionSOPAssistPersistence.load(taskId: taskId) {
+        if let payload = applicationIntent.loadActionSOP(taskID: taskId) {
             focusDifficultyCoachMessages = payload.coachMessages
         } else {
             focusDifficultyCoachMessages = []
@@ -4998,13 +5007,13 @@ struct ActionPageContent: View {
     }
 
     private func persistFocusCoachMessages(taskId: String) {
-        guard var payload = ActionSOPAssistPersistence.load(taskId: taskId) else { return }
+        guard var payload = applicationIntent.loadActionSOP(taskID: taskId) else { return }
         payload.coachMessages = focusDifficultyCoachMessages
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
     }
 
     private func focusCoachStepContext(taskId: String, stepIndex: Int, task: ActionTaskItem) -> (oneBased: Int, total: Int, title: String) {
-        if let payload = ActionSOPAssistPersistence.load(taskId: taskId), !payload.steps.isEmpty {
+        if let payload = applicationIntent.loadActionSOP(taskID: taskId), !payload.steps.isEmpty {
             let idx = min(max(0, stepIndex), payload.steps.count - 1)
             return (idx + 1, payload.steps.count, payload.steps[idx].title)
         }
@@ -5025,7 +5034,7 @@ struct ActionPageContent: View {
     private func runFocusCoachStreamingTurn(task: ActionTaskItem, taskId: String) async {
         guard let lastUser = focusDifficultyCoachMessages.last, lastUser.role == .user else { return }
         let prior = Array(focusDifficultyCoachMessages.dropLast())
-        let payload = ActionSOPAssistPersistence.load(taskId: taskId)
+        let payload = applicationIntent.loadActionSOP(taskID: taskId)
         let stages = payload?.stages ?? []
         let stepTitles = payload?.steps.map(\.title) ?? focusStepDisplayContext(taskId: taskId, task: task).stepTitles
         let ctx = focusCoachStepContext(taskId: taskId, stepIndex: focusDifficultyStepIndex, task: task)
@@ -5074,7 +5083,7 @@ struct ActionPageContent: View {
         focusDifficultyIsConverting = true
         focusDifficultyConvertError = nil
         let taskLabel = task.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "当前任务" : task.name
-        let payload = ActionSOPAssistPersistence.load(taskId: taskId)
+        let payload = applicationIntent.loadActionSOP(taskID: taskId)
         let workflowStages: [SOPAssistStageDescriptor] = (payload?.stages ?? []).enumerated().map { idx, name in
             let sid: String = {
                 if let payload, idx < payload.stageIDs.count {
@@ -5120,7 +5129,7 @@ struct ActionPageContent: View {
         replacementStages: [SOPAssistStageDescriptor]?
     ) {
         guard !atoms.isEmpty else { return }
-        guard var payload = ActionSOPAssistPersistence.load(taskId: taskId) else { return }
+        guard var payload = applicationIntent.loadActionSOP(taskID: taskId) else { return }
 
         if let rep = replacementStages, !rep.isEmpty, payload.stages.isEmpty {
             payload.stages = rep.map(\.name)
@@ -5188,12 +5197,12 @@ struct ActionPageContent: View {
 
         payload.detailedSOPWorkspaceUnlocked = true
         payload.coachMessages = focusDifficultyCoachMessages
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
     }
 
     /// 进入专注入口前：若无进行中子步，则激活第一条未完成子步。
     private func ensureActiveSOPAssistStepForFocus(taskId: String) {
-        guard var payload = ActionSOPAssistPersistence.load(taskId: taskId),
+        guard var payload = applicationIntent.loadActionSOP(taskID: taskId),
               payload.detailedSOPWorkspaceUnlocked,
               !payload.steps.isEmpty else { return }
         if payload.steps.contains(where: { $0.status == .active }) { return }
@@ -5201,7 +5210,7 @@ struct ActionPageContent: View {
         for i in payload.steps.indices where payload.steps[i].status != .done {
             payload.steps[i].status = (i == next) ? .active : .todo
         }
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
     }
 
     private func beginFocusFromStepEntryPage() {
@@ -5228,16 +5237,15 @@ struct ActionPageContent: View {
         flow = .battle
     }
 
-    private func postInsightFocusStepCompletedIfNeeded() {
-        guard let ctx = insightFocusCompletionContext else { return }
+    private func postInsightFocusStepCompletedIfNeeded() async -> Bool {
+        guard let ctx = insightFocusCompletionContext else { return true }
         let actualMinutes = max(1, Int((Double(max(0, elapsedSeconds)) / 60.0).rounded()))
         if !ctx.moduleName.isEmpty, !ctx.stepTitle.isEmpty {
-            var dict = CognitionViewModel.loadModuleCompletionsDict()
-            let key = CognitionViewModel.moduleCompletionKey(moduleName: ctx.moduleName, stepText: ctx.stepTitle)
-            var steps = Set(dict[ctx.monsterId] ?? [])
-            steps.insert(key)
-            dict[ctx.monsterId] = Array(steps)
-            CognitionViewModel.saveModuleCompletionsDict(dict)
+            guard await applicationIntent.recordActionModuleCompletion(
+                monsterID: ctx.monsterId,
+                moduleName: ctx.moduleName,
+                stepTitle: ctx.stepTitle
+            ) else { return false }
         }
         NotificationCenter.default.post(name: .insightSOPModuleStepCompleted, object: ctx.monsterId)
         NotificationCenter.default.post(
@@ -5251,10 +5259,11 @@ struct ActionPageContent: View {
                 "sopRowId": ctx.sopRowId ?? "",
             ] as [String: Any]
         )
+        return true
     }
 
     private func focusMicroTitleForVictory(taskId: String, preferredStepIndex: Int? = nil) -> String? {
-        guard let payload = ActionSOPAssistPersistence.load(taskId: taskId) else { return nil }
+        guard let payload = applicationIntent.loadActionSOP(taskID: taskId) else { return nil }
         if let idx = preferredStepIndex, payload.steps.indices.contains(idx) {
             let t = payload.steps[idx].title.trimmingCharacters(in: .whitespacesAndNewlines)
             if !t.isEmpty { return t }
@@ -5266,12 +5275,12 @@ struct ActionPageContent: View {
         return nil
     }
 
-    private func applyVictoryEconomyForTask(at idx: Int, grantTaskBaseXP: Bool = true) {
+    private func applyVictoryEconomyForTask(at idx: Int, grantTaskBaseXP: Bool = true) async -> Bool {
         let taskType = tasks[idx].type
         let comboMultiplier = 1.0 + Double(elapsedSeconds / 600) * 0.1
         let secs = max(0, elapsedSeconds)
         let baseXP = xpReward(taskType: taskType)
-        let privilege = privileges(forRankIndex: gameState.rankIndex, accumulatedActiveDays: gameState.accumulatedActiveDays)
+        let privilege = privileges(forRankIndex: applicationIntent.actionGameState.rankIndex, accumulatedActiveDays: applicationIntent.actionGameState.accumulatedActiveDays)
         victoryFocusElapsedSeconds = secs
         victoryComboMultiplier = comboMultiplier
         victorySessionCoinsEarned = Int(Double(secs) * 0.5 * comboMultiplier)
@@ -5283,14 +5292,16 @@ struct ActionPageContent: View {
         victoryLootSettlementXpBurst = xpBurstTotal
         totalXP += xpBurstTotal
         totalCoins += Int(Double(elapsedSeconds) * 0.5 * comboMultiplier)
-        competitiveSettlementResult = gameState.settleCompetitiveScoreFromTaskCompletion(
+        guard let settlement = await applicationIntent.settleActionTask(
             taskType: taskType,
             elapsedSeconds: elapsedSeconds,
             taskDifficulty: tasks[idx].difficulty,
             suppressCompetitivePointsForBackgroundAway: focusSessionSuppressCompetitiveForBackgroundAway,
             abyssCumulativeDepthForfeit: focusAbyssCumulativeFailActivated
-        )
-        gameState.recordEngagementForHighRankDecayWatch()
+        ) else { return false }
+        competitiveSettlementResult = settlement
+        guard await applicationIntent.recordActionEngagement() else { return false }
+        return true
     }
 
     private func presentVictoryForFocusSession(
@@ -5299,20 +5310,24 @@ struct ActionPageContent: View {
         resumeFlow: Flow,
         blueprintHonorLines: [String]? = nil,
         grantTaskBaseXP: Bool = false
-    ) {
+    ) async {
         guard tasks.indices.contains(idx) else {
             flow = .main
             return
         }
         let settledTask = tasks[idx]
-        applyVictoryEconomyForTask(at: idx, grantTaskBaseXP: grantTaskBaseXP)
+        guard await applyVictoryEconomyForTask(at: idx, grantTaskBaseXP: grantTaskBaseXP) else {
+            focusDifficultyConvertError = "操作暂时无法安全记录，任务未结算。"
+            return
+        }
         victoryTaskPopupSummary = makeActionTaskLivePopupSummary(
             task: settledTask,
             plannedMinutes: committedFocusPlanMinutes,
             elapsedSeconds: elapsedSeconds,
             settlementResult: competitiveSettlementResult,
             blueprintHonorLines: blueprintHonorLines,
-            focusCompletedMicroTitle: focusMicroTitle
+            focusCompletedMicroTitle: focusMicroTitle,
+            sopPayload: applicationIntent.loadActionSOP(taskID: settledTask.id)
         )
         victoryLootCardLabels = makeVictoryLootCardLabels(for: settledTask, focusStepTitle: focusMicroTitle)
         victoryResumeFlow = resumeFlow
@@ -5346,14 +5361,15 @@ struct ActionPageContent: View {
             elapsedSeconds: secs,
             settlementResult: nil,
             blueprintHonorLines: nil,
-            focusCompletedMicroTitle: focusMicroTitle
+            focusCompletedMicroTitle: focusMicroTitle,
+            sopPayload: applicationIntent.loadActionSOP(taskID: settledTask.id)
         )
         victoryLootCardLabels = makeVictoryLootCardLabels(for: settledTask, focusStepTitle: focusMicroTitle)
         victoryResumeFlow = .main
         pickedCardIndex = nil
         abyssNotifyLeftDedicatedFocusSurface()
         prepareVictorySettlementChromeForPresentation()
-        let routeAdvanceStartRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep
+        let routeAdvanceStartRounds = applicationIntent.expeditionSemanticState.routeProgressStep
         triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)
         flow = .victory
         reassertActionOverlayChromeAfterPresentation()
@@ -5405,19 +5421,22 @@ struct ActionPageContent: View {
     }
 
     /// SOP 子步骤倒计时结束：走胜利页（小胜利 → 战利品 → 三选一）；全部完成则整任务结算。
-    private func handleSOPAssistSubSegmentFocusTimerEnded(taskId: String) {
-        postInsightFocusStepCompletedIfNeeded()
+    private func handleSOPAssistSubSegmentFocusTimerEnded(taskId: String) async {
+        guard await postInsightFocusStepCompletedIfNeeded() else {
+            focusDifficultyConvertError = "操作暂时无法安全记录，步骤完成状态未改变。"
+            return
+        }
         focusTimerSessionMode = .wholeTask
         activeTaskID = taskId
 
-        if let payload = ActionSOPAssistPersistence.load(taskId: taskId),
+        if let payload = applicationIntent.loadActionSOP(taskID: taskId),
            payload.steps.allSatisfy({ $0.status == .done })
         {
             victoryAllChecklistStepsComplete = true
             victoryResumeFlow = .main
             let total = max(1, payload.steps.count)
             prepareVictorySettlementChromeForPresentation()
-            finalizeTaskSettlement(focusStepVictoryTitle: "全部 \(total) 项清单")
+            await finalizeTaskSettlement(focusStepVictoryTitle: "全部 \(total) 项清单")
             if flow != .victory {
                 flow = .victory
             }
@@ -5431,7 +5450,7 @@ struct ActionPageContent: View {
             return
         }
         let micro = focusMicroTitleForVictory(taskId: taskId)
-        presentVictoryForFocusSession(
+        await presentVictoryForFocusSession(
             taskIndex: idx,
             focusMicroTitle: micro,
             resumeFlow: .focusStepEntry
@@ -5446,7 +5465,7 @@ struct ActionPageContent: View {
     ) {
         let totalSteps = max(
             1,
-            ActionSOPAssistPersistence.load(taskId: taskId)?.steps.count ?? 0
+            applicationIntent.loadActionSOP(taskID: taskId)?.steps.count ?? 0
         )
         victoryAllChecklistStepsComplete = true
         victoryResumeFlow = .main
@@ -5457,7 +5476,7 @@ struct ActionPageContent: View {
         /// 清单全完成走标准胜利结算；勿消费远征「分步累计时长」pending，否则会误判时长不足而回主页。
         ExpeditionStepFocusBridge.clearPending()
         prepareVictorySettlementChromeForPresentation()
-        finalizeTaskSettlement(focusStepVictoryTitle: "全部 \(totalSteps) 项清单")
+        Task { await finalizeTaskSettlement(focusStepVictoryTitle: "全部 \(totalSteps) 项清单") }
         showVictorySettlementInFocusCover = true
         if flow != .victory {
             flow = .victory
@@ -5489,7 +5508,7 @@ struct ActionPageContent: View {
             insightFocusCompletionContext = nil
         }
 
-        if var payload = ActionSOPAssistPersistence.load(taskId: taskId) {
+        if var payload = applicationIntent.loadActionSOP(taskID: taskId) {
             for i in payload.steps.indices where payload.steps[i].status == .active {
                 payload.steps[i].status = .todo
             }
@@ -5497,7 +5516,7 @@ struct ActionPageContent: View {
                 payload.steps[activeIdx].status = .active
                 payload.selectedStageFilterIndex = max(0, payload.stageIDs.firstIndex(of: payload.steps[activeIdx].belongsToStageID ?? "") ?? 0)
             }
-            ActionSOPAssistPersistence.save(taskId: taskId, payload)
+            Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
         }
         flow = .covenant
     }
@@ -5612,14 +5631,17 @@ struct ActionPageContent: View {
         moduleName: String? = nil,
         sopRowId: String? = nil,
         autoStartSource: String? = nil
-    ) {
+    ) async {
         suppressAutoPromotionRankDetailAfterTabAppear = true
         showActionRankDetailSheet = false
         loadTasksIfNeeded()
         if tasks.isEmpty { return }
         // 签订契约 => 深渊模式；不签约直开 => 沉浸模式（关闭深渊）。
         let isBeginnerExpedition = autoStartSource == "beginner_expedition"
-        gameState.abyssModeEnabled = forceAbyss || isBeginnerExpedition
+        guard await applicationIntent.setActionAbyssMode(forceAbyss || isBeginnerExpedition) else {
+            focusDifficultyConvertError = "操作暂时无法安全记录，本次专注未启动。"
+            return
+        }
 
         let candidateId: String? = {
             let tid = preferredTaskId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -5660,28 +5682,45 @@ struct ActionPageContent: View {
         } else {
             insightFocusCompletionContext = nil
         }
-        if let task = tasks.first(where: { $0.id == id }), gameState.currentActiveTask == nil {
+        if let task = tasks.first(where: { $0.id == id }), applicationIntent.actionGameState.currentActiveTask == nil {
             let resolvedStepID: UUID? = {
                 let raw = (sopRowId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 return UUID(uuidString: raw)
             }()
             let resolvedStageIndex: Int? = resolvedStepID == nil
                 ? nil
-                : max(0, gameState.currentTaskSOP?.currentStageIndex ?? 0)
+                : max(0, applicationIntent.actionGameState.currentTaskSOP?.currentStageIndex ?? 0)
             if let mid = monsterId?.trimmingCharacters(in: .whitespacesAndNewlines),
                !mid.isEmpty,
                let sid = resolvedStepID {
-                gameState.activeStepPointer = (monsterID: mid, stepID: sid)
+                guard await applicationIntent.startActionFocusTask(
+                    snapshot: ActiveFocusTaskSnapshot(
+                        id: task.id,
+                        title: task.name,
+                        estimatedMinutes: seedMinutes,
+                        stepID: resolvedStepID,
+                        stageIndex: resolvedStageIndex
+                    ),
+                    monsterID: mid,
+                    stepID: sid
+                ) else {
+                    focusDifficultyConvertError = "操作暂时无法安全记录，本次专注未启动。"
+                    return
+                }
+            } else {
+                guard await applicationIntent.startActionFocusTask(
+                    snapshot: ActiveFocusTaskSnapshot(
+                        id: task.id,
+                        title: task.name,
+                        estimatedMinutes: seedMinutes,
+                        stepID: resolvedStepID,
+                        stageIndex: resolvedStageIndex
+                    )
+                ) else {
+                    focusDifficultyConvertError = "操作暂时无法安全记录，本次专注未启动。"
+                    return
+                }
             }
-            gameState.startFocusTask(
-                snapshot: ActiveFocusTaskSnapshot(
-                    id: task.id,
-                    title: task.name,
-                    estimatedMinutes: seedMinutes,
-                    stepID: resolvedStepID,
-                    stageIndex: resolvedStageIndex
-                )
-            )
         }
         applyConfirmedFocusSetup(minutes: seedMinutes, countdown: isBeginnerExpedition ? true : focusPrefStoresCountdown)
         focusSessionIsBeginnerExpedition = isBeginnerExpedition
@@ -5727,7 +5766,7 @@ struct ActionPageContent: View {
             coachMessages: [],
             remainingStageRenameAdjustments: 3
         )
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
     }
 
     private func upsertInsightFocusTask(title: String, minutes: Int?) -> String {
@@ -5760,7 +5799,7 @@ struct ActionPageContent: View {
         return new.id
     }
 
-    private func beginFocusFromCovenant(signContract: Bool) {
+    private func beginFocusFromCovenant(signContract: Bool) async {
         loadTasksIfNeeded()
         if activeTask == nil {
             let candidateId: String? = {
@@ -5772,14 +5811,17 @@ struct ActionPageContent: View {
                 startTask(id)
             }
         }
-        gameState.abyssModeEnabled = signContract
+        guard await applicationIntent.setActionAbyssMode(signContract) else {
+            focusDifficultyConvertError = "操作暂时无法安全记录，本次专注未启动。"
+            return
+        }
         let m = max(1, covenantPendingMinutes)
         battleEnteredBackgroundAt = nil
         showFocusBackgroundInterruptOverlay = false
         showAbyssDepthInterruptOverlay = false
         focusSessionSuppressCompetitiveForBackgroundAway = false
         focusSessionIsBeginnerExpedition = false
-        focusAbyssEngagedForSession = gameState.abyssModeEnabled
+        focusAbyssEngagedForSession = signContract
         if let tid = activeTask?.id, !tid.isEmpty, focusAbyssEngagedForSession {
             FocusEngine.beginAbyssSession(taskId: tid)
         } else {
@@ -5827,7 +5869,7 @@ struct ActionPageContent: View {
         battleEnteredBackgroundAt = nil
         showFocusBackgroundInterruptOverlay = false
         showAbyssDepthInterruptOverlay = false
-        focusAbyssEngagedForSession = gameState.abyssModeEnabled
+        focusAbyssEngagedForSession = applicationIntent.actionGameState.abyssModeEnabled
         if let tid = activeTaskID, focusAbyssEngagedForSession {
             FocusEngine.beginAbyssSession(taskId: tid)
         } else {
@@ -5838,7 +5880,7 @@ struct ActionPageContent: View {
     private func markActiveCommitmentFormallyStarted() {
         guard !focusRoundStartRecordedForSession else { return }
         if let recordID = pendingCommittedActionRecordId {
-            CommittedActionStore.markFormallyStarted(recordId: recordID)
+            Task { _ = await applicationIntent.markCommittedActionStarted(recordID: recordID) }
         }
         recordFocusRoundSessionStartedIfNeeded()
         patchFocusRoundTaskTitleIfNeeded()
@@ -5846,10 +5888,11 @@ struct ActionPageContent: View {
 
     private func markActiveCommitmentCanceledBeforeStartIfNeeded() {
         guard !focusRoundStartRecordedForSession else { return }
-        if let recordID = pendingCommittedActionRecordId {
-            _ = CommittedActionStore.markCanceledBeforeStart(recordId: recordID)
-        } else if let taskID = activeCommittedActionTaskId {
-            _ = CommittedActionStore.markCanceledBeforeStart(taskId: taskID)
+        Task {
+            _ = await applicationIntent.cancelCommittedActionBeforeStart(
+                recordID: pendingCommittedActionRecordId,
+                taskID: activeCommittedActionTaskId
+            )
         }
         pendingCommittedActionRecordId = nil
         activeCommittedActionTaskId = nil
@@ -5858,11 +5901,13 @@ struct ActionPageContent: View {
     private func recordFocusRoundSessionStartedIfNeeded() {
         guard !focusRoundStartRecordedForSession else { return }
         focusRoundStartRecordedForSession = true
-        FocusRoundStatsStore.recordSessionStarted(
-            taskTitle: activeFocusRoundTaskTitle(),
-            plannedMinutes: committedFocusPlanMinutes,
-            isAbyssContract: focusAbyssEngagedForSession || gameState.abyssModeEnabled
-        )
+        Task {
+            _ = await applicationIntent.recordFocusRoundStarted(
+                taskTitle: activeFocusRoundTaskTitle(),
+                plannedMinutes: committedFocusPlanMinutes,
+                isAbyssContract: focusAbyssEngagedForSession || applicationIntent.actionGameState.abyssModeEnabled
+            )
+        }
     }
 
     private func activeFocusRoundTaskTitle() -> String {
@@ -5880,20 +5925,23 @@ struct ActionPageContent: View {
     private func patchFocusRoundTaskTitleIfNeeded() {
         let title = activeFocusRoundTaskTitle()
         guard !title.isEmpty else { return }
-        FocusRoundStatsStore.patchLatestSessionTaskTitle(
-            title,
-            plannedMinutes: committedFocusPlanMinutes
-        )
+        Task {
+            _ = await applicationIntent.patchFocusRoundTaskTitle(
+                title, plannedMinutes: committedFocusPlanMinutes
+            )
+        }
     }
 
     private func recordFocusRoundSettlementOutcome(succeeded: Bool) {
         guard focusRoundStartRecordedForSession else { return }
         let title = activeFocusRoundTaskTitle()
-        FocusRoundStatsStore.recordSessionSettlement(
-            succeeded: succeeded,
-            taskTitle: title.isEmpty ? nil : title,
-            plannedMinutes: committedFocusPlanMinutes
-        )
+        Task {
+            _ = await applicationIntent.recordFocusRoundSettlement(
+                succeeded: succeeded,
+                taskTitle: title.isEmpty ? nil : title,
+                plannedMinutes: committedFocusPlanMinutes
+            )
+        }
         focusRoundStartRecordedForSession = false
     }
 
@@ -5903,7 +5951,7 @@ struct ActionPageContent: View {
             return
         }
         if let taskID = activeCommittedActionTaskId ?? activeTaskID ?? focusEntryTask?.id {
-            CommittedActionStore.markFailed(taskId: taskID, reason: reason)
+            Task { _ = await applicationIntent.failCommittedAction(taskID: taskID, reason: reason) }
         }
         recordFocusRoundSettlementOutcome(succeeded: false)
         markExpeditionRouteNodeFailed()
@@ -5912,7 +5960,7 @@ struct ActionPageContent: View {
     }
 
     private func settleActiveFocusAsSuccessIfNeeded(taskID: String) {
-        CommittedActionStore.markSucceeded(taskId: taskID, method: .focusTimerCompleted)
+        Task { _ = await applicationIntent.succeedCommittedAction(taskID: taskID) }
         recordFocusRoundSettlementOutcome(succeeded: true)
         pendingCommittedActionRecordId = nil
         activeCommittedActionTaskId = nil
@@ -5941,7 +5989,7 @@ struct ActionPageContent: View {
             abyssNotifyLeftDedicatedFocusSurface()
             flow = .executionFeedback
         } else {
-            finalizeTaskSettlement()
+            Task { await finalizeTaskSettlement() }
         }
     }
 
@@ -5957,7 +6005,7 @@ struct ActionPageContent: View {
 
     private func openExecutionFeedbackTacticsAdjust() {
         guard executionFeedbackMonsterId != nil else {
-            finalizeTaskSettlement()
+            Task { await finalizeTaskSettlement() }
             return
         }
         flow = .tacticsAdjust
@@ -5983,7 +6031,7 @@ struct ActionPageContent: View {
         max(1, elapsedSeconds, task.actualSeconds ?? 0)
     }
 
-    private func finalizeExpeditionTerritoryStepModeSettlement(activeIdx: Int, ctx: ExpeditionStepFocusBridge.Context) {
+    private func finalizeExpeditionTerritoryStepModeSettlement(activeIdx: Int, ctx: ExpeditionStepFocusBridge.Context) async {
         let idx = activeIdx
         let src = TaskItemSource(rawValue: ctx.sourceRaw) ?? tasks[idx].source
         let sessionElapsed = max(0, elapsedSeconds)
@@ -5997,11 +6045,11 @@ struct ActionPageContent: View {
             return BlueprintHonorSettlement.linesAfterCompletingTask(
                 completedTask: tasks[idx],
                 allTasksBeforeMarkingComplete: tasks,
-                territoryDisplayName: { expeditionBlueprint.displayName(for: $0) }
+                territoryDisplayName: { applicationIntent.expeditionDisplayName(for: $0) }
             )
         }()
 
-        let reqSec = ExpeditionLevelFocusTargetStore.requiredSeconds(
+        let reqSec = applicationIntent.requiredExpeditionFocusSeconds(
             source: src,
             order: ctx.levelOrder,
             fallbackMinutes: max(1, tasks[idx].estimatedMinutes)
@@ -6068,7 +6116,7 @@ struct ActionPageContent: View {
         }
         persistCompletedTaskSOPSnapshot(taskId: tasks[idx].id, taskIndex: idx)
         let baseXP = xpReward(taskType: settledTask.type)
-        let privilege = privileges(forRankIndex: gameState.rankIndex, accumulatedActiveDays: gameState.accumulatedActiveDays)
+        let privilege = privileges(forRankIndex: applicationIntent.actionGameState.rankIndex, accumulatedActiveDays: applicationIntent.actionGameState.accumulatedActiveDays)
         let comboMultiplier = 1.0 + Double(settlementElapsedSeconds) / 600.0 * 0.1
         let secs = max(0, settlementFocusedSeconds)
         victoryFocusElapsedSeconds = secs
@@ -6080,13 +6128,16 @@ struct ActionPageContent: View {
         victoryLootSettlementXpBurst = xpBurstTotal
         totalXP += xpBurstTotal
         totalCoins += Int(Double(settlementElapsedSeconds) * 0.5 * comboMultiplier)
-        let settlementResult = gameState.settleCompetitiveScoreFromTaskCompletion(
+        guard let settlementResult = await applicationIntent.settleActionTask(
             taskType: taskType,
             elapsedSeconds: settlementElapsedSeconds,
             taskDifficulty: settledTask.difficulty,
             suppressCompetitivePointsForBackgroundAway: focusSessionSuppressCompetitiveForBackgroundAway,
             abyssCumulativeDepthForfeit: focusAbyssCumulativeFailActivated
-        )
+        ) else {
+            focusDifficultyConvertError = "操作暂时无法安全记录，任务未结算。"
+            return
+        }
         competitiveSettlementResult = settlementResult
         victoryTaskPopupSummary = makeActionTaskLivePopupSummary(
             task: settledTask,
@@ -6094,23 +6145,26 @@ struct ActionPageContent: View {
             elapsedSeconds: secs,
             settlementResult: settlementResult,
             blueprintHonorLines: honorLines,
-            focusCompletedMicroTitle: nil
+            focusCompletedMicroTitle: nil,
+            sopPayload: applicationIntent.loadActionSOP(taskID: settledTask.id)
         )
         victoryLootCardLabels = makeVictoryLootCardLabels(for: settledTask, focusStepTitle: nil)
-        gameState.recordEngagementForHighRankDecayWatch()
+        guard await applicationIntent.recordActionEngagement() else {
+            focusDifficultyConvertError = "操作暂时无法安全记录，任务未结算。"
+            return
+        }
 
         let focusMinuteDeltaForCelebrate = Int((Double(max(0, settlementElapsedSeconds)) / 60.0).rounded())
-        let defs = UserDefaults.standard
-        defs.set(focusMinuteDeltaForCelebrate, forKey: "promotion_celebrate_last_focus_delta_v1")
+        var monsterDelta = 0
+        var gateDelta = 0
         if taskType == .mainLine {
-            defs.set(0, forKey: "promotion_celebrate_last_monster_delta_v1")
-            defs.set(1, forKey: "promotion_celebrate_last_gate_delta_v1")
+            gateDelta = 1
             userGatesAttacked += 1
         } else {
-            defs.set(1, forKey: "promotion_celebrate_last_monster_delta_v1")
-            defs.set(0, forKey: "promotion_celebrate_last_gate_delta_v1")
+            monsterDelta = 1
             userMonstersTamed += 1
         }
+        Task { _ = await applicationIntent.persistPromotionCelebrationDeltas(focus: focusMinuteDeltaForCelebrate, monster: monsterDelta, gate: gateDelta) }
 
         persistTasks()
         NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)
@@ -6149,7 +6203,7 @@ struct ActionPageContent: View {
         )
     }
 
-    private func finalizeTaskSettlement(focusStepVictoryTitle: String? = nil) {
+    private func finalizeTaskSettlement(focusStepVictoryTitle: String? = nil) async {
         focusTimerSessionMode = .wholeTask
         guard let activeTaskID,
               let idx = tasks.firstIndex(where: { $0.id == activeTaskID }) else {
@@ -6165,7 +6219,7 @@ struct ActionPageContent: View {
            ctx.taskId == activeTaskID
         {
             _ = ExpeditionStepFocusBridge.takePendingIfTaskMatches(taskId: activeTaskID)
-            finalizeExpeditionTerritoryStepModeSettlement(activeIdx: idx, ctx: ctx)
+            await finalizeExpeditionTerritoryStepModeSettlement(activeIdx: idx, ctx: ctx)
             return
         }
         let blueprintHonorLines: [String]? = {
@@ -6173,7 +6227,7 @@ struct ActionPageContent: View {
             return BlueprintHonorSettlement.linesAfterCompletingTask(
                 completedTask: tasks[idx],
                 allTasksBeforeMarkingComplete: tasks,
-                territoryDisplayName: { expeditionBlueprint.displayName(for: $0) }
+                territoryDisplayName: { applicationIntent.expeditionDisplayName(for: $0) }
             )
         }()
         if BlueprintHonorSettlement.domainBucket(for: tasks[idx].source) != nil {
@@ -6203,26 +6257,29 @@ struct ActionPageContent: View {
         }
         persistCompletedTaskSOPSnapshot(taskId: activeTaskID, taskIndex: idx)
         let baseXP = xpReward(taskType: tasks[idx].type)
-        let privilege = privileges(forRankIndex: gameState.rankIndex, accumulatedActiveDays: gameState.accumulatedActiveDays)
+        let privilege = privileges(forRankIndex: applicationIntent.actionGameState.rankIndex, accumulatedActiveDays: applicationIntent.actionGameState.accumulatedActiveDays)
         let comboMultiplier = 1.0 + Double(settlementElapsedSeconds) / 600.0 * 0.1
         let secs = max(0, settlementElapsedSeconds)
         victoryFocusElapsedSeconds = secs
         victoryComboMultiplier = comboMultiplier
         victorySessionCoinsEarned = Int(Double(secs) * 0.5 * comboMultiplier)
-        // 战时已由 `battleTicker` 按 1 秒 +1 写入 `gameState.xp`。生涯 `totalXP` 再累加：(1) 任务基础经验×连击×段位；(2) 专注秒数按 1:1——**不再对秒段乘段位倍数**，以免与面板「每秒 1 点」与用户体感不一致。
+        // 战时已由 `battleTicker` 按 1 秒 +1 写入 `applicationIntent.actionGameState.xp`。生涯 `totalXP` 再累加：(1) 任务基础经验×连击×段位；(2) 专注秒数按 1:1——**不再对秒段乘段位倍数**，以免与面板「每秒 1 点」与用户体感不一致。
         let taskBurstXp = Int(Double(baseXP) * comboMultiplier * privilege.xpMultiplier)
         let xpBurstTotal = taskBurstXp + secs
         victorySessionXpBurst = secs
         victoryLootSettlementXpBurst = xpBurstTotal
         totalXP += xpBurstTotal
         totalCoins += Int(Double(settlementElapsedSeconds) * 0.5 * comboMultiplier)
-        let settlementResult = gameState.settleCompetitiveScoreFromTaskCompletion(
+        guard let settlementResult = await applicationIntent.settleActionTask(
             taskType: taskType,
             elapsedSeconds: settlementElapsedSeconds,
             taskDifficulty: tasks[idx].difficulty,
             suppressCompetitivePointsForBackgroundAway: focusSessionSuppressCompetitiveForBackgroundAway,
             abyssCumulativeDepthForfeit: focusAbyssCumulativeFailActivated
-        )
+        ) else {
+            focusDifficultyConvertError = "操作暂时无法安全记录，任务未结算。"
+            return
+        }
         competitiveSettlementResult = settlementResult
         let completedMicroFocus: String? = {
             if let title = focusStepVictoryTitle.flatMap(actionTrimmed), !title.isEmpty {
@@ -6238,24 +6295,24 @@ struct ActionPageContent: View {
             elapsedSeconds: settlementElapsedSeconds,
             settlementResult: settlementResult,
             blueprintHonorLines: blueprintHonorLines,
-            focusCompletedMicroTitle: completedMicroFocus
+            focusCompletedMicroTitle: completedMicroFocus,
+            sopPayload: applicationIntent.loadActionSOP(taskID: settledTask.id)
         )
         victoryLootCardLabels = makeVictoryLootCardLabels(for: settledTask, focusStepTitle: completedMicroFocus)
         if settledTask.source == .cognitionBreakdown,
            let ctx = insightFocusCompletionContext
         {
             let actualMinutes = max(1, Int((Double(max(0, settlementElapsedSeconds)) / 60.0).rounded()))
-            // 模块步骤专注完成：直接写 UserDefaults，不依赖 SwiftUI onReceive。
-            // CognitionViewModel.init() 里的 addObserver 收到信号后重载缓存并更新 UI。
             if !ctx.moduleName.isEmpty, !ctx.stepTitle.isEmpty {
-                var dict = CognitionViewModel.loadModuleCompletionsDict()
-                let key = CognitionViewModel.moduleCompletionKey(moduleName: ctx.moduleName, stepText: ctx.stepTitle)
-                var steps = Set(dict[ctx.monsterId] ?? [])
-                steps.insert(key)
-                dict[ctx.monsterId] = Array(steps)
-                CognitionViewModel.saveModuleCompletionsDict(dict)
+                guard await applicationIntent.recordActionModuleCompletion(
+                    monsterID: ctx.monsterId,
+                    moduleName: ctx.moduleName,
+                    stepTitle: ctx.stepTitle
+                ) else {
+                    focusDifficultyConvertError = "操作暂时无法安全记录，步骤完成状态未改变。"
+                    return
+                }
             }
-            // 信号通知 CognitionViewModel 重载（通过 init() 里注册的 addObserver）
             NotificationCenter.default.post(name: .insightSOPModuleStepCompleted, object: ctx.monsterId)
             // 保留旧通知以向后兼容
             NotificationCenter.default.post(
@@ -6270,20 +6327,22 @@ struct ActionPageContent: View {
                 ] as [String: Any]
             )
         }
-        gameState.recordEngagementForHighRankDecayWatch()
+        guard await applicationIntent.recordActionEngagement() else {
+            focusDifficultyConvertError = "操作暂时无法安全记录，任务未结算。"
+            return
+        }
 
         let focusMinuteDeltaForCelebrate = Int((Double(max(0, settlementElapsedSeconds)) / 60.0).rounded())
-        let defs = UserDefaults.standard
-        defs.set(focusMinuteDeltaForCelebrate, forKey: "promotion_celebrate_last_focus_delta_v1")
+        var monsterDelta = 0
+        var gateDelta = 0
         if taskType == .mainLine {
-            defs.set(0, forKey: "promotion_celebrate_last_monster_delta_v1")
-            defs.set(1, forKey: "promotion_celebrate_last_gate_delta_v1")
+            gateDelta = 1
             userGatesAttacked += 1
         } else {
-            defs.set(1, forKey: "promotion_celebrate_last_monster_delta_v1")
-            defs.set(0, forKey: "promotion_celebrate_last_gate_delta_v1")
+            monsterDelta = 1
             userMonstersTamed += 1
         }
+        Task { _ = await applicationIntent.persistPromotionCelebrationDeltas(focus: focusMinuteDeltaForCelebrate, monster: monsterDelta, gate: gateDelta) }
 
         self.activeTaskID = nil
         remainingSeconds = 0
@@ -6313,7 +6372,7 @@ struct ActionPageContent: View {
     @ViewBuilder
     private func competitiveRulesHintStrip(scale: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 10 * scale) {
-            if gameState.currentEnergy <= 0 {
+            if applicationIntent.actionGameState.currentEnergy <= 0 {
                 hintStripBox(
                     scale: scale,
                     icon: "exclamationmark.triangle.fill",
@@ -6323,7 +6382,7 @@ struct ActionPageContent: View {
                     strokeOpacity: 0.22
                 )
             }
-            if gameState.isDailyRankProgressCreditFullyConsumed {
+            if applicationIntent.actionGameState.isDailyRankProgressCreditFullyConsumed {
                 hintStripBox(
                     scale: scale,
                     icon: "chart.bar.fill",
@@ -6404,7 +6463,7 @@ struct ActionPageContent: View {
         }
         tasks[idx].estimatedMinutes = normalizedTaskMinutes(minutes)
         tasks[idx].source = territory
-        let label = expeditionBlueprint.displayName(for: territory).trimmingCharacters(in: .whitespacesAndNewlines)
+        let label = applicationIntent.expeditionDisplayName(for: territory).trimmingCharacters(in: .whitespacesAndNewlines)
         tasks[idx].sourceTitle = label.isEmpty ? nil : label
         switch lineKind {
         case .mainLine:
@@ -6444,13 +6503,13 @@ struct ActionPageContent: View {
 
     private func persistCompletedTaskSOPSnapshot(taskId: String, taskIndex: Int) {
         let name = tasks[taskIndex].name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let p = ActionSOPAssistPersistence.load(taskId: taskId), !p.steps.isEmpty {
-            ActionCompletedTaskSOPSnapshot.save(taskId: taskId, p)
+        if let p = applicationIntent.loadActionSOP(taskID: taskId), !p.steps.isEmpty {
+            Task { _ = await applicationIntent.saveCompletedActionSOP(taskID: taskId, payload: p) }
             return
         }
-        if let sop = gameState.currentTaskSOP,
+        if let sop = applicationIntent.actionGameState.currentTaskSOP,
            sop.taskName.trimmingCharacters(in: .whitespacesAndNewlines) == name {
-            ActionCompletedTaskSOPSnapshot.save(taskId: taskId, convertTaskSOPToAssistPersistedPayload(sop))
+            Task { _ = await applicationIntent.saveCompletedActionSOP(taskID: taskId, payload: convertTaskSOPToAssistPersistedPayload(sop)) }
             return
         }
         let fallback = ActionSOPAssistPersistedPayload(
@@ -6471,7 +6530,7 @@ struct ActionPageContent: View {
             coachMessages: [],
             remainingStageRenameAdjustments: 3
         )
-        ActionCompletedTaskSOPSnapshot.save(taskId: taskId, fallback)
+        Task { _ = await applicationIntent.saveCompletedActionSOP(taskID: taskId, payload: fallback) }
     }
 
     private func convertTaskSOPToAssistPersistedPayload(_ sop: TaskSOP) -> ActionSOPAssistPersistedPayload {
@@ -6524,7 +6583,7 @@ struct ActionPageContent: View {
     }
 
     private func deleteTask(_ taskID: String) {
-        ActionCompletedTaskSOPSnapshot.remove(taskId: taskID)
+        Task { _ = await applicationIntent.removeCompletedActionSOP(taskID: taskID) }
         tasks.removeAll { $0.id == taskID }
         if selectedExpeditionListTaskID == taskID {
             selectedExpeditionListTaskID = nil
@@ -6539,7 +6598,7 @@ struct ActionPageContent: View {
         }
     }
 
-    private func pickRewardCard(_ idx: Int) {
+    private func pickRewardCard(_ idx: Int) async {
         guard pickedCardIndex == nil else { return }
         let secs = max(0, victoryFocusElapsedSeconds)
         let combo = max(1.0, victoryComboMultiplier)
@@ -6552,7 +6611,7 @@ struct ActionPageContent: View {
             totalCoins += bonus
         case 1:
             let asset = max(15, Int(minutesEquivalent * 40.0 * combo))
-            gameState.assetReward += asset
+            guard await applicationIntent.addActionAssetReward(asset) else { return }
         default:
             let xp = max(6, burst / 8 + secs / 40)
             totalXP += xp
@@ -6573,7 +6632,7 @@ struct ActionPageContent: View {
     }
 
     private func promotionSubmitFailureReason() -> String {
-        if !gameState.promotionEligibleForChallenge {
+        if !applicationIntent.actionGameState.promotionEligibleForChallenge {
             return "当前未满足晋升条件（竞技分、累计活跃天数、里程碑数需同时达标）。"
         }
         if selectedMilestone.isEmpty {
@@ -6586,18 +6645,17 @@ struct ActionPageContent: View {
     }
 
     @discardableResult
-    private func confirmPromotionBreakthrough() -> Bool {
+    private func confirmPromotionBreakthrough() async -> Bool {
         /// 与 `promotionEligibleForChallenge`、挑战页「确认提交」一致，不再额外要求「大段卡点」索引，避免 UI 可提交但逻辑直接 return 无跳转。
-        guard gameState.promotionEligibleForChallenge,
+        guard applicationIntent.actionGameState.promotionEligibleForChallenge,
               !selectedMilestone.isEmpty,
               promotionProofUploaded else { return false }
         let oldRank = rankInfo.title
-        let oldIndex = gameState.rankIndex
-        let oldScore = gameState.competitiveScore
+        let oldIndex = applicationIntent.actionGameState.rankIndex
+        let oldScore = applicationIntent.actionGameState.competitiveScore
         promotedFromRankIndex = oldIndex
         let nextRankIndex = min(oldIndex + 1, totalRankLevels() - 1)
         promotedToRankIndex = nextRankIndex
-        gameState.rankIndex = nextRankIndex
         let reward = promotionReward(forTargetRankIndex: nextRankIndex)
         promotedRankTitle = rankDisplay(forRankIndex: nextRankIndex).title
         promotedFromRankTitle = oldRank
@@ -6610,28 +6668,29 @@ struct ActionPageContent: View {
         promotionChestRewardCount = reward.chestCount
         promotionChestRewardTitle = reward.chestTitle
         promotionAssetReward = reward.assetValue
-        gameState.assetReward += reward.assetValue
         appendCertificate(
             milestone: selectedMilestone,
             proofToken: promotionProofToken.isEmpty ? "proof-\(UUID().uuidString)" : promotionProofToken,
             rankTitle: "\(oldRank) -> \(promotedRankTitle)"
         )
-        gameState.refreshMilestoneCountIfPossible()
-        gameState.refreshPromotionEligibleFlag()
-        promotionScoreGain += gameState.flushCompetitiveCompensationFromSoftCapOverflowXP()
+        guard let compensation = await applicationIntent.completeActionPromotion(
+            targetRankIndex: nextRankIndex,
+            assetReward: reward.assetValue
+        ) else { return false }
+        promotionScoreGain += compensation
         return true
     }
 
-    private func oneTapPromoteMajorRankForPreview() {
-        let fromIndex = gameState.rankIndex
+    private func oneTapPromoteMajorRankForPreview() async {
+        let fromIndex = applicationIntent.actionGameState.rankIndex
         let subTierCount = rankSubTierCount()
         let fromMajor = max(0, fromIndex / subTierCount)
-        let toMajor = min(fromMajor + 1, max(0, GameState.rankConfigs.count - 1))
+        let toMajor = min(fromMajor + 1, max(0, applicationIntent.rankConfigs.count - 1))
         guard toMajor != fromMajor else { return }
 
         let targetRankIndex = min(toMajor * subTierCount, totalRankLevels() - 1)
-        let beforeScore = gameState.competitiveScore
-        let targetScore = max(beforeScore, GameState.rankConfigs[toMajor].threshold)
+        let beforeScore = applicationIntent.actionGameState.competitiveScore
+        let targetScore = max(beforeScore, applicationIntent.rankConfigs[toMajor].threshold)
         let reward = promotionReward(forTargetRankIndex: targetRankIndex)
 
         promotedFromRankIndex = fromIndex
@@ -6652,15 +6711,11 @@ struct ActionPageContent: View {
         userDismissedAutoPromotionRankDetailWhileEligible = true
         showActionRankDetailSheet = false
         showLevelSystemPage = false
-        gameState.dismissPromotionRequirementsGuidanceAlert()
-        var compensation = 0
-        gameState.runMutedPromotionGuidanceEmittingForBatchWrites {
-            gameState.competitiveScore = targetScore
-            gameState.assetReward += reward.assetValue
-            gameState.refreshPromotionEligibleFlag()
-            compensation = gameState.flushCompetitiveCompensationFromSoftCapOverflowXP()
-            gameState.rankIndex = targetRankIndex
-        }
+        guard let compensation = await applicationIntent.debugPromoteAction(
+            targetRankIndex: targetRankIndex,
+            targetScore: targetScore,
+            assetReward: reward.assetValue
+        ) else { return }
         promotionScoreGain = max(0, targetScore - beforeScore) + compensation
         rankPromotionCelebrationContext = ActionRankPromotionCelebrationContext(
             fromRankIndex: fromIndex,
@@ -6675,11 +6730,11 @@ struct ActionPageContent: View {
         )
     }
 
-    private func oneTapPromoteSubTierForPreview() {
-        let current = gameState.rankIndex
+    private func oneTapPromoteSubTierForPreview() async {
+        let current = applicationIntent.actionGameState.rankIndex
         guard current < totalRankLevels() - 1 else { return }
         let next = min(current + 1, totalRankLevels() - 1)
-        let beforeScore = gameState.competitiveScore
+        let beforeScore = applicationIntent.actionGameState.competitiveScore
         let targetScore = max(beforeScore, promotionPointsRequirement(forRankIndex: current) ?? beforeScore)
         let reward = promotionReward(forTargetRankIndex: next)
 
@@ -6702,9 +6757,11 @@ struct ActionPageContent: View {
         userDismissedAutoPromotionRankDetailWhileEligible = true
         showActionRankDetailSheet = false
         showLevelSystemPage = false
-        gameState.rankIndex = next
-        gameState.assetReward += reward.assetValue
-        gameState.refreshPromotionEligibleFlag()
+        guard await applicationIntent.debugPromoteAction(
+            targetRankIndex: next,
+            targetScore: targetScore,
+            assetReward: reward.assetValue
+        ) != nil else { return }
         rankPromotionCelebrationContext = ActionRankPromotionCelebrationContext(
             fromRankIndex: current,
             toRankIndex: next,
@@ -6718,31 +6775,27 @@ struct ActionPageContent: View {
         )
     }
 
-    private func oneTapLevelUpForPreview() {
-        let oldLevel = gameState.level
-        let oldXP = gameState.xp
+    private func oneTapLevelUpForPreview() async {
+        let oldLevel = applicationIntent.actionGameState.level
+        let oldXP = applicationIntent.actionGameState.xp
         let newLevel = oldLevel + 1
-        gameState.level = newLevel
-        gameState.xp = 0
+        guard await applicationIntent.setActionLevel(newLevel, xp: 0) else { return }
         let required = xpRequiredForNextLevel(level: oldLevel)
         let gainedForDisplay = max(1, required - oldXP)
-        handleLevelUp(from: oldLevel, to: newLevel, xpGainForDisplay: gainedForDisplay)
+        await handleLevelUp(from: oldLevel, to: newLevel, xpGainForDisplay: gainedForDisplay)
     }
 
     /// 调试：跳到指定等级，`xp` 清零；静默结算跨段奖励（每 5 级 +500、里程碑 10/20/50/80），不弹出晋升页。
-    private func oneTapJumpToLevelForPreview(_ targetLevel: Int) {
+    private func oneTapJumpToLevelForPreview(_ targetLevel: Int) async {
         let newLevel = max(1, targetLevel)
-        let oldLevel = gameState.level
-        guard newLevel != oldLevel || gameState.xp != 0 else {
-            gameState.level = newLevel
-            gameState.xp = 0
+        let oldLevel = applicationIntent.actionGameState.level
+        guard newLevel != oldLevel || applicationIntent.actionGameState.xp != 0 else {
+            _ = await applicationIntent.setActionLevel(newLevel, xp: 0)
             return
         }
 
-        applyLevelJumpRewards(from: oldLevel, to: newLevel)
-
-        gameState.level = newLevel
-        gameState.xp = 0
+        guard await applyLevelJumpRewards(from: oldLevel, to: newLevel),
+              await applicationIntent.setActionLevel(newLevel, xp: 0) else { return }
 
         levelUpToastText = "已达 Lv.\(newLevel)"
         withAnimation(.spring(response: 0.35, dampingFraction: 0.88)) {
@@ -6756,36 +6809,37 @@ struct ActionPageContent: View {
     }
 
     /// 与 `handleLevelUp` 一致的奖励入账（`/5` 档与 Lv10/20/50/80 里程碑），不打开庆祝表单。
-    private func applyLevelJumpRewards(from oldLevel: Int, to newLevel: Int) {
-        guard oldLevel != newLevel else { return }
+    private func applyLevelJumpRewards(from oldLevel: Int, to newLevel: Int) async -> Bool {
+        guard oldLevel != newLevel else { return true }
 
         guard newLevel > oldLevel else {
             levelRewardMilestone = newLevel / 5
-            return
+            return true
         }
 
         let oldMilestone = max(levelRewardMilestone, oldLevel / 5)
         let newMilestoneFloor = newLevel / 5
+        var assetDelta = 0
         if newMilestoneFloor > oldMilestone {
-            gameState.assetReward += (newMilestoneFloor - oldMilestone) * 500
+            assetDelta += (newMilestoneFloor - oldMilestone) * 500
         }
         levelRewardMilestone = newMilestoneFloor
 
         for milestone in levelMilestoneTargets()
         where milestone > oldLevel && milestone <= newLevel && !claimedLevelMilestones().contains(milestone) {
-            gameState.assetReward += rewardForLevelMilestone(milestone)
+            assetDelta += rewardForLevelMilestone(milestone)
             markLevelMilestoneClaimed(milestone)
         }
+        if assetDelta == 0 { return true }
+        return await applicationIntent.addActionAssetReward(assetDelta)
     }
 
-    private func resetRankProgress() {
-        gameState.clearCompetitiveSoftCapOverflowXPBankOnly()
-        gameState.rankIndex = 0
-        gameState.refreshPromotionEligibleFlag()
+    private func resetRankProgress() async {
+        _ = await applicationIntent.resetActionRankProgress()
     }
 
-    private func resetAllCoreProgress() {
-        gameState.resetAllProgress()
+    private func resetAllCoreProgress() async {
+        guard await applicationIntent.resetAllActionProgress() else { return }
         tasks = makeDefaultActionTasks()
         activeTaskID = nil
         remainingSeconds = 0
@@ -6818,39 +6872,36 @@ struct ActionPageContent: View {
     }
 
     /// 加满竞技分与里程碑 JSON（与段位晋段所需封顶对齐），便于本地验证「积分 / 里程碑 / 活跃日」分立条件。
-    private func fillMaxCompetitiveScoreAndMilestoneCertificatesForTest() {
-        gameState.runMutedPromotionGuidanceEmittingForBatchWrites {
-            let peakThreshold = GameState.rankConfigs.map(\.threshold).max() ?? 32_000
-            gameState.competitiveScore = max(gameState.competitiveScore, peakThreshold + 5_000)
-            let maxMilestones = max(
-                GameState.rankConfigs.map(\.requiredMilestones).max() ?? 0,
+    private func fillMaxCompetitiveScoreAndMilestoneCertificatesForTest() async {
+        let maxMilestones = max(
+                applicationIntent.rankConfigs.map(\.requiredMilestones).max() ?? 0,
                 5
             )
-            var certs = (try? JSONDecoder().decode([MilestoneCertificate].self, from: Data(milestoneCertificatesStore.utf8))) ?? []
-            if certs.count < maxMilestones {
-                let start = certs.count
-                for i in start..<maxMilestones {
-                    certs.append(
-                        MilestoneCertificate(
-                            id: UUID().uuidString,
-                            milestone: "调试里程碑 \(i + 1)",
-                            proofToken: "debug-proof-\(UUID().uuidString)",
-                            rankTitle: "调试填满",
-                            dateISO: ISO8601DateFormatter().string(from: Date())
-                        )
+        var certs = (try? JSONDecoder().decode([MilestoneCertificate].self, from: Data(milestoneCertificatesStore.utf8))) ?? []
+        if certs.count < maxMilestones {
+            let start = certs.count
+            for i in start..<maxMilestones {
+                certs.append(
+                    MilestoneCertificate(
+                        id: UUID().uuidString,
+                        milestone: "调试里程碑 \(i + 1)",
+                        proofToken: "debug-proof-\(UUID().uuidString)",
+                        rankTitle: "调试填满",
+                        dateISO: ISO8601DateFormatter().string(from: Date())
                     )
-                }
-                if let data = try? JSONEncoder().encode(certs),
-                   let encoded = String(data: data, encoding: .utf8) {
-                    milestoneCertificatesStore = encoded
-                }
+                )
             }
-            gameState.refreshMilestoneCountIfPossible()
+            if let data = try? JSONEncoder().encode(certs),
+               let encoded = String(data: data, encoding: .utf8) {
+                milestoneCertificatesStore = encoded
+            }
         }
-        gameState.presentPromotionGuidanceAfterDebugToolbarTap()
+        _ = await applicationIntent.fillActionPromotionDebugState(
+            milestoneCertificatesStore: milestoneCertificatesStore
+        )
     }
 
-    private func handleLevelUp(from oldLevel: Int, to newLevel: Int, xpGainForDisplay: Int) {
+    private func handleLevelUp(from oldLevel: Int, to newLevel: Int, xpGainForDisplay: Int) async {
         guard newLevel > oldLevel else { return }
         PlayerLevelUpSFX.play()
 
@@ -6872,7 +6923,7 @@ struct ActionPageContent: View {
         let newMilestone = newLevel / 5
         if newMilestone > oldMilestone {
             let newlyReachedCount = newMilestone - oldMilestone
-            gameState.assetReward += newlyReachedCount * 500
+            guard await applicationIntent.addActionAssetReward(newlyReachedCount * 500) else { return }
         }
         levelRewardMilestone = newMilestone
 
@@ -6882,7 +6933,7 @@ struct ActionPageContent: View {
         if let milestone {
             let reward = rewardForLevelMilestone(milestone)
             pendingLevelMilestoneReward = reward
-            gameState.assetReward += reward
+            guard await applicationIntent.addActionAssetReward(reward) else { return }
             markLevelMilestoneClaimed(milestone)
         } else {
             pendingLevelMilestoneReward = 0
@@ -7074,21 +7125,21 @@ private struct ActionRankBanner: View {
 }
 
 private struct ActionRankDetailPage: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     let onBack: () -> Void
     /// 三色条件齐备时展示「进入晋级挑战」；由行动页注入以进入 `ActionPromotionChallengePage`。
     var onEnterPromotionChallenge: (() -> Void)? = nil
 
-    private var currentRank: CurrentRankState { gameState.currentRank }
-    private var currentRankDisplay: RankDisplay { rankDisplay(forRankIndex: gameState.rankIndex) }
-    private var badgeAsset: String { rankBadgeAsset(forRankIndex: gameState.rankIndex) }
+    private var currentRank: CurrentRankState { applicationIntent.actionGameState.currentRank }
+    private var currentRankDisplay: RankDisplay { rankDisplay(forRankIndex: applicationIntent.actionGameState.rankIndex) }
+    private var badgeAsset: String { rankBadgeAsset(forRankIndex: applicationIntent.actionGameState.rankIndex) }
     private var heroBadgeSize: CGFloat { badgeAsset == "5005" ? (200 * scale) : (180 * scale) }
     private var inlineBadgeSize: CGFloat { badgeAsset == "5005" ? (62 * scale) : (56 * scale) }
-    private var nextRankName: String { gameState.nextRankConfig?.name ?? "已达最高段位" }
+    private var nextRankName: String { applicationIntent.actionGameState.nextRankConfig?.name ?? "已达最高段位" }
     private var pointsToNextRank: Int {
         guard let nextThreshold = currentRank.nextThreshold else { return 0 }
-        return max(0, nextThreshold - gameState.competitiveScore)
+        return max(0, nextThreshold - applicationIntent.actionGameState.competitiveScore)
     }
     private var progressText: String { "\(Int((currentRank.progress * 100).rounded()))% 进度条" }
     private var expectedFocusHours: Int {
@@ -7097,20 +7148,20 @@ private struct ActionRankDetailPage: View {
     }
     /// 晋升必备条件展示用：未满级为「下一大段」门槛；已满级（王者）为当前大段 `RankConfig`（15000 / 365 / 12）。
     private var promotionTierGateConfig: RankConfig {
-        gameState.nextRankConfig ?? gameState.currentRankConfig
+        applicationIntent.actionGameState.nextRankConfig ?? applicationIntent.actionGameState.currentRankConfig
     }
     private var nextMilestoneRequirement: Int { promotionTierGateConfig.requiredMilestones }
     private var nextActiveDayRequirement: Int { promotionTierGateConfig.requiredDays }
     private var nextScoreRequirement: Int { promotionTierGateConfig.threshold }
-    private var wealthScoreText: String { gameState.userStats.wealth.formatted() }
+    private var wealthScoreText: String { applicationIntent.actionGameState.userStats.wealth.formatted() }
     private var scoreProgressToNext: Double {
         let next = promotionTierGateConfig
         let cur = currentRank.currentThreshold
         let span = max(1, next.threshold - cur)
-        return min(1, max(0, Double(gameState.competitiveScore - cur) / Double(span)))
+        return min(1, max(0, Double(applicationIntent.actionGameState.competitiveScore - cur) / Double(span)))
     }
     private var rankShareText: String {
-        "我在 Life OS 当前段位 \(currentRankDisplay.title)，竞技分 \(gameState.competitiveScore)，距离\(nextRankName)还差 \(pointsToNextRank) 分。"
+        "我在 Life OS 当前段位 \(currentRankDisplay.title)，竞技分 \(applicationIntent.actionGameState.competitiveScore)，距离\(nextRankName)还差 \(pointsToNextRank) 分。"
     }
 
     var body: some View {
@@ -7185,18 +7236,18 @@ private struct ActionRankDetailPage: View {
                 Text(currentRankDisplay.title)
                     .gameFont(.hero, scale: s)
                     .foregroundStyle(Color(red: 0.08, green: 0.16, blue: 0.30))
-                starRow(count: rankSubTierLitStarCount(forRankIndex: gameState.rankIndex), s: s)
+                starRow(count: rankSubTierLitStarCount(forRankIndex: applicationIntent.actionGameState.rankIndex), s: s)
             }
             .frame(width: 164 * s)
 
             VStack(alignment: .leading, spacing: 9 * s) {
                 requirementLine(icon: "trophy.fill", color: .orange, text: "距离\(nextRankName)还需：\(pointsToNextRank) 竞技分", s: s)
-                requirementLine(icon: "clock.badge.checkmark.fill", color: Color(red: 0.08, green: 0.55, blue: 0.85), text: "累计活跃天数：\(gameState.accumulatedActiveDays) 天", s: s)
-                requirementLine(icon: "rosette", color: Color(red: 0.95, green: 0.68, blue: 0.10), text: "里程碑还需：\(max(0, nextMilestoneRequirement - gameState.milestoneCount)) 个", s: s)
+                requirementLine(icon: "clock.badge.checkmark.fill", color: Color(red: 0.08, green: 0.55, blue: 0.85), text: "累计活跃天数：\(applicationIntent.actionGameState.accumulatedActiveDays) 天", s: s)
+                requirementLine(icon: "rosette", color: Color(red: 0.95, green: 0.68, blue: 0.10), text: "里程碑还需：\(max(0, nextMilestoneRequirement - applicationIntent.actionGameState.milestoneCount)) 个", s: s)
 
                 HStack {
                     Text("竞技分进度")
-                    Text("\(gameState.competitiveScore) / \(nextScoreRequirement)")
+                    Text("\(applicationIntent.actionGameState.competitiveScore) / \(nextScoreRequirement)")
                     Spacer()
                     Text("\(Int((scoreProgressToNext * 100).rounded()))%")
                 }
@@ -7207,7 +7258,7 @@ private struct ActionRankDetailPage: View {
                 HStack(spacing: 8 * s) {
                     Text("下一段位:")
                         .gameFont(.chip, scale: s)
-                    if let nextIndex = min(gameState.rankIndex + rankSubTierCount(), totalRankLevels() - 1) as Int? {
+                    if let nextIndex = min(applicationIntent.actionGameState.rankIndex + rankSubTierCount(), totalRankLevels() - 1) as Int? {
                         Image(rankBadgeAsset(forRankIndex: nextIndex))
                             .renderingMode(.original)
                             .resizable()
@@ -7242,9 +7293,9 @@ private struct ActionRankDetailPage: View {
                     .foregroundStyle(Color(red: 0.10, green: 0.34, blue: 0.64))
             }
             VStack(spacing: 0) {
-                requirementGridRow(title: "竞技分", required: "\(nextScoreRequirement)", current: "\(gameState.competitiveScore)", met: gameState.competitiveScore >= nextScoreRequirement, s: s)
-                requirementGridRow(title: "累积活跃天数", required: "\(nextActiveDayRequirement) 天", current: "\(gameState.accumulatedActiveDays) 天", met: gameState.accumulatedActiveDays >= nextActiveDayRequirement, s: s)
-                requirementGridRow(title: "里程碑数量", required: "\(nextMilestoneRequirement) 个", current: "\(gameState.milestoneCount) 个", met: gameState.milestoneCount >= nextMilestoneRequirement, s: s)
+                requirementGridRow(title: "竞技分", required: "\(nextScoreRequirement)", current: "\(applicationIntent.actionGameState.competitiveScore)", met: applicationIntent.actionGameState.competitiveScore >= nextScoreRequirement, s: s)
+                requirementGridRow(title: "累积活跃天数", required: "\(nextActiveDayRequirement) 天", current: "\(applicationIntent.actionGameState.accumulatedActiveDays) 天", met: applicationIntent.actionGameState.accumulatedActiveDays >= nextActiveDayRequirement, s: s)
+                requirementGridRow(title: "里程碑数量", required: "\(nextMilestoneRequirement) 个", current: "\(applicationIntent.actionGameState.milestoneCount) 个", met: applicationIntent.actionGameState.milestoneCount >= nextMilestoneRequirement, s: s)
             }
             .padding(.vertical, 8 * s)
             .background(RoundedRectangle(cornerRadius: 10 * s).fill(Color.white.opacity(0.70)))
@@ -7258,7 +7309,7 @@ private struct ActionRankDetailPage: View {
 
     @ViewBuilder
     private func promotionChallengeEntryRow(s: CGFloat) -> some View {
-        if gameState.promotionEligibleForChallenge, let enter = onEnterPromotionChallenge {
+        if applicationIntent.actionGameState.promotionEligibleForChallenge, let enter = onEnterPromotionChallenge {
             Button(action: enter) {
                 HStack(spacing: 10 * s) {
                     Image(systemName: "flag.checkered.2.crossed")
@@ -7326,7 +7377,7 @@ private struct ActionRankDetailPage: View {
             }
             VStack(spacing: 0) {
                 ladderHeader(s: s)
-                ForEach(Array(GameState.rankConfigs.dropFirst().enumerated()), id: \.element.id) { idx, cfg in
+                ForEach(Array(applicationIntent.rankConfigs.dropFirst().enumerated()), id: \.element.id) { idx, cfg in
                     ladderRow(cfg: cfg, rankIndex: min((idx + 1) * rankSubTierCount(), totalRankLevels() - 1), s: s)
                 }
             }
@@ -7411,13 +7462,13 @@ private struct ActionRankDetailPage: View {
     }
 
     private var summaryCard: some View {
-        let module = gameState.scoreWealthModule
+        let module = applicationIntent.actionGameState.scoreWealthModule
         return HStack {
             Text("🏆  身价 \(module.wealth)")
             Spacer()
             Text("⚔️  竞技分 \(module.competitiveScore)")
             Spacer()
-            Text("📊  Lv.\(gameState.level)")
+            Text("📊  Lv.\(applicationIntent.actionGameState.level)")
         }
         .gameFont(.section, scale: scale)
         .foregroundStyle(AP.textMain)
@@ -7427,7 +7478,7 @@ private struct ActionRankDetailPage: View {
     }
 
     private func promotionHardRows(scale _: CGFloat) -> [String] {
-        let cfgs = GameState.rankConfigs
+        let cfgs = applicationIntent.rankConfigs
         var lines: [String] = []
         for i in 0..<(cfgs.count - 1) {
             let from = cfgs[i]
@@ -7444,7 +7495,7 @@ private struct ActionRankDetailPage: View {
     }
 
     private var ruleCard2: some View { infoCard(title: "📊 段位积分获取规则", rows: [
-        "💰 身价 \(gameState.scoreWealthModule.wealthFormula)",
+        "💰 身价 \(applicationIntent.actionGameState.scoreWealthModule.wealthFormula)",
         "⏱ 专注 0–120 分钟：\(RankPointConstants.focusPointsPerHourFirstBand) 分/小时；121–300 分钟：\(RankPointConstants.focusPointsPerHourSecondBand) 分/小时；301 分钟以上：\(RankPointConstants.focusPointsPerHourThirdBand) 分/小时。",
         "🎯 主线任务 +\(RankPointConstants.mainLineTaskCompetitivePoints) 分；支线任务 +\(RankPointConstants.sideLineTaskCompetitivePoints) 分。",
         "🧢 每日段位进度上限：\(RankPointConstants.dailyCompetitiveProgressCap) 分。",
@@ -7792,7 +7843,7 @@ private struct ActionFocusCovenantDecisionPage: View {
 }
 
 private struct ActionTaskCard: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     let task: ActionTaskItem
     let rankLocked: Bool
@@ -7803,7 +7854,7 @@ private struct ActionTaskCard: View {
 
     @State private var showRemainingEnergyTip = false
 
-    private var cognitiveOverloaded: Bool { gameState.currentEnergy <= 0 }
+    private var cognitiveOverloaded: Bool { applicationIntent.actionGameState.currentEnergy <= 0 }
     private var isCognitionSummaryCard: Bool { task.source == .cognitionBreakdown }
     /// 卡片仅展示「任务本身」精力：主线 30、支线 10（专注时长另在结算时扣带宽，不计入此数）。
     private var taskEnergyDisplay: Int {
@@ -7902,8 +7953,10 @@ private struct ActionTaskCard: View {
                     metric("clock", "\(task.estimatedMinutes)min")
                     metric("dial.medium", "×\(task.difficulty)")
                     Button {
-                        gameState.refreshCurrentEnergyIfNewCalendarDay()
-                        showRemainingEnergyTip = true
+                        Task {
+                            guard await applicationIntent.refreshActionEnergy() else { return }
+                            showRemainingEnergyTip = true
+                        }
                     } label: {
                         HStack(spacing: 4 * scale) {
                             Text("⚡️")
@@ -7966,7 +8019,7 @@ private struct ActionTaskCard: View {
         .alert("精力", isPresented: $showRemainingEnergyTip) {
             Button("好的", role: .cancel) {}
         } message: {
-            Text("还剩 \(gameState.currentEnergy) 精力值。")
+            Text("还剩 \(applicationIntent.actionGameState.currentEnergy) 精力值。")
         }
     }
 
@@ -8352,7 +8405,7 @@ private struct DailyTargetLineSetupSheet: View {
 }
 
 private struct FocusSessionSetupSheet: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     let clampMinutes: (Int) -> Int
     @Binding var minutes: Int
@@ -8918,6 +8971,7 @@ private struct BeginnerExpeditionFocusPage: View {
 }
 
 private struct ActionBattlePage: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     let task: ActionTaskItem
     let plannedSessionMinutes: Int
@@ -8950,7 +9004,11 @@ private struct ActionBattlePage: View {
     }
 
     private var livePopupSummary: ActionTaskLivePopupSummary {
-        makeActionTaskLivePopupSummary(task: task, plannedMinutes: plannedSessionMinutes)
+        makeActionTaskLivePopupSummary(
+            task: task,
+            plannedMinutes: plannedSessionMinutes,
+            sopPayload: applicationIntent.loadActionSOP(taskID: task.id)
+        )
     }
 
     private var elapsedFraction: CGFloat {
@@ -9763,6 +9821,7 @@ private struct CompletedTaskFlowModel {
 }
 
 private struct ActionCompletedTaskDetailPage: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     let nav: CompletedTaskDetailNavItem
     let onClose: () -> Void
     /// 选定子步骤后：任务 id、全局子步骤下标、该子步骤分钟数。
@@ -9796,8 +9855,8 @@ private struct ActionCompletedTaskDetailPage: View {
     }
 
     private func resolveAssistPayload() -> ActionSOPAssistPersistedPayload {
-        if let s = ActionCompletedTaskSOPSnapshot.load(taskId: nav.taskId), !s.steps.isEmpty { return s }
-        if let p = ActionSOPAssistPersistence.load(taskId: nav.taskId), !p.steps.isEmpty { return p }
+        if let s = applicationIntent.loadCompletedActionSOP(taskID: nav.taskId), !s.steps.isEmpty { return s }
+        if let p = applicationIntent.loadActionSOP(taskID: nav.taskId), !p.steps.isEmpty { return p }
         let name = nav.taskName.trimmingCharacters(in: .whitespacesAndNewlines)
         return ActionSOPAssistPersistedPayload(
             stages: ["整任务交付"],
@@ -11098,7 +11157,7 @@ private struct ActionMinutesEditorSection: View {
 }
 
 private struct ActionProofUploadPage: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     @Binding var proofUploaded: Bool
     let onBack: () -> Void
@@ -11127,7 +11186,7 @@ private struct ActionProofUploadPage: View {
                     scale: scale,
                     proofUploaded: $proofUploaded,
                     proofToken: $proofSessionToken,
-                    competitiveScore: gameState.competitiveScore,
+                    competitiveScore: applicationIntent.actionGameState.competitiveScore,
                     idleTitle: "点击防伪拍摄",
                     doneTitle: "已抓拍防伪凭证"
                 )
@@ -11837,7 +11896,7 @@ private struct ActionSOPDifficultCoachFullScreen: View {
 }
 
 private struct ActionSOPAssistPage: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
 
     let scale: CGFloat
     let rankTitle: String
@@ -12027,7 +12086,7 @@ private struct ActionSOPAssistPage: View {
 
     /// 与段位特权挂钩的成长文案；白银等基础段位展示约 1.2% 底板数值以贴近视觉稿。
     private var assistGrowthPercentLabel: String {
-        let priv = privileges(forRankIndex: gameState.rankIndex, accumulatedActiveDays: gameState.accumulatedActiveDays)
+        let priv = privileges(forRankIndex: applicationIntent.actionGameState.rankIndex, accumulatedActiveDays: applicationIntent.actionGameState.accumulatedActiveDays)
         let fromRank = (priv.xpMultiplier - 1.0) * 100.0
         let pct = fromRank >= 0.05 ? fromRank : 1.2
         return String(format: "+%.1f%%成长", pct)
@@ -12292,7 +12351,7 @@ private struct ActionSOPAssistPage: View {
             }
             return
         }
-        guard let p = ActionSOPAssistPersistence.load(taskId: taskId) else {
+        guard let p = applicationIntent.loadActionSOP(taskID: taskId) else {
             if editablePlanMinutes == 0 {
                 let seed = taskEstimatedMinutes > 0 ? taskEstimatedMinutes : max(1, totalMinutes > 0 ? totalMinutes : 10)
                 editablePlanMinutes = max(1, normalizeMinutes(seed))
@@ -12333,7 +12392,7 @@ private struct ActionSOPAssistPage: View {
                 max(0, remainingStageRenameAdjustments)
             )
         )
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
+        Task { _ = await applicationIntent.saveActionSOP(taskID: taskId, payload: payload) }
     }
 
     private func beginFocusFromAssist(minutes: Int) {
@@ -14568,8 +14627,8 @@ private struct VictoryRewardConfettiOverlay: View {
 }
 
 private struct ActionPromotionChallengePage: View {
-    @EnvironmentObject private var gameState: GameState
-    @AppStorage("user_display_name_v1") private var displayName: String = "Life OS 用户"
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var displayName: String { applicationIntent.userDisplayName }
 
     let scale: CGFloat
     let milestones: [String]
@@ -14600,11 +14659,11 @@ private struct ActionPromotionChallengePage: View {
     private var cardFill: Color { Color.white.opacity(0.97) }
     private var accentBlue: Color { Color(red: 0.18, green: 0.50, blue: 0.96) }
 
-    private var scoreTarget: Int { promotionPointsRequirement(forRankIndex: gameState.rankIndex) ?? 0 }
+    private var scoreTarget: Int { promotionPointsRequirement(forRankIndex: applicationIntent.actionGameState.rankIndex) ?? 0 }
     private var activeDaysTarget: Int {
-        promotionAccumulatedDaysRequirement(rankConfigs: GameState.rankConfigs, forRankIndex: gameState.rankIndex) ?? 0
+        promotionAccumulatedDaysRequirement(rankConfigs: applicationIntent.rankConfigs, forRankIndex: applicationIntent.actionGameState.rankIndex) ?? 0
     }
-    private var milestoneTarget: Int { promotionMilestoneRequirement(forRankIndex: gameState.rankIndex) ?? 0 }
+    private var milestoneTarget: Int { promotionMilestoneRequirement(forRankIndex: applicationIntent.actionGameState.rankIndex) ?? 0 }
 
     private var canSubmit: Bool {
         breakthroughFullyUnlocked && !selectedMilestone.isEmpty && proofUploaded
@@ -14612,15 +14671,15 @@ private struct ActionPromotionChallengePage: View {
 
     private var promotionChecklistFooter: String? {
         if !milestoneConditionReady, milestoneTarget > 0 {
-            let need = max(0, milestoneTarget - gameState.milestoneCount)
+            let need = max(0, milestoneTarget - applicationIntent.actionGameState.milestoneCount)
             return "还需完成 \(need) 个里程碑凭证"
         }
         if !activeDaysConditionReady, activeDaysTarget > 0 {
-            let need = max(0, activeDaysTarget - gameState.accumulatedActiveDays)
+            let need = max(0, activeDaysTarget - applicationIntent.actionGameState.accumulatedActiveDays)
             return "还需累计 \(need) 天活跃专注日"
         }
         if !scoreConditionReady, scoreTarget > 0 {
-            let need = max(0, scoreTarget - gameState.competitiveScore)
+            let need = max(0, scoreTarget - applicationIntent.actionGameState.competitiveScore)
             return "还需 \(need) 竞技分达标"
         }
         return nil
@@ -14702,7 +14761,6 @@ private struct ActionPromotionChallengePage: View {
                 onBack: { showRankDetailFromChallenge = false },
                 onEnterPromotionChallenge: { showRankDetailFromChallenge = false }
             )
-            .environmentObject(gameState)
         }
         .alert("图片异常", isPresented: $showingExifWarning) {
             Button("我知道了", role: .cancel) {}
@@ -14851,12 +14909,12 @@ private struct ActionPromotionChallengePage: View {
 
             checkRow(s: s, met: scoreConditionReady,
                      title: "竞技分达标：",
-                     value: scoreFmt(gameState.competitiveScore, scoreTarget, suffix: ""))
+                     value: scoreFmt(applicationIntent.actionGameState.competitiveScore, scoreTarget, suffix: ""))
             checkRow(s: s, met: activeDaysConditionReady,
                      title: "累计活跃天数：",
-                     value: scoreFmt(gameState.accumulatedActiveDays, activeDaysTarget, suffix: "天"))
+                     value: scoreFmt(applicationIntent.actionGameState.accumulatedActiveDays, activeDaysTarget, suffix: "天"))
             milestoneRow(s: s, met: milestoneConditionReady,
-                         current: gameState.milestoneCount, target: milestoneTarget)
+                         current: applicationIntent.actionGameState.milestoneCount, target: milestoneTarget)
 
             // Dashed divider with star
             dashedDividerWithStar(s: s)
@@ -15211,7 +15269,7 @@ private struct ActionPromotionChallengePage: View {
 }
 
 private struct ActionPromotionCelebratePage: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     let promotedToRankIndex: Int
     let fromRankIndex: Int
@@ -15288,7 +15346,6 @@ private struct ActionPromotionCelebratePage: View {
                 newRankTitle: rankDisplay(forRankIndex: resolvedToRankIndex).title,
                 rankBadgeAsset: rankBadgeAsset(forRankIndex: resolvedToRankIndex)
             )
-                .environmentObject(gameState)
         }
     }
 
@@ -15677,7 +15734,7 @@ private struct PromotionConfettiOverlay: View {
 
 /// 等级系统说明页：底板 `bce6bbf1`，规则插画 `b6`；收起时隐藏「等级列表」整块；展开后显示履历表与「当前进阶」行。
 private struct ActionLevelSystemPage: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     let onBack: () -> Void
 
@@ -15696,22 +15753,22 @@ private struct ActionLevelSystemPage: View {
         static let brownIcon = Color(red: 0.42, green: 0.30, blue: 0.16)
     }
 
-    private var needForNext: Int { xpRequiredForNextLevel(level: gameState.level) }
-    private var curXP: Int { max(0, gameState.xp) }
+    private var needForNext: Int { xpRequiredForNextLevel(level: applicationIntent.actionGameState.level) }
+    private var curXP: Int { max(0, applicationIntent.actionGameState.xp) }
     private var remainingToNext: Int { max(0, needForNext - curXP) }
-    private var nextLv: Int { gameState.level + 1 }
+    private var nextLv: Int { applicationIntent.actionGameState.level + 1 }
     private var barFrac: CGFloat {
         CGFloat(min(1, max(0, Double(curXP) / Double(max(1, needForNext)))))
     }
 
     /// 历史行：`from ∈ 1..<level`，表示升级到该 `from+1` 级所需 XP（已全部完成）。
     private var historicalFromLevels: [Int] {
-        guard gameState.level > 1 else { return [] }
-        return Array(1..<(gameState.level))
+        guard applicationIntent.actionGameState.level > 1 else { return [] }
+        return Array(1..<(applicationIntent.actionGameState.level))
     }
 
     private var shareText: String {
-        "我在 Life OS 当前 Lv.\(gameState.level)，进度 \(Self.fmtThousands(curXP))/\(Self.fmtThousands(needForNext)) XP，距离 Lv.\(nextLv) 还差 \(Self.fmtThousands(remainingToNext)) XP。"
+        "我在 Life OS 当前 Lv.\(applicationIntent.actionGameState.level)，进度 \(Self.fmtThousands(curXP))/\(Self.fmtThousands(needForNext)) XP，距离 Lv.\(nextLv) 还差 \(Self.fmtThousands(remainingToNext)) XP。"
     }
 
     private var levelMilestoneRewardRows: [(level: Int, reward: Int)] {
@@ -15741,7 +15798,7 @@ private struct ActionLevelSystemPage: View {
                     .onAppear {
                         scrollLevelTable(proxy: proxy, toCurrentTier: levelListExpanded)
                     }
-                    .onChange(of: gameState.level) { _, _ in
+                    .onChange(of: applicationIntent.actionGameState.level) { _, _ in
                         scrollLevelTable(proxy: proxy, toCurrentTier: levelListExpanded)
                     }
                     .onChange(of: levelListExpanded) { _, expanded in
@@ -15756,7 +15813,7 @@ private struct ActionLevelSystemPage: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
             withAnimation(.easeInOut(duration: 0.45)) {
                 if expanded {
-                    proxy.scrollTo(gameState.level, anchor: .center)
+                    proxy.scrollTo(applicationIntent.actionGameState.level, anchor: .center)
                 } else {
                     proxy.scrollTo("levelCompactAnchor", anchor: .top)
                 }
@@ -15967,7 +16024,7 @@ private struct ActionLevelSystemPage: View {
             levelShieldBadge
 
             VStack(alignment: .leading, spacing: 10 * scale) {
-                Text("当前等级 Lv.\(gameState.level)")
+                Text("当前等级 Lv.\(applicationIntent.actionGameState.level)")
                     .font(.system(size: 29 * scale, weight: .black))
                     .foregroundStyle(LVS.headlineBlue)
                     .minimumScaleFactor(0.78)
@@ -16019,7 +16076,7 @@ private struct ActionLevelSystemPage: View {
 
             VStack(spacing: 0) {
                 Spacer(minLength: 26 * scale)
-                Text("Lv.\(gameState.level)")
+                Text("Lv.\(applicationIntent.actionGameState.level)")
                     .gameFont(.heroLarge, scale: scale)
                     .foregroundStyle(Color.white.opacity(0.98))
                     .shadow(color: Color.black.opacity(0.42), radius: 0.5 * scale, y: 2 * scale)
@@ -16032,7 +16089,7 @@ private struct ActionLevelSystemPage: View {
             .frame(height: 116 * scale)
         }
         .frame(width: 124 * scale, height: 124 * scale)
-        .accessibilityLabel("盾牌等级徽章 Lv\(gameState.level)")
+        .accessibilityLabel("盾牌等级徽章 Lv\(applicationIntent.actionGameState.level)")
     }
 
     private var progressCapsuleHero: some View {
@@ -16156,8 +16213,8 @@ private struct ActionLevelSystemPage: View {
                     }
 
                     if levelListExpanded {
-                        levelTableRow(fromLevel: gameState.level, isCurrentTier: true)
-                            .id(gameState.level)
+                        levelTableRow(fromLevel: applicationIntent.actionGameState.level, isCurrentTier: true)
+                            .id(applicationIntent.actionGameState.level)
                     }
                 }
             }
@@ -16666,7 +16723,7 @@ private struct LevelPromotionSceneBackdrop: View {
 }
 
 private struct ActionLevelMilestoneRewardPage: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     let level: Int
     let rewardValue: Int
@@ -16676,7 +16733,7 @@ private struct ActionLevelMilestoneRewardPage: View {
 
     private let refW: CGFloat = 486
     private let refH: CGFloat = 1024
-    private var milestoneBadgeAsset: String { rankBadgeAsset(forRankIndex: gameState.rankIndex) }
+    private var milestoneBadgeAsset: String { rankBadgeAsset(forRankIndex: applicationIntent.actionGameState.rankIndex) }
     private var milestoneCountReached: Int { [10, 20, 50, 80].filter { $0 <= level }.count }
     private var nextMilestoneText: String {
         if let next = [10, 20, 50, 80].first(where: { $0 > level }) {
@@ -17120,13 +17177,12 @@ private extension Double {
         @State private var tab = MainTab.action
         var body: some View {
             GamePageContainer(fullBackgroundName: MainTab.action.fullScreenBackgroundAssetName, selectedTab: $tab) {
-                ActionPageContent(
-                    expeditionSemanticStateAuthority: ActionExpeditionApplicationComposition.makeSemanticStateAuthority()
-                )
+                let root = ApplicationCompositionRoot.live()
+                ActionPageContent(initialApplicationState: root.intentRouter.actionViewState)
             }
         }
     }
     return Harness()
-        .environmentObject(GameState())
+        .environmentObject(ApplicationCompositionRoot.live().gameState)
 }
 #endif

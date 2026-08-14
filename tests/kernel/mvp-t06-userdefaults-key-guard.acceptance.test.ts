@@ -23,3 +23,15 @@ describe("MVP-T06 UserDefaults key guard", () => {
     expect(source).toContain("case unknownKey");
   });
 });
+
+describe("MVP-T12 Intent persistence guard", () => {
+  test("keeps the unified Intent boundary free of direct UserDefaults access", () => {
+    for (const path of [
+      "mylifeos/mylifeos/Application/Intent/ApplicationIntentHandler.swift",
+      "mylifeos/mylifeos/Application/Intent/ApplicationIntentSession.swift",
+      "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift",
+    ]) {
+      expect(readFileSync(path, "utf8"), path).not.toContain("UserDefaults.standard");
+    }
+  });
+});

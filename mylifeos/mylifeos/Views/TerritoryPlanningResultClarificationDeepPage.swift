@@ -43,7 +43,7 @@ private enum DeepClarifyPhase: Equatable {
 }
 
 struct TerritoryPlanningResultClarificationDeepPage: View {
-    @Environment(\.applicationAI) private var applicationAI
+    @Environment(\.applicationIntent) private var applicationIntent
     let territoryName: String
     var initialWish: String = ""
     let onBack: () -> Void
@@ -137,7 +137,7 @@ struct TerritoryPlanningResultClarificationDeepPage: View {
                 .buttonStyle(.plain)
                 Spacer(minLength: 0)
                 if case .chatting = phase {
-                    Text("\(userAnswerCount)/\(ResultClarificationDeepAIService.maximumQuestionRounds)")
+                    Text("\(userAnswerCount)/\(applicationIntent.deepResultMaximumQuestionRounds)")
                         .font(.system(size: TPRCD.pt(11, scale: s), weight: .heavy))
                         .foregroundStyle(.white.opacity(0.88))
                         .padding(.horizontal, TPRCD.pt(8, scale: s))
@@ -412,7 +412,7 @@ struct TerritoryPlanningResultClarificationDeepPage: View {
         messages = [
             ExpeditionChatMessage(
                 role: "assistant",
-                content: ResultClarificationDeepAIService.openingMessage(initialWish: initialWish)
+                content: applicationIntent.deepResultOpeningMessage(initialWish: initialWish)
             )
         ]
     }
@@ -437,7 +437,7 @@ struct TerritoryPlanningResultClarificationDeepPage: View {
         messages.append(ExpeditionChatMessage(role: "user", content: line))
 
         do {
-            let turn = try await applicationAI.clarifyResultTurn(
+            let turn = try await applicationIntent.clarifyResultTurn(
                 territoryName: territoryName,
                 initialWish: initialWish,
                 history: messages,
@@ -461,7 +461,7 @@ struct TerritoryPlanningResultClarificationDeepPage: View {
     private func generateReport() async {
         phase = .generating
         do {
-            var record = try await applicationAI.generateResultClarificationReport(
+            var record = try await applicationIntent.generateResultClarificationReport(
                 territoryName: territoryName,
                 initialWish: initialWish,
                 history: messages,

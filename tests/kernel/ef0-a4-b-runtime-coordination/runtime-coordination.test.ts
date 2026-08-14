@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -16,9 +16,25 @@ const modelsRoot = join(repoRoot, "mylifeos/mylifeos/Models");
 describe("EF0-A4-B isolated Runtime Coordination", () => {
   it("closes every authorization lifecycle without creating execution ownership", () => {
     const buildDirectory = mkdtempSync(join(tmpdir(), "ef0-a4-b-runtime-"));
+    const auditHome = mkdtempSync(join(tmpdir(), "ef0-a4-b-runtime-audit-"));
     const binary = join(buildDirectory, "runtime-coordination");
+    const generatedMain = join(buildDirectory, "swift-runtime-coordination-main.swift");
 
     try {
+      expect(dirname(auditHome)).toBe(tmpdir());
+      expect(basename(auditHome)).toMatch(/^ef0-a4-b-runtime-audit-[A-Za-z0-9]{6}$/);
+      const harnessSource = readFileSync(
+        join(import.meta.dirname, "swift-runtime-coordination-main.swift"),
+        "utf8",
+      );
+      expect(harnessSource.match(/PlanningRuntimeCoordinator\(\)/g)).toHaveLength(6);
+      writeFileSync(
+        generatedMain,
+        harnessSource.replaceAll(
+          "PlanningRuntimeCoordinator()",
+          "PlanningRuntimeCoordinator(governanceAudit: GovernanceAuditComposition.live)",
+        ),
+      );
       execFileSync(
         "/usr/bin/xcrun",
         [
@@ -29,7 +45,7 @@ describe("EF0-A4-B isolated Runtime Coordination", () => {
           join(modelsRoot, "GovernanceAudit/GovernanceAuditLocalStore.swift"),
           join(runtimeRoot, "PlanningRuntimeCoordinationContract.swift"),
           join(runtimeRoot, "PlanningRuntimeCoordinator.swift"),
-          join(import.meta.dirname, "swift-runtime-coordination-main.swift"),
+          generatedMain,
           "-o",
           binary,
         ],
@@ -37,8 +53,19 @@ describe("EF0-A4-B isolated Runtime Coordination", () => {
       );
 
       const output = JSON.parse(
-        execFileSync(binary, { cwd: repoRoot, encoding: "utf8" }),
+        execFileSync(binary, {
+          cwd: repoRoot,
+          encoding: "utf8",
+          env: { ...process.env, CFFIXED_USER_HOME: auditHome },
+        }),
       );
+      const auditFile = join(auditHome, "Library/Application Support/RMP/governance-audit-v1.jsonl");
+      const auditRecords = readFileSync(auditFile, "utf8")
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as { source?: string });
+      expect(auditRecords.some((record) => record.source === "planning_runtime_coordinator")).toBe(true);
+      process.stderr.write(`GOVERNANCE_AUDIT_ISOLATION path=${auditHome} records=${auditRecords.length}\n`);
 
       expect(output).toEqual({
         rejected: {
@@ -80,6 +107,7 @@ describe("EF0-A4-B isolated Runtime Coordination", () => {
         },
       });
     } finally {
+      rmSync(auditHome, { recursive: true, force: true });
       rmSync(buildDirectory, { recursive: true, force: true });
     }
   }, 20_000);

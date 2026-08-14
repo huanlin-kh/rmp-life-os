@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0.0",
+  "requestId": "fixture-request-1",
+  "operation": "submit",
+  "target": "planning",
+  "actorReference": "fixture-human",
+  "correlationId": "fixture-correlation-1",
+  "subjectId": "fixture-goal-1",
+  "expectedVersion": 1,
+  "humanConfirmed": false,
+  "payload": { "action": "submit" }
+}

@@ -16,6 +16,10 @@ const semanticStoreSource = readFileSync(
   "mylifeos/mylifeos/Models/ActionExpeditionSemanticStateStore.swift",
   "utf8",
 );
+const intentRouterSource = readFileSync(
+  "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift",
+  "utf8",
+);
 
 function swiftFunctionBody(source: string, signature: string) {
   const start = source.indexOf(signature);
@@ -41,7 +45,7 @@ describe("expedition route completion animation", () => {
     );
 
     expect(mountBody).toContain(
-      "failedRouteNodeIndices: expeditionSemanticStateAuthority.snapshot.failedRouteNodeIndices",
+      "failedRouteNodeIndices: applicationIntent.expeditionSemanticState.failedRouteNodeIndices",
     );
     expect(mountBody).toContain("onSelectFirstStepTask: { apply in");
     expect(mountBody).toContain("onSelectFirstStepDuration: { currentMinutes, apply in");
@@ -49,9 +53,12 @@ describe("expedition route completion animation", () => {
     expect(mountBody).toContain(
       "startFirstStepFocusFromDialog(engageAbyss: engageAbyss, focusMinutes: focusMinutes)",
     );
-    expect(layoutSource).toContain("@ObservedObject private var expeditionSemanticStateAuthority");
-    expect(homeViewSource).toContain("ActionExpeditionApplicationComposition.makeSemanticStateAuthority()")
-    expect(homeViewSource).toContain("expeditionSemanticStateAuthority: expeditionSemanticStateAuthority")
+    expect(layoutSource).not.toContain("@ObservedObject private var expeditionSemanticStateAuthority");
+    expect(layoutSource).toContain("@Environment(\\.applicationIntent) private var applicationIntent");
+    expect(intentRouterSource).toContain(
+      "private let expeditionSemanticAuthority = ActionExpeditionApplicationComposition.makeSemanticStateAuthority()",
+    );
+    expect(intentRouterSource).toContain("@Published private(set) var expeditionSemanticState");
     expect(homeViewSource).not.toContain("ActionExpeditionSemanticStateStore(")
     expect(semanticAuthoritySource).not.toMatch(/PlanningCoordinator|PlanningRuntimeCoordinator|Repository|AIService|Kernel/);
     expect(semanticStoreSource).toContain("protocol ActionExpeditionSemanticStatePersisting");
@@ -61,8 +68,11 @@ describe("expedition route completion animation", () => {
     expect(semanticAuthoritySource).toContain("markCurrentNodeFailed(expectedProgress:");
     expect(semanticAuthoritySource).toContain("advanceCurrentNodeSuccessfully(expectedProgress:");
     expect(semanticAuthoritySource).toContain("guard snapshot.routeProgressStep == expectedProgress else { return false }");
-    expect(layoutSource).toContain("expeditionSemanticStateAuthority.markCurrentNodeFailed(");
-    expect(layoutSource).toContain("expeditionSemanticStateAuthority.advanceCurrentNodeSuccessfully(");
+    expect(layoutSource).toContain("applicationIntent.markCurrentExpeditionNodeFailed(");
+    expect(layoutSource).toContain("applicationIntent.advanceCurrentExpeditionNode(");
+    expect(intentRouterSource).toContain("self.expeditionSemanticAuthority.markCurrentNodeFailed(");
+    expect(intentRouterSource).toContain("self.expeditionSemanticAuthority.advanceCurrentNodeSuccessfully(");
+    expect(layoutSource).not.toContain("expeditionSemanticStateAuthority.markCurrentNodeFailed(");
     expect(semanticAuthoritySource).not.toMatch(/startFocus|settle|FocusEngine|CommittedActionStore|FocusRoundStatsStore/);
   });
 
@@ -80,7 +90,8 @@ describe("expedition route completion animation", () => {
     expect(routeSource).toContain("let onOpenRankDetail: () -> Void");
     expect(routeSource).toContain("Button(action: onOpenRankDetail)");
     expect(routeSource).toContain('accessibilityLabel("打开段位详情，当前段位：\\(display.title)")');
-    expect(layoutSource).toContain("rankIndex: gameState.rankIndex");
+    expect(layoutSource).toContain("rankIndex: applicationIntent.actionGameState.rankIndex");
+    expect(layoutSource).not.toContain("rankIndex: gameState.rankIndex");
 
     const rankChipBody = swiftFunctionBody(
       routeSource,
@@ -129,7 +140,7 @@ describe("expedition route completion animation", () => {
       "private func oneTapPromoteMajorRankForPreview()"
     );
 
-    expect(promoteBody).toContain("let fromIndex = gameState.rankIndex");
+    expect(promoteBody).toContain("let fromIndex = applicationIntent.actionGameState.rankIndex");
     expect(promoteBody).toContain("let toMajor = min(fromMajor + 1, max(0, GameState.rankConfigs.count - 1))");
     expect(promoteBody).toContain("let targetRankIndex = min(toMajor * subTierCount, totalRankLevels() - 1)");
     expect(promoteBody).toContain("promotedFromRankIndex = fromIndex");
@@ -140,7 +151,9 @@ describe("expedition route completion animation", () => {
     expect(promoteBody).toContain("gameState.dismissPromotionRequirementsGuidanceAlert()");
     expect(promoteBody).toContain("gameState.runMutedPromotionGuidanceEmittingForBatchWrites {");
     expect(promoteBody).not.toContain("DispatchQueue.main.async");
-    expect(promoteBody).toContain("gameState.rankIndex = targetRankIndex");
+    expect(promoteBody).toContain("applicationIntent.debugPromoteAction(");
+    expect(promoteBody).not.toContain("gameState.rankIndex = targetRankIndex");
+    expect(intentRouterSource).toContain("state.rankIndex = targetRankIndex");
     expect(promoteBody.indexOf("gameState.dismissPromotionRequirementsGuidanceAlert()")).toBeLessThan(
       promoteBody.indexOf("gameState.competitiveScore = targetScore")
     );
@@ -158,10 +171,12 @@ describe("expedition route completion animation", () => {
       "private func oneTapPromoteMajorRankForPreview()"
     );
 
-    expect(promoteBody).toContain("let fromIndex = gameState.rankIndex");
+    expect(promoteBody).toContain("let fromIndex = applicationIntent.actionGameState.rankIndex");
     expect(promoteBody).toContain("promotedFromRankIndex = fromIndex");
     expect(promoteBody).toContain("promotedToRankIndex = targetRankIndex");
-    expect(promoteBody).toContain("gameState.rankIndex = targetRankIndex");
+    expect(promoteBody).toContain("applicationIntent.debugPromoteAction(");
+    expect(promoteBody).not.toContain("gameState.rankIndex = targetRankIndex");
+    expect(intentRouterSource).toContain("state.rankIndex = targetRankIndex");
     expect(promoteBody).not.toContain("pendingPromotionTargetRankIndex");
     expect(promoteBody).not.toContain("promotionCinematicFinished");
   });
@@ -353,10 +368,10 @@ describe("expedition route completion animation", () => {
     );
 
     expect(triggerBody).toContain(
-      "let visibleStartRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep",
+      "let visibleStartRounds = applicationIntent.expeditionSemanticState.routeProgressStep",
     );
     expect(performBody).toContain(
-      "guard expeditionSemanticStateAuthority.advanceCurrentNodeSuccessfully(",
+      "guard await applicationIntent.advanceCurrentExpeditionNode(",
     );
     expect(performBody).toContain("expectedProgress: startRounds");
     expect(semanticAuthoritySource).toContain(
@@ -428,10 +443,10 @@ describe("expedition route completion animation", () => {
     expect(replicaMountArgs).toContain("routeAdvanceToken: 0");
     expect(replicaMountArgs).toContain("routeAdvanceStartRounds: nil");
     expect(replicaMountArgs).toContain(
-      "routeProgressStep: expeditionSemanticStateAuthority.snapshot.routeProgressStep",
+      "routeProgressStep: applicationIntent.expeditionSemanticState.routeProgressStep",
     );
     expect(replicaMountArgs).toContain(
-      "failedRouteNodeIndices: expeditionSemanticStateAuthority.snapshot.failedRouteNodeIndices",
+      "failedRouteNodeIndices: applicationIntent.expeditionSemanticState.failedRouteNodeIndices",
     );
     expect(replicaMountArgs).not.toContain("routeProgressStep: stableRouteProgressStep");
     expect(replicaMountArgs).not.toContain("routeAdvanceToken: expeditionRouteAdvanceToken");
@@ -444,7 +459,10 @@ describe("expedition route completion animation", () => {
       "private var displayedActionCrystals: Int"
     );
 
-    expect(layoutSource).toContain("@AppStorage(\"game_total_coins_v1\") private var totalCoins: Int = 0");
+    expect(layoutSource).toContain("private var totalCoins: Int { get { actionPersistence.totalCoins }");
+    expect(layoutSource).not.toContain("@AppStorage(\"game_total_coins_v1\")");
+    expect(intentRouterSource).toContain('defaults.integer(forKey: "game_total_coins_v1")');
+    expect(intentRouterSource).toContain('defaults.set(state.totalCoins, forKey: "game_total_coins_v1")');
     expect(routeSource).not.toContain("@AppStorage(\"game_total_coins_v1\")");
     expect(displayedCrystalsBody).toContain("max(0, model.actionCrystals)");
     expect(displayedCrystalsBody).not.toContain("liveRouteCrystalBalance");

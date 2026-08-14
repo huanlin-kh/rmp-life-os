@@ -17,7 +17,7 @@ private enum TPPAC {
 }
 
 struct TerritoryPlanningPositionAnalysisChatPage: View {
-    @Environment(\.applicationAI) private var applicationAI
+    @Environment(\.applicationIntent) private var applicationIntent
     let territoryName: String
     let specificGoal: String
     let endpoint: String
@@ -266,7 +266,7 @@ struct TerritoryPlanningPositionAnalysisChatPage: View {
         messages = [
             ExpeditionChatMessage(
                 role: "assistant",
-                content: TerritoryPlanningPositionAnalysisAIService.openingMessage(
+                content: applicationIntent.positionAnalysisOpeningMessage(
                     specificGoal: specificGoal,
                     endpoint: endpoint,
                     stages: stages
@@ -288,7 +288,7 @@ struct TerritoryPlanningPositionAnalysisChatPage: View {
         messages.append(ExpeditionChatMessage(role: "user", content: line))
 
         do {
-            let turn = try await applicationAI.analyzePositionTurn(
+            let turn = try await applicationIntent.analyzePositionTurn(
                 territoryName: territoryName,
                 specificGoal: specificGoal,
                 endpoint: endpoint,

@@ -6,6 +6,10 @@ const serviceSource = existsSync(servicePath) ? readFileSync(servicePath, "utf8"
 const homeSource = readFileSync("mylifeos/mylifeos/Views/HomeView.swift", "utf8");
 const blueprintSource = readFileSync("mylifeos/mylifeos/Views/BlueprintPageLayout.swift", "utf8");
 const storeSource = readFileSync("mylifeos/mylifeos/Models/ExpeditionBlueprintModels.swift", "utf8");
+const intentRouterSource = readFileSync(
+  "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift",
+  "utf8",
+);
 
 function swiftFunctionBody(source: string, signature: string) {
   const start = source.indexOf(signature);
@@ -64,11 +68,15 @@ describe("starter guide starting point AI", () => {
     expect(completionBody).not.toContain('openSecondaryPage(.blueprint, source: "starter_guide_position_entry")');
 
     const startBody = swiftFunctionBody(homeSource, "private func startStarterGuideStartingPointAI()");
-    expect(startBody).toContain("ExpeditionBlueprintStore.shared.snapshot(for: .expedition)");
-    expect(startBody).toContain("snapshot.goalDecomposition");
-    expect(startBody).toContain("applicationAI.startPositioning(");
+    expect(startBody).toContain("applicationIntent.startingPointContext()");
+    expect(startBody).not.toContain("ExpeditionBlueprintStore.shared");
+    expect(intentRouterSource).toContain("let snapshot = ExpeditionBlueprintStore.shared.snapshot(for: .expedition)");
+    expect(intentRouterSource).toContain("guard let decomposition = snapshot.goalDecomposition");
+    expect(startBody).toContain("applicationIntent.startPositioning(");
+    expect(startBody).not.toContain("applicationAI.startPositioning(");
     expect(startBody).not.toContain("StartingPointAIService().start(");
-    expect(startBody).toContain("completionTime: snapshot.dailyTimeInvestment ?? \"\"");
+    expect(startBody).toContain("completionTime: completionTime");
+    expect(intentRouterSource).toContain('return (decomposition, snapshot.ultimateGoal, snapshot.dailyTimeInvestment ?? "")');
   });
 
   it("renders selectable options and sends the selected title plus evidence back to the Starting Point AI", () => {
@@ -82,7 +90,8 @@ describe("starter guide starting point AI", () => {
     const answerBody = swiftFunctionBody(homeSource, "private func answerStartingPointQuestion(_ option: StartingPointOption)");
     expect(answerBody).toContain("StartingPointAnswer(title: option.title, evidence: option.evidence)");
     expect(answerBody).toContain("answers: startingPointAnswers");
-    expect(answerBody).toContain("applicationAI.startPositioning(");
+    expect(answerBody).toContain("applicationIntent.startPositioning(");
+    expect(answerBody).not.toContain("applicationAI.startPositioning(");
     expect(answerBody).not.toContain("StartingPointAIService().start(");
   });
 
@@ -91,7 +100,9 @@ describe("starter guide starting point AI", () => {
     expect(storeSource).toContain("func updateStartingPointPosition(");
 
     const finalBody = swiftFunctionBody(homeSource, "private func finishStartingPointPositioning(_ position: StartingPointCurrentPosition)");
-    expect(finalBody).toContain("ExpeditionBlueprintStore.shared.updateStartingPointPosition(position, for: .expedition)");
+    expect(finalBody).toContain("applicationIntent.commitStartingPointPosition(position)");
+    expect(finalBody).not.toContain("ExpeditionBlueprintStore.shared");
+    expect(intentRouterSource).toContain("ExpeditionBlueprintStore.shared.updateStartingPointPosition(position, for: .expedition)");
     expect(finalBody).toContain("starterGuidePositionEntryID = UUID()");
     expect(finalBody).toContain('openSecondaryPage(.blueprint, source: "starter_guide_position_entry_ai_located")');
 

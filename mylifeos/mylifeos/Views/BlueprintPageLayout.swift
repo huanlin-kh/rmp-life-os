@@ -78,11 +78,12 @@ private func bpImage(_ name: String, height: CGFloat) -> some View {
 // MARK: Public
 
 struct BlueprintPageOverlayContent: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     @Binding var selectedTab: MainTab
     var starterGuidePositionEntryID: UUID? = nil
     var onStarterGuidePositionEntryConsumed: () -> Void = {}
     var onPlanningFlowVisibilityChanged: (Bool) -> Void = { _ in }
-    @AppStorage("user_total_focus_minutes_v1") private var totalFocusMinutes: Int = 0
+    private var totalFocusMinutes: Int { applicationIntent.blueprintViewState.totalFocusMinutes }
 
     var body: some View {
         /// 基础人生蓝图默认开放；10 小时门槛仅用于「终极高级规划能力」等呈现（见 `BlueprintAdvancedUnlock`），不再整页上锁。
@@ -357,20 +358,20 @@ private enum TerritoryPlanningFlowStep: String, Identifiable {
 }
 
 private struct BlueprintExpeditionLivePage: View {
-    @Environment(\.applicationAI) private var applicationAI
+    @Environment(\.applicationIntent) private var applicationIntent
     @Binding var selectedTab: MainTab
     let totalFocusMinutes: Int
     let starterGuidePositionEntryID: UUID?
     let onStarterGuidePositionEntryConsumed: () -> Void
     let onPlanningFlowVisibilityChanged: (Bool) -> Void
-    @AppStorage(TaskViewModel.storageKey) private var tasksStore: String = ""
-    @AppStorage("blueprint_created_sources_v1") private var createdSourcesStore: String = ""
-    @AppStorage("blueprint_zero_territory_bootstrap_v2") private var didBootstrapZeroTerritory: Bool = false
+    private var tasksStore: String { applicationIntent.blueprintViewState.tasksStore }
+    private var createdSourcesStore: String { applicationIntent.blueprintViewState.createdSourcesStore }
+    private var didBootstrapZeroTerritory: Bool { applicationIntent.blueprintViewState.didBootstrapZeroTerritory }
     /// 2026-05: 解锁蓝图后统一恢复到「空领地背景态」，避免旧版本残留导致一进来就有领地。
-    @AppStorage("blueprint_unlock_empty_territory_migrated_v1") private var didApplyUnlockEmptyMigration: Bool = false
-    @AppStorage("blueprint_territory_rename_monthly_count_v1") private var monthlyRenameCount: Int = 0
-    @AppStorage("blueprint_territory_rename_month_tag_v1") private var monthlyRenameMonthTag: String = ""
-    @AppStorage(ProMembershipStore.activeStorageKey) private var isProMember: Bool = false
+    private var didApplyUnlockEmptyMigration: Bool { applicationIntent.blueprintViewState.didApplyUnlockEmptyMigration }
+    private var monthlyRenameCount: Int { applicationIntent.blueprintViewState.monthlyRenameCount }
+    private var monthlyRenameMonthTag: String { applicationIntent.blueprintViewState.monthlyRenameMonthTag }
+    private var isProMember: Bool { applicationIntent.isProMember }
     @State private var allTasks: [TaskItem] = []
     @State private var selectedTerritory: TaskItemSource?
     @State private var planningFlowStep: TerritoryPlanningFlowStep?
@@ -416,14 +417,13 @@ private struct BlueprintExpeditionLivePage: View {
     /// 领域 ≥5 天未推进 → 引导认知拆解（同一领域当日只提示一次）。
     @State private var stagnationAlertSource: TaskItemSource?
     @State private var showBlueprintStagnationAlert = false
-    @AppStorage("blueprint_stagnation_alert_snooze_v1") private var stagnationSnoozeJSON: String = "{}"
+    private var stagnationSnoozeJSON: String { applicationIntent.blueprintViewState.stagnationSnoozeJSON }
     @State private var animatingSourceID: String?
     @State private var spawnEffectPhase: Bool = false
     @State private var landingJoltOffset: CGSize = .zero
     @State private var spawnSFXPlayer: AVAudioPlayer?
     /// 主图分页：每一页都使用同一套岛屿主图模式。
     @State private var mapScrollPage: Int? = 0
-    @ObservedObject private var expeditionBlueprint = ExpeditionBlueprintStore.shared
     private struct TerritorySheetTag: Identifiable, Equatable {
         let source: TaskItemSource
         var id: String { source.rawValue }
@@ -458,7 +458,7 @@ private struct BlueprintExpeditionLivePage: View {
     private var activeSources: [TaskItemSource] { Self.primaryPageSources }
 
     private var creatableSources: [TaskItemSource] {
-        Array(ProMembershipStore.allBlueprintTerritorySources.prefix(ProMembershipStore.maxBlueprintTerritories))
+        Array(applicationIntent.allBlueprintTerritorySources.prefix(applicationIntent.maxBlueprintTerritories))
     }
 
     private var secondarySources: [TaskItemSource] { Self.secondaryPageSources }
@@ -483,15 +483,14 @@ private struct BlueprintExpeditionLivePage: View {
         guard starterGuidePositionEntryID != nil else { return }
         defer { onStarterGuidePositionEntryConsumed() }
 
-        let store = ExpeditionBlueprintStore.shared
-        let snapshot = store.snapshot(for: .expedition)
+        let snapshot = applicationIntent.expeditionSnapshot(for: .expedition)
         let goal = snapshot.ultimateGoal.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !goal.isEmpty,
               let decomposition = snapshot.goalDecomposition,
               !decomposition.milestones.isEmpty
         else { return }
 
-        let territoryName = store.displayName(for: .expedition)
+        let territoryName = applicationIntent.expeditionDisplayName(for: .expedition)
         var draft = TerritoryPlanningDraft.from(snapshot: snapshot, territoryName: territoryName)
         draft.specificGoal = goal
         draft.vagueWish = goal
@@ -684,7 +683,7 @@ private struct BlueprintExpeditionLivePage: View {
             let next = scoped.first(where: { $0.status != .completed })?.name ?? "本领地任务已完成"
             return TerritorySummary(
                 source: source,
-                title: expeditionBlueprint.displayName(for: source),
+                title: applicationIntent.expeditionDisplayName(for: source),
                 taskCount: scoped.count,
                 doneCount: done,
                 nextTaskName: next
@@ -719,7 +718,7 @@ private struct BlueprintExpeditionLivePage: View {
                         if showProResultClarificationDeepSheet {
                             ProResultClarificationDeepUnlockSheet(
                                 onActivate: {
-                                    ProMembershipStore.activatePro()
+                                    Task { _ = await applicationIntent.activateProMembership() }
                                     showProResultClarificationDeepSheet = false
                                     planningFlowStep = .resultClarificationDeep
                                 },
@@ -821,10 +820,14 @@ private struct BlueprintExpeditionLivePage: View {
             if showProTerritoryUnlockSheet {
                 ProBlueprintTerritoryUnlockSheet(
                     onActivate: {
-                        ProMembershipStore.activatePro()
-                        isProMember = true
-                        showProTerritoryUnlockSheet = false
-                        createNextTerritoryFromButton()
+                        Task {
+                            if await applicationIntent.activateProMembership() {
+                                await MainActor.run {
+                                    showProTerritoryUnlockSheet = false
+                                    createNextTerritoryFromButton()
+                                }
+                            }
+                        }
                     },
                     onDismiss: {
                         showProTerritoryUnlockSheet = false
@@ -839,7 +842,7 @@ private struct BlueprintExpeditionLivePage: View {
             }
             Button("保存") {
                 let name = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-                expeditionBlueprint.updateDisplayName(name.isEmpty ? nil : name, for: source)
+                applicationIntent.scheduleExpeditionDisplayName(name.isEmpty ? nil : name, for: source)
                 consumeMonthlyRenameQuota()
                 renameDialogSource = nil
             }
@@ -858,7 +861,7 @@ private struct BlueprintExpeditionLivePage: View {
                 pendingDeleteTerritorySource = nil
             }
         } message: { source in
-            Text("将移除「\(expeditionBlueprint.displayName(for: source))」及其路线数据，关联任务也会从行动中清除。")
+            Text("将移除「\(applicationIntent.expeditionDisplayName(for: source))」及其路线数据，关联任务也会从行动中清除。")
         }
         .fullScreenCover(item: $selectedTerritory) { source in
             DragonLairTerritoryDetailPage(
@@ -884,7 +887,7 @@ private struct BlueprintExpeditionLivePage: View {
                         .font(.subheadline)
                         .foregroundStyle(BP.captionGray)
                     Button {
-                        let domain = expeditionBlueprint.displayName(for: tag.source).trimmingCharacters(in: .whitespacesAndNewlines)
+                        let domain = applicationIntent.expeditionDisplayName(for: tag.source).trimmingCharacters(in: .whitespacesAndNewlines)
                         let cardName = domain.isEmpty ? "启动困难卡" : "\(domain)启动困难卡"
                         NotificationCenter.default.post(
                             name: .blueprintRequestOpenCognitionStagnation,
@@ -936,7 +939,7 @@ private struct BlueprintExpeditionLivePage: View {
             Button("去认知拆解") {
                 if let s = stagnationAlertSource {
                     setStagnationSnooze(for: s)
-                    let domain = expeditionBlueprint.displayName(for: s).trimmingCharacters(in: .whitespacesAndNewlines)
+                    let domain = applicationIntent.expeditionDisplayName(for: s).trimmingCharacters(in: .whitespacesAndNewlines)
                     let cardName = domain.isEmpty ? "启动困难卡" : "\(domain)启动困难卡"
                     NotificationCenter.default.post(
                         name: .blueprintRequestOpenCognitionStagnation,
@@ -976,7 +979,7 @@ private struct BlueprintExpeditionLivePage: View {
         m[source.rawValue] = calendarDayTag()
         guard let data = try? JSONEncoder().encode(m),
               let s = String(data: data, encoding: .utf8) else { return }
-        stagnationSnoozeJSON = s
+        Task { _ = await applicationIntent.setBlueprintStagnationSnooze(s) }
     }
 
     private func isStagnationSnoozedToday(for source: TaskItemSource) -> Bool {
@@ -1016,7 +1019,7 @@ private struct BlueprintExpeditionLivePage: View {
 
     private func blueprintStagnationAlertMessage() -> String {
         guard let s = stagnationAlertSource else { return "" }
-        let domain = expeditionBlueprint.displayName(for: s).trimmingCharacters(in: .whitespacesAndNewlines)
+        let domain = applicationIntent.expeditionDisplayName(for: s).trimmingCharacters(in: .whitespacesAndNewlines)
         let label = domain.isEmpty ? "该领域" : domain
         return "\(label)已 5 天未推进，是否进入认知拆解，看看为什么卡住？"
     }
@@ -1171,7 +1174,7 @@ private struct BlueprintExpeditionLivePage: View {
             )
             .frame(width: rw, height: rh)
             .position(x: cx, y: cy)
-            .accessibilityLabel("\(zone.accessibilityLabel)：\(expeditionBlueprint.displayName(for: source))")
+            .accessibilityLabel("\(zone.accessibilityLabel)：\(applicationIntent.expeditionDisplayName(for: source))")
             .accessibilityHint("点按打开详情，长按显示编辑与删除")
         }
     }
@@ -1276,7 +1279,7 @@ private struct BlueprintExpeditionLivePage: View {
 
     private func lifeStrategyLabelTitle(for source: TaskItemSource, preset: String) -> String {
         guard isTerritoryCreated(source) else { return preset }
-        let custom = expeditionBlueprint.displayName(for: source).trimmingCharacters(in: .whitespacesAndNewlines)
+        let custom = applicationIntent.expeditionDisplayName(for: source).trimmingCharacters(in: .whitespacesAndNewlines)
         return custom.isEmpty ? preset : custom
     }
 
@@ -1294,12 +1297,12 @@ private struct BlueprintExpeditionLivePage: View {
     }
 
     private func beginCreateTerritory(for source: TaskItemSource, presetName: String? = nil) {
-        guard ProMembershipStore.allBlueprintTerritorySources.contains(source) else { return }
+        guard applicationIntent.allBlueprintTerritorySources.contains(source) else { return }
         guard !isTerritoryCreated(source) else {
             selectedTerritory = source
             return
         }
-        guard ProMembershipStore.canCreateMoreTerritories(existingCount: createdSources().count) else {
+        guard applicationIntent.canCreateBlueprintTerritory(existingCount: createdSources().count) else {
             if !isProMember {
                 showProTerritoryUnlockSheet = true
             } else {
@@ -1315,7 +1318,7 @@ private struct BlueprintExpeditionLivePage: View {
             return
         }
         if let presetName {
-            expeditionBlueprint.updateDisplayName(presetName, for: source)
+            applicationIntent.scheduleExpeditionDisplayName(presetName, for: source)
         }
         pendingCreateSource = source
         presentPlanningFlow(step: .chooseTerritory)
@@ -1429,7 +1432,7 @@ private struct BlueprintExpeditionLivePage: View {
                 height: zone.nameRect.height * h
             )
             TerritoryMapSlotNameLabelView(
-                title: expeditionBlueprint.displayName(for: source),
+                title: applicationIntent.expeditionDisplayName(for: source),
                 status: territoryStrategicStatus(for: source),
                 nameRect: nr,
                 scale: s,
@@ -1624,22 +1627,20 @@ private struct BlueprintExpeditionLivePage: View {
         createdSources().contains(source)
     }
 
-    private static let pendingTerritoryResumeFromActionFocusKey = "pending_blueprint_territory_resume_source_raw_v1"
-
     /// 行动页关卡专注结算后回跳蓝图：HomeView 写入待恢复领地 raw，蓝图页出现时打开龙窟全屏。
     private func resumePendingTerritoryDetailFromActionFocusIfNeeded() {
-        let raw = UserDefaults.standard.string(forKey: Self.pendingTerritoryResumeFromActionFocusKey)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !raw.isEmpty, let s = TaskItemSource(rawValue: raw) else { return }
-        UserDefaults.standard.removeObject(forKey: Self.pendingTerritoryResumeFromActionFocusKey)
-        selectedTerritory = s
+        Task {
+            guard let source = await applicationIntent.consumePendingBlueprintTerritoryResume() else { return }
+            await MainActor.run { selectedTerritory = source }
+        }
     }
 
     /// 「我有目标想做」结果页「查看完整地图 / 关卡详情 / 全部动作」→ 切蓝图 Tab 后打开对应领地。
     private func resumePendingGoalBlueprintTerritoryIfNeeded() {
-        guard let raw = InsightGoalBlueprintBridge.consumePendingTerritorySourceRaw(),
-              let source = TaskItemSource(rawValue: raw) else { return }
-        selectedTerritory = source
+        Task {
+            guard let source = await applicationIntent.consumePendingGoalBlueprintTerritory() else { return }
+            await MainActor.run { selectedTerritory = source }
+        }
     }
 
     private func reloadTasks() {
@@ -1653,31 +1654,31 @@ private struct BlueprintExpeditionLivePage: View {
 
     private func bootstrapZeroTerritoryIfNeeded() {
         guard !didBootstrapZeroTerritory else { return }
-        createdSourcesStore = ""
+        Task { _ = await applicationIntent.setBlueprintCreatedSources("") }
         // 新建流程改版后，首次进入强制清空旧版残留命名，确保起始为 0 领地。
         for source in creatableSources {
-            expeditionBlueprint.updateDisplayName(nil, for: source)
+            applicationIntent.scheduleExpeditionDisplayName(nil, for: source)
         }
-        didBootstrapZeroTerritory = true
+        Task { _ = await applicationIntent.setBlueprintBootstrapCompleted(true) }
     }
 
     /// 迁移一次：确保从旧版本升级后，蓝图解锁页先回到「无领地」背景，再由用户手动创建并触发动效。
     private func applyUnlockEmptyTerritoryMigrationIfNeeded() {
         guard !didApplyUnlockEmptyMigration else { return }
-        createdSourcesStore = ""
+        Task { _ = await applicationIntent.setBlueprintCreatedSources("") }
         for source in creatableSources {
-            expeditionBlueprint.updateDisplayName(nil, for: source)
+            applicationIntent.scheduleExpeditionDisplayName(nil, for: source)
         }
         animatingSourceID = nil
         spawnEffectPhase = false
         landingJoltOffset = .zero
-        didApplyUnlockEmptyMigration = true
+        Task { _ = await applicationIntent.setBlueprintUnlockMigrationCompleted(true) }
     }
 
     private func persistTasks() {
         guard let data = try? JSONEncoder().encode(allTasks),
               let encoded = String(data: data, encoding: .utf8) else { return }
-        tasksStore = encoded
+        Task { _ = await applicationIntent.setBlueprintTasksStore(encoded) }
         NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)
     }
 
@@ -1692,14 +1693,18 @@ private struct BlueprintExpeditionLivePage: View {
     private func normalizeMonthlyRenameQuotaIfNeeded() {
         let tag = currentMonthTag()
         if monthlyRenameMonthTag != tag {
-            monthlyRenameMonthTag = tag
-            monthlyRenameCount = 0
+            Task { _ = await applicationIntent.setBlueprintRenameQuota(monthTag: tag, count: 0) }
         }
     }
 
     private func consumeMonthlyRenameQuota() {
         normalizeMonthlyRenameQuotaIfNeeded()
-        monthlyRenameCount += 1
+        Task {
+            _ = await applicationIntent.setBlueprintRenameQuota(
+                monthTag: currentMonthTag(),
+                count: monthlyRenameMonthTag == currentMonthTag() ? monthlyRenameCount + 1 : 1
+            )
+        }
     }
 
     private func monthlyTerritoryNamingQuota() -> Int { 4 }
@@ -1721,9 +1726,9 @@ private struct BlueprintExpeditionLivePage: View {
             return "为了保持蓝图稳定，\n每月最多调整 4 个领地名称。\n\n下月可继续修改。"
         case .territorySlotsFull:
             if isProMember {
-                return "领地位已满（最多 \(ProMembershipStore.proBlueprintTerritoryLimit) 个）。"
+                return "领地位已满（最多 \(applicationIntent.proBlueprintTerritoryLimit) 个）。"
             }
-            return "免费版最多创建 \(ProMembershipStore.freeBlueprintTerritoryLimit) 个领地。\n开通 Pro 可解锁 \(ProMembershipStore.proBlueprintTerritoryLimit) 个领地。"
+            return "免费版最多创建 \(applicationIntent.freeBlueprintTerritoryLimit) 个领地。\n开通 Pro 可解锁 \(applicationIntent.proBlueprintTerritoryLimit) 个领地。"
         case .emptyTerritoryName:
             return "请先填写领地名称，再创建领地。"
         }
@@ -1733,7 +1738,7 @@ private struct BlueprintExpeditionLivePage: View {
         var list = createdSources()
         list.removeAll { $0 == source }
         setCreatedSources(list)
-        expeditionBlueprint.removeTerritory(for: source)
+        applicationIntent.scheduleRemoveExpeditionTerritory(source)
         allTasks.removeAll { $0.source == source }
         persistTasks()
         if selectedTerritory == source {
@@ -1756,15 +1761,15 @@ private struct BlueprintExpeditionLivePage: View {
             return
         }
         renameDialogSource = source
-        renameDraft = expeditionBlueprint.displayName(for: source)
+        renameDraft = applicationIntent.expeditionDisplayName(for: source)
         showRenameDialog = true
     }
 
     private func allocateSourceForNewTerritory() -> TaskItemSource? {
-        guard ProMembershipStore.canCreateMoreTerritories(existingCount: createdSources().count) else {
+        guard applicationIntent.canCreateBlueprintTerritory(existingCount: createdSources().count) else {
             return nil
         }
-        return ProMembershipStore.allBlueprintTerritorySources.first(where: { !isTerritoryCreated($0) })
+        return applicationIntent.allBlueprintTerritorySources.first(where: { !isTerritoryCreated($0) })
     }
 
     private func createdSources() -> [TaskItemSource] {
@@ -1772,12 +1777,14 @@ private struct BlueprintExpeditionLivePage: View {
             .split(separator: ",")
             .map { String($0) }
         return ids.compactMap { raw in
-            ProMembershipStore.allBlueprintTerritorySources.first(where: { $0.rawValue == raw })
+            applicationIntent.allBlueprintTerritorySources.first(where: { $0.rawValue == raw })
         }
     }
 
     private func setCreatedSources(_ sources: [TaskItemSource]) {
-        createdSourcesStore = sources.map(\.rawValue).joined(separator: ",")
+        Task {
+            _ = await applicationIntent.setBlueprintCreatedSources(sources.map(\.rawValue).joined(separator: ","))
+        }
     }
 
     private func markTerritoryCreated(_ source: TaskItemSource) {
@@ -1788,7 +1795,7 @@ private struct BlueprintExpeditionLivePage: View {
     }
 
     private func createNextTerritoryFromButton() {
-        guard ProMembershipStore.canCreateMoreTerritories(existingCount: createdSources().count) else {
+        guard applicationIntent.canCreateBlueprintTerritory(existingCount: createdSources().count) else {
             if !isProMember {
                 showProTerritoryUnlockSheet = true
             } else {
@@ -1827,9 +1834,11 @@ private struct BlueprintExpeditionLivePage: View {
             if showTodayFirstGamePaywall {
                 ProBlueprintDepthUnlockSheet(
                     onActivate: {
-                        ProMembershipStore.activatePro()
-                        isProMember = true
-                        showTodayFirstGamePaywall = false
+                        Task {
+                            if await applicationIntent.activateProMembership() {
+                                await MainActor.run { showTodayFirstGamePaywall = false }
+                            }
+                        }
                     },
                     onDismiss: { showTodayFirstGamePaywall = false }
                 )
@@ -2106,7 +2115,7 @@ private struct BlueprintExpeditionLivePage: View {
 
     private func handlePlanningChatComplete(messages: [ExpeditionChatMessage], endpointSuggestions: [String]) {
         planningChatMessages = messages
-        if let clarified = ResultClarificationAIService.extractClarifiedResult(from: messages) {
+        if let clarified = applicationIntent.extractedClarifiedResult(from: messages) {
             let northStar = clarified.title.trimmingCharacters(in: .whitespacesAndNewlines)
             let mainLine = clarified.mainLineForFlow.trimmingCharacters(in: .whitespacesAndNewlines)
             if !northStar.isEmpty {
@@ -2118,7 +2127,7 @@ private struct BlueprintExpeditionLivePage: View {
             }
         }
         if planningDraft.vagueWish.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let fallback = ResultClarificationAIService.extractVagueWish(from: messages)
+            let fallback = applicationIntent.extractedVagueWish(from: messages)
             if !fallback.isEmpty {
                 planningDraft.vagueWish = fallback
             }
@@ -2134,7 +2143,7 @@ private struct BlueprintExpeditionLivePage: View {
     }
 
     private func planningInitialWishSnippet() -> String {
-        if let clarified = ResultClarificationAIService.extractClarifiedResult(from: planningChatMessages) {
+        if let clarified = applicationIntent.extractedClarifiedResult(from: planningChatMessages) {
             let flow = clarified.mainLineForFlow
             if !flow.isEmpty { return flow }
         }
@@ -2145,7 +2154,7 @@ private struct BlueprintExpeditionLivePage: View {
     }
 
     private func handleResultClarificationDeepEntry() {
-        if ProMembershipStore.isPro {
+        if applicationIntent.isProMember {
             planningFlowStep = .resultClarificationDeep
         } else {
             showProResultClarificationDeepSheet = true
@@ -2161,13 +2170,13 @@ private struct BlueprintExpeditionLivePage: View {
 
         planningDraft.vagueWish = title
         RMPCoreBridge.hydrateAfterResultClarification(resultText: title, into: &planningDraft)
-        let clarified = ResultClarificationAIService.ClarifiedResult(
+        let clarified = ApplicationClarifiedResult(
             title: title,
             subtitle: record.deepMotivation,
             motivation: record.deepMotivation,
             isAbstract: false
         )
-        planningChatMessages = ResultClarificationAIService.completionMessages(
+        planningChatMessages = applicationIntent.clarificationCompletionMessages(
             history: record.chatMessages,
             clarifiedResult: clarified
         )
@@ -2259,7 +2268,7 @@ private struct BlueprintExpeditionLivePage: View {
         guard !endpointHint.isEmpty else { return [] }
 
         let specificGoal = record.recommendedDirection.trimmingCharacters(in: .whitespacesAndNewlines)
-        if EndpointRecommendationAIService.isInvalidCompletionProof(endpointHint, specificGoal: specificGoal) {
+        if applicationIntent.isInvalidCompletionProof(endpointHint, specificGoal: specificGoal) {
             return []
         }
 
@@ -2297,13 +2306,13 @@ private struct BlueprintExpeditionLivePage: View {
 
         let vague = planningVagueWishFromChat()
         let context = planningAIContext(upToStep: 3)
-        let aiItems = (try? await applicationAI.generateCompletionProofs(
+        let aiItems = (try? await applicationIntent.generateCompletionProofs(
             territoryName: territory,
             specificGoal: goal,
             vagueWish: vague,
             planningContext: context,
             source: "BlueprintExpeditionLivePage.endpointProofs"
-        )) ?? EndpointRecommendationAIService.localCompletionProofSuggestions(
+        )) ?? applicationIntent.localCompletionProofSuggestions(
             specificGoal: goal,
             vagueWish: vague,
             territoryName: territory
@@ -2328,7 +2337,7 @@ private struct BlueprintExpeditionLivePage: View {
         if let quick = planningDraft.quickDirection {
             let hint = quick.ninetyDayGoal.trimmingCharacters(in: .whitespacesAndNewlines)
             if !hint.isEmpty,
-               !EndpointRecommendationAIService.isInvalidCompletionProof(hint, specificGoal: goal) {
+               !applicationIntent.isInvalidCompletionProof(hint, specificGoal: goal) {
                 return hint
             }
         }
@@ -2336,7 +2345,7 @@ private struct BlueprintExpeditionLivePage: View {
         if let first = planningAIEndpointSuggestions.first {
             let title = parseEndpointSuggestionTitle(first)
             if !title.isEmpty,
-               !EndpointRecommendationAIService.isInvalidCompletionProof(title, specificGoal: goal) {
+               !applicationIntent.isInvalidCompletionProof(title, specificGoal: goal) {
                 return title
             }
         }
@@ -2345,7 +2354,7 @@ private struct BlueprintExpeditionLivePage: View {
             ? pendingPlanningTerritoryName
             : planningDraft.territoryName
         let vague = planningVagueWishFromChat()
-        let local = EndpointRecommendationAIService.localCompletionProofSuggestions(
+        let local = applicationIntent.localCompletionProofSuggestions(
             specificGoal: goal,
             vagueWish: vague,
             territoryName: territory
@@ -2364,7 +2373,7 @@ private struct BlueprintExpeditionLivePage: View {
         let territory = pendingPlanningTerritoryName
         planningDraft.territoryName = territory
         if planningDraft.endpoint != trimmedEndpoint {
-            planningDraft.aiPlanningStages = TerritoryPlanningStageAIService.localGoalStages(
+            planningDraft.aiPlanningStages = applicationIntent.localPlanningStages(
                 territoryName: territory,
                 endpoint: trimmedEndpoint,
                 specificGoal: planningDraft.specificGoal
@@ -2382,7 +2391,7 @@ private struct BlueprintExpeditionLivePage: View {
 
     /// 结果澄清模块写入聊天 token 的【清晰结果】，验证目标等后续步骤的唯一主线依据。
     private func planningClarifiedMainLineFromChat() -> String {
-        if let clarified = ResultClarificationAIService.extractClarifiedResult(from: planningChatMessages) {
+        if let clarified = applicationIntent.extractedClarifiedResult(from: planningChatMessages) {
             let flow = clarified.mainLineForFlow.trimmingCharacters(in: .whitespacesAndNewlines)
             if !flow.isEmpty { return flow }
         }
@@ -2393,11 +2402,11 @@ private struct BlueprintExpeditionLivePage: View {
            !vague.isEmpty {
             return vague
         }
-        return ResultClarificationAIService.extractVagueWish(from: planningChatMessages)
+        return applicationIntent.extractedVagueWish(from: planningChatMessages)
     }
 
     private func planningResultCategoryFromChat() -> String {
-        if let clarified = ResultClarificationAIService.extractClarifiedResult(from: planningChatMessages) {
+        if let clarified = applicationIntent.extractedClarifiedResult(from: planningChatMessages) {
             let fromToken = clarified.currentCategory.trimmingCharacters(in: .whitespacesAndNewlines)
             if !fromToken.isEmpty { return fromToken }
         }
@@ -2418,13 +2427,13 @@ private struct BlueprintExpeditionLivePage: View {
     ) {
         guard let source = pendingCreateSource else { return }
         if let quick = quickDirection, let json = quick.encodedJSON() {
-            expeditionBlueprint.updateQuickDirectionJSON(json, for: source)
+            applicationIntent.scheduleUpdateExpeditionQuickDirection(json, for: source)
         }
         if let deep = deepDiagnosis, let json = deep.encodedJSON() {
-            expeditionBlueprint.updateStrategicDiagnosisJSON(json, for: source)
+            applicationIntent.scheduleUpdateExpeditionDiagnosis(json, for: source)
         }
         if let chat = chatMessages, !chat.isEmpty {
-            expeditionBlueprint.replaceChat(chat, for: source)
+            applicationIntent.scheduleReplaceExpeditionChat(chat, for: source)
         }
     }
 
@@ -2523,7 +2532,7 @@ private struct BlueprintExpeditionLivePage: View {
             positionAnalysisMessages = [
                 ExpeditionChatMessage(
                     role: "assistant",
-                    content: TerritoryPlanningPositionAnalysisAIService.openingMessage(
+                    content: applicationIntent.positionAnalysisOpeningMessage(
                         specificGoal: planningDraft.specificGoal,
                         endpoint: planningDraft.endpoint,
                         stages: planningStagesForAnalysis()
@@ -2628,7 +2637,7 @@ private struct BlueprintExpeditionLivePage: View {
             priorConversation: priorConversation,
             endpointSuggestions: planningAIEndpointSuggestions
         )
-        return try await applicationAI.generateBlueprintPlan(
+        return try await applicationIntent.generateBlueprintPlan(
             input: input,
             requiresAI: requiresAI,
             source: "BlueprintExpeditionLivePage.blueprintPlan"
@@ -2701,7 +2710,7 @@ private struct BlueprintExpeditionLivePage: View {
                 endpoint: planningDraft.endpoint,
                 specificGoal: planningDraft.specificGoal
             )
-            let execution = await applicationAI.explainObstacleChoice(
+            let execution = await applicationIntent.explainObstacleChoice(
                 planningContext: planningAIContext(upToStep: 5),
                 candidateOptions: candidates,
                 source: "BlueprintExpeditionLivePage.obstacleExplanation"
@@ -2794,7 +2803,7 @@ private struct BlueprintExpeditionLivePage: View {
             return
         }
 
-        let execution = await applicationAI.suggestGoalConfirmation(
+        let execution = await applicationIntent.suggestGoalConfirmation(
             planningContext: planningAIContext(upToStep: 2),
             territoryName: pendingPlanningTerritoryName,
             vagueWish: wish,
@@ -2803,7 +2812,7 @@ private struct BlueprintExpeditionLivePage: View {
             resultCategory: planningResultCategoryFromChat(),
             source: "BlueprintExpeditionLivePage.goalConfirmation"
         )
-        let result: TerritoryPlanningStepAIService.GoalConfirmationResult
+        let result: ApplicationGoalConfirmationResult
         switch execution {
         case .success(let value):
             applicationAIErrorText = ""
@@ -2823,13 +2832,13 @@ private struct BlueprintExpeditionLivePage: View {
         let fromDraft = planningDraft.northStarResult.trimmingCharacters(in: .whitespacesAndNewlines)
         if !fromDraft.isEmpty { return fromDraft }
 
-        return ResultClarificationAIService.extractClarifiedResult(from: planningChatMessages)?
+        return applicationIntent.extractedClarifiedResult(from: planningChatMessages)?
             .title
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
     private func planningDirectionSupplementFromChat() -> String {
-        guard let clarified = ResultClarificationAIService.extractClarifiedResult(from: planningChatMessages) else {
+        guard let clarified = applicationIntent.extractedClarifiedResult(from: planningChatMessages) else {
             return ""
         }
         var parts: [String] = []
@@ -2859,12 +2868,12 @@ private struct BlueprintExpeditionLivePage: View {
             endpoint: planningDraft.endpoint,
             specificGoal: planningDraft.specificGoal
         )
-        let execution = await applicationAI.recommendObstacle(
+        let execution = await applicationIntent.recommendObstacle(
             planningContext: planningAIContext(upToStep: 5),
             candidateOptions: candidates,
             source: "BlueprintExpeditionLivePage.obstacleRecommendation"
         )
-        let recommendation: TerritoryPlanningStepAIService.ObstacleRecommendation
+        let recommendation: ApplicationObstacleRecommendation
         switch execution {
         case .success(let value):
             applicationAIErrorText = ""
@@ -2899,11 +2908,11 @@ private struct BlueprintExpeditionLivePage: View {
         isLoadingActionResourcesAI = true
         defer { isLoadingActionResourcesAI = false }
 
-        let execution = await applicationAI.recommendActionResources(
+        let execution = await applicationIntent.recommendActionResources(
             planningContext: planningAIContext(upToStep: 6),
             source: "BlueprintExpeditionLivePage.actionResources"
         )
-        let recommendation: TerritoryPlanningStepAIService.ActionResourcesRecommendation
+        let recommendation: ApplicationActionResourcesRecommendation
         switch execution {
         case .success(let value):
             applicationAIErrorText = ""
@@ -2919,7 +2928,7 @@ private struct BlueprintExpeditionLivePage: View {
     }
 
     private func applyActionResourcesRecommendation(
-        _ recommendation: TerritoryPlanningStepAIService.ActionResourcesRecommendation
+        _ recommendation: ApplicationActionResourcesRecommendation
     ) {
         guard !planningDraft.actionResourcesAIPrefilled else { return }
 
@@ -2967,12 +2976,12 @@ private struct BlueprintExpeditionLivePage: View {
         guard let source = pendingCreateSource else { return }
 
         markTerritoryCreated(source)
-        expeditionBlueprint.updateDisplayName(name, for: source)
+        applicationIntent.scheduleExpeditionDisplayName(name, for: source)
         if !planningChatMessages.isEmpty {
-            expeditionBlueprint.replaceChat(planningChatMessages, for: source)
+            applicationIntent.scheduleReplaceExpeditionChat(planningChatMessages, for: source)
         }
         if let rawBlueprintPlanJSON {
-            expeditionBlueprint.updateRawBlueprintPlanJSON(rawBlueprintPlanJSON, for: source)
+            applicationIntent.scheduleUpdateExpeditionRawPlan(rawBlueprintPlanJSON, for: source)
         }
         persistDirectionAnalysesToPendingSource(
             quickDirection: planningDraft.quickDirection,
@@ -2983,7 +2992,7 @@ private struct BlueprintExpeditionLivePage: View {
         let progress = planningDraft.currentProgress.trimmingCharacters(in: .whitespacesAndNewlines)
         let past = planningDraft.pastFailure.trimmingCharacters(in: .whitespacesAndNewlines)
         let whyLine = past.isEmpty ? progress : "\(progress)\n过往放弃：\(past)"
-        expeditionBlueprint.updateGoalResearchContext(
+        applicationIntent.scheduleUpdateGoalResearchContext(
             dailyTimeInvestment: planningDraft.dailyTime,
             biggestObstacle: planningDraft.biggestObstacle,
             whyWantToComplete: whyLine,
@@ -2993,14 +3002,13 @@ private struct BlueprintExpeditionLivePage: View {
 
         let preview = blueprintPreview ?? TerritoryPlanningBlueprintPreview.from(draft: planningDraft)
         if TerritoryPlanningBlueprintBridge.hasSyncableBlueprint(preview) {
-            TerritoryPlanningBlueprintBridge.applyPreview(
+            applicationIntent.scheduleApplyExpeditionPreview(
                 preview,
                 ultimateGoal: endpoint,
-                to: expeditionBlueprint,
                 for: source
             )
         } else {
-            expeditionBlueprint.updatePlan(ultimateGoal: endpoint, pathMilestones: [], for: source)
+            applicationIntent.scheduleUpdateExpeditionPlan(ultimateGoal: endpoint, milestones: [], for: source)
         }
 
         pendingCreateSource = nil
@@ -3097,8 +3105,7 @@ private struct BlueprintTerritoryRenameSheet: View {
 
 private struct ExpeditionPlanningChatSheet: View {
     let source: TaskItemSource
-    @ObservedObject var blueprintStore: ExpeditionBlueprintStore
-    @Environment(\.applicationAI) private var ai
+    @Environment(\.applicationIntent) private var applicationIntent
     @Environment(\.dismiss) private var dismiss
 
     @State private var input = ""
@@ -3111,13 +3118,13 @@ private struct ExpeditionPlanningChatSheet: View {
             VStack(spacing: 0) {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
-                        if blueprintStore.snapshot(for: source).chatMessages.isEmpty {
+                        if applicationIntent.expeditionSnapshot(for: source).chatMessages.isEmpty {
                             Text("功能范围：厘清本领地的终极目标与路径里程碑。整理完成后，才能进入「生成关卡」。不会直接生成模板关卡。")
                                 .font(.system(size: 14))
                                 .foregroundStyle(.secondary)
                                 .padding(.vertical, 8)
                         }
-                        ForEach(blueprintStore.snapshot(for: source).chatMessages) { m in
+                        ForEach(applicationIntent.expeditionSnapshot(for: source).chatMessages) { m in
                             HStack(alignment: .top) {
                                 if m.role == "user" { Spacer(minLength: 48) }
                                 Text(m.content)
@@ -3164,7 +3171,7 @@ private struct ExpeditionPlanningChatSheet: View {
                     Button("整理为路径") {
                         Task { await extractPlan() }
                     }
-                    .disabled(isExtracting || blueprintStore.snapshot(for: source).chatMessages.isEmpty)
+                    .disabled(isExtracting || applicationIntent.expeditionSnapshot(for: source).chatMessages.isEmpty)
                 }
             }
         }
@@ -3175,8 +3182,8 @@ private struct ExpeditionPlanningChatSheet: View {
         guard !line.isEmpty else { return }
         isSending = true
         defer { isSending = false }
-        let hist = blueprintStore.snapshot(for: source).chatMessages
-        let execution = await ai.expeditionPlanningReply(
+        let hist = applicationIntent.expeditionSnapshot(for: source).chatMessages
+        let execution = await applicationIntent.expeditionPlanningReply(
             userLine: line,
             history: hist,
             source: "ExpeditionPlanningChatSheet.reply"
@@ -3190,11 +3197,11 @@ private struct ExpeditionPlanningChatSheet: View {
             applicationAIErrorText = error.userMessage
             return
         }
-        let processed = ai.summarizeStrategicDiagnosisIfNeeded(reply)
-        blueprintStore.appendChat(ExpeditionChatMessage(role: "user", content: line), for: source)
-        blueprintStore.appendChat(ExpeditionChatMessage(role: "assistant", content: processed.displayText), for: source)
+        let processed = applicationIntent.summarizeStrategicDiagnosisIfNeeded(reply)
+        _ = await applicationIntent.appendExpeditionChat(ExpeditionChatMessage(role: "user", content: line), for: source)
+        _ = await applicationIntent.appendExpeditionChat(ExpeditionChatMessage(role: "assistant", content: processed.displayText), for: source)
         if let diagnosisJSON = processed.diagnosisJSON {
-            blueprintStore.updateStrategicDiagnosisJSON(diagnosisJSON, for: source)
+            _ = await applicationIntent.updateExpeditionDiagnosis(diagnosisJSON, for: source)
         }
         input = ""
     }
@@ -3202,8 +3209,8 @@ private struct ExpeditionPlanningChatSheet: View {
     private func extractPlan() async {
         isExtracting = true
         defer { isExtracting = false }
-        let hist = blueprintStore.snapshot(for: source).chatMessages
-        let execution = await ai.expeditionExtractPlan(
+        let hist = applicationIntent.expeditionSnapshot(for: source).chatMessages
+        let execution = await applicationIntent.expeditionExtractPlan(
             history: hist,
             source: "ExpeditionPlanningChatSheet.extractPlan"
         )
@@ -3216,7 +3223,7 @@ private struct ExpeditionPlanningChatSheet: View {
             applicationAIErrorText = error.userMessage
             return
         }
-        blueprintStore.updatePlan(ultimateGoal: result.ultimate, pathMilestones: result.milestones, for: source)
+        applicationIntent.scheduleUpdateExpeditionPlan(ultimateGoal: result.ultimate, milestones: result.milestones, for: source)
         dismiss()
     }
 }
@@ -3224,10 +3231,9 @@ private struct ExpeditionPlanningChatSheet: View {
 /// 领地详情页的关卡生成对话：用户聊天后可一键生成（最多 5 关）。
 private struct ExpeditionLevelChatSheet: View {
     let source: TaskItemSource
-    @ObservedObject var blueprintStore: ExpeditionBlueprintStore
     let onGenerate: () -> Void
 
-    @Environment(\.applicationAI) private var ai
+    @Environment(\.applicationIntent) private var applicationIntent
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
     @State private var isSending = false
@@ -3235,14 +3241,7 @@ private struct ExpeditionLevelChatSheet: View {
     @State private var applicationAIErrorText = ""
 
     private var readiness: (ready: Bool, hint: String) {
-        let snap = blueprintStore.snapshot(for: source)
-        return SOPAIService.expeditionReadinessForLevelGeneration(
-            ultimateGoal: snap.ultimateGoal,
-            pathMilestones: snap.pathMilestones,
-            chatHistory: snap.chatMessages,
-            quickDirectionJSON: snap.quickDirectionJSON,
-            strategicDiagnosisJSON: snap.strategicDiagnosisJSON
-        )
+        applicationIntent.expeditionReadiness(for: source)
     }
 
     var body: some View {
@@ -3266,13 +3265,13 @@ private struct ExpeditionLevelChatSheet: View {
                                 .foregroundStyle(.orange)
                                 .padding(10)
                                 .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-                        } else if blueprintStore.snapshot(for: source).chatMessages.isEmpty {
+                        } else if applicationIntent.expeditionSnapshot(for: source).chatMessages.isEmpty {
                             Text("和 AI 聊聊：你想在这个领地达成什么、目前的阻碍是什么、你能投入哪些资源。至少 2 轮后再点「生成关卡」。")
                                 .font(.system(size: 14))
                                 .foregroundStyle(.secondary)
                                 .padding(.vertical, 8)
                         }
-                        ForEach(blueprintStore.snapshot(for: source).chatMessages) { m in
+                        ForEach(applicationIntent.expeditionSnapshot(for: source).chatMessages) { m in
                             HStack(alignment: .top) {
                                 if m.role == "user" { Spacer(minLength: 48) }
                                 Text(m.content)
@@ -3334,8 +3333,8 @@ private struct ExpeditionLevelChatSheet: View {
         guard !line.isEmpty else { return }
         isSending = true
         defer { isSending = false }
-        let hist = blueprintStore.snapshot(for: source).chatMessages
-        let execution = await ai.expeditionPlanningReply(
+        let hist = applicationIntent.expeditionSnapshot(for: source).chatMessages
+        let execution = await applicationIntent.expeditionPlanningReply(
             userLine: line,
             history: hist,
             source: "ExpeditionLevelChatSheet.reply"
@@ -3350,11 +3349,11 @@ private struct ExpeditionLevelChatSheet: View {
             readinessHint = error.userMessage
             return
         }
-        let processed = ai.summarizeStrategicDiagnosisIfNeeded(reply)
-        blueprintStore.appendChat(ExpeditionChatMessage(role: "user", content: line), for: source)
-        blueprintStore.appendChat(ExpeditionChatMessage(role: "assistant", content: processed.displayText), for: source)
+        let processed = applicationIntent.summarizeStrategicDiagnosisIfNeeded(reply)
+        _ = await applicationIntent.appendExpeditionChat(ExpeditionChatMessage(role: "user", content: line), for: source)
+        _ = await applicationIntent.appendExpeditionChat(ExpeditionChatMessage(role: "assistant", content: processed.displayText), for: source)
         if let diagnosisJSON = processed.diagnosisJSON {
-            blueprintStore.updateStrategicDiagnosisJSON(diagnosisJSON, for: source)
+            _ = await applicationIntent.updateExpeditionDiagnosis(diagnosisJSON, for: source)
         }
         input = ""
         readinessHint = readiness.ready ? "" : readiness.hint
@@ -3367,8 +3366,7 @@ private struct BlueprintTerritoryDetailPage: View {
     let onPersist: () -> Void
     let onClose: () -> Void
 
-    @ObservedObject private var blueprintStore = ExpeditionBlueprintStore.shared
-    @Environment(\.applicationAI) private var ai
+    @Environment(\.applicationIntent) private var applicationIntent
     @State private var editingTask: TaskItem?
     @State private var showLevelChat = false
     @State private var isGeneratingLevels = false
@@ -3407,8 +3405,8 @@ private struct BlueprintTerritoryDetailPage: View {
     }
 
     private func syncGeneratedLevelsToTasks() {
-        let snap = blueprintStore.snapshot(for: source)
-        let theme = blueprintStore.displayName(for: source)
+        let snap = applicationIntent.expeditionSnapshot(for: source)
+        let theme = applicationIntent.expeditionDisplayName(for: source)
         var added = 0
         for level in snap.generatedLevels {
             let exists = allTasks.contains { $0.source == source && $0.name == level.title }
@@ -3432,7 +3430,7 @@ private struct BlueprintTerritoryDetailPage: View {
     }
 
     private func loadDrafts(from snap: ExpeditionTerritorySnapshot) {
-        territoryNameDraft = blueprintStore.displayName(for: source)
+        territoryNameDraft = applicationIntent.expeditionDisplayName(for: source)
         ultimateGoalDraft = snap.ultimateGoal
         milestonesDraftText = snap.pathMilestones.joined(separator: "\n")
     }
@@ -3445,10 +3443,10 @@ private struct BlueprintTerritoryDetailPage: View {
             .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
 
-        blueprintStore.updateDisplayName(cleanedName, for: source)
-        blueprintStore.updatePlan(
+        applicationIntent.scheduleExpeditionDisplayName(cleanedName, for: source)
+        applicationIntent.scheduleUpdateExpeditionPlan(
             ultimateGoal: cleanedGoal,
-            pathMilestones: cleanedMilestones,
+            milestones: cleanedMilestones,
             for: source
         )
 
@@ -3480,15 +3478,9 @@ private struct BlueprintTerritoryDetailPage: View {
     }
 
     private func generateLevelsFromConversation(triggeredByUser: Bool) async {
-        let current = blueprintStore.snapshot(for: source)
+        let current = applicationIntent.expeditionSnapshot(for: source)
         if !triggeredByUser, current.chatMessages.isEmpty { return }
-        let readiness = SOPAIService.expeditionReadinessForLevelGeneration(
-            ultimateGoal: current.ultimateGoal,
-            pathMilestones: current.pathMilestones,
-            chatHistory: current.chatMessages,
-            quickDirectionJSON: current.quickDirectionJSON,
-            strategicDiagnosisJSON: current.strategicDiagnosisJSON
-        )
+        let readiness = applicationIntent.expeditionReadiness(for: source)
         guard readiness.ready else {
             insufficientInfoMessage = readiness.hint
             showInsufficientInfoAlert = true
@@ -3496,21 +3488,21 @@ private struct BlueprintTerritoryDetailPage: View {
         }
         isGeneratingLevels = true
         defer { isGeneratingLevels = false }
-        let theme = blueprintStore.displayName(for: source)
+        let theme = applicationIntent.expeditionDisplayName(for: source)
         let ult = current.ultimateGoal
         let path = current.pathMilestones
         let existing = current.generatedLevels.sorted { $0.order < $1.order }
         let existingIDs = Set(existing.map(\.id))
-        let execution = await ai.expeditionGenerateLevels(
+        let execution = await applicationIntent.expeditionGenerateLevels(
             territoryTheme: theme,
             ultimateGoal: ult,
             pathMilestones: path,
-            userFeedbackSignals: blueprintStore.recentAdaptiveFeedbackSignals(for: source),
+            userFeedbackSignals: applicationIntent.recentExpeditionFeedback(for: source),
             chatHistory: current.chatMessages,
             quickDirectionJSON: current.quickDirectionJSON,
             strategicDiagnosisJSON: current.strategicDiagnosisJSON,
             onAuditLog: { log in
-                blueprintStore.appendRouteGenerationAuditLog(log, for: source)
+                applicationIntent.scheduleAppendExpeditionAudit(log, for: source)
             },
             source: "BlueprintTerritoryDetailPage.generateLevels"
         )
@@ -3529,7 +3521,7 @@ private struct BlueprintTerritoryDetailPage: View {
         let capped = Array(generated.sorted { $0.order < $1.order }.prefix(5))
         let newOnes = capped.filter { !existingIDs.contains($0.id) }
         if newOnes.isEmpty {
-            blueprintStore.setGeneratedLevels(capped, for: source)
+            applicationIntent.scheduleSetExpeditionLevels(capped, for: source)
             return
         }
 
@@ -3541,7 +3533,7 @@ private struct BlueprintTerritoryDetailPage: View {
                 .sorted { $0.order < $1.order }
                 .enumerated()
                 .map { i, l in ExpeditionGeneratedLevel(order: i + 1, title: l.title, detail: l.detail, estimatedMinutes: l.estimatedMinutes) }
-            blueprintStore.setGeneratedLevels(normalized, for: source)
+            applicationIntent.scheduleSetExpeditionLevels(normalized, for: source)
             newlyGeneratedLevelIDs = [lvl.id]
             triggerLevelSpawnFeedback()
             try? await Task.sleep(nanoseconds: 280_000_000)
@@ -3555,21 +3547,21 @@ private struct BlueprintTerritoryDetailPage: View {
         guard !isRegeneratingByFeedback else { return }
         isRegeneratingByFeedback = true
         defer { isRegeneratingByFeedback = false }
-        let current = blueprintStore.snapshot(for: source)
+        let current = applicationIntent.expeditionSnapshot(for: source)
         let existing = displayLevels(for: current)
         guard !existing.isEmpty else { return }
         let keepCount = max(1, min(stage.order, existing.count))
         let keepPrefix = Array(existing.prefix(keepCount))
-        let execution = await ai.expeditionGenerateLevels(
-            territoryTheme: blueprintStore.displayName(for: source),
+        let execution = await applicationIntent.expeditionGenerateLevels(
+            territoryTheme: applicationIntent.expeditionDisplayName(for: source),
             ultimateGoal: current.ultimateGoal,
             pathMilestones: current.pathMilestones,
-            userFeedbackSignals: blueprintStore.recentAdaptiveFeedbackSignals(for: source),
+            userFeedbackSignals: applicationIntent.recentExpeditionFeedback(for: source),
             chatHistory: current.chatMessages,
             quickDirectionJSON: current.quickDirectionJSON,
             strategicDiagnosisJSON: current.strategicDiagnosisJSON,
             onAuditLog: { log in
-                blueprintStore.appendRouteGenerationAuditLog(log, for: source)
+                applicationIntent.scheduleAppendExpeditionAudit(log, for: source)
             },
             source: "BlueprintTerritoryDetailPage.regenerateFollowingLevels"
         )
@@ -3596,11 +3588,11 @@ private struct BlueprintTerritoryDetailPage: View {
                     estimatedMinutes: level.estimatedMinutes
                 )
             }
-        blueprintStore.setGeneratedLevels(Array(merged), for: source)
+        applicationIntent.scheduleSetExpeditionLevels(Array(merged), for: source)
     }
 
     private func handleStageFeedback(_ signal: String, stage: StageVM) {
-        blueprintStore.appendAdaptiveFeedback("第\(stage.order)关|\(signal)", for: source)
+        applicationIntent.scheduleAppendExpeditionFeedback("第\(stage.order)关|\(signal)", for: source)
         Task { await regenerateFollowingLevels(after: stage) }
     }
 
@@ -3613,12 +3605,12 @@ private struct BlueprintTerritoryDetailPage: View {
     }
 
     private func clearGeneratedLevelsForCurrentTerritory() {
-        blueprintStore.setGeneratedLevels([], for: source)
+        applicationIntent.scheduleSetExpeditionLevels([], for: source)
         newlyGeneratedLevelIDs.removeAll()
     }
 
     private func createLevelButtonTapped() {
-        let current = displayLevels(for: blueprintStore.snapshot(for: source))
+        let current = displayLevels(for: applicationIntent.expeditionSnapshot(for: source))
         if current.count >= 5 {
             showLevelLimitAlert = true
             return
@@ -3629,7 +3621,7 @@ private struct BlueprintTerritoryDetailPage: View {
     private func appendManualLevel() {
         let title = newLevelNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
-        var current = displayLevels(for: blueprintStore.snapshot(for: source))
+        var current = displayLevels(for: applicationIntent.expeditionSnapshot(for: source))
         guard current.count < 5 else {
             showLevelLimitAlert = true
             return
@@ -3641,7 +3633,7 @@ private struct BlueprintTerritoryDetailPage: View {
             estimatedMinutes: 15
         )
         current.append(level)
-        blueprintStore.setGeneratedLevels(current, for: source)
+        applicationIntent.scheduleSetExpeditionLevels(current, for: source)
         newlyGeneratedLevelIDs = [level.id]
         triggerLevelSpawnFeedback()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
@@ -3663,7 +3655,7 @@ private struct BlueprintTerritoryDetailPage: View {
         let detail = editLevelDetailDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
 
-        let current = displayLevels(for: blueprintStore.snapshot(for: source))
+        let current = displayLevels(for: applicationIntent.expeditionSnapshot(for: source))
         let updated = current.map { level in
             guard level.order == order else { return level }
             return ExpeditionGeneratedLevel(
@@ -3673,7 +3665,7 @@ private struct BlueprintTerritoryDetailPage: View {
                 estimatedMinutes: level.estimatedMinutes
             )
         }
-        blueprintStore.setGeneratedLevels(updated, for: source)
+        applicationIntent.scheduleSetExpeditionLevels(updated, for: source)
         selectedRewardStageOrder = nil
         selectedTaskStageOrder = nil
         swipedActionStageOrder = nil
@@ -3681,7 +3673,7 @@ private struct BlueprintTerritoryDetailPage: View {
     }
 
     private func deleteLevel(_ stage: StageVM) {
-        let current = displayLevels(for: blueprintStore.snapshot(for: source))
+        let current = displayLevels(for: applicationIntent.expeditionSnapshot(for: source))
         let updated = current
             .filter { $0.order != stage.order }
             .enumerated()
@@ -3693,7 +3685,7 @@ private struct BlueprintTerritoryDetailPage: View {
                     estimatedMinutes: level.estimatedMinutes
                 )
             }
-        blueprintStore.setGeneratedLevels(updated, for: source)
+        applicationIntent.scheduleSetExpeditionLevels(updated, for: source)
         selectedRewardStageOrder = nil
         selectedTaskStageOrder = nil
         swipedActionStageOrder = nil
@@ -3742,7 +3734,7 @@ private struct BlueprintTerritoryDetailPage: View {
 
     var body: some View {
         let s = BP.scale(UIScreen.main.bounds.width)
-        let snap = blueprintStore.snapshot(for: source)
+        let snap = applicationIntent.expeditionSnapshot(for: source)
         let shownLevels = displayLevels(for: snap)
         let stageModels = stageViewModels(levels: shownLevels)
         ZStack(alignment: .top) {
@@ -3802,7 +3794,6 @@ private struct BlueprintTerritoryDetailPage: View {
         .sheet(isPresented: $showLevelChat) {
             ExpeditionLevelChatSheet(
                 source: source,
-                blueprintStore: blueprintStore,
                 onGenerate: {
                     Task { await generateLevelsFromConversation(triggeredByUser: true) }
                 }
@@ -3967,7 +3958,7 @@ private struct BlueprintTerritoryDetailPage: View {
     }
 
     private func territoryTitleText() -> String {
-        let raw = blueprintStore.displayName(for: source).trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = applicationIntent.expeditionDisplayName(for: source).trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmed = raw.hasPrefix("我的") ? String(raw.dropFirst(2)) : raw
         return trimmed.isEmpty ? "财富自由" : trimmed
     }
@@ -4671,7 +4662,8 @@ private struct BlueprintScreenHeader: View {
 // MARK: - Card 1
 
 private struct BlueprintUnlockMapCard: View {
-    @AppStorage("user_total_focus_minutes_v1") private var totalFocusMinutes: Int = 0
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var totalFocusMinutes: Int { applicationIntent.blueprintViewState.totalFocusMinutes }
     let scale: CGFloat
     @State private var unlockPulse: CGFloat = 0
     @State private var unlockGlowOpacity: CGFloat = 0
@@ -5130,8 +5122,8 @@ private struct BlueprintFeaturePreviewCard: View {
 // MARK: Card 3
 
 private struct BlueprintTodayCard: View {
-    @AppStorage("user_calendar_focus_seconds_today_v1") private var todayFocusSeconds: Int = 0
-    @AppStorage("user_total_focus_minutes_v1") private var totalFocusMinutes: Int = 0
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var todayFocusSeconds: Int { applicationIntent.blueprintViewState.todayFocusSeconds }
     let scale: CGFloat
 
     private var todayFocusMinutesText: String {
@@ -5205,8 +5197,7 @@ private struct BlueprintTodayCard: View {
     }
 
     private func addOneHourFocusForTesting() {
-        todayFocusSeconds += 3600
-        totalFocusMinutes += 60
+        Task { _ = await applicationIntent.addBlueprintFocusForTesting(seconds: 3600, minutes: 60) }
     }
 }
 

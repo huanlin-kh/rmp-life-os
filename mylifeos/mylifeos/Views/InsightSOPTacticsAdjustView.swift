@@ -70,20 +70,19 @@ private struct TacticsAdjustContent {
     let estimatedMinutes: Int
     let sopStepPayloads: [String]
 
-    static func build(monster: InsightTamingMonster?, logs: [InsightProcessLogEntry]) -> TacticsAdjustContent {
-        let name = monster?.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-            ? monster!.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    static func build(state: TacticsAdjustmentApplicationViewState) -> TacticsAdjustContent {
+        let name = state.troubleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            ? state.troubleName.trimmingCharacters(in: .whitespacesAndNewlines)
             : "害怕被评价"
-        let wisdom = monster?.strategicBlueprint?.cognitionCard
-        let oldB = (wisdom?.oldBelief ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let newB = (wisdom?.newBelief ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let insight = (wisdom?.insight ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let oldB = state.oldBelief.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newB = state.newBelief.trimmingCharacters(in: .whitespacesAndNewlines)
+        let insight = state.insight.trimmingCharacters(in: .whitespacesAndNewlines)
 
         let meetingTheme = name.contains("会议") || name.contains("发言") || name.contains("评价")
         let stuckKey = meetingTheme ? "会议上说出真实想法" : "推进「\(name)」的关键一步"
 
-        let emotionLine = emotionTrend(from: monster?.statusLine ?? "", progress: monster?.progress ?? 0.5)
-        let stuckCount = max(1, logs.filter { $0.title.contains("卡住") || $0.detail.contains("卡住") || !$0.isCompleted }.prefix(5).count)
+        let emotionLine = emotionTrend(from: state.statusLine, progress: state.progress)
+        let stuckCount = max(1, state.processLogs.filter { $0.title.contains("卡住") || $0.detail.contains("卡住") || !$0.isCompleted }.prefix(5).count)
         let friction: [String] = [
             "连续\(min(3, stuckCount + 2))次卡在「\(stuckKey)」",
             "执行反馈：行动偏难 / 场景压力偏高",
@@ -105,8 +104,9 @@ private struct TacticsAdjustContent {
         let reduceText = "完成标准，先以「说出口」为准"
 
         let steps: [String]
-        if let sop = monster?.sopSteps.map(\.content).filter({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }), sop.count >= 2 {
-            steps = Array(sop.prefix(4))
+        let projectedSOP = state.sopSteps.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if projectedSOP.count >= 2 {
+            steps = Array(projectedSOP.prefix(4))
         } else if meetingTheme {
             steps = [
                 "写下你想说的话",
@@ -168,21 +168,35 @@ private struct TacticsAdjustContent {
 // MARK: - Main view
 
 struct InsightSOPTacticsAdjustView: View {
+    @ObservedObject private var applicationIntent: ApplicationIntentRouter
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
     let monsterId: String
     let onBack: () -> Void
     let onAdoptNewTactics: () -> Void
     let onReadjust: () -> Void
+    @State private var isWorking = false
+    @State private var safeErrorMessage: String?
 
-    private var monster: InsightTamingMonster? {
-        cognition.tamingMonsters.first(where: { $0.id == monsterId })
+    init(
+        scale: CGFloat,
+        applicationIntent: ApplicationIntentRouter,
+        monsterId: String,
+        onBack: @escaping () -> Void,
+        onAdoptNewTactics: @escaping () -> Void,
+        onReadjust: @escaping () -> Void
+    ) {
+        self.scale = scale
+        self._applicationIntent = ObservedObject(wrappedValue: applicationIntent)
+        self.monsterId = monsterId
+        self.onBack = onBack
+        self.onAdoptNewTactics = onAdoptNewTactics
+        self.onReadjust = onReadjust
     }
 
     private var content: TacticsAdjustContent {
-        TacticsAdjustContent.build(
-            monster: monster,
-            logs: cognition.processLogs(for: monsterId)
+        _ = applicationIntent.cognitionTacticsRevision
+        return TacticsAdjustContent.build(
+            state: applicationIntent.tacticsAdjustmentViewState(monsterID: monsterId)
         )
     }
 
@@ -217,6 +231,14 @@ struct InsightSOPTacticsAdjustView: View {
         }
         .onDisappear {
             NotificationCenter.default.post(name: .insightOverlayModeChanged, object: false)
+        }
+        .alert("操作未完成", isPresented: Binding(
+            get: { safeErrorMessage != nil },
+            set: { if !$0 { safeErrorMessage = nil } }
+        )) {
+            Button("好的", role: .cancel) { safeErrorMessage = nil }
+        } message: {
+            Text(safeErrorMessage ?? "")
         }
     }
 
@@ -390,8 +412,21 @@ struct InsightSOPTacticsAdjustView: View {
         HStack(spacing: STA.pt(10, scale: s)) {
             Button {
                 STA.haptic()
-                adoptNewTactics()
-                onAdoptNewTactics()
+                Task {
+                    isWorking = true
+                    defer { isWorking = false }
+                    let result = await applicationIntent.confirmCognitionTactics(
+                        monsterID: monsterId,
+                        steps: content.sopStepPayloads,
+                        highlight: content.newHighlight,
+                        source: "InsightSOPTacticsAdjustView.adopt"
+                    )
+                    guard case .success = result else {
+                        if case let .failure(failure) = result { safeErrorMessage = failure.userMessage }
+                        return
+                    }
+                    onAdoptNewTactics()
+                }
             } label: {
                 HStack(spacing: STA.pt(6, scale: s)) {
                     Image(systemName: "paperplane.fill")
@@ -414,10 +449,23 @@ struct InsightSOPTacticsAdjustView: View {
                 )
             }
             .buttonStyle(STAPressStyle())
+            .disabled(isWorking)
 
             Button {
                 STA.haptic()
-                onReadjust()
+                Task {
+                    isWorking = true
+                    defer { isWorking = false }
+                    let result = await applicationIntent.resumeCognitionMonsterChat(
+                        monsterID: monsterId,
+                        source: "InsightSOPTacticsAdjustView.readjust"
+                    )
+                    guard case .success = result else {
+                        if case let .failure(failure) = result { safeErrorMessage = failure.userMessage }
+                        return
+                    }
+                    onReadjust()
+                }
             } label: {
                 HStack(spacing: STA.pt(6, scale: s)) {
                     Image(systemName: "arrow.triangle.2.circlepath")
@@ -438,6 +486,7 @@ struct InsightSOPTacticsAdjustView: View {
                 )
             }
             .buttonStyle(STAPressStyle())
+            .disabled(isWorking)
         }
         .padding(.top, STA.pt(4, scale: s))
     }
@@ -559,16 +608,4 @@ struct InsightSOPTacticsAdjustView: View {
         .clipShape(RoundedRectangle(cornerRadius: STA.pt(14, scale: s), style: .continuous))
     }
 
-    private func adoptNewTactics() {
-        guard !monsterId.isEmpty else { return }
-        cognition.replaceMonsterSOPSummaries(id: monsterId, steps: content.sopStepPayloads)
-        cognition.appendProcessLog(
-            monsterId: monsterId,
-            source: .user,
-            title: "采用新打法",
-            detail: content.newHighlight,
-            isCompleted: true
-        )
-        cognition.syncMonsterSOPToActionTab(monsterId: monsterId)
-    }
 }

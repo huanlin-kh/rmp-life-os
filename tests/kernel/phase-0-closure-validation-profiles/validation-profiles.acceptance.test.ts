@@ -66,6 +66,13 @@ const authorizedMvpT11Tests = [
   "tests/kernel/mvp-t11-application-composition-lifecycle.integration.test.ts",
   "tests/kernel/mvp-t11-application-composition-swift.test.ts",
 ];
+const authorizedMvpT12Tests = [
+  "tests/kernel/mvp-t12-swiftui-intent-architecture.acceptance.test.ts",
+  "tests/kernel/mvp-t12-swiftui-intent-contract.acceptance.test.ts",
+  "tests/kernel/mvp-t12-swiftui-intent-handler.test.ts",
+  "tests/kernel/mvp-t12-swiftui-intent-swift.test.ts",
+  "tests/kernel/mvp-t12-swiftui-intent.integration.test.ts",
+];
 
 function read(path: string): string {
   return readFileSync(path, "utf8");
@@ -80,6 +87,146 @@ function plan(profile: "p0" | "p1" | "p2" | "p3") {
     ),
   );
 }
+
+type ParentTreeEntry = {
+  mode: string;
+  type: "blob";
+  object: string;
+  path: string;
+};
+
+function parseParentTree(raw: string): Map<string, ParentTreeEntry> {
+  if (!raw.endsWith("\0")) throw new Error("invalid git tree record terminator");
+  const entries = new Map<string, ParentTreeEntry>();
+  for (const record of raw.slice(0, -1).split("\0")) {
+    const match = /^([0-7]{6}) (blob) ([^\s]+)\t([\s\S]+)$/.exec(record);
+    if (!match) throw new Error("invalid git tree record");
+    const [, mode, type, object, path] = match;
+    if (!/^[0-9a-f]{40}$/.test(object)) throw new Error("invalid git tree object");
+    if (entries.has(path)) throw new Error(`duplicate git tree path: ${path}`);
+    entries.set(path, { mode, type: type as "blob", object, path });
+  }
+  return entries;
+}
+
+function queryParentTree(query: () => string): Map<string, ParentTreeEntry> {
+  return parseParentTree(query());
+}
+
+function reconcileCanonicalParentIdentity(
+  canonical: string[],
+  parentEntries: Map<string, ParentTreeEntry>,
+  expectedAbsent: string[],
+): string[] {
+  if (new Set(canonical).size !== canonical.length) {
+    throw new Error("duplicate canonical path");
+  }
+  if (new Set(expectedAbsent).size !== expectedAbsent.length) {
+    throw new Error("duplicate authorized absence");
+  }
+  const canonicalSet = new Set(canonical);
+  for (const path of expectedAbsent) {
+    if (!canonicalSet.has(path)) throw new Error(`authorized absence is not canonical: ${path}`);
+  }
+
+  const actualAbsent: string[] = [];
+  for (const path of canonical) {
+    const entry = parentEntries.get(path);
+    if (!entry) {
+      actualAbsent.push(path);
+      continue;
+    }
+    if (
+      entry.path !== path ||
+      entry.type !== "blob" ||
+      !/^[0-7]{6}$/.test(entry.mode) ||
+      !/^[0-9a-f]{40}$/.test(entry.object)
+    ) {
+      throw new Error(`parent tree identity drift: ${path}`);
+    }
+  }
+
+  const actual = actualAbsent.sort();
+  const expected = [...expectedAbsent].sort();
+  if (actual.length !== expected.length || actual.some((path, index) => path !== expected[index])) {
+    throw new Error(
+      `canonical parent absence drift: expected ${expected.join(",")}; actual ${actual.join(",")}`,
+    );
+  }
+  return actual;
+}
+
+describe("Canonical parent-tree batch identity", () => {
+  const blobA = "a".repeat(40);
+  const blobB = "b".repeat(40);
+  const validTree =
+    `100644 blob ${blobA}\tapp/a.test.ts\0` +
+    `100755 blob ${blobB}\ttests/b.test.ts\0`;
+
+  it("parses every path, mode and blob from one NUL-delimited tree query", () => {
+    let queryCount = 0;
+    const entries = queryParentTree(() => {
+      queryCount += 1;
+      return validTree;
+    });
+    expect(queryCount).toBe(1);
+    expect([...entries.values()]).toEqual([
+      { mode: "100644", type: "blob", object: blobA, path: "app/a.test.ts" },
+      { mode: "100755", type: "blob", object: blobB, path: "tests/b.test.ts" },
+    ]);
+  });
+
+  it("fails closed for malformed records, duplicate paths and invalid blob identity", () => {
+    expect(() => parseParentTree("malformed\0")).toThrow("invalid git tree record");
+    expect(() => parseParentTree(`${validTree}100644 blob ${blobA}\tapp/a.test.ts\0`)).toThrow(
+      "duplicate git tree path",
+    );
+    expect(() => parseParentTree("100644 blob short\tapp/a.test.ts\0")).toThrow(
+      "invalid git tree object",
+    );
+  });
+
+  it("fails closed for missing, extra and drifted canonical-set identity", () => {
+    const entries = parseParentTree(validTree);
+    expect(
+      reconcileCanonicalParentIdentity(
+        ["app/a.test.ts", "tests/new.test.ts"],
+        entries,
+        ["tests/new.test.ts"],
+      ),
+    ).toEqual(["tests/new.test.ts"]);
+    expect(() =>
+      reconcileCanonicalParentIdentity(["app/a.test.ts", "tests/new.test.ts"], entries, []),
+    ).toThrow("canonical parent absence drift");
+    expect(() =>
+      reconcileCanonicalParentIdentity(
+        ["app/a.test.ts"],
+        entries,
+        ["tests/not-canonical.test.ts"],
+      ),
+    ).toThrow("authorized absence is not canonical");
+    expect(() =>
+      reconcileCanonicalParentIdentity(
+        ["app/a.test.ts"],
+        new Map([
+          [
+            "app/a.test.ts",
+            { mode: "100644", type: "blob", object: blobA, path: "app/drift.test.ts" },
+          ],
+        ]),
+        [],
+      ),
+    ).toThrow("parent tree identity drift");
+  });
+
+  it("propagates Git query failure instead of using stale identity", () => {
+    expect(() =>
+      queryParentTree(() => {
+        throw new Error("git query failed");
+      }),
+    ).toThrow("git query failed");
+  });
+});
 
 describe("Gate 1 Frozen Foundation validation profiles", () => {
   it("publishes additive P0-P3 infrastructure without replacing npm test", () => {
@@ -107,28 +254,30 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
 
     const p0 = plan("p0");
     expect(p0.profile).toBe("p0");
-    expect(p0.canonicalUniverse.count).toBe(220);
+    expect(p0.canonicalUniverse.count).toBe(225);
     expect(p0.canonicalUniverse.sha256).toBe(
-      "63716468fb3f9bebe1ad7a0a3d07603f6bba3b928ad135e4812dea9896371a68",
+      "26836956fdb91fcab27630a02abe55af5064582c0bb3940a134d18c5101827b6",
     );
-    expect(p0.testFiles).toHaveLength(220);
-    const testsAbsentFromParent = p0.testFiles.filter((file: string) => {
-      try {
-        execFileSync("git", ["cat-file", "-e", `${admittedParent}:${file}`], {
-          cwd: root,
-          stdio: "ignore",
-        });
-        return false;
-      } catch {
-        return true;
-      }
-    });
-    expect(testsAbsentFromParent).toEqual([
+    expect(p0.testFiles).toHaveLength(225);
+    const authorizedAbsentFromParent = [
       ...authorizedMvpT05Tests,
       ...authorizedMvpT06Tests,
       ...authorizedMvpT07Tests,
       ...authorizedMvpT11Tests,
-    ].sort());
+      ...authorizedMvpT12Tests,
+    ].sort();
+    const parentEntries = queryParentTree(() =>
+      execFileSync("git", ["ls-tree", "-r", "-z", admittedParent], {
+        cwd: root,
+        encoding: "utf8",
+      }),
+    );
+    const testsAbsentFromParent = reconcileCanonicalParentIdentity(
+      p0.testFiles,
+      parentEntries,
+      authorizedAbsentFromParent,
+    );
+    expect(testsAbsentFromParent).toEqual(authorizedAbsentFromParent);
     expect(p0.vitestArgs).toEqual(["vitest", "run"]);
     expect(p0.repositoryWideAuthority).toBe(true);
   });

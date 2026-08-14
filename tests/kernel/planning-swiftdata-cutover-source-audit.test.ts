@@ -81,7 +81,17 @@ const reviewedReachableWriters: Record<
   },
 };
 
+const currentReachableWriters = Object.fromEntries(
+  Object.entries(reviewedReachableWriters).filter(([path]) => [
+    "mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift",
+    "mylifeos/mylifeos/Models/TerritoryPlanningBlueprintBridge.swift",
+    "mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift",
+  ].includes(path)),
+);
+
 const projectionClassification: Classification = "non-authoritative legacy projection";
+const applicationIntentWriterPath = "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift";
+const applicationIntentWriterExpectedCalls = 13;
 
 const approvedStoreReceivers: Record<string, readonly string[]> = {
   "mylifeos/mylifeos/Views/HomeView.swift": ["ExpeditionBlueprintStore.shared"],
@@ -91,6 +101,7 @@ const approvedStoreReceivers: Record<string, readonly string[]> = {
   "mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift": ["blueprintStore"],
   "mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift": ["blueprintStore"],
   "mylifeos/mylifeos/Models/TerritoryPlanningBlueprintBridge.swift": ["store"],
+  [applicationIntentWriterPath]: ["ExpeditionBlueprintStore.shared"],
 };
 
 function swiftFiles(directory: string): string[] {
@@ -400,9 +411,11 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(callCount(starter.slice(legacyStart))).toBe(7);
 
     delete discovered[starterPath];
+    expect(discovered[applicationIntentWriterPath]).toBe(applicationIntentWriterExpectedCalls);
+    delete discovered[applicationIntentWriterPath];
     expect(discovered).toEqual(
       Object.fromEntries(
-        Object.entries(reviewedReachableWriters).map(([path, item]) => [
+        Object.entries(currentReachableWriters).map(([path, item]) => [
           path,
           item.expectedCalls,
         ]),
@@ -421,11 +434,10 @@ describe("Planning SwiftData cutover source audit", () => {
 
     expect(starter).toMatch(/let\s+store\s*=\s*ExpeditionBlueprintStore\s*\.\s*shared/);
     expect(insight).toMatch(/let\s+store\s*=\s*ExpeditionBlueprintStore\s*\.\s*shared/);
-    expect(blueprint).toMatch(
-      /@ObservedObject\s+private\s+var\s+expeditionBlueprint\s*=\s*ExpeditionBlueprintStore\s*\.\s*shared/,
-    );
-    expect(blueprint.match(/@ObservedObject\s+(?:private\s+)?var\s+blueprintStore\s*:\s*ExpeditionBlueprintStore|@ObservedObject\s+private\s+var\s+blueprintStore\s*=\s*ExpeditionBlueprintStore\s*\.\s*shared/g)).toHaveLength(3);
-    expect(dragon.match(/@ObservedObject\s+private\s+var\s+blueprintStore\s*=\s*ExpeditionBlueprintStore\s*\.\s*shared/g)).toHaveLength(3);
+    expect(blueprint).not.toMatch(/@ObservedObject[^{\n]*ExpeditionBlueprintStore/);
+    expect(blueprint).toContain("@Environment(\\.applicationIntent) private var applicationIntent");
+    expect(dragon).not.toMatch(/@ObservedObject[^{\n]*ExpeditionBlueprintStore/);
+    expect(dragon).toContain("@Environment(\\.applicationIntent) private var applicationIntent");
     expect(levelRoute).toMatch(
       /@ObservedObject\s+private\s+var\s+blueprintStore\s*=\s*ExpeditionBlueprintStore\s*\.\s*shared/,
     );
@@ -499,15 +511,19 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(functionBodies(home, "startStarterGuideStartingPointAI")[0]).toMatch(
       /finishStartingPointPositioning\s*\(\s*position\s*\)/,
     );
-    expect(storeReferences(functionBodies(home, "finishStartingPointPositioning")[0])).toEqual([
-      expect.objectContaining({
-        receiver: "ExpeditionBlueprintStore.shared",
-        method: "updateStartingPointPosition",
-        isCall: true,
-      }),
-    ]);
+    expect(storeReferences(functionBodies(home, "finishStartingPointPositioning")[0])).toEqual([]);
+    expect(functionBodies(home, "finishStartingPointPositioning")[0]).toContain(
+      "applicationIntent.commitStartingPointPosition(position)",
+    );
 
     expect(functionBodies(insightEntry, "goalPlanResultScreen")[0]).toContain(
+      "applicationIntent.prepareGoalBlueprintNavigation(",
+    );
+    const intentRouter = readFileSync(
+      resolve(root, applicationIntentWriterPath),
+      "utf8",
+    );
+    expect(functionBodies(intentRouter, "prepareGoalBlueprintNavigation")[0]).toContain(
       "InsightGoalBlueprintBridge.openNavigationPayload(",
     );
     expect(functionBodies(insight, "openNavigationPayload")[0]).toContain(
@@ -521,36 +537,11 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(functionBodies(insight, "resolveSource")[0]).toContain("?? .expedition");
     expect(sanitizeSwiftLexically(insight)).toMatch(/slotSources\s*:[\s\S]*?\.expedition/);
 
-    const blueprintFunctionInventory: Record<string, number> = {
-      beginCreateTerritory: 1,
-      bootstrapZeroTerritoryIfNeeded: 1,
-      applyUnlockEmptyTerritoryMigrationIfNeeded: 1,
-      deleteTerritory: 1,
-      persistDirectionAnalysesToPendingSource: 3,
-      commitCreateTerritoryFromPlanningDraft: 5,
-      send: 6,
-      extractPlan: 1,
-      saveTerritoryInfo: 2,
-      generateLevelsFromConversation: 3,
-      regenerateFollowingLevels: 2,
-      handleStageFeedback: 1,
-      clearGeneratedLevelsForCurrentTerritory: 1,
-      appendManualLevel: 1,
-      commitEditLevel: 1,
-      deleteLevel: 1,
-    };
-    for (const [name, count] of Object.entries(blueprintFunctionInventory)) {
-      expect(functionCallCount(blueprint, name), `Blueprint writer function ${name}`).toBe(count);
-    }
-    const blueprintCallsInFunctions = Object.entries(blueprintFunctionInventory).reduce(
-      (total, [, count]) => total + count,
-      0,
+    expect(callCount(blueprint)).toBe(0);
+    expect(sanitizeSwiftLexically(blueprint)).not.toMatch(
+      new RegExp(`\\.(${mutators.join("|")})\\s*\\(`),
     );
-    expect(blueprintCallsInFunctions).toBe(31);
-    expect(callCount(blueprint) - blueprintCallsInFunctions).toBe(1);
-    expect(sanitizeSwiftLexically(blueprint)).toMatch(
-      /\.alert\s*\([^)]*isPresented:\s*\$showRenameDialog[\s\S]*?expeditionBlueprint\s*\.\s*updateDisplayName/,
-    );
+    expect(blueprint).toContain("@Environment(\\.applicationIntent) private var applicationIntent");
     expect(sanitizeSwiftLexically(blueprint)).toContain(
       ".onAppear(perform: bootstrapZeroTerritoryIfNeeded)",
     );
@@ -560,44 +551,20 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(blueprint).toMatch(/private func generateLevelsFromConversation\([^)]*\) async/);
     expect(blueprint).toMatch(/private func regenerateFollowingLevels\([^)]*\) async/);
     expect(functionBodies(blueprint, "generateLevelsFromConversation")[0]).toMatch(
-      /await\s+ai\s*\.\s*expeditionGenerateLevels[\s\S]*?onAuditLog\s*:/,
+      /await\s+applicationIntent\s*\.\s*expeditionGenerateLevels[\s\S]*?onAuditLog\s*:/,
     );
 
-    const dragonFunctionInventory: Record<string, number> = {
-      saveLevelOpsSheet: 1,
-      applyStepsEdit: 1,
-      applyLevelRename: 1,
-      confirmDeletePendingLevel: 1,
-      reloadFromStore: 1,
-      applyGeneratedLevels: 1,
-      persistStagedLevelsToStore: 1,
-      send: 6,
-      extractPlan: 1,
-    };
-    for (const [name, count] of Object.entries(dragonFunctionInventory)) {
-      expect(functionCallCount(dragon, name), `Dragon writer function ${name}`).toBe(count);
-    }
-    const dragonCallsInFunctions = Object.values(dragonFunctionInventory).reduce(
-      (total, count) => total + count,
-      0,
+    expect(callCount(dragon)).toBe(0);
+    expect(sanitizeSwiftLexically(dragon)).not.toMatch(
+      new RegExp(`\\.(${mutators.join("|")})\\s*\\(`),
     );
-    expect(dragonCallsInFunctions).toBe(14);
-    expect(callCount(dragon) - dragonCallsInFunctions).toBe(1);
-    expect(sanitizeSwiftLexically(dragon)).toMatch(
-      /onGenerateVisualBlueprint\s*:[\s\S]*?blueprintStore\s*\.\s*updateRawBlueprintPlanJSON/,
-    );
-    expect(sanitizeSwiftLexically(dragon)).toMatch(
-      /\.onDisappear\s*\{\s*persistStagedLevelsToStore\s*\(\s*\)/,
-    );
+    expect(dragon).toContain("@Environment(\\.applicationIntent) private var applicationIntent");
     expect(dragon).toMatch(/private func send\(\) async/g);
     expect(functionBodies(dragon, "generateLevels")[0]).toMatch(
-      /await\s+ai\s*\.\s*expeditionGenerateLevels[\s\S]*?onGenerate\s*\(\s*levels\s*\)/,
-    );
-    expect(sanitizeSwiftLexically(dragon)).toMatch(
-      /onGenerate\s*:\s*\{\s*levels\s+in[\s\S]*?applyGeneratedLevels\s*\(\s*levels/,
+      /await\s+applicationIntent\s*\.\s*expeditionGenerateLevels[\s\S]*?onGenerate\s*\(\s*levels\s*\)/,
     );
     expect(functionBodies(dragon, "scheduleAIMilestoneRefinement")[0]).toMatch(
-      /Task\s*\{[\s\S]*?await\s+applicationAI\s*\.\s*expeditionGenerateLevelMilestones[\s\S]*?allTasks[\s\S]*?onPersist\s*\(\s*\)/,
+      /Task\s*\{[\s\S]*?await\s+applicationIntent\s*\.\s*expeditionGenerateLevelMilestones[\s\S]*?allTasks[\s\S]*?onPersist\s*\(\s*\)/,
     );
 
     const syncBody = functionBodies(levelRoute, "syncMilestoneStepsToBlueprintStore");
@@ -623,8 +590,7 @@ describe("Planning SwiftData cutover source audit", () => {
       return Array(matches?.length ?? 0).fill(repoPath(path)) as string[];
     });
     expect(bridgeCallers.sort()).toEqual([
-      "mylifeos/mylifeos/Views/BlueprintPageLayout.swift",
-      "mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift",
+      applicationIntentWriterPath,
     ]);
 
     expect([

@@ -11,3 +11,18 @@ describe("MVP-T06 AI boundary guard", () => {
     expect(source).toContain("struct LegacyStarterGuidePage");
   });
 });
+
+describe("MVP-T12 AI entry guard", () => {
+  test("exposes only ApplicationIntentRouter to active SwiftUI AI surfaces", () => {
+    for (const name of [
+      "BlueprintGoalAIResearchPage.swift", "HomeView.swift", "InsightGoalSettingPage.swift",
+      "TerritoryPlanningAIChatPage.swift", "TerritoryPlanningDeepDiagnosisPage.swift",
+      "TerritoryPlanningPositionAnalysisChatPage.swift", "TerritoryPlanningQuickDirectionPage.swift",
+      "TerritoryPlanningResultClarificationDeepPage.swift", "TerritoryPlanningSetSpecificGoalPage.swift",
+    ]) {
+      const source = readFileSync(`mylifeos/mylifeos/Views/${name}`, "utf8");
+      expect(source, name).toContain("@Environment(\\.applicationIntent)");
+      expect(source, name).not.toContain("@Environment(\\.applicationAI)");
+    }
+  });
+});

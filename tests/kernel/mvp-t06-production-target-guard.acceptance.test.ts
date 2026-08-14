@@ -5,9 +5,28 @@ describe("MVP-T06 production target guard", () => {
   test("keeps Next.js outside Swift product composition", () => {
     const root = readFileSync("mylifeos/mylifeos/mylifeosApp.swift", "utf8");
     expect(root).not.toMatch(/Next|MockRepository|Fixture|Preview/);
-    expect(root).toContain("ApplicationAIComposition.live");
     expect(root).toContain("ApplicationCompositionRoot.live()");
     expect(root.match(/ApplicationCompositionRoot\.live\(\)/g)).toHaveLength(1);
+    expect(root).toContain(".environment(\\.applicationIntent, applicationCompositionRoot.intentRouter)");
+    expect(root).not.toContain(".environment(\\.applicationAI");
+  });
+
+  test("keeps direct business dependencies outside the Exact T12 SwiftUI surfaces", () => {
+    for (const name of [
+      "BlueprintGoalAIResearchPage.swift", "BlueprintPageLayout.swift",
+      "DragonLairTerritoryDetailPage.swift", "HomeView.swift", "InsightGoalSettingPage.swift",
+      "SOPDetailView.swift", "TerritoryPlanningAIChatPage.swift",
+      "TerritoryPlanningDeepDiagnosisPage.swift", "TerritoryPlanningPositionAnalysisChatPage.swift",
+      "TerritoryPlanningQuickDirectionPage.swift", "TerritoryPlanningResultClarificationDeepPage.swift",
+      "TerritoryPlanningSetSpecificGoalPage.swift", "ProblemArchiveWorkspacePage.swift",
+      "ActionPageLayout.swift", "InsightPageLayout.swift", "GamePageContainer.swift",
+    ]) {
+      const source = readFileSync(`mylifeos/mylifeos/Views/${name}`, "utf8");
+      expect(source, name).not.toContain("@Environment(\\.applicationAI)");
+      expect(source, name).not.toMatch(/\bApplicationAICapability\s*\(/);
+      expect(source, name).not.toMatch(/\bUserDefaultsProblemArchiveRepository\s*\(/);
+      expect(source, name).not.toMatch(/\bVersionCommit\b/);
+    }
   });
 
   test("keeps legacy View unreachable from production composition", () => {

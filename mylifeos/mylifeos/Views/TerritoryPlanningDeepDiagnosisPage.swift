@@ -49,7 +49,7 @@ private enum DiagnosisPhase: Equatable {
 // MARK: - Page
 
 struct TerritoryPlanningDeepDiagnosisPage: View {
-    @Environment(\.applicationAI) private var applicationAI
+    @Environment(\.applicationIntent) private var applicationIntent
     let territoryName: String
     let vagueWish: String
     let onBack: () -> Void
@@ -61,7 +61,7 @@ struct TerritoryPlanningDeepDiagnosisPage: View {
     @State private var input = ""
     @State private var isSending = false
     @State private var errorText = ""
-    @State private var extractedInsights = DeepDiagnosisAIService.ExtractedInsights()
+    @State private var extractedInsights = ApplicationDeepDiagnosisInsights()
     @State private var canGenerateReport = false
     @State private var showVoiceSheet = false
     @StateObject private var speechRecognizer = ChatSpeechRecognizer()
@@ -573,7 +573,7 @@ struct TerritoryPlanningDeepDiagnosisPage: View {
         messages = [
             ExpeditionChatMessage(
                 role: "assistant",
-                content: DeepDiagnosisAIService.openingMessage(vagueWish: vagueWish)
+                content: applicationIntent.deepDiagnosisOpeningMessage(vagueWish: vagueWish)
             )
         ]
     }
@@ -599,7 +599,7 @@ struct TerritoryPlanningDeepDiagnosisPage: View {
         messages.append(ExpeditionChatMessage(role: "user", content: line))
 
         do {
-            let turn = try await applicationAI.deepDiagnosisTurn(
+            let turn = try await applicationIntent.deepDiagnosisTurn(
                 territoryName: territoryName,
                 vagueWish: vagueWish,
                 history: messages,
@@ -626,7 +626,7 @@ struct TerritoryPlanningDeepDiagnosisPage: View {
         phase = .generating
 
         do {
-            let record = try await applicationAI.generateDeepDiagnosisReport(
+            let record = try await applicationIntent.generateDeepDiagnosisReport(
                 territoryName: territoryName,
                 vagueWish: vagueWish,
                 history: messages,
@@ -638,7 +638,7 @@ struct TerritoryPlanningDeepDiagnosisPage: View {
             }
             onResultArchived?(record)
         } catch {
-            let fallback = DeepDiagnosisAIService.localFallbackReport(
+            let fallback = applicationIntent.localDeepDiagnosisFallback(
                 territoryName: territoryName,
                 vagueWish: vagueWish,
                 history: messages,
@@ -658,7 +658,7 @@ struct TerritoryPlanningDeepDiagnosisPage: View {
         messages = []
         input = ""
         errorText = ""
-        extractedInsights = DeepDiagnosisAIService.ExtractedInsights()
+        extractedInsights = ApplicationDeepDiagnosisInsights()
         canGenerateReport = false
         phase = .chatting
         ensureOpeningMessage()

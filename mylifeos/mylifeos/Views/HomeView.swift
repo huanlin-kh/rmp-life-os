@@ -7,7 +7,7 @@ import SwiftUI
 import UIKit
 
 struct HomeView: View {
-    @Environment(\.applicationAI) private var applicationAI
+    @Environment(\.applicationIntent) private var applicationIntent
     private enum WorldPresentation: Identifiable, Equatable {
         case overview
         case secondary(MainTab)
@@ -36,21 +36,11 @@ struct HomeView: View {
         }
     }
 
-    private static let starterGuideSeenKey = "hasSeenStarterGuideV3"
-    private static let pendingExpeditionRoadWelcomeKey = "pendingExpeditionRoadWelcomeDialogV1"
-    private static let pendingStarterGuidePositionEntryDialogKey = "pendingStarterGuidePositionEntryDialogV1"
-
     @Environment(\.scenePhase) private var scenePhase
-    @EnvironmentObject private var gameState: GameState
-    @StateObject private var expeditionSemanticStateAuthority: ActionExpeditionSemanticStateAuthority
     @State private var rootPageIdentity: MainTab = .action
     @State private var presentedSecondaryPage: MainTab?
     @State private var worldPresentation: WorldPresentation?
     @State private var honorRoute: HonorReviewPageContent.Route = .home
-    @AppStorage(Self.starterGuideSeenKey) private var hasSeenStarterGuide = false
-    @AppStorage(Self.pendingExpeditionRoadWelcomeKey) private var pendingExpeditionRoadWelcomeDialog = false
-    @AppStorage(Self.pendingStarterGuidePositionEntryDialogKey) private var pendingStarterGuidePositionEntryDialog = false
-    @State private var actionTasksStore = LegacyRuntimeBoundary.string(for: .actionTasksV2)
     @State private var suppressBlueprintGlobalChrome = false
     @State private var showingStarterGuide: Bool
     @State private var starterGuideInitialStep = 0
@@ -64,10 +54,7 @@ struct HomeView: View {
     @State private var startingPointErrorText = ""
 
     init() {
-        _expeditionSemanticStateAuthority = StateObject(
-            wrappedValue: ActionExpeditionApplicationComposition.makeSemanticStateAuthority()
-        )
-        _showingStarterGuide = State(initialValue: !UserDefaults.standard.bool(forKey: Self.starterGuideSeenKey))
+        _showingStarterGuide = State(initialValue: ApplicationCompositionRoot.shouldPresentStarterGuideOnLaunch())
     }
 
     @ViewBuilder
@@ -102,7 +89,7 @@ struct HomeView: View {
             ZStack {
                 homeShell
 
-                if showExpeditionRoadWelcomeDialog || pendingExpeditionRoadWelcomeDialog {
+                if showExpeditionRoadWelcomeDialog || applicationIntent.lifecycleViewState.pendingExpeditionRoadWelcome {
                     GeometryReader { proxy in
                         expeditionRoadWelcomeDialog(width: proxy.size.width, height: proxy.size.height)
                     }
@@ -168,19 +155,19 @@ struct HomeView: View {
     private var homeBaseLayer: some View {
         actionRootPage
             .alert(
-                gameState.promotionGuidanceAlertTitle,
+                applicationIntent.lifecycleViewState.promotionGuidanceTitle,
                 isPresented: Binding(
-                    get: { gameState.promotionGuidancePresented },
+                    get: { applicationIntent.lifecycleViewState.promotionGuidancePresented },
                     set: { newValue in
-                        if !newValue { gameState.dismissPromotionRequirementsGuidanceAlert() }
+                        if !newValue { Task { _ = await applicationIntent.dismissPromotionGuidance() } }
                     }
                 )
             ) {
                 Button("我知道了", role: .cancel) {
-                    gameState.dismissPromotionRequirementsGuidanceAlert()
+                    Task { _ = await applicationIntent.dismissPromotionGuidance() }
                 }
             } message: {
-                Text(gameState.promotionGuidanceAlertMessage)
+                Text(applicationIntent.lifecycleViewState.promotionGuidanceMessage)
             }
     }
 
@@ -221,12 +208,11 @@ struct HomeView: View {
                 let steps = (payload["steps"] as? [String]) ?? []
                 let insight = (payload["insight"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let monsterId = (payload["monsterId"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-                appendCognitionSOPTasksToActionStore(
-                    title: title,
-                    steps: steps,
-                    insight: insight,
-                    monsterId: monsterId
-                )
+                Task {
+                    _ = await applicationIntent.appendCognitionSOPTasks(
+                        title: title, steps: steps, insight: insight, monsterId: monsterId
+                    )
+                }
             }
     }
 
@@ -234,7 +220,7 @@ struct HomeView: View {
         homeRoutingLayerA
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
-                    gameState.applyHighRankIdleCompetitiveDecayIfNeeded()
+                    Task { _ = await applicationIntent.applyHighRankIdleDecay() }
                     TelemetryTracker.shared.trackAppOpened(openSource: "scene_active")
                 }
             }
@@ -248,8 +234,11 @@ struct HomeView: View {
                 let raw = ((note.object as? [String: Any])?["sourceRaw"] as? String)?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 guard !raw.isEmpty else { return }
-                UserDefaults.standard.set(raw, forKey: "pending_blueprint_territory_resume_source_raw_v1")
-                openSecondaryPage(.blueprint, source: "blueprint_resume")
+                Task {
+                    if await applicationIntent.persistPendingBlueprintResumeSource(raw) {
+                        openSecondaryPage(.blueprint, source: "blueprint_resume")
+                    }
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .blueprintRequestOpenCognitionStagnation)) { note in
                 openSecondaryPage(.insight, source: "blueprint_stagnation")
@@ -259,15 +248,18 @@ struct HomeView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .insightRequestOpenGoalBlueprintMap)) { note in
                 guard let payload = note.object as? [String: Any] else { return }
-                InsightGoalBlueprintBridge.persistPendingOpen(from: payload)
-                openSecondaryPage(.blueprint, source: "insight_goal_blueprint")
+                Task {
+                    if await applicationIntent.persistGoalBlueprintOpen(payload) {
+                        openSecondaryPage(.blueprint, source: "insight_goal_blueprint")
+                    }
+                }
             }
     }
 
     private var homeRoutingLayerC: some View {
         homeRoutingLayerB
             .onAppear {
-                gameState.applyHighRankIdleCompetitiveDecayIfNeeded()
+                Task { _ = await applicationIntent.applyHighRankIdleDecay() }
                 trackPageViewed(.action, source: "home_on_appear")
             }
             .onReceive(NotificationCenter.default.publisher(for: .navigateToHonorRankDetail)) { _ in
@@ -345,7 +337,7 @@ struct HomeView: View {
             selectedTab: $rootPageIdentity
         ) {
             ActionPageContent(
-                expeditionSemanticStateAuthority: expeditionSemanticStateAuthority,
+                initialApplicationState: applicationIntent.actionViewState,
                 onOpenRankDetail: {
                     honorRoute = .rankDetail
                     openSecondaryPage(.honor, source: "action_rank_detail")
@@ -389,7 +381,6 @@ struct HomeView: View {
                     }
                 }
             )
-            .environmentObject(gameState)
         case .secondary(let page):
             worldSecondaryPageShell(for: page)
         }
@@ -525,57 +516,32 @@ struct HomeView: View {
     }
 
     private func enterBeginnerExpeditionHome() {
-        let beginnerTask = TaskItem(
-            type: .mainLine,
-            source: .expedition,
-            sourceTitle: "新手远征",
-            sourceInsight: "没关系，先体验一次完整行动闭环。",
-            mainLineGoalTitle: "新手远征",
-            completionStandard: "完成1分钟专注并领取奖励",
-            name: "喝一杯水",
-            estimatedMinutes: 1,
-            actualSeconds: nil,
-            illustration: "fff0",
-            status: .pending,
-            difficulty: 1,
-            attachedModuleTag: "新手远征"
-        )
-
-        if let data = try? JSONEncoder().encode([beginnerTask]),
-           let str = String(data: data, encoding: .utf8)
-        {
-            actionTasksStore = str
-            try? LegacyRuntimeBoundary.send(
-                .setString(str, key: LegacyRuntimeKey.actionTasksV2.rawValue)
-            )
-            try? LegacyRuntimeBoundary.send(
-                .setString(beginnerTask.id, key: LegacyRuntimeKey.actionPreferredMainTaskIdV1.rawValue)
-            )
-            NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)
-        }
-
-        beginnerExpeditionFocusActive = true
-        beginnerExpeditionFocusPresented = false
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            NotificationCenter.default.post(
-                name: .insightRequestAutoStartActionFocus,
-                object: [
-                    "taskId": beginnerTask.id,
-                    "stepTitle": beginnerTask.name,
-                    "stepMinutes": beginnerTask.estimatedMinutes,
-                    "source": "beginner_expedition",
-                    "forceAbyss": true,
-                ] as [String: Any]
-            )
+        Task {
+            guard let beginnerTask = await applicationIntent.prepareBeginnerExpedition() else { return }
+            beginnerExpeditionFocusActive = true
+            beginnerExpeditionFocusPresented = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                NotificationCenter.default.post(
+                    name: .insightRequestAutoStartActionFocus,
+                    object: [
+                        "taskId": beginnerTask.id,
+                        "stepTitle": beginnerTask.name,
+                        "stepMinutes": beginnerTask.estimatedMinutes,
+                        "source": "beginner_expedition",
+                        "forceAbyss": true,
+                    ] as [String: Any]
+                )
+            }
         }
     }
 
     private func completeStarterGuideRouteGeneration() {
-        pendingExpeditionRoadWelcomeDialog = false
+        Task { _ = await applicationIntent.updateLifecycleFlag(.pendingExpeditionRoadWelcome, value: false) }
         showExpeditionRoadWelcomeDialog = false
-        pendingStarterGuidePositionEntryDialog = false
-        hasSeenStarterGuide = true
+        Task {
+            _ = await applicationIntent.updateLifecycleFlag(.pendingStarterGuidePositionEntry, value: false)
+            _ = await applicationIntent.updateLifecycleFlag(.starterGuideSeen, value: true)
+        }
         starterGuideInitialStep = 0
         beginnerExpeditionFocusActive = false
         beginnerExpeditionFocusPresented = false
@@ -587,18 +553,20 @@ struct HomeView: View {
     }
 
     private func consumePendingStarterGuidePositionEntryIfNeeded() {
-        guard pendingStarterGuidePositionEntryDialog else { return }
-        pendingStarterGuidePositionEntryDialog = false
-        startStarterGuideStartingPointAI()
+        guard applicationIntent.lifecycleViewState.pendingStarterGuidePositionEntry else { return }
+        Task {
+            guard await applicationIntent.updateLifecycleFlag(.pendingStarterGuidePositionEntry, value: false) else { return }
+            startStarterGuideStartingPointAI()
+        }
     }
 
     private func startStarterGuideStartingPointAI() {
-        let snapshot = ExpeditionBlueprintStore.shared.snapshot(for: .expedition)
-        guard let decomposition = snapshot.goalDecomposition else {
+        guard let context = applicationIntent.startingPointContext() else {
             starterGuidePositionEntryID = UUID()
             openSecondaryPage(.blueprint, source: "starter_guide_position_entry")
             return
         }
+        let (decomposition, goal, completionTime) = context
 
         startingPointAnswers = []
         startingPointTurn = nil
@@ -607,10 +575,10 @@ struct HomeView: View {
 
         Task {
             do {
-                let turn = try await applicationAI.startPositioning(
+                let turn = try await applicationIntent.startPositioning(
                     decomposition: decomposition,
-                    goal: snapshot.ultimateGoal,
-                    completionTime: snapshot.dailyTimeInvestment ?? "",
+                    goal: goal,
+                    completionTime: completionTime,
                     answers: startingPointAnswers,
                     source: "HomeView.startStarterGuideStartingPointAI"
                 )
@@ -626,7 +594,7 @@ struct HomeView: View {
                 await MainActor.run {
                     isStartingPointLoading = false
                     startingPointErrorText = error.localizedDescription
-                    startingPointTurn = StartingPointAIService.localFallbackTurn(
+                    startingPointTurn = applicationIntent.localStartingPointFallback(
                         decomposition: decomposition,
                         answers: startingPointAnswers
                     )
@@ -637,8 +605,8 @@ struct HomeView: View {
 
     private func answerStartingPointQuestion(_ option: StartingPointOption) {
         guard !isStartingPointLoading else { return }
-        let snapshot = ExpeditionBlueprintStore.shared.snapshot(for: .expedition)
-        guard let decomposition = snapshot.goalDecomposition else { return }
+        guard let context = applicationIntent.startingPointContext() else { return }
+        let (decomposition, goal, completionTime) = context
 
         startingPointAnswers.append(StartingPointAnswer(title: option.title, evidence: option.evidence))
         startingPointErrorText = ""
@@ -646,10 +614,10 @@ struct HomeView: View {
 
         Task {
             do {
-                let turn = try await applicationAI.startPositioning(
+                let turn = try await applicationIntent.startPositioning(
                     decomposition: decomposition,
-                    goal: snapshot.ultimateGoal,
-                    completionTime: snapshot.dailyTimeInvestment ?? "",
+                    goal: goal,
+                    completionTime: completionTime,
                     answers: startingPointAnswers,
                     source: "HomeView.submitStartingPointAnswer"
                 )
@@ -665,7 +633,7 @@ struct HomeView: View {
                 await MainActor.run {
                     isStartingPointLoading = false
                     startingPointErrorText = error.localizedDescription
-                    startingPointTurn = StartingPointAIService.localFallbackTurn(
+                    startingPointTurn = applicationIntent.localStartingPointFallback(
                         decomposition: decomposition,
                         answers: startingPointAnswers
                     )
@@ -675,18 +643,25 @@ struct HomeView: View {
     }
 
     private func finishStartingPointPositioning(_ position: StartingPointCurrentPosition) {
-        ExpeditionBlueprintStore.shared.updateStartingPointPosition(position, for: .expedition)
-        startingPointTurn = nil
-        startingPointAnswers = []
-        startingPointErrorText = ""
-        isStartingPointLoading = false
-        starterGuidePositionEntryID = UUID()
-        openSecondaryPage(.blueprint, source: "starter_guide_position_entry_ai_located")
+        Task {
+            guard await applicationIntent.commitStartingPointPosition(position) else {
+                startingPointErrorText = ApplicationIntentFailure.operationFailed.userMessage
+                return
+            }
+            startingPointTurn = nil
+            startingPointAnswers = []
+            startingPointErrorText = ""
+            isStartingPointLoading = false
+            starterGuidePositionEntryID = UUID()
+            openSecondaryPage(.blueprint, source: "starter_guide_position_entry_ai_located")
+        }
     }
 
     private func deferBeginnerExpeditionRouteGeneration() {
-        pendingExpeditionRoadWelcomeDialog = true
-        hasSeenStarterGuide = true
+        Task {
+            _ = await applicationIntent.updateLifecycleFlag(.pendingExpeditionRoadWelcome, value: true)
+            _ = await applicationIntent.updateLifecycleFlag(.starterGuideSeen, value: true)
+        }
         showingStarterGuide = false
         beginnerExpeditionFocusActive = false
         beginnerExpeditionFocusPresented = false
@@ -804,14 +779,14 @@ struct HomeView: View {
     }
 
     private func dismissExpeditionRoadWelcomeDialog() {
-        pendingExpeditionRoadWelcomeDialog = false
+        Task { _ = await applicationIntent.updateLifecycleFlag(.pendingExpeditionRoadWelcome, value: false) }
         withAnimation(.easeOut(duration: 0.18)) {
             showExpeditionRoadWelcomeDialog = false
         }
     }
 
     private func beginDedicatedRouteGenerationFromHome() {
-        pendingExpeditionRoadWelcomeDialog = false
+        Task { _ = await applicationIntent.updateLifecycleFlag(.pendingExpeditionRoadWelcome, value: false) }
         withAnimation(.easeOut(duration: 0.18)) {
             showExpeditionRoadWelcomeDialog = false
         }
@@ -970,123 +945,12 @@ struct HomeView: View {
             .shadow(color: Color(red: 0.06, green: 0.72, blue: 1.0).opacity(0.54), radius: 10 * s, y: 0)
     }
 
-    private func appendCognitionSOPTasksToActionStore(
-        title: String,
-        steps: [String],
-        insight: String,
-        monsterId: String?
-    ) {
-        var existing: [TaskItem] = {
-            guard !actionTasksStore.isEmpty,
-                  let data = actionTasksStore.data(using: .utf8),
-                  let decoded = try? JSONDecoder().decode([TaskItem].self, from: data)
-            else { return [] }
-            return decoded
-        }()
-
-        let cleanedSteps = steps
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        guard !cleanedSteps.isEmpty else { return }
-
-        let normalizedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let foundTaskIndex = existing.firstIndex {
-            $0.source == .cognitionBreakdown &&
-                ($0.sourceTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") == normalizedTitle
-        }
-        let estimated = max(1, cleanedSteps.map { parseSOPTask($0, fallbackTitle: title).1 }.reduce(0, +))
-
-        let taskId: String
-        if let idx = foundTaskIndex {
-            taskId = existing[idx].id
-            existing[idx].sourceInsight = insight.isEmpty ? existing[idx].sourceInsight : insight
-            existing[idx].estimatedMinutes = max(existing[idx].estimatedMinutes, estimated)
-            existing[idx].attachedMonsterId = (monsterId?.isEmpty == false) ? monsterId : existing[idx].attachedMonsterId
-        } else {
-            let item = TaskItem(
-                type: .mainLine,
-                source: .cognitionBreakdown,
-                sourceTitle: title,
-                sourceInsight: insight.isEmpty ? nil : insight,
-                name: normalizedTitle.isEmpty ? "认知拆解任务" : normalizedTitle,
-                estimatedMinutes: estimated,
-                actualSeconds: nil,
-                illustration: "80bcb",
-                status: .pending,
-                difficulty: 2,
-                completedAtTimeInterval: nil,
-                attachedMonsterId: monsterId
-            )
-            taskId = item.id
-            existing.insert(item, at: 0)
-        }
-
-        // 单卡汇总：同烦恼只保留一份 SOP 草稿，主视图只展示「下一步」。
-        let stageNames = ["认知拆解"]
-        let stageIDs = ["cognition-stage-main"]
-        var payload = ActionSOPAssistPersistence.load(taskId: taskId) ?? ActionSOPAssistPersistedPayload(
-            stages: stageNames,
-            stageIDs: stageIDs,
-            steps: [],
-            selectedStageFilterIndex: 0,
-            detailedSOPWorkspaceUnlocked: true,
-            editablePlanMinutes: estimated,
-            coachMessages: [],
-            remainingStageRenameAdjustments: 3
-        )
-        var seen = Set(payload.steps.map { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
-        for raw in cleanedSteps {
-            let key = raw.lowercased()
-            guard !seen.contains(key) else { continue }
-            seen.insert(key)
-            payload.steps.append(
-                SOPAssistAtomStep(
-                    title: raw,
-                    durationMinutes: parseSOPTask(raw, fallbackTitle: title).1,
-                    status: .todo,
-                    isFromDialogue: false,
-                    belongsToStageName: stageNames[0],
-                    belongsToStageID: stageIDs[0]
-                )
-            )
-        }
-        if payload.steps.first(where: { $0.status == .active }) == nil,
-           let idx = payload.steps.firstIndex(where: { $0.status != .done })
-        {
-            payload.steps[idx].status = .active
-        }
-        ActionSOPAssistPersistence.save(taskId: taskId, payload)
-
-        if let data = try? JSONEncoder().encode(existing),
-           let str = String(data: data, encoding: .utf8)
-        {
-            actionTasksStore = str
-            try? LegacyRuntimeBoundary.send(
-                .setString(str, key: LegacyRuntimeKey.actionTasksV2.rawValue)
-            )
-            NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)
-        }
-    }
-
-    private func parseSOPTask(_ raw: String, fallbackTitle: String) -> (String, Int) {
-        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        let digits = text.compactMap { $0.isNumber ? String($0) : nil }.joined()
-        let mins = max(1, Int(digits) ?? 10)
-        var name = text
-        for token in ["（", "(", "，", ","] {
-            if let r = name.range(of: token) {
-                name = String(name[..<r.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
-                break
-            }
-        }
-        if name.isEmpty { name = fallbackTitle }
-        return (String(name.prefix(36)), mins)
-    }
 }
 
 // MARK: - Preview（蓝图交互层单独预览时请自行包一层指定底图的 GamePageContainer）
 
 #Preview {
+    let root = ApplicationCompositionRoot.live()
     HomeView()
-        .environmentObject(GameState())
+        .environmentObject(root.gameState)
 }

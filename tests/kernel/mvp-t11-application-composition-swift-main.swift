@@ -1,5 +1,23 @@
 import Foundation
 
+final class UserDefaultsProblemArchiveRepository {}
+
+final class ProblemArchiveWorkspaceStore {
+    init(repository: UserDefaultsProblemArchiveRepository) {}
+}
+
+final class ApplicationIntentRouter {
+    func attach(problemArchiveStore: ProblemArchiveWorkspaceStore) {}
+    func attach(gameState: GameState) {}
+    func attach(preferences: UserDefaults) {}
+}
+
+final class GameState {}
+
+enum ApplicationAIComposition {
+    static let intentRouter = ApplicationIntentRouter()
+}
+
 actor PlanningApplicationSession {}
 
 @MainActor

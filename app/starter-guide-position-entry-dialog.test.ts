@@ -4,6 +4,10 @@ import { describe, expect, it } from "vitest";
 const starterSource = readFileSync("mylifeos/mylifeos/Views/StarterGuidePage.swift", "utf8");
 const homeSource = readFileSync("mylifeos/mylifeos/Views/HomeView.swift", "utf8");
 const blueprintSource = readFileSync("mylifeos/mylifeos/Views/BlueprintPageLayout.swift", "utf8");
+const intentRouterSource = readFileSync(
+  "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift",
+  "utf8",
+);
 
 function swiftFunctionBody(source: string, signature: string) {
   const start = source.indexOf(signature);
@@ -45,8 +49,8 @@ describe("starter guide position entry dialog", () => {
       homeSource,
       "private func completeStarterGuideRouteGeneration()",
     );
-    expect(completionBody).toContain("pendingStarterGuidePositionEntryDialog = false");
-    expect(completionBody).toContain("hasSeenStarterGuide = true");
+    expect(completionBody).toContain("applicationIntent.updateLifecycleFlag(.pendingStarterGuidePositionEntry, value: false)");
+    expect(completionBody).toContain("applicationIntent.updateLifecycleFlag(.starterGuideSeen, value: true)");
     expect(completionBody).toContain("showingStarterGuide = false");
     expect(completionBody).toContain("startStarterGuideStartingPointAI()");
 
@@ -58,12 +62,10 @@ describe("starter guide position entry dialog", () => {
   });
 
   it("removes the intermediate position-entry popup and consumes any leftover pending state", () => {
-    expect(homeSource).toContain(
-      'private static let pendingStarterGuidePositionEntryDialogKey = "pendingStarterGuidePositionEntryDialogV1"',
-    );
-    expect(homeSource).toContain(
-      "@AppStorage(Self.pendingStarterGuidePositionEntryDialogKey) private var pendingStarterGuidePositionEntryDialog = false",
-    );
+    expect(homeSource).not.toContain("pendingStarterGuidePositionEntryDialogKey");
+    expect(homeSource).not.toContain("@AppStorage");
+    expect(intentRouterSource).toContain('static let pendingPositionEntry = "pendingStarterGuidePositionEntryDialogV1"');
+    expect(intentRouterSource).toContain("pendingStarterGuidePositionEntry: defaults.bool(forKey: LifecycleKey.pendingPositionEntry)");
     expect(homeSource).toContain("consumePendingStarterGuidePositionEntryIfNeeded()");
     expect(homeSource).not.toContain("starterGuidePositionEntryDialog(width:");
     expect(homeSource).not.toContain('Text("航向已经清晰")');
@@ -75,8 +77,8 @@ describe("starter guide position entry dialog", () => {
       homeSource,
       "private func consumePendingStarterGuidePositionEntryIfNeeded()",
     );
-    expect(consumeBody).toContain("guard pendingStarterGuidePositionEntryDialog else { return }");
-    expect(consumeBody).toContain("pendingStarterGuidePositionEntryDialog = false");
+    expect(consumeBody).toContain("guard applicationIntent.lifecycleViewState.pendingStarterGuidePositionEntry else { return }");
+    expect(consumeBody).toContain("applicationIntent.updateLifecycleFlag(.pendingStarterGuidePositionEntry, value: false)");
     expect(consumeBody).toContain("startStarterGuideStartingPointAI()");
   });
 
@@ -84,9 +86,12 @@ describe("starter guide position entry dialog", () => {
     expect(homeSource).not.toContain("private func beginStarterGuidePositioning()");
 
     const startBody = swiftFunctionBody(homeSource, "private func startStarterGuideStartingPointAI()");
-    expect(startBody).toContain("ExpeditionBlueprintStore.shared.snapshot(for: .expedition)");
-    expect(startBody).toContain("snapshot.goalDecomposition");
-    expect(startBody).toContain("applicationAI.startPositioning(");
+    expect(startBody).toContain("applicationIntent.startingPointContext()");
+    expect(startBody).not.toContain("ExpeditionBlueprintStore.shared");
+    expect(intentRouterSource).toContain("let snapshot = ExpeditionBlueprintStore.shared.snapshot(for: .expedition)");
+    expect(intentRouterSource).toContain("guard let decomposition = snapshot.goalDecomposition");
+    expect(startBody).toContain("applicationIntent.startPositioning(");
+    expect(startBody).not.toContain("applicationAI.startPositioning(");
     expect(startBody).not.toContain("StartingPointAIService().start(");
     expect(startBody).toContain('openSecondaryPage(.blueprint, source: "starter_guide_position_entry")');
 
@@ -107,8 +112,10 @@ describe("starter guide position entry dialog", () => {
       "private func presentStarterGuidePositionEntryIfNeeded()",
     );
     expect(entryBody).toContain("guard starterGuidePositionEntryID != nil else { return }");
-    expect(entryBody).toContain("let store = ExpeditionBlueprintStore.shared");
-    expect(entryBody).toContain("let snapshot = store.snapshot(for: .expedition)");
+    expect(entryBody).toContain("let snapshot = applicationIntent.expeditionSnapshot(for: .expedition)");
+    expect(entryBody).toContain("applicationIntent.expeditionDisplayName(for: .expedition)");
+    expect(entryBody).not.toContain("ExpeditionBlueprintStore.shared");
+    expect(intentRouterSource).toContain("func expeditionSnapshot(for source: TaskItemSource)");
     expect(entryBody).toContain("guard !goal.isEmpty,");
     expect(entryBody).toContain("let decomposition = snapshot.goalDecomposition,");
     expect(entryBody).toContain("!decomposition.milestones.isEmpty");

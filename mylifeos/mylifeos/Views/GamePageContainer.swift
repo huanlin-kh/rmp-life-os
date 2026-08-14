@@ -51,16 +51,13 @@ enum GamePageLayout {
 
     /// 进程冷启动时清上次会话残留的沉浸标记，避免行动 Tab 首屏只露出草绿色兜底、全屏插画不显示。
     static func resetStaleActionTabChromeFlagsOnColdLaunch() {
-        UserDefaults.standard.set(false, forKey: actionTabSuppressTabBackgroundKey)
-        UserDefaults.standard.set(false, forKey: actionTabSuppressGlobalChromeKey)
-        UserDefaults.standard.set(false, forKey: actionTabFocusStepImmersiveKey)
-        UserDefaults.standard.set(false, forKey: actionTabVictorySettlementKey)
+        ApplicationCompositionRoot.resetStaleActionTabChromeFlagsOnColdLaunch()
     }
 }
 
 /// 通用页面容器：`fullBackgroundName` 为当前页整张全屏插画（铺满含 Home Indicator 区域）。
 struct GamePageContainer<Content: View>: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     let fullBackgroundName: String
     @Binding var selectedTab: MainTab
     let forceHideGlobalChrome: Bool
@@ -84,10 +81,6 @@ struct GamePageContainer<Content: View>: View {
     @State private var hideCompanionOrbForOverlay = false
     /// 用户设置在「荣耀 · 设置」中关闭右下角伙伴时使用。
     @AppStorage("ui_show_corner_companion_v1") private var cornerCompanionOrbUserEnabled = true
-    @AppStorage(GamePageLayout.actionTabSuppressGlobalChromeKey) private var actionTabSuppressGlobalChrome = false
-    @AppStorage(GamePageLayout.actionTabSuppressTabBackgroundKey) private var actionTabSuppressTabBackground = false
-    @AppStorage(GamePageLayout.actionTabVictorySettlementKey) private var actionTabVictorySettlement = false
-    @AppStorage(GamePageLayout.actionTabFocusStepImmersiveKey) private var actionTabFocusStepImmersiveStored = false
     /// 行动页「晋级挑战 / 段位庆祝」嵌在外层 `ScrollView` 内时，会抢走子视图点击；由行动页发通知临时锁死纵向滚动。
     @State private var lockMainVerticalScroll = false
     @AppStorage("app_skin_v1") private var appSkinRawValue: String = AppSkin.defaultSkin.rawValue
@@ -118,30 +111,33 @@ struct GamePageContainer<Content: View>: View {
     private var suppressBottomChromeInset: Bool {
         forceHideGlobalChrome || hideBottomBarForOverlay
             || actionFocusStepImmersive
-            || (selectedTab == .action && (actionTabSuppressGlobalChrome || actionTabFocusStepImmersiveStored))
+            || (selectedTab == .action && (applicationIntent.lifecycleViewState.actionTabSuppressGlobalChrome || applicationIntent.lifecycleViewState.actionTabFocusStepImmersive))
     }
 
     /// 行动 Tab：胜利结算须保留 Tab 底图；沉浸步进页隐藏底图。用 `@AppStorage` 驱动刷新，避免冷启动只写 UserDefaults 时容器不重绘而露出窗口黑底。
     private var effectiveSuppressTabBackground: Bool {
         if selectedTab == .action {
-            if actionTabVictorySettlement {
+            if applicationIntent.lifecycleViewState.actionTabVictorySettlement {
                 return false
             }
-            return actionTabSuppressTabBackground
+            return applicationIntent.lifecycleViewState.actionTabSuppressTabBackground
         }
         return suppressTabBackgroundForOverlay
     }
 
     private var effectiveSuppressBottomChromeInset: Bool {
         if selectedTab == .action {
-            return UserDefaults.standard.bool(forKey: GamePageLayout.actionTabSuppressGlobalChromeKey)
-                || UserDefaults.standard.bool(forKey: GamePageLayout.actionTabFocusStepImmersiveKey)
+            return applicationIntent.lifecycleViewState.actionTabSuppressGlobalChrome
+                || applicationIntent.lifecycleViewState.actionTabFocusStepImmersive
         }
         return suppressBottomChromeInset
     }
 
     var body: some View {
-        let unlocked = privileges(forRankIndex: gameState.rankIndex, accumulatedActiveDays: gameState.accumulatedActiveDays)
+        let unlocked = privileges(
+            forRankIndex: applicationIntent.lifecycleViewState.rankIndex,
+            accumulatedActiveDays: applicationIntent.lifecycleViewState.accumulatedActiveDays
+        )
         let resolvedSkin = unlocked.canSwitchSkin ? (AppSkin(rawValue: appSkinRawValue) ?? .defaultSkin) : .defaultSkin
         ZStack(alignment: .top) {
             /// 行动 Tab 底图首帧 / List 空白区未铺满时，用插画底部草绿色兜底，避免 Home Indicator 区露出 UIWindow 黑底。
@@ -288,16 +284,16 @@ struct GamePageContainer<Content: View>: View {
                 suppressTabBackgroundForOverlay = false
             }
         }
-        .onChange(of: actionTabSuppressGlobalChrome) { _, _ in
+        .onChange(of: applicationIntent.lifecycleViewState.actionTabSuppressGlobalChrome) { _, _ in
             reconcileActionTabChromeFromPersistedFlags()
         }
-        .onChange(of: actionTabSuppressTabBackground) { _, _ in
+        .onChange(of: applicationIntent.lifecycleViewState.actionTabSuppressTabBackground) { _, _ in
             reconcileActionTabChromeFromPersistedFlags()
         }
-        .onChange(of: actionTabFocusStepImmersiveStored) { _, _ in
+        .onChange(of: applicationIntent.lifecycleViewState.actionTabFocusStepImmersive) { _, _ in
             reconcileActionTabChromeFromPersistedFlags()
         }
-        .onChange(of: actionTabVictorySettlement) { _, _ in
+        .onChange(of: applicationIntent.lifecycleViewState.actionTabVictorySettlement) { _, _ in
             reconcileActionTabChromeFromPersistedFlags()
         }
         .onAppear {
@@ -312,9 +308,11 @@ struct GamePageContainer<Content: View>: View {
                 hideCompanionOrbForOverlay = false
                 actionFocusStepImmersive = false
                 suppressTabBackgroundForOverlay = false
-                actionTabSuppressTabBackground = false
-                actionTabFocusStepImmersiveStored = false
-                actionTabSuppressGlobalChrome = false
+                Task {
+                    _ = await applicationIntent.updateLifecycleFlag(.actionTabSuppressTabBackground, value: false)
+                    _ = await applicationIntent.updateLifecycleFlag(.actionTabFocusStepImmersive, value: false)
+                    _ = await applicationIntent.updateLifecycleFlag(.actionTabSuppressGlobalChrome, value: false)
+                }
             }
         }
     }
@@ -322,15 +320,15 @@ struct GamePageContainer<Content: View>: View {
     /// 行动子流程通过通知改 chrome，但冷启动 / 首帧时通知可能早于 `onReceive`；以 AppStorage 为准恢复底图与底栏。
     private func reconcileActionTabChromeFromPersistedFlags() {
         guard selectedTab == .action else { return }
-        if actionTabVictorySettlement {
+        if applicationIntent.lifecycleViewState.actionTabVictorySettlement {
             suppressTabBackgroundForOverlay = false
             actionFocusStepImmersive = false
-            hideBottomBarForOverlay = actionTabSuppressGlobalChrome
+            hideBottomBarForOverlay = applicationIntent.lifecycleViewState.actionTabSuppressGlobalChrome
             return
         }
-        suppressTabBackgroundForOverlay = actionTabSuppressTabBackground
-        hideBottomBarForOverlay = actionTabSuppressGlobalChrome
-        actionFocusStepImmersive = actionTabFocusStepImmersiveStored
+        suppressTabBackgroundForOverlay = applicationIntent.lifecycleViewState.actionTabSuppressTabBackground
+        hideBottomBarForOverlay = applicationIntent.lifecycleViewState.actionTabSuppressGlobalChrome
+        actionFocusStepImmersive = applicationIntent.lifecycleViewState.actionTabFocusStepImmersive
     }
 
     /// 荣耀 / 基地等内含 `GeometryReader` 的 Tab：须占满容器高度，否则内层 GeometryReader 塌缩为 0、整页只剩底图。
@@ -405,8 +403,11 @@ struct GamePageContainer<Content: View>: View {
                     )
                 }
             } else {
-                UserDefaults.standard.set(action.rawValue, forKey: GamePageLayout.pendingCompanionInsightFlowKey)
-                selectedTab = .insight
+                Task {
+                    if await applicationIntent.persistPendingCompanionInsightFlow(action.rawValue) {
+                        selectedTab = .insight
+                    }
+                }
             }
         }
     }
@@ -433,37 +434,30 @@ struct GamePageContainer<Content: View>: View {
         case let .worrySOP(monsterId, _):
             let mid = monsterId.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !mid.isEmpty else { return }
-            UserDefaults.standard.set(mid, forKey: GamePageLayout.pendingCompanionReviewMonsterIdKey)
-            UserDefaults.standard.set(
-                CompanionHelpAction.reviewAdjust.rawValue,
-                forKey: GamePageLayout.pendingCompanionInsightFlowKey
-            )
-            selectedTab = .insight
-            DispatchQueue.main.async {
-                NotificationCenter.default.post(
-                    name: .companionHelpRouteInsightFlow,
-                    object: ["flow": CompanionHelpAction.reviewAdjust.rawValue]
-                )
+            Task {
+                guard await applicationIntent.persistPendingCompanionInsightFlow(
+                    CompanionHelpAction.reviewAdjust.rawValue,
+                    reviewMonsterId: mid
+                ) else { return }
+                selectedTab = .insight
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(
+                        name: .companionHelpRouteInsightFlow,
+                        object: ["flow": CompanionHelpAction.reviewAdjust.rawValue]
+                    )
+                }
             }
         }
     }
 
     private func beginTodaySessionFromCompanionSelection(_ selection: CompanionTodaySessionSelection) {
         if selection.persistDailyTarget {
-            if let minutes = selection.dailyTargetMinutes {
-                try? LegacyRuntimeBoundary.send(
-                    .setInteger(
-                        max(1, minutes),
-                        key: LegacyRuntimeKey.actionFocusDailyTargetMinutesV1.rawValue
-                    )
+            Task {
+                _ = await applicationIntent.persistCompanionDailyTarget(
+                    minutes: selection.dailyTargetMinutes,
+                    taskId: selection.dailyTargetTaskId
                 )
             }
-            try? LegacyRuntimeBoundary.send(
-                .setString(
-                    selection.dailyTargetTaskId ?? "",
-                    key: LegacyRuntimeKey.actionFocusDailyTargetTaskIdV1.rawValue
-                )
-            )
         }
         selectedTab = .action
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
@@ -567,10 +561,7 @@ private struct GamePageCompanionOrb: View {
 
     let screenWidth: CGFloat
     @Binding var selectedTab: MainTab
-    private var actionTasksStore: String {
-        LegacyRuntimeBoundary.string(for: .actionTasksV2)
-    }
-    @AppStorage("blueprint_created_sources_v1") private var createdSourcesStore: String = ""
+    @Environment(\.applicationIntent) private var applicationIntent
 
     /// 双击后在全屏封面展示「我的伙伴」页
     @Binding var showPartnerSheet: Bool
@@ -593,7 +584,6 @@ private struct GamePageCompanionOrb: View {
     @State private var showAdviceDetail = false
     @State private var animatedTerritoryProgress: Double = 0
     @State private var adviceToneIndex: Int = 0
-    @ObservedObject private var expeditionBlueprint = ExpeditionBlueprintStore.shared
 
     private var totalOffset: CGSize {
         CGSize(
@@ -613,58 +603,24 @@ private struct GamePageCompanionOrb: View {
 
     private var shouldShowBlueprintAdvice: Bool { selectedTab == .blueprint && showAdviceBubble }
     private var shouldShowActionEncouragement: Bool { selectedTab == .action && showAdviceBubble }
-    private var createdTerritorySources: [TaskItemSource] {
-        BlueprintStrategyAdvisor.createdSources(from: createdSourcesStore)
-    }
-    private var recommendedSource: TaskItemSource? {
-        BlueprintStrategyAdvisor.recommendedSource(
-            createdSources: createdTerritorySources,
-            allTasks: parsedTasks
-        )
-    }
     private var recommendedDomainName: String {
-        guard let source = recommendedSource else { return "未创建领地" }
-        let name = expeditionBlueprint.displayName(for: source).trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? source.rawValue : name
-    }
-    private var parsedTasks: [TaskItem] {
-        guard let data = actionTasksStore.data(using: .utf8),
-              let decoded = try? JSONDecoder().decode([TaskItem].self, from: data) else {
-            return []
-        }
-        return decoded
-    }
-    private var scopedDomainTasks: [TaskItem] {
-        guard let source = recommendedSource else { return [] }
-        return parsedTasks.filter { $0.source == source }
+        applicationIntent.companionViewState.recommendedDomainName
     }
     private var completedCount: Int {
-        scopedDomainTasks.filter { $0.status == .completed }.count
+        applicationIntent.companionViewState.completedCount
     }
     private var territoryProgressRaw: Double {
-        guard !scopedDomainTasks.isEmpty else { return 0 }
-        return min(1, max(0, Double(completedCount) / Double(scopedDomainTasks.count)))
-    }
-    private var pendingTask: TaskItem? {
-        scopedDomainTasks.first { $0.status != .completed }
+        applicationIntent.companionViewState.territoryProgress
     }
     /// 与行动页 `expeditionReplicaMainTask` 一致：仅认 `type == .mainLine` 的待办。
     private var blueprintMainExpeditionTaskId: String? {
-        let list = parsedTasks
-        return list.first(where: { $0.type == .mainLine && $0.status != .completed })?.id
+        applicationIntent.companionViewState.mainExpeditionTaskID
     }
     private var recommendedTaskName: String {
-        guard recommendedSource != nil else { return "先创建你的第一个领地" }
-        if let task = pendingTask {
-            let name = task.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !name.isEmpty { return name }
-        }
-        return "拆分一个最小下一步"
+        applicationIntent.companionViewState.recommendedTaskName
     }
     private var recommendedMinutes: Int {
-        guard recommendedSource != nil else { return 5 }
-        if let m = pendingTask?.estimatedMinutes, m > 0 { return m }
-        return 5
+        applicationIntent.companionViewState.recommendedMinutes
     }
     /// 统一经验口径：专注 1 分钟 = 1 XP。
     private var xpRewardByRule: Int {
@@ -674,38 +630,28 @@ private struct GamePageCompanionOrb: View {
         max(1, Int(ceil(Double(recommendedMinutes) / 15.0)))
     }
     private var territoryGainPercent: Int {
-        guard !scopedDomainTasks.isEmpty else { return 3 }
-        return max(1, Int((100.0 / Double(scopedDomainTasks.count)).rounded()))
+        let count = applicationIntent.companionViewState.scopedTaskCount
+        guard count > 0 else { return 3 }
+        return max(1, Int((100.0 / Double(count)).rounded()))
     }
     private var stagnationDaysText: String {
-        guard recommendedSource != nil else { return "最近 0 天" }
-        let latest = scopedDomainTasks
-            .compactMap(\.completedAtTimeInterval)
-            .max()
-        guard let latest else { return "最近 3 天" }
-        let days = max(1, Int((Date().timeIntervalSince1970 - latest) / 86_400))
-        return "最近 \(days) 天"
+        "最近 \(applicationIntent.companionViewState.stagnationDaysCount) 天"
     }
     private var stagnationDaysCount: Int {
-        guard recommendedSource != nil else { return 0 }
-        let latest = scopedDomainTasks
-            .compactMap(\.completedAtTimeInterval)
-            .max()
-        guard let latest else { return 5 }
-        return max(1, Int((Date().timeIntervalSince1970 - latest) / 86_400))
+        applicationIntent.companionViewState.stagnationDaysCount
     }
     private var petSuggestionTitleLine: String { "推荐领域：\(recommendedDomainName)。" }
     private var petSuggestionActionLine: String {
-        guard recommendedSource != nil else {
+        guard applicationIntent.companionViewState.hasRecommendedSource else {
             return "你还没有创建领地，先点右上角 + 创建一个吧。我会立刻帮你挑一个最容易启动的小任务～"
         }
-        if pendingTask == nil {
+        if !applicationIntent.companionViewState.hasPendingTask {
             return "我看见这个领地还没有挂任务，我们先用 5 分钟写下一个最小下一步，好吗？只要先启动，就已经在推进啦～"
         }
         return petSuggestionTemplateLines.action
     }
     private var petSuggestionReasonLine: String {
-        guard recommendedSource != nil else {
+        guard applicationIntent.companionViewState.hasRecommendedSource else {
             return "当前蓝图里还没有可分析的领地数据，所以我先引导你创建领地，后续建议会基于真实推进自动更新。"
         }
         return petSuggestionTemplateLines.reason
@@ -819,7 +765,7 @@ private struct GamePageCompanionOrb: View {
             restoreCompanionOffsetFromStorage()
             animatedTerritoryProgress = territoryProgressRaw
         }
-        .onChange(of: actionTasksStore) { _, _ in
+        .onChange(of: applicationIntent.companionViewState.revision) { _, _ in
             withAnimation(.easeInOut(duration: 0.45)) {
                 animatedTerritoryProgress = territoryProgressRaw
             }
@@ -933,7 +879,7 @@ private struct GamePageCompanionOrb: View {
                 .font(.system(size: 14, weight: .semibold))
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("领地进度 \(Int((animatedTerritoryProgress * 100).rounded()))%（已完成 \(completedCount)/\(max(1, scopedDomainTasks.count))）")
+            Text("领地进度 \(Int((animatedTerritoryProgress * 100).rounded()))%（已完成 \(completedCount)/\(max(1, applicationIntent.companionViewState.scopedTaskCount))）")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color(red: 0.19, green: 0.38, blue: 0.52))
 

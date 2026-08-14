@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -13,9 +13,12 @@ const modelsRoot = join(repoRoot, "mylifeos/mylifeos/Models");
 describe("EF0-A3 Swift application boundary", () => {
   it("mirrors entry decisions and owns the in-flight request lifecycle", () => {
     const buildDirectory = mkdtempSync(join(tmpdir(), "ef0-a3-swift-boundary-"));
+    const auditHome = mkdtempSync(join(tmpdir(), "ef0-a3-swift-boundary-audit-"));
     const binary = join(buildDirectory, "swift-boundary");
 
     try {
+      expect(dirname(auditHome)).toBe(tmpdir());
+      expect(basename(auditHome)).toMatch(/^ef0-a3-swift-boundary-audit-[A-Za-z0-9]{6}$/);
       execFileSync(
         "/usr/bin/xcrun",
         [
@@ -35,7 +38,18 @@ describe("EF0-A3 Swift application boundary", () => {
         { cwd: repoRoot, encoding: "utf8" },
       );
 
-      const output = JSON.parse(execFileSync(binary, { cwd: repoRoot, encoding: "utf8" }));
+      const output = JSON.parse(execFileSync(binary, {
+        cwd: repoRoot,
+        encoding: "utf8",
+        env: { ...process.env, CFFIXED_USER_HOME: auditHome },
+      }));
+      const auditFile = join(auditHome, "Library/Application Support/RMP/governance-audit-v1.jsonl");
+      const auditRecords = readFileSync(auditFile, "utf8")
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as { source?: string });
+      expect(auditRecords.some((record) => record.source === "planning_entry_handler")).toBe(true);
+      process.stderr.write(`GOVERNANCE_AUDIT_ISOLATION path=${auditHome} records=${auditRecords.length}\n`);
       expect(output).toEqual({
         directResults: [
           {
@@ -85,6 +99,7 @@ describe("EF0-A3 Swift application boundary", () => {
         handlerCalls: 2,
       });
     } finally {
+      rmSync(auditHome, { recursive: true, force: true });
       rmSync(buildDirectory, { recursive: true, force: true });
     }
   }, 15_000);

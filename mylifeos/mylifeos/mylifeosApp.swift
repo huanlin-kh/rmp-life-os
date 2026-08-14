@@ -10,14 +10,12 @@ import SwiftUI
 @main
 struct mylifeosApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var gameState: GameState
     @StateObject private var applicationCompositionRoot: ApplicationCompositionRoot
 
     init() {
-        GamePageLayout.resetStaleActionTabChromeFlagsOnColdLaunch()
+        ApplicationCompositionRoot.resetStaleActionTabChromeFlagsOnColdLaunch()
         UIImageAssetBundleFallback.installIfNeeded()
         ButtonSFXManager.shared.installIfNeeded()
-        _gameState = StateObject(wrappedValue: GameState())
         _applicationCompositionRoot = StateObject(
             wrappedValue: ApplicationCompositionRoot.live()
         )
@@ -30,9 +28,10 @@ struct mylifeosApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .environmentObject(gameState)
+                .environmentObject(applicationCompositionRoot.gameState)
                 .environmentObject(applicationCompositionRoot)
-                .environment(\.applicationAI, ApplicationAIComposition.live)
+                .environmentObject(applicationCompositionRoot.problemArchiveStore)
+                .environment(\.applicationIntent, applicationCompositionRoot.intentRouter)
                 .task { await applicationCompositionRoot.start() }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {

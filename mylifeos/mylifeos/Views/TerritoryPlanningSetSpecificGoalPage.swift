@@ -224,7 +224,7 @@ private struct SpecificGoalCategory: Identifiable, Equatable {
             return result
         }
 
-        let local = TerritoryPlanningStepAIService.localSpecificGoalCandidates(
+        let local = ApplicationIntentRouter.localSpecificGoalCandidatesForPresentation(
             vagueWish: vagueWish,
             territory: territory
         )
@@ -251,7 +251,7 @@ enum TerritoryPlanningSetSpecificGoalPageKind {
 }
 
 struct TerritoryPlanningSetSpecificGoalPage: View {
-    @Environment(\.applicationAI) private var applicationAI
+    @Environment(\.applicationIntent) private var applicationIntent
     let territoryName: String
     var pageKind: TerritoryPlanningSetSpecificGoalPageKind = .specificGoal
     /// 路径页展示已确认的验证目标
@@ -681,7 +681,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             wizardStep = .loading
         }
 
-        let execution = await applicationAI.verifyGoal(
+        let execution = await applicationIntent.verifyGoal(
             northStar: northStarResult,
             mainLine: mainLine,
             supplement: supplementInfo,
@@ -1150,7 +1150,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
         .filter { !$0.isEmpty }
         .joined(separator: "\n")
 
-        let execution = await applicationAI.verifyGoal(
+        let execution = await applicationIntent.verifyGoal(
             northStar: northStarResult,
             mainLine: verificationMainLine,
             supplement: mergedSupplement,
@@ -1322,7 +1322,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
         isProcessingAccuracy = true
         defer { isProcessingAccuracy = false }
 
-        let execution = await applicationAI.handleGoalAccuracyChoice(
+        let execution = await applicationIntent.handleGoalAccuracyChoice(
             choice: choice,
             northStar: northStarResult,
             mainLine: verificationMainLine,

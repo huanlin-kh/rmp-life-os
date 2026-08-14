@@ -35,3 +35,16 @@ describe("MVP-T07 AI boundary audit", () => {
     }
   });
 });
+
+describe("MVP-T12 Intent-to-AI audit bridge", () => {
+  test("records the Intent lifecycle before delegating to the frozen AI capability", () => {
+    const composition = readFileSync("mylifeos/mylifeos/Application/AI/ApplicationAIComposition.swift", "utf8");
+    const router = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift", "utf8");
+    expect(composition).toContain("ApplicationIntentHandler");
+    expect(composition).toContain(".intentReceived");
+    expect(composition).toContain(".commandAccepted");
+    expect(composition).toContain(".commandRejected");
+    expect(router).toContain("private let applicationAI: ApplicationAICapability");
+    expect(router).not.toMatch(/humanDecision|versionCommit/);
+  });
+});

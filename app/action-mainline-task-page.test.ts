@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const homeSource = readFileSync("mylifeos/mylifeos/Views/ActionExpeditionHomeReplica.swift", "utf8");
 const layoutSource = readFileSync("mylifeos/mylifeos/Views/ActionPageLayout.swift", "utf8");
+const intentRouterSource = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift", "utf8");
 const pagePath = "mylifeos/mylifeos/Views/ActionMainlineTaskPage.swift";
 
 describe("action mainline task page", () => {
@@ -57,7 +58,9 @@ describe("action mainline task page", () => {
 
   it("builds the page from live mainline and SOP data", () => {
     expect(layoutSource).toContain("private func mainlineTaskPageModel() -> ActionMainlineTaskPage.Model");
-    expect(layoutSource).toContain("ActionSOPAssistPersistence.load(taskId: task.id)");
+    expect(layoutSource).toContain("applicationIntent.loadActionSOP(taskID: task.id)");
+    expect(layoutSource).not.toContain("ActionSOPAssistPersistence.load(taskId: task.id)");
+    expect(intentRouterSource).toContain("ActionSOPAssistPersistence.load(taskId: taskID)");
     expect(layoutSource).toContain("payload.steps");
     expect(layoutSource).toContain("payload.stages");
     expect(layoutSource).not.toContain('targetTitle: "完成并上架 RMP Life OS App"');

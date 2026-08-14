@@ -23,6 +23,9 @@ describe("MVP-T11 application composition architecture", () => {
     expect(root).toContain("func suspend()");
     expect(root).toContain("func restart() async");
     expect(root).toContain("func destroy()");
-    expect(root).not.toMatch(/PlanningCoordinator\(|Repository|SwiftData|AIService|AIGateway|HumanDecision/);
+    expect(root).toContain("let intentRouter: ApplicationIntentRouter");
+    expect(root).toContain("let problemArchiveStore: ProblemArchiveWorkspaceStore");
+    expect(root.match(/UserDefaultsProblemArchiveRepository\(\)/g)).toHaveLength(1);
+    expect(root).not.toMatch(/PlanningCoordinator\(|SwiftData|AIService|AIGateway|HumanDecision/);
   });
 });

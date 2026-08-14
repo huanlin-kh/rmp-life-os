@@ -26,7 +26,7 @@ private enum P {
 
 // MARK: - Public entry point
 
-/// 主 SOP 展示页面：需外部传入 `taskName` 与 `GameState`，并提供
+/// 主 SOP 展示页面：需外部传入 `taskName`，并提供
 /// `onStartFocusTimer(stepContent:minutes:)` 联动回调接入专注计时器。
 struct SOPDetailView: View {
     let taskName: String
@@ -35,8 +35,7 @@ struct SOPDetailView: View {
     /// 步骤「执行」按钮回调：(步骤内容, 预计分钟) → 联动计时器
     var onStartFocusTimer: (_ stepContent: String, _ minutes: Int) -> Void = { _, _ in }
 
-    @EnvironmentObject private var gameState: GameState
-    @Environment(\.applicationAI) private var aiService
+    @Environment(\.applicationIntent) private var applicationIntent
 
     // UI state
     @State private var isGenerating = false
@@ -56,9 +55,9 @@ struct SOPDetailView: View {
 
     private let s: CGFloat = 1
 
-    private var sop: TaskSOP? { gameState.currentTaskSOP }
+    private var sop: TaskSOP? { applicationIntent.sopViewState.currentSOP }
     private var taskId: String {
-        let existing = gameState.currentActiveTask?.id.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let existing = applicationIntent.sopViewState.activeTaskID
         if !existing.isEmpty { return existing }
         return UUID().uuidString
     }
@@ -91,11 +90,14 @@ struct SOPDetailView: View {
         )) {
             SOPGenerateSheet(
                 taskName: taskName,
-                aiService: aiService,
+                    applicationIntent: applicationIntent,
                 isGenerating: $isGenerating,
                 onGenerated: { sop in
-                    gameState.currentTaskSOP = sop
-                    helpPath = nil
+                    Task {
+                        if await applicationIntent.installGeneratedSOP(sop) {
+                            await MainActor.run { helpPath = nil }
+                        }
+                    }
                 }
             )
             .presentationDetents([.medium, .large])
@@ -110,20 +112,13 @@ struct SOPDetailView: View {
                 taskName: taskName,
                 stageName: sop?.currentStageName ?? "",
                 step: helpPath?.bStep,
-                aiService: aiService,
+                    applicationIntent: applicationIntent,
                 onResolved: { stepId in
-                    guard var g = gameState.currentTaskSOP, let id = stepId else {
-                        helpPath = nil
-                        return
+                    Task {
+                        if await applicationIntent.resolveSOPStep(stepID: stepId) {
+                            await MainActor.run { helpPath = nil }
+                        }
                     }
-                    let idx = g.currentStageIndex
-                    let src = g.stages.flatMap(\.steps).first(where: { $0.id == id })?.source
-                    if src == .aiCoaching {
-                        _ = gameState.awardCompetitiveScoreForCoachPatch(desiredGain: 2)
-                    }
-                    g.markStepDone(stageIndex: idx, stepId: id)
-                    gameState.currentTaskSOP = g
-                    helpPath = nil
                 },
                 onDismiss: {
                     helpPath = nil
@@ -131,11 +126,10 @@ struct SOPDetailView: View {
                     chatCommitted = false
                 }
             )
-            .environmentObject(gameState)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
         }
-        .onChange(of: gameState.currentTaskSOP?.currentStageIndex) { _, _ in
+        .onChange(of: applicationIntent.sopViewState.currentSOP?.currentStageIndex) { _, _ in
             sopStepsReorderMode = false
         }
     }
@@ -292,7 +286,7 @@ struct SOPDetailView: View {
                     .font(.system(size: 17, weight: .black))
                     .foregroundStyle(Color(red: 0.15, green: 0.28, blue: 0.43))
                 Spacer()
-                Text("\(gameState.currentTaskSOP?.globalCompletedCount ?? 0)/\(gameState.currentTaskSOP?.globalTotalCount ?? 0) 已完成")
+                Text("\(sop?.globalCompletedCount ?? 0)/\(sop?.globalTotalCount ?? 0) 已完成")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(P.blue)
             }
@@ -310,7 +304,7 @@ struct SOPDetailView: View {
 
     private func stepsCard(sop: TaskSOP) -> some View {
         // 直接从 gameState 读取，绕过本地 sop 快照，确保 @Published 变化实时反映
-        let liveSOP = gameState.currentTaskSOP ?? sop
+        let liveSOP = applicationIntent.sopViewState.currentSOP ?? sop
         let doneCount = liveSOP.currentSteps.filter { $0.status == .done }.count
         let rowApprox: CGFloat = 96 * s
         let listH = max(rowApprox, CGFloat(liveSOP.currentSteps.count) * rowApprox + 8 * s)
@@ -344,15 +338,16 @@ struct SOPDetailView: View {
                         index: idx + 1,
                         reorderMode: sopStepsReorderMode,
                         onExecute: {
-                            gameState.activeStepPointer = (monsterID: taskName, stepID: step.id)
-                            gameState.initiateSOPStepFocus(
-                                stepID: step.id,
-                                stageIndex: liveSOP.currentStageIndex,
-                                title: step.content,
-                                minutes: step.estimatedMinutes,
-                                taskID: taskId
-                            )
-                            onStartFocusTimer(step.content, step.estimatedMinutes)
+                            Task {
+                                if await applicationIntent.startSOPStepFocus(
+                                    taskName: taskName,
+                                    step: step,
+                                    stageIndex: liveSOP.currentStageIndex,
+                                    taskID: taskId
+                                ) {
+                                    await MainActor.run { onStartFocusTimer(step.content, step.estimatedMinutes) }
+                                }
+                            }
                         },
                         onLongPress: {
                             longPressedStep = step
@@ -362,12 +357,13 @@ struct SOPDetailView: View {
                         },
                         onTapDone: {
                             if step.status == .done { return }
-                            if step.source == .aiCoaching {
-                                _ = gameState.awardCompetitiveScoreForCoachPatch(desiredGain: 2)
+                            Task {
+                                _ = await applicationIntent.completeSOPStep(
+                                    stepID: step.id,
+                                    stageIndex: liveSOP.currentStageIndex,
+                                    source: step.source
+                                )
                             }
-                            guard var g = gameState.currentTaskSOP else { return }
-                            g.markStepDone(stageIndex: liveSOP.currentStageIndex, stepId: step.id)
-                            gameState.currentTaskSOP = g
                         }
                     )
                     .listRowInsets(EdgeInsets(top: 5 * s, leading: 0, bottom: 5 * s, trailing: 0))
@@ -375,9 +371,13 @@ struct SOPDetailView: View {
                     .listRowBackground(Color.clear)
                 }
                 .onMove { from, to in
-                    guard var g = gameState.currentTaskSOP else { return }
-                    g.moveSteps(inStage: liveSOP.currentStageIndex, fromOffsets: from, toOffset: to)
-                    gameState.currentTaskSOP = g
+                    Task {
+                        _ = await applicationIntent.moveSOPSteps(
+                            stageIndex: liveSOP.currentStageIndex,
+                            fromOffsets: from,
+                            toOffset: to
+                        )
+                    }
                 }
             }
             .listStyle(.plain)
@@ -392,7 +392,7 @@ struct SOPDetailView: View {
                     .font(.system(size: 15, weight: .heavy))
                     .foregroundStyle(Color(red: 0.16, green: 0.28, blue: 0.44))
                 Spacer()
-                Text("全局: \(gameState.currentTaskSOP?.globalCompletedCount ?? 0)/\(gameState.currentTaskSOP?.globalTotalCount ?? 0)")
+                Text("全局: \(liveSOP.globalCompletedCount)/\(liveSOP.globalTotalCount)")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(P.blue.opacity(0.75))
             }
@@ -437,15 +437,16 @@ struct SOPDetailView: View {
                 return
             }
             // 使用原子函数写入快照，防止 ActionPageLayout.onChange 覆盖坐标
-            gameState.activeStepPointer = (monsterID: taskName, stepID: step.id)
-            gameState.initiateSOPStepFocus(
-                stepID: step.id,
-                stageIndex: currentSOP.currentStageIndex,
-                title: step.content,
-                minutes: step.estimatedMinutes,
-                taskID: taskId
-            )
-            onStartFocusTimer(step.content, step.estimatedMinutes)
+            Task {
+                if await applicationIntent.startSOPStepFocus(
+                    taskName: taskName,
+                    step: step,
+                    stageIndex: currentSOP.currentStageIndex,
+                    taskID: taskId
+                ) {
+                    await MainActor.run { onStartFocusTimer(step.content, step.estimatedMinutes) }
+                }
+            }
         }) {
             Text("开始执行")
                 .font(.system(size: 20, weight: .black)).foregroundStyle(.white)
@@ -757,7 +758,7 @@ private struct HealingLoadingCard: View {
 
 private struct SOPGenerateSheet: View {
     let taskName: String
-    let aiService: ApplicationAICapability
+    let applicationIntent: ApplicationIntentRouter
     @Binding var isGenerating: Bool
     let onGenerated: (TaskSOP) -> Void
 
@@ -811,7 +812,7 @@ private struct SOPGenerateSheet: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { onGenerated(SOPAIService.localFallback(taskName: taskName)) }
+                    Button("取消") { onGenerated(applicationIntent.localSOPFallback(taskName: taskName)) }
                 }
             }
         }
@@ -821,13 +822,13 @@ private struct SOPGenerateSheet: View {
             isGenerating = true
             phase = .pi * 2
             do {
-                let sop = try await aiService.generateSOP(
+                let sop = try await applicationIntent.generateSOP(
                     taskName: taskName,
                     source: "SOPDetailView.generateSOP"
                 )
                 onGenerated(sop)
             } catch {
-                onGenerated(SOPAIService.localFallback(taskName: taskName))
+                onGenerated(applicationIntent.localSOPFallback(taskName: taskName))
             }
             isGenerating = false
         }
@@ -838,12 +839,10 @@ private struct SOPGenerateSheet: View {
 // MARK: - Path B sheet: streaming chat
 
 private struct SOPChatSheet: View {
-    @EnvironmentObject private var gameState: GameState
-
     let taskName: String
     let stageName: String
     let step: SOPStep?
-    let aiService: ApplicationAICapability
+    let applicationIntent: ApplicationIntentRouter
     let onResolved: (UUID?) -> Void
     let onDismiss: () -> Void
 
@@ -857,12 +856,12 @@ private struct SOPChatSheet: View {
     private var stepTitle: String { step?.content ?? "" }
 
     private var streamingCoachVisible: String {
-        SOPGenerator.splitCoachAssistantBody(aiService.streamingText).visibleBody
+        SOPGenerator.splitCoachAssistantBody(applicationIntent.streamingText).visibleBody
     }
 
     private var streamingCoachActionPhrase: String? {
-        guard !aiService.isStreaming else { return nil }
-        return SOPGenerator.splitCoachAssistantBody(aiService.streamingText).actionPhrase
+        guard !applicationIntent.isStreaming else { return nil }
+        return SOPGenerator.splitCoachAssistantBody(applicationIntent.streamingText).actionPhrase
     }
 
     var body: some View {
@@ -915,7 +914,7 @@ private struct SOPChatSheet: View {
                                     inputFocused = false
                                     committed = true
                                     Task {
-                                        let execution = await aiService.streamSolution(
+                                        let execution = await applicationIntent.streamSolution(
                                             taskName: taskName,
                                             stageName: stageName,
                                             stepContent: stepTitle,
@@ -961,13 +960,13 @@ private struct SOPChatSheet: View {
 
                         // Streaming reply
                         if committed {
-                            if aiService.isStreaming && aiService.streamingText.isEmpty {
+                            if applicationIntent.isStreaming && applicationIntent.streamingText.isEmpty {
                                 HStack(spacing: 8) {
                                     ProgressView().scaleEffect(0.8)
                                     Text("AI 导师正在思考…").font(.system(size: 14, weight: .semibold)).foregroundStyle(P.sub)
                                 }
                             }
-                            if !aiService.streamingText.isEmpty {
+                            if !applicationIntent.streamingText.isEmpty {
                                 VStack(alignment: .leading, spacing: 0) {
                                     ForEach(bulletLines(streamingCoachVisible), id: \.self) { line in
                                         HStack(alignment: .top, spacing: 10) {
@@ -984,14 +983,17 @@ private struct SOPChatSheet: View {
                                     }
                                 }
                                 .transition(.opacity.combined(with: .move(edge: .bottom)))
-                                .animation(.easeOut(duration: 0.3), value: aiService.streamingText)
+                                .animation(.easeOut(duration: 0.3), value: applicationIntent.streamingText)
                             }
 
                             if let phrase = streamingCoachActionPhrase, !phrase.isEmpty, !didInsertCoachPatchFromStream {
                                 Button {
                                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                    gameState.insertPatchStepIntoCurrentTaskSOP(description: phrase)
-                                    didInsertCoachPatchFromStream = true
+                                    Task {
+                                        if await applicationIntent.insertSOPCoachPatch(phrase) {
+                                            await MainActor.run { didInsertCoachPatchFromStream = true }
+                                        }
+                                    }
                                 } label: {
                                     Label("加入当前流程", systemImage: "arrow.down.circle.fill")
                                         .font(.system(size: 16, weight: .heavy))
@@ -1013,7 +1015,7 @@ private struct SOPChatSheet: View {
                             }
 
                             // Resolved / dismiss buttons
-                            if !aiService.isStreaming, !aiService.streamingText.isEmpty {
+                            if !applicationIntent.isStreaming, !applicationIntent.streamingText.isEmpty {
                                 VStack(spacing: 10) {
                                     Button(action: { onResolved(step?.id) }) {
                                         Label("已解决，标记步骤完成", systemImage: "checkmark.seal.fill")
@@ -1087,7 +1089,5 @@ struct SOPDetailViewContent {
 // MARK: - Preview
 
 #Preview("SOPDetailView") {
-    let gs = GameState()
-    return SOPDetailView(taskName: "认证考试", rankTitle: "白银III")
-        .environmentObject(gs)
+    SOPDetailView(taskName: "认证考试", rankTitle: "白银III")
 }

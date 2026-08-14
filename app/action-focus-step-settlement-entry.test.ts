@@ -11,6 +11,11 @@ const actionPageSource = readFileSync(
   "utf8",
 );
 
+const intentRouterSource = readFileSync(
+  "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift",
+  "utf8",
+);
+
 const checklistSource = readFileSync(
   "mylifeos/mylifeos/Views/ActionFocusStepChecklistPage.swift",
   "utf8",
@@ -199,7 +204,9 @@ describe("Action focus step settlement entry", () => {
     expect(recovery).toBeDefined();
     expect(actionPageSource).toContain("private func makeRecoveredFocusStepSettlementTask(taskId: String) -> ActionTaskItem?");
     expect(recovery).toContain("makeRecoveredFocusStepSettlementTask(taskId: taskId)");
-    expect(actionPageSource).toContain("ActionSOPAssistPersistence.load(taskId: taskId)");
+    expect(actionPageSource).toContain("applicationIntent.loadActionSOP(taskID: taskId)");
+    expect(actionPageSource).not.toContain("ActionSOPAssistPersistence.load(taskId: taskId)");
+    expect(intentRouterSource).toContain("ActionSOPAssistPersistence.load(taskId: taskID)");
     expect(actionPageSource).toContain("attachedCardSteps: stepTitles");
     expect(actionPageSource).toContain("print(\"[ActionPageLayout] enterFocusStepSettlementManually recovered persisted SOP task taskId=\\(taskId)\")");
   });
@@ -221,13 +228,14 @@ describe("Action focus step settlement entry", () => {
 
     expect(alreadyCompleted).toBeDefined();
     expect(alreadyCompleted).toContain(
-      "let routeAdvanceStartRounds = expeditionSemanticStateAuthority.snapshot.routeProgressStep",
+      "let routeAdvanceStartRounds = applicationIntent.expeditionSemanticState.routeProgressStep",
     );
     expect(alreadyCompleted).toContain("triggerExpeditionRouteAdvance(fromRounds: routeAdvanceStartRounds)");
     expect(alreadyCompleted?.match(/triggerExpeditionRouteAdvance/g)).toHaveLength(1);
     expect(actionPageSource).toContain(
-      "guard expeditionSemanticStateAuthority.advanceCurrentNodeSuccessfully(",
+      "guard await applicationIntent.advanceCurrentExpeditionNode(",
     );
+    expect(intentRouterSource).toContain("self.expeditionSemanticAuthority.advanceCurrentNodeSuccessfully(");
     expect(actionPageSource).toContain("expectedProgress: startRounds");
   });
 

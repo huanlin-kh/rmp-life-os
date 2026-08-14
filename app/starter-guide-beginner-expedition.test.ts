@@ -4,6 +4,10 @@ import { describe, expect, it } from "vitest";
 const starterSource = readFileSync("mylifeos/mylifeos/Views/StarterGuidePage.swift", "utf8");
 const homeSource = readFileSync("mylifeos/mylifeos/Views/HomeView.swift", "utf8");
 const actionSource = readFileSync("mylifeos/mylifeos/Views/ActionPageLayout.swift", "utf8");
+const intentRouterSource = readFileSync(
+  "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift",
+  "utf8",
+);
 
 function swiftFunctionBody(source: string, signature: string) {
   const start = source.indexOf(signature);
@@ -95,17 +99,18 @@ describe("starter guide beginner expedition route", () => {
   it("seeds the home action route with beginner expedition defaults", () => {
     expect(homeSource).toContain("onBeginnerExpedition: enterBeginnerExpeditionHome");
     expect(homeSource).toContain("private func enterBeginnerExpeditionHome()");
-    expect(homeSource).toContain("mainLineGoalTitle: \"新手远征\"");
-    expect(homeSource).toContain("name: \"喝一杯水\"");
-    expect(homeSource).not.toContain("name: \"完成一次一分钟喝水行动\"");
-    expect(homeSource).toContain("completionStandard: \"完成1分钟专注并领取奖励\"");
-    expect(homeSource).toContain("estimatedMinutes: 1");
-    expect(homeSource).not.toContain("name: \"完成一次15分钟行动\"");
-    expect(homeSource).not.toContain("completionStandard: \"完成15分钟专注并领取奖励\"");
-    expect(homeSource).not.toContain("estimatedMinutes: 15");
-    expect(homeSource).toContain("sourceTitle: \"新手远征\"");
-    expect(homeSource).toContain("sourceInsight: \"没关系，先体验一次完整行动闭环。\"");
-    expect(homeSource).toContain("NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)");
+    expect(homeSource).toContain("applicationIntent.prepareBeginnerExpedition()");
+    expect(homeSource).not.toContain("TaskItem(");
+    expect(intentRouterSource).toContain("func prepareBeginnerExpedition() async -> TaskItem?");
+    expect(intentRouterSource).toContain("mainLineGoalTitle: \"新手远征\"");
+    expect(intentRouterSource).toContain("name: \"喝一杯水\"");
+    expect(intentRouterSource).not.toContain("name: \"完成一次一分钟喝水行动\"");
+    expect(intentRouterSource).toContain("completionStandard: \"完成1分钟专注并领取奖励\"");
+    expect(intentRouterSource).toContain("estimatedMinutes: 1");
+    expect(intentRouterSource).toContain("sourceTitle: \"新手远征\"");
+    expect(intentRouterSource).toContain("sourceInsight: \"没关系，先体验一次完整行动闭环。\"");
+    expect(homeSource).not.toContain("NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)");
+    expect(intentRouterSource).toContain("NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)");
   });
 
   it("auto-enters the seeded one-minute focus action after starting the beginner expedition", () => {
@@ -159,7 +164,9 @@ describe("starter guide beginner expedition route", () => {
     expect(receiverBody).toContain('let autoStartSource = (payload["source"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)');
     expect(receiverBody).toContain("autoStartSource: autoStartSource");
     expect(autoEnterBody).toContain('let isBeginnerExpedition = autoStartSource == "beginner_expedition"');
-    expect(autoEnterBody).toContain("gameState.abyssModeEnabled = forceAbyss || isBeginnerExpedition");
+    expect(autoEnterBody).toContain("applicationIntent.setActionAbyssMode(forceAbyss || isBeginnerExpedition)");
+    expect(autoEnterBody).not.toContain("gameState.abyssModeEnabled =");
+    expect(intentRouterSource).toContain("state.abyssModeEnabled = enabled");
     expect(autoEnterBody).toContain("repairBeginnerExpeditionTaskIfNeeded(taskId: id)");
     expect(autoEnterBody).toContain("persistBeginnerExpeditionFocusPayload(");
     expect(autoEnterBody).toContain("applyConfirmedFocusSetup(minutes: seedMinutes, countdown: isBeginnerExpedition ? true : focusPrefStoresCountdown)");
@@ -257,15 +264,15 @@ describe("starter guide beginner expedition route", () => {
   });
 
   it("shows the expedition road welcome popup on home after the user defers route generation", () => {
-    expect(homeSource).toContain('private static let pendingExpeditionRoadWelcomeKey = "pendingExpeditionRoadWelcomeDialogV1"');
-    expect(homeSource).toContain("@AppStorage(Self.pendingExpeditionRoadWelcomeKey) private var pendingExpeditionRoadWelcomeDialog = false");
+    expect(homeSource).not.toContain("@AppStorage(Self.pendingExpeditionRoadWelcomeKey)");
+    expect(intentRouterSource).toContain('static let pendingExpeditionWelcome = "pendingExpeditionRoadWelcomeDialogV1"');
     expect(homeSource).toContain("@State private var showExpeditionRoadWelcomeDialog = false");
     expect(homeSource).toContain("onBeginnerExpeditionDeferredRoute: deferBeginnerExpeditionRouteGeneration");
     expect(homeSource).toContain("private func deferBeginnerExpeditionRouteGeneration()");
-    expect(homeSource).toContain("pendingExpeditionRoadWelcomeDialog = true");
-    expect(homeSource).toContain("if showExpeditionRoadWelcomeDialog || pendingExpeditionRoadWelcomeDialog");
+    expect(homeSource).toContain("applicationIntent.updateLifecycleFlag(.pendingExpeditionRoadWelcome, value: true)");
+    expect(homeSource).toContain("if showExpeditionRoadWelcomeDialog || applicationIntent.lifecycleViewState.pendingExpeditionRoadWelcome");
     expect(homeSource).toContain("showExpeditionRoadWelcomeDialog = true");
-    expect(homeSource).toContain("pendingExpeditionRoadWelcomeDialog = false");
+    expect(homeSource).toContain("applicationIntent.updateLifecycleFlag(.pendingExpeditionRoadWelcome, value: false)");
     expect(homeSource).toContain("expeditionRoadWelcomeDialog");
     expect(homeSource).toContain('Image("fae1")');
     expect(homeSource).toContain(".frame(width: 306 * s, height: 94 * s)");

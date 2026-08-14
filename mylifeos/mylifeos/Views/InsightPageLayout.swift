@@ -70,6 +70,7 @@ private func insightImage(_ name: String, height: CGFloat) -> some View {
 }
 
 struct InsightPageContent: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     private enum FlowState {
         case main
         case listening
@@ -89,7 +90,7 @@ struct InsightPageContent: View {
         case goalPlanResult
     }
 
-    @StateObject private var cognition = CognitionViewModel()
+    private var cognition: ApplicationCognitionIntentBoundary { applicationIntent.cognitionBoundary }
     @State private var flowState: FlowState = .main
     @State private var renameMonsterId: String?
     @State private var renameDraft: String = ""
@@ -131,7 +132,7 @@ struct InsightPageContent: View {
                 useClassicAdjustSOP = false
                 continueMonsterId = mid
                 flowState = .continueTaming
-                cognition.consumeStrategicNavigationIntent()
+                Task { _ = await cognition.consumeStrategicNavigationIntent() }
             }
             .onReceive(NotificationCenter.default.publisher(for: .actionRequestOpenInsightAdjustSOP)) { note in
                 let payload = (note.object as? [String: Any]) ?? [:]
@@ -150,7 +151,7 @@ struct InsightPageContent: View {
                 let raw = (payload["monsterName"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 guard !raw.isEmpty else { return }
                 if cognition.tamingMonsters.contains(where: { $0.name == raw }) { return }
-                cognition.addCustomTamingMonster(name: raw)
+                Task { _ = await cognition.addCustomTamingMonster(name: raw) }
                 flowState = .main
             }
             .onAppear {
@@ -180,7 +181,7 @@ struct InsightPageContent: View {
             TextField("列表中显示的名称", text: $renameDraft)
             Button("保存") {
                 if let id = renameMonsterId {
-                    cognition.renameTamingMonster(id: id, newName: renameDraft)
+                    Task { _ = await cognition.renameTamingMonster(id: id, newName: renameDraft) }
                 }
                 renameMonsterId = nil
             }
@@ -193,7 +194,7 @@ struct InsightPageContent: View {
         .alert("新增烦恼", isPresented: $showAddMonsterAlert) {
             TextField("例如：周报拖延 / 面试准备", text: $addMonsterDraft)
             Button("添加") {
-                cognition.addCustomTamingMonster(name: addMonsterDraft)
+                Task { _ = await cognition.addCustomTamingMonster(name: addMonsterDraft) }
                 addMonsterDraft = ""
             }
             Button("取消", role: .cancel) {
@@ -291,10 +292,12 @@ struct InsightPageContent: View {
             scale: s,
             onBack: { flowState = .main },
             onFinish: { summary in
-                cognition.bindVentSessionToMonster(nil)
-                cognition.startVoiceFlow(userSummary: summary)
+                Task {
+                    guard await cognition.bindVentSessionToMonster(nil) else { return }
+                    guard await cognition.startVoiceFlow(userSummary: summary) else { return }
+                    await cognition.fetchOpeningAssistantReply()
+                }
                 flowState = .chat
-                Task { await cognition.fetchOpeningAssistantReply() }
             },
             onCancel: { flowState = .main }
         )
@@ -325,7 +328,7 @@ struct InsightPageContent: View {
         if let sopMid = viewSOPMonsterId, !sopMid.isEmpty {
             InsightBeautyPlanSOPView(
                 scale: s,
-                cognition: cognition,
+                cognition: cognition.legacyChildViewProjection,
                 monsterId: sopMid,
                 onBack: {
                     viewSOPMonsterId = nil
@@ -351,7 +354,7 @@ struct InsightPageContent: View {
         if let mid = todayExecutionMonsterId, !mid.isEmpty {
             InsightTodayExecutionPage(
                 scale: s,
-                cognition: cognition,
+                cognition: cognition.legacyChildViewProjection,
                 monsterId: mid,
                 onBack: {
                     let back = todayExecutionReturnFlow
@@ -375,7 +378,7 @@ struct InsightPageContent: View {
         if let mid = feedbackAdjustMonsterId, !mid.isEmpty {
             InsightFeedbackAdjustPage(
                 scale: s,
-                cognition: cognition,
+                cognition: cognition.legacyChildViewProjection,
                 monsterId: mid,
                 onBack: {
                     let back = feedbackAdjustReturnFlow
@@ -433,7 +436,7 @@ struct InsightPageContent: View {
                 } else {
                     InsightSOPTacticsAdjustView(
                         scale: s,
-                        cognition: cognition,
+                        applicationIntent: applicationIntent,
                         monsterId: adjustMid,
                         onBack: {
                             continueMonsterId = nil
@@ -444,7 +447,6 @@ struct InsightPageContent: View {
                             flowState = .main
                         },
                         onReadjust: {
-                            cognition.openMonsterChatThread(monsterId: adjustMid)
                             continueMonsterId = nil
                             flowState = .chat
                         }
@@ -484,11 +486,14 @@ struct InsightPageContent: View {
                     "blocker_entry_clicked",
                     properties: ["entry_channel": "case_breakdown", "page_source": "insight_all_monsters", "blocker_id": monster.id]
                 )
-                cognition.beginFreshConversationForMonster(
-                    monsterId: monster.id,
-                    initialDescription: "我想立案拆解这个烦恼：\(monster.name)"
-                )
-                flowState = .chat
+                    Task {
+                        if await cognition.beginFreshConversationForMonster(
+                            monsterId: monster.id,
+                            initialDescription: "我想立案拆解这个烦恼：\(monster.name)"
+                        ) {
+                            flowState = .chat
+                        }
+                    }
             },
             onViewSOP: { monster in
                 TelemetryTracker.shared.track(
@@ -523,7 +528,7 @@ struct InsightPageContent: View {
         if let archiveId = battleArchiveMonsterId {
             InsightTroubleDetailView(
                 scale: s,
-                cognition: cognition,
+                cognition: cognition.legacyChildViewProjection,
                 monsterId: archiveId,
                 onBack: {
                     battleArchiveMonsterId = nil
@@ -552,11 +557,11 @@ struct InsightPageContent: View {
         if let recordId = battleArchiveMonsterId {
             InsightGrowthRecordView(
                 scale: s,
-                cognition: cognition,
+                cognition: cognition.legacyChildViewProjection,
                 monsterId: recordId,
                 onBack: { flowState = .battleArchive },
                 onContinueCurrentAction: {
-                    cognition.syncMonsterSOPToActionTab(monsterId: recordId)
+                    Task { _ = await cognition.syncSOPToAction(monsterId: recordId) }
                 },
                 onReturnToArchive: { flowState = .battleArchive }
             )
@@ -573,7 +578,7 @@ struct InsightPageContent: View {
         if let cardId = generateActionCardMonsterId {
             InsightTodayExecutionPage(
                 scale: s,
-                cognition: cognition,
+                cognition: cognition.legacyChildViewProjection,
                 monsterId: cardId,
                 onBack: {
                     generateActionCardMonsterId = nil
@@ -625,16 +630,20 @@ struct InsightPageContent: View {
                 flowState = .main
             },
             onOpenBlueprintMap: { destination in
-                let payload = InsightGoalBlueprintBridge.openNavigationPayload(
-                    for: destination,
-                    goalText: goalSettingForm.goalText,
-                    expectedGoal: goalSettingForm.expectedGoalText
-                )
-                NotificationCenter.default.post(
-                    name: .insightRequestOpenGoalBlueprintMap,
-                    object: payload
-                )
-                flowState = .main
+                Task {
+                    guard let payload = await applicationIntent.prepareGoalBlueprintNavigation(
+                        destination: destination,
+                        goalText: goalSettingForm.goalText,
+                        expectedGoal: goalSettingForm.expectedGoalText
+                    ) else { return }
+                    await MainActor.run {
+                        NotificationCenter.default.post(
+                            name: .insightRequestOpenGoalBlueprintMap,
+                            object: payload
+                        )
+                        flowState = .main
+                    }
+                }
             }
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -648,7 +657,7 @@ struct InsightPageContent: View {
         if let hubMid = blockageHubMonsterId, !hubMid.isEmpty {
             InsightBlockageWorkbenchView(
                 scale: s,
-                cognition: cognition,
+                cognition: cognition.legacyChildViewProjection,
                 monsterId: hubMid,
                 initialTab: blockageHubInitialTab,
                 onBack: {
@@ -656,9 +665,12 @@ struct InsightPageContent: View {
                     flowState = .main
                 },
                 onOpenChat: {
-                    cognition.openMonsterChatThread(monsterId: hubMid)
-                    blockageHubMonsterId = nil
-                    flowState = .chat
+                    Task {
+                        if await cognition.resumeMonsterChat(monsterId: hubMid) {
+                            blockageHubMonsterId = nil
+                            flowState = .chat
+                        }
+                    }
                 },
                 onOpenClassicAdjustSOP: {
                     useClassicAdjustSOP = true
@@ -772,8 +784,11 @@ struct InsightPageContent: View {
                         "blocker_entry_clicked",
                         properties: ["entry_channel": "text", "page_source": "insight_home"]
                     )
-                    cognition.resetCurrentChatViewOnly()
-                    flowState = .chat
+                    Task {
+                        if await cognition.resetCurrentChatViewOnly() {
+                            flowState = .chat
+                        }
+                    }
                 }
             )
             .padding(.top, 6 * s)
@@ -856,11 +871,14 @@ struct InsightPageContent: View {
                     "blocker_entry_clicked",
                     properties: ["entry_channel": "case_breakdown", "page_source": "insight_roster", "blocker_id": monster.id]
                 )
-                cognition.beginFreshConversationForMonster(
-                    monsterId: monster.id,
-                    initialDescription: "我想立案拆解这个烦恼：\(monster.name)"
-                )
-                flowState = .chat
+                Task {
+                    if await cognition.beginFreshConversationForMonster(
+                        monsterId: monster.id,
+                        initialDescription: "我想立案拆解这个烦恼：\(monster.name)"
+                    ) {
+                        flowState = .chat
+                    }
+                }
             },
             onViewSOP: {
                 TelemetryTracker.shared.track(
@@ -891,7 +909,7 @@ struct InsightPageContent: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) {
                 IP.insightTapHaptic()
-                cognition.removeTamingMonster(id: monster.id)
+                Task { _ = await cognition.removeTamingMonster(id: monster.id) }
             } label: {
                 Label("删除", systemImage: "trash.fill")
             }
@@ -940,11 +958,12 @@ struct InsightPageContent: View {
     /// 宠物帮助菜单跨 Tab 写入的待处理路由（`GamePageContainer` 切 Tab 前写入）。
     private func consumePendingCompanionInsightFlowIfNeeded() {
         let key = GamePageLayout.pendingCompanionInsightFlowKey
-        guard let raw = UserDefaults.standard.string(forKey: key)?
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-            !raw.isEmpty else { return }
-        UserDefaults.standard.removeObject(forKey: key)
-        routeCompanionHelpFlow(raw)
+        Task {
+            guard let raw = await applicationIntent.consumeInsightStoredString(forKey: key)?
+                .trimmingCharacters(in: .whitespacesAndNewlines),
+                !raw.isEmpty else { return }
+            await MainActor.run { routeCompanionHelpFlow(raw) }
+        }
     }
 
     private func routeCompanionHelpFlow(_ flow: String) {
@@ -967,19 +986,24 @@ struct InsightPageContent: View {
                 flowState = .listening
             }
         case CompanionHelpAction.reviewAdjust.rawValue:
-            let pendingMid = UserDefaults.standard
-                .string(forKey: GamePageLayout.pendingCompanionReviewMonsterIdKey)?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            UserDefaults.standard.removeObject(forKey: GamePageLayout.pendingCompanionReviewMonsterIdKey)
-            if let mid = pendingMid ?? defaultMonsterId {
-                openFeedbackAdjust(monsterId: mid, returnFlow: .main)
-            } else {
-                flowState = .main
+            Task {
+                let pendingMid = await applicationIntent.consumeInsightStoredString(
+                    forKey: GamePageLayout.pendingCompanionReviewMonsterIdKey
+                )?.trimmingCharacters(in: .whitespacesAndNewlines)
+                await MainActor.run {
+                    if let mid = pendingMid ?? defaultMonsterId {
+                        openFeedbackAdjust(monsterId: mid, returnFlow: .main)
+                    } else {
+                        flowState = .main
+                    }
+                }
             }
         case CompanionHelpAction.freeChat.rawValue:
-            cognition.openMainChatThread()
-            cognition.startTextFlow(opening: "")
-            flowState = .chat
+            Task {
+                guard await cognition.openMainChatThread() else { return }
+                guard await cognition.startTextFlow(opening: "") else { return }
+                flowState = .chat
+            }
         default:
             break
         }
@@ -991,8 +1015,11 @@ struct InsightPageContent: View {
             "blocker_entry_clicked",
             properties: ["entry_channel": "monster_card", "page_source": pageSource, "blocker_id": monsterId]
         )
-        cognition.openMonsterChatThread(monsterId: monsterId)
-        flowState = .chat
+        Task {
+            if await cognition.resumeMonsterChat(monsterId: monsterId) {
+                flowState = .chat
+            }
+        }
     }
 
     private func openBattleArchive(monsterId: String) {
@@ -1005,7 +1032,7 @@ struct InsightPageContent: View {
 
 private struct InsightTitle: View {
     let scale: CGFloat
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
 
     var body: some View {
         HStack(spacing: 0) {
@@ -1020,8 +1047,8 @@ private struct InsightTitle: View {
                 NotificationCenter.default.post(name: .navigateToHonorRankDetail, object: nil)
             } label: {
                 HStack(spacing: 4 * scale) {
-                    Text(gameState.currentRank.icon)
-                    Text(gameState.currentRank.name)
+                    Text(applicationIntent.lifecycleViewState.rankIcon)
+                    Text(applicationIntent.lifecycleViewState.rankName)
                 }
                 .gameFont(.chip, scale: scale)
                 .foregroundStyle(Color(red: 0.36, green: 0.27, blue: 0.12))
@@ -1415,7 +1442,7 @@ private struct InsightTacticalBreakoutSheet: View {
 private struct InsightCompanionChatPage: View {
     @Environment(\.dismiss) private var dismiss
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let onBack: () -> Void
     let onStartVoice: () -> Void
     let onNavigateReframe: () -> Void
@@ -1543,8 +1570,11 @@ private struct InsightCompanionChatPage: View {
 
                         Button {
                             IP.insightTapHaptic()
-                            cognition.resetCurrentChatViewOnly()
-                            showChatTopToast("已开启新聊天")
+                            Task {
+                                if await cognition.resetCurrentChatViewOnly() {
+                                    showChatTopToast("已开启新聊天")
+                                }
+                            }
                         } label: {
                             HStack(spacing: 6 * scale) {
                                 Image(systemName: "eraser.fill")
@@ -1658,21 +1688,21 @@ private struct InsightCompanionChatPage: View {
         }
         .sheet(item: Binding(
             get: { cognition.tacticalBreakoutPresentation },
-            set: { if $0 == nil { cognition.dismissTacticalBreakoutPresentation() } }
+            set: { if $0 == nil { Task { _ = await cognition.dismissTacticalBreakoutPresentation() } } }
         )) { payload in
             InsightTacticalBreakoutSheet(scale: scale, payload: payload) {
-                cognition.dismissTacticalBreakoutPresentation()
+                Task { _ = await cognition.dismissTacticalBreakoutPresentation() }
             }
         }
         .alert(
             "🚩 第一旗",
             isPresented: Binding(
                 get: { cognition.firstFlagDraft != nil },
-                set: { if !$0 { cognition.dismissFirstFlagDraft() } }
+                set: { if !$0 { Task { _ = await cognition.dismissFirstFlagDraft() } } }
             )
         ) {
             Button("开始第一旗") {
-                cognition.dismissFirstFlagDraft()
+                Task { _ = await cognition.dismissFirstFlagDraft() }
             }
         } message: {
             if let draft = cognition.firstFlagDraft {
@@ -1696,7 +1726,7 @@ private struct InsightCompanionChatPage: View {
         }
         .onAppear {
             NotificationCenter.default.post(name: .insightOverlayModeChanged, object: true)
-            cognition.refreshFirstFlagDraftIfReady()
+            Task { _ = await cognition.refreshFirstFlagDraftIfReady() }
         }
         .onDisappear {
             NotificationCenter.default.post(name: .insightOverlayModeChanged, object: false)
@@ -1750,7 +1780,7 @@ private struct InsightCompanionChatPage: View {
                     HStack(spacing: 10 * scale) {
                         Button {
                             IP.insightTapHaptic()
-                            cognition.confirmPendingBreakdownDraftFromUI()
+                            Task { _ = await cognition.confirmPendingBreakdownDraftFromUI() }
                         } label: {
                             Text("确认生成 SOP")
                                 .gameFont(.chip, scale: scale)
@@ -1768,7 +1798,7 @@ private struct InsightCompanionChatPage: View {
 
                         Button {
                             IP.insightTapHaptic()
-                            cognition.cancelPendingBreakdownDraft()
+                            Task { _ = await cognition.cancelPendingBreakdownDraft() }
                         } label: {
                             Text("取消")
                                 .gameFont(.chip, scale: scale)
@@ -1795,7 +1825,7 @@ private struct InsightCompanionChatPage: View {
                 if cognition.hasPendingFiveStageSOP {
                     Button {
                         IP.insightTapHaptic()
-                        cognition.commitPendingFiveStageSOPToHome()
+                        Task { _ = await cognition.commitPendingFiveStageSOPToHome() }
                     } label: {
                         HStack(spacing: 6 * scale) {
                             Image(systemName: "tray.and.arrow.down.fill")
@@ -1888,17 +1918,14 @@ private struct InsightCompanionChatPage: View {
                     Task {
                         if cognition.tamingMonsters.first(where: { $0.id == monsterId })?.isPendingCase == true {
                             let filed = await cognition.fileCurrentChatToRosterAndGenerateSOP()
-                            await MainActor.run {
-                                if filed {
-                                    cognition.syncMonsterSOPToActionTab(monsterId: monsterId)
-                                    showChatTopToast("已生成行动卡")
-                                } else if let err = cognition.lastError, !err.isEmpty {
-                                    showChatTopToast(err)
-                                }
+                            if filed, await cognition.syncSOPToAction(monsterId: monsterId) {
+                                showChatTopToast("已生成行动卡")
+                            } else if let err = cognition.lastError, !err.isEmpty {
+                                showChatTopToast(err)
                             }
                         } else {
-                            cognition.syncMonsterSOPToActionTab(monsterId: monsterId)
-                            cognition.presentFirstFlagForGeneratedActionCard(monsterId: monsterId)
+                            guard await cognition.syncSOPToAction(monsterId: monsterId) else { return }
+                            guard await cognition.presentFirstFlagForGeneratedActionCard(monsterId: monsterId) else { return }
                             showChatTopToast("已同步行动卡")
                         }
                     }
@@ -2223,14 +2250,14 @@ private enum InsightParallelModuleHelpers {
 // MARK: - 转念认知页（三步修正念头 · 设计稿一比一）
 private struct InsightReframeCognitionPage: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     var monsterId: String?
     let onBack: () -> Void
 
     var body: some View {
         InsightThreeStepReframeView(
             scale: scale,
-            cognition: cognition,
+            cognition: cognition.legacyChildViewProjection,
             monsterId: monsterId,
             onBack: onBack,
             onGenerateActionCard: nil,
@@ -2252,7 +2279,7 @@ private struct InsightContinueTamingPage: View {
     }
 
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let sourceMonster: InsightTamingMonster?
     let onBack: () -> Void
     let onBeginFocus: (_ stake: Int, _ forceAbyss: Bool) -> Void
@@ -2877,7 +2904,7 @@ private struct InsightContinueTamingPage: View {
         let payload = sopRows.map { row in
             "\(row.title)（\(row.durationMinutes)min）"
         }
-        cognition.replaceMonsterSOPSummaries(id: id, steps: payload)
+        Task { _ = await cognition.replaceSOPSummaries(id: id, steps: payload) }
     }
 
     private func timeText(_ date: Date) -> String {
@@ -2999,6 +3026,7 @@ private struct InsightSOPFocusCountdownView: View {
 
 // MARK: - 调整 SOP 详情页
 private struct InsightSOPAdjustPage: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     private struct SOPRowItem: Identifiable, Equatable {
         let id: UUID
         var title: String
@@ -3047,7 +3075,7 @@ private struct InsightSOPAdjustPage: View {
         let module: CognitionSolveModuleDTO
         let monsterId: String
         let moduleName: String
-        @ObservedObject var cognition: CognitionViewModel
+        @ObservedObject var cognition: ApplicationCognitionIntentBoundary
         let reviewNoteForStep: (CognitionModuleStepDTO) -> String
         @State private var selectedStepIndex: Int?
         let onStartNow: (CognitionModuleStepDTO) -> Void
@@ -3061,7 +3089,7 @@ private struct InsightSOPAdjustPage: View {
             module: CognitionSolveModuleDTO,
             monsterId: String,
             moduleName: String,
-            cognition: CognitionViewModel,
+            cognition: ApplicationCognitionIntentBoundary,
             reviewNoteForStep: @escaping (CognitionModuleStepDTO) -> String,
             onStartNow: @escaping (CognitionModuleStepDTO) -> Void,
             onBack: @escaping () -> Void
@@ -3516,7 +3544,7 @@ private struct InsightSOPAdjustPage: View {
     }
 
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let sourceMonster: InsightTamingMonster?
     let onBack: () -> Void
 
@@ -3610,7 +3638,7 @@ private struct InsightSOPAdjustPage: View {
 
     private var persistedLogs: [InsightProcessLogEntry] {
         guard let id = monsterId else { return [] }
-        return cognition.processLogs(for: id)
+        return cognition.processLogProjection(for: id)
     }
 
     var body: some View {
@@ -3685,14 +3713,17 @@ private struct InsightSOPAdjustPage: View {
                         focusPayload = nil
                         return
                     }
-                    cognition.markInsightSOPStepTimerFinished(
-                        monsterId: mid,
-                        stepId: payload.stepId,
-                        stepTitle: payload.title,
-                        durationMinutes: payload.minutes
-                    )
-                    focusPayload = nil
-                    advanceSelectionAfterCompletingStep(completedId: payload.stepId)
+                    Task {
+                        if await cognition.markInsightSOPStepTimerFinished(
+                            monsterId: mid,
+                            stepId: payload.stepId,
+                            stepTitle: payload.title,
+                            durationMinutes: payload.minutes
+                        ) {
+                            focusPayload = nil
+                            advanceSelectionAfterCompletingStep(completedId: payload.stepId)
+                        }
+                    }
                 }
             )
         }
@@ -3703,7 +3734,7 @@ private struct InsightSOPAdjustPage: View {
         .onReceive(NotificationCenter.default.publisher(for: .insightTamingMonstersDidPersist)) { _ in
             refreshSOPRowsFromDialogueAndStore()
         }
-        // moduleStepCompletions 变化时（由 CognitionViewModel.reloadModuleStepCompletions 触发 objectWillChange）
+        // moduleStepCompletions 变化时（由 ApplicationCognitionIntentBoundary.reloadModuleStepCompletions 触发 objectWillChange）
         // SwiftUI 自动重绘，无需在此手动处理。
         .onChange(of: cognition.pendingFiveStageSOP) { _, _ in
             refreshSOPRowsFromDialogueAndStore()
@@ -3720,7 +3751,7 @@ private struct InsightSOPAdjustPage: View {
                 return "\(t)|\(m)"
             }.joined(separator: "\u{1e}")
             let fpKey = "insightSOPAdjustCanon.fp.v2.semantic." + mid
-            let stored = UserDefaults.standard.string(forKey: fpKey) ?? ""
+            let stored = applicationIntent.insightStoredString(forKey: fpKey) ?? ""
             if fp != stored {
                 refreshSOPRowsFromDialogueAndStore()
             }
@@ -3836,19 +3867,19 @@ private struct InsightSOPAdjustPage: View {
            semanticFingerprint(items: loaded) == targetFp
         {
             sopRows = loaded
-            UserDefaults.standard.set(targetFp, forKey: fpKey)
+            applicationIntent.scheduleInsightStoredString(targetFp, forKey: fpKey)
             syncSelectionWithRows()
             return
         }
 
-        let previousFp = UserDefaults.standard.string(forKey: fpKey)
+        let previousFp = applicationIntent.insightStoredString(forKey: fpKey)
         let rowsOut = stringsToUse.enumerated().map { idx, raw in
             let (title, mins) = parseStep(raw, fallbackIndex: idx)
             return SOPRowItem(id: UUID(), title: title, durationMinutes: mins)
         }
         if previousFp != targetFp || sopRows.isEmpty {
             sopRows = rowsOut
-            UserDefaults.standard.set(targetFp, forKey: fpKey)
+            applicationIntent.scheduleInsightStoredString(targetFp, forKey: fpKey)
             savePersistedSOPRows()
         }
         syncSelectionWithRows()
@@ -3899,7 +3930,7 @@ private struct InsightSOPAdjustPage: View {
 
     private func loadPersistedSOPRows() -> [SOPRowItem]? {
         guard let key = sopRowsStorageKey(),
-              let data = UserDefaults.standard.data(forKey: key),
+              let data = applicationIntent.insightStoredData(forKey: key),
               let rows = try? JSONDecoder().decode([SOPRowPersist].self, from: data),
               !rows.isEmpty
         else { return nil }
@@ -3910,7 +3941,7 @@ private struct InsightSOPAdjustPage: View {
         guard let key = sopRowsStorageKey() else { return }
         let payload = sopRows.map { SOPRowPersist(id: $0.id, title: $0.title, durationMinutes: $0.durationMinutes) }
         if let data = try? JSONEncoder().encode(payload) {
-            UserDefaults.standard.set(data, forKey: key)
+            applicationIntent.scheduleInsightStoredData(data, forKey: key)
         }
     }
 
@@ -4161,8 +4192,16 @@ private struct InsightSOPAdjustPage: View {
         )
         let steps = CognitionLifeArchitectSupport.sopStepStrings(from: bp)
         guard !steps.isEmpty else { return }
-        _ = cognition.replaceMonsterSOPSteps(monsterId: mid, steps: steps, append: false, strategicBlueprint: bp)
-        refreshSOPRowsFromDialogueAndStore()
+        Task {
+            if await cognition.replaceMonsterSOPSteps(
+                monsterId: mid,
+                steps: steps,
+                append: false,
+                strategicBlueprint: bp
+            ) {
+                refreshSOPRowsFromDialogueAndStore()
+            }
+        }
     }
 
     private func restoreLastDeletedModule() {
@@ -4207,7 +4246,7 @@ private struct InsightSOPAdjustPage: View {
         guard let mid = monsterId else {
             return moduleStepDone(moduleName: moduleName, stepText: stepText) ? "已完成，可补充你的复盘。" : "待完成后激活"
         }
-        let logs = cognition.processLogs(for: mid)
+        let logs = cognition.processLogProjection(for: mid)
         if let row = logs.first(where: { $0.detail.contains(stepText) || $0.title.contains(stepText) }) {
             let note = (row.reviewNote ?? row.detail).trimmingCharacters(in: .whitespacesAndNewlines)
             if !note.isEmpty { return note }
@@ -4218,8 +4257,8 @@ private struct InsightSOPAdjustPage: View {
         return "待完成后激活"
     }
 
-    // 专注完成的处理已移到 CognitionViewModel.init() 的 addObserver（insightSOPModuleStepCompleted）。
-    // ActionPageLayout 在专注结束时直接写 UserDefaults 并发通知，CognitionViewModel 重载后
+    // 专注完成的处理已移到 ApplicationCognitionIntentBoundary.init() 的 addObserver（insightSOPModuleStepCompleted）。
+    // ActionPageLayout 在专注结束时直接写 UserDefaults 并发通知，ApplicationCognitionIntentBoundary 重载后
     // 触发 objectWillChange，所有观察它的 SwiftUI 视图（含此页）自动重绘。
 
     private func moduleEditorSheet(_ payload: ModuleEditorPayload) -> some View {
@@ -4638,8 +4677,11 @@ private struct InsightSOPAdjustPage: View {
                         selectedLogForReview = nil
                         return
                     }
-                    cognition.saveProcessLogReviewNote(monsterId: mid, logId: row.id, note: reviewDraft)
-                    selectedLogForReview = nil
+                    Task {
+                        if await cognition.saveProcessLogReviewNote(monsterId: mid, logId: row.id, note: reviewDraft) {
+                            selectedLogForReview = nil
+                        }
+                    }
                 }
                 .gameFont(.rowTitle, scale: scale)
             }
@@ -4670,8 +4712,11 @@ private struct InsightSOPAdjustPage: View {
                             showAddReviewSheet = false
                             return
                         }
-                        cognition.appendProcessLog(monsterId: mid, source: .user, title: "复盘笔记", detail: t, isCompleted: true)
-                        showAddReviewSheet = false
+                        Task {
+                            if await cognition.appendEvidenceLog(monsterId: mid, source: .user, title: "复盘笔记", detail: t, isCompleted: true) {
+                                showAddReviewSheet = false
+                            }
+                        }
                     }
                 }
             }
@@ -4687,7 +4732,7 @@ private struct InsightSOPAdjustPage: View {
     private func deleteRow(id: UUID) {
         guard let idx = sopRows.firstIndex(where: { $0.id == id }) else { return }
         if let mid = monsterId {
-            cognition.removeInsightSOPStepTimerCompletion(monsterId: mid, stepId: id)
+            Task { _ = await cognition.removeInsightSOPStepTimerCompletion(monsterId: mid, stepId: id) }
         }
         sopRows.remove(at: idx)
         syncSOPRowsToModel()
@@ -4707,8 +4752,11 @@ private struct InsightSOPAdjustPage: View {
         let payload = sopRows.map { row in
             "\(row.title)（\(row.durationMinutes)min）"
         }
-        cognition.replaceMonsterSOPSummaries(id: id, steps: payload)
-        UserDefaults.standard.set(semanticFingerprint(items: sopRows), forKey: "insightSOPAdjustCanon.fp.v2.semantic." + id)
+        Task { _ = await cognition.replaceSOPSummaries(id: id, steps: payload) }
+        applicationIntent.scheduleInsightStoredString(
+            semanticFingerprint(items: sopRows),
+            forKey: "insightSOPAdjustCanon.fp.v2.semantic." + id
+        )
         savePersistedSOPRows()
     }
 
@@ -4726,7 +4774,7 @@ private struct InsightSOPAdjustPage: View {
         } else {
             body = "「\(troubleName)」当前路线：\(sopLine)。倾诉里我抓住的一句是：\(tail.isEmpty ? "（暂无摘要）" : String(tail.prefix(80)))"
         }
-        cognition.appendProcessLog(monsterId: mid, source: .user, title: "认知卡牌", detail: String(body.prefix(200)), isCompleted: true)
+        Task { _ = await cognition.appendEvidenceLog(monsterId: mid, source: .user, title: "认知卡牌", detail: String(body.prefix(200)), isCompleted: true) }
         BlueprintAdvancedUnlock.recordCognitionCardGenerated()
     }
 
@@ -5025,7 +5073,7 @@ private struct InsightLibraryCardEditSheet: View {
 
 private struct InsightAllMonstersPage: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     @Binding var renameMonsterId: String?
     @Binding var renameDraft: String
     let onBack: () -> Void
@@ -5111,7 +5159,7 @@ private struct InsightAllMonstersPage: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 IP.insightTapHaptic()
-                                cognition.removeTamingMonster(id: monster.id)
+                                Task { _ = await cognition.removeTamingMonster(id: monster.id) }
                             } label: {
                                 Label("删除", systemImage: "trash.fill")
                             }
@@ -5163,12 +5211,13 @@ private struct InsightAllMonstersPage: View {
     }
 
     private func promoteMonster(_ monster: InsightTamingMonster) {
-        if cognition.promoteTamingMonsterToHome(id: monster.id) {
-            promoteToast = "已升级为主要烦恼"
-        } else {
-            promoteToast = "已是主要烦恼"
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+        Task {
+            if await cognition.promoteTamingMonsterToHome(id: monster.id) {
+                promoteToast = "已升级为主要烦恼"
+            } else {
+                promoteToast = "已是主要烦恼"
+            }
+            try? await Task.sleep(for: .seconds(1.6))
             promoteToast = nil
         }
     }
@@ -5176,7 +5225,7 @@ private struct InsightAllMonstersPage: View {
 
 private struct InsightLibraryCard: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let onTap: () -> Void
 
     var body: some View {
@@ -5210,7 +5259,7 @@ private struct InsightLibraryCard: View {
 
 private struct InsightLibraryPage: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let onBack: () -> Void
 
     @State private var keyword = ""
@@ -5291,7 +5340,7 @@ private struct InsightLibraryPage: View {
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
                                     IP.insightTapHaptic()
-                                    cognition.hideInsightLibraryCard(id: item.id)
+                                    Task { _ = await cognition.hideInsightLibraryCard(id: item.id) }
                                 } label: {
                                     Label("删除", systemImage: "trash")
                                 }
@@ -5310,7 +5359,7 @@ private struct InsightLibraryPage: View {
         .fullScreenCover(item: $detailItem) { card in
             CognitiveCardDetailView(
                 scale: scale,
-                cognition: cognition,
+                cognition: cognition.legacyChildViewProjection,
                 card: card,
                 detail: cognition.insightLibraryDetailContext(for: card)
             ) {
@@ -5321,7 +5370,7 @@ private struct InsightLibraryPage: View {
             InsightLibraryCardEditSheet(
                 scale: scale,
                 card: card,
-                onSave: { cognition.saveInsightLibraryCardEdits($0) },
+                onSave: { card in Task { _ = await cognition.saveInsightLibraryCardEdits(card) } },
                 onDismiss: { editItem = nil }
             )
             .presentationDetents([.large])
@@ -5348,11 +5397,14 @@ private struct InsightLibraryPage: View {
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("添加") {
-                            if cognition.addInsightLibraryCustomCategory(customCategoryDraft) {
-                                selectedCategory = customCategoryDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let draft = customCategoryDraft
+                            Task {
+                                if await cognition.addInsightLibraryCustomCategory(draft) {
+                                    selectedCategory = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                                }
+                                showCustomCategorySheet = false
+                                customCategoryDraft = ""
                             }
-                            showCustomCategorySheet = false
-                            customCategoryDraft = ""
                         }
                     }
                 }
@@ -5470,7 +5522,7 @@ private struct InsightLibraryPage: View {
 
     /// 认知库列表「已验证」：优先完成类战报条数；否则已完成的 SOP 步数；再无记录时用驯服进度兜底为 1（与设计稿「至少 1 次」一致）。
     private func libraryVerifiedCount(for item: InsightLibraryCardDTO) -> Int {
-        let fromLogs = cognition.processLogs(for: item.id).filter(\.isCompleted).count
+        let fromLogs = cognition.processLogProjection(for: item.id).filter(\.isCompleted).count
         if fromLogs > 0 { return fromLogs }
         if let m = cognition.tamingMonsters.first(where: { $0.id == item.id }) {
             let doneSteps = m.sopSteps.filter { $0.status == .done }.count

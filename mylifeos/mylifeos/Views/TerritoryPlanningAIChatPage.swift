@@ -25,9 +25,9 @@ struct TerritoryPlanningAIChatPage: View {
     let onComplete: ([ExpeditionChatMessage], [String]) -> Void
     var onRequestDeepAnalysis: (() -> Void)? = nil
 
-    @Environment(\.applicationAI) private var applicationAI
+    @Environment(\.applicationIntent) private var applicationIntent
     @State private var messages: [ExpeditionChatMessage] = []
-    @State private var clarifiedResult = ResultClarificationAIService.ClarifiedResult()
+    @State private var clarifiedResult = ApplicationClarifiedResult()
     @State private var answeredQuestionIds: Set<String> = []
     @State private var draftText = ""
     @State private var isSending = false
@@ -201,7 +201,7 @@ struct TerritoryPlanningAIChatPage: View {
                     .allowsHitTesting(false)
             }
 
-            Text(ResultClarificationAIService.displayContent(for: message.content))
+            Text(applicationIntent.resultClarificationDisplayContent(message.content))
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Color(red: 0.12, green: 0.14, blue: 0.18))
                 .padding(.horizontal, 10)
@@ -326,19 +326,16 @@ struct TerritoryPlanningAIChatPage: View {
         guard messages.isEmpty else { return }
 
         messages = initialMessages
-        if let restored = ResultClarificationAIService.restoreRCOClarifiedState(from: messages) {
+        if let restored = applicationIntent.restoredClarifiedResult(from: messages) {
             clarifiedResult = restored
             canConfirm = restored.isUserConfirmed || restored.resultType == "结果" && !restored.isAbstract
         }
 
         if !messages.contains(where: { $0.role == "assistant" }) {
-            let prefix = territoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? ""
-                : "在「\(territoryName)」这个领地里，"
             messages.append(
                 ExpeditionChatMessage(
                     role: "assistant",
-                    content: "\(prefix)\(ResultClarificationAIService.openingMessage)"
+                    content: applicationIntent.resultClarificationOpeningMessage(territoryName: territoryName)
                 )
             )
         }
@@ -371,7 +368,7 @@ struct TerritoryPlanningAIChatPage: View {
         errorText = ""
         isSending = true
 
-        if let immediate = ResultClarificationAIService.immediateRCOGate(
+        if let immediate = applicationIntent.immediateResultClarificationTurn(
             userMessage: line,
             priorResult: priorResult,
             answeredQuestionIds: priorAnsweredQuestionIds,
@@ -392,7 +389,7 @@ struct TerritoryPlanningAIChatPage: View {
 
     private func runRCOConversationAsync(
         line: String,
-        priorResult: ResultClarificationAIService.ClarifiedResult,
+        priorResult: ApplicationClarifiedResult,
         answeredQuestionIds: Set<String>,
         initialWish: String,
         userTurnCount: Int
@@ -409,7 +406,7 @@ struct TerritoryPlanningAIChatPage: View {
 
         Task {
             let result = await Task.detached(priority: .userInitiated) {
-                await applicationAI.runResultClarificationConversationTurn(
+                await applicationIntent.runResultClarificationConversationTurn(
                     userMessage: line,
                     priorResult: priorResult,
                     answeredQuestionIds: answeredQuestionIds,
@@ -435,7 +432,7 @@ struct TerritoryPlanningAIChatPage: View {
     private func startTurnTimeoutGuard(
         serial: Int,
         line: String,
-        priorResult: ResultClarificationAIService.ClarifiedResult,
+        priorResult: ApplicationClarifiedResult,
         answeredQuestionIds: Set<String>,
         userTurnCount: Int
     ) {
@@ -443,7 +440,7 @@ struct TerritoryPlanningAIChatPage: View {
             try? await Task.sleep(nanoseconds: 1_200_000_000)
             await MainActor.run {
                 guard serial == turnSerial, isSending else { return }
-                let recovery = ResultClarificationAIService.hardTimeoutTurn(
+                let recovery = applicationIntent.resultClarificationTimeoutTurn(
                     userMessage: line,
                     priorResult: priorResult,
                     answeredQuestionIds: answeredQuestionIds,
@@ -455,9 +452,9 @@ struct TerritoryPlanningAIChatPage: View {
     }
 
     private func applyTurn(
-        _ turn: ResultClarificationAIService.TurnResult,
+        _ turn: ApplicationClarificationTurn,
         recoveryDepth: Int,
-        fallbackPriorResult: ResultClarificationAIService.ClarifiedResult
+        fallbackPriorResult: ApplicationClarifiedResult
     ) {
         isSending = false
 
@@ -467,7 +464,7 @@ struct TerritoryPlanningAIChatPage: View {
                 errorText = "结果澄清暂时中断，请再发一次。"
                 return
             }
-            let recovery = ResultClarificationAIService.hardTimeoutTurn(
+            let recovery = applicationIntent.resultClarificationTimeoutTurn(
                 userMessage: messages.last(where: { $0.role == "user" })?.content ?? "",
                 priorResult: fallbackPriorResult,
                 answeredQuestionIds: answeredQuestionIds,
@@ -479,7 +476,7 @@ struct TerritoryPlanningAIChatPage: View {
 
         messages.append(ExpeditionChatMessage(role: "assistant", content: reply))
         clarifiedResult = turn.clarifiedResult
-        clarifiedResult = ResultClarificationAIService.syncPresentationFields(
+        clarifiedResult = applicationIntent.synchronizedClarifiedResult(
             clarifiedResult,
             history: messages
         )
@@ -497,14 +494,14 @@ struct TerritoryPlanningAIChatPage: View {
     }
 
     private func confirmResult() {
-        let prepared = ResultClarificationAIService.prepareForReview(
+        let prepared = applicationIntent.preparedClarifiedResult(
             clarifiedResult,
             territoryName: territoryName,
             history: messages
         )
         clarifiedResult = prepared
         onComplete(
-            ResultClarificationAIService.rcoCompletionMessages(
+            applicationIntent.completedClarificationMessages(
                 history: messages,
                 clarifiedResult: prepared
             ),
@@ -515,7 +512,7 @@ struct TerritoryPlanningAIChatPage: View {
     private func initialWishForTurn(
         priorMessages: [ExpeditionChatMessage],
         fallback: String,
-        priorResult: ResultClarificationAIService.ClarifiedResult
+        priorResult: ApplicationClarifiedResult
     ) -> String {
         let currentWish = priorResult.subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
         if !currentWish.isEmpty { return currentWish }

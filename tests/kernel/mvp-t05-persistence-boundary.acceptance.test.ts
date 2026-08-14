@@ -224,3 +224,14 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
     }
   });
 });
+
+describe("MVP-T12 persistence exception", () => {
+  it("moves Problem Archive construction and confirmed deletion behind the Application entry", () => {
+    const view = readFileSync(join(root, "mylifeos/mylifeos/Views/ProblemArchiveWorkspacePage.swift"), "utf8");
+    const router = readFileSync(join(root, "mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift"), "utf8");
+    expect(view).not.toContain("UserDefaultsProblemArchiveRepository(");
+    expect(view).toContain("applicationIntent.deleteProblemArchiveModule");
+    expect(router).toContain("operation: .delete");
+    expect(router).toContain("humanConfirmed: true");
+  });
+});

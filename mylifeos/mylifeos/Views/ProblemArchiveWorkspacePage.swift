@@ -3,7 +3,7 @@ import SwiftUI
 struct ProblemArchiveWorkspacePage: View {
     let onBack: () -> Void
 
-    @StateObject private var store: ProblemArchiveWorkspaceStore
+    @Environment(\.applicationIntent) private var applicationIntent
     @State private var editingModuleID: UUID?
     @State private var draftTitle = ""
     @State private var draftSummary = ""
@@ -11,13 +11,7 @@ struct ProblemArchiveWorkspacePage: View {
     @State private var validationMessage: String?
     @State private var pendingDeleteID: UUID?
 
-    init(
-        repository: any ProblemArchiveRepository = UserDefaultsProblemArchiveRepository(),
-        onBack: @escaping () -> Void
-    ) {
-        _store = StateObject(
-            wrappedValue: ProblemArchiveWorkspaceStore(repository: repository)
-        )
+    init(onBack: @escaping () -> Void) {
         self.onBack = onBack
     }
 
@@ -56,7 +50,7 @@ struct ProblemArchiveWorkspacePage: View {
             Button("取消", role: .cancel) { pendingDeleteID = nil }
             Button("删除", role: .destructive) {
                 if let id = pendingDeleteID {
-                    _ = store.deleteModule(id: id)
+                    Task { _ = await applicationIntent.deleteProblemArchiveModule(id: id) }
                 }
                 pendingDeleteID = nil
             }
@@ -74,7 +68,7 @@ struct ProblemArchiveWorkspacePage: View {
     }
 
     private var selectedWorkspace: ProblemArchiveWorkspace {
-        ProblemArchiveWorkspaceCatalog.workspace(id: store.state.selectedWorkspaceID)
+        ProblemArchiveWorkspaceCatalog.workspace(id: applicationIntent.problemArchiveViewState.selectedWorkspaceID)
     }
 
     private func sidebar(
@@ -108,8 +102,13 @@ struct ProblemArchiveWorkspacePage: View {
                     }
 
                     Button {
-                        store.selectWorkspace("personal")
-                        beginCreating()
+                        Task {
+                            if await applicationIntent.selectProblemArchiveWorkspace("personal") {
+                                beginCreating()
+                            } else {
+                                showIntentFailure()
+                            }
+                        }
                     } label: {
                         Label("添加", systemImage: "plus.circle.fill")
                             .font(.system(size: 12, weight: .semibold))
@@ -171,7 +170,11 @@ struct ProblemArchiveWorkspacePage: View {
     private func sidebarGroup(_ group: ProblemArchiveSidebarGroup) -> some View {
         VStack(spacing: 3) {
             Button {
-                store.toggleGroup(group.id)
+                Task {
+                    if !(await applicationIntent.toggleProblemArchiveGroup(group.id)) {
+                        showIntentFailure()
+                    }
+                }
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: group.symbol)
@@ -179,7 +182,7 @@ struct ProblemArchiveWorkspacePage: View {
                     Text(group.title)
                         .lineLimit(1)
                     Spacer(minLength: 2)
-                    Image(systemName: store.state.expandedGroupIDs.contains(group.id) ? "chevron.down" : "chevron.right")
+                    Image(systemName: applicationIntent.problemArchiveViewState.expandedGroupIDs.contains(group.id) ? "chevron.down" : "chevron.right")
                         .font(.system(size: 9, weight: .bold))
                 }
                 .font(.system(size: 12, weight: .bold))
@@ -194,7 +197,7 @@ struct ProblemArchiveWorkspacePage: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("problem-archive-group-\(group.id)")
 
-            if store.state.expandedGroupIDs.contains(group.id) {
+            if applicationIntent.problemArchiveViewState.expandedGroupIDs.contains(group.id) {
                 ForEach(group.workspaces) { workspace in
                     sidebarWorkspaceButton(workspace)
                 }
@@ -204,8 +207,13 @@ struct ProblemArchiveWorkspacePage: View {
 
     private func sidebarWorkspaceButton(_ workspace: ProblemArchiveWorkspace) -> some View {
         Button {
-            store.selectWorkspace(workspace.id)
-            closeEditor()
+            Task {
+                if await applicationIntent.selectProblemArchiveWorkspace(workspace.id) {
+                    closeEditor()
+                } else {
+                    showIntentFailure()
+                }
+            }
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: workspace.symbol)
@@ -217,14 +225,14 @@ struct ProblemArchiveWorkspacePage: View {
                 Spacer(minLength: 0)
             }
             .foregroundStyle(
-                store.state.selectedWorkspaceID == workspace.id
+                applicationIntent.problemArchiveViewState.selectedWorkspaceID == workspace.id
                     ? Color(red: 0.02, green: 0.36, blue: 0.76)
                     : Color.white.opacity(0.94)
             )
             .padding(.horizontal, 10)
             .frame(height: 30)
             .background(
-                store.state.selectedWorkspaceID == workspace.id
+                applicationIntent.problemArchiveViewState.selectedWorkspaceID == workspace.id
                     ? Color.white.opacity(0.90)
                     : Color.clear,
                 in: RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -235,8 +243,8 @@ struct ProblemArchiveWorkspacePage: View {
     }
 
     private func isGroupSelected(_ group: ProblemArchiveSidebarGroup) -> Bool {
-        group.landingWorkspaceID == store.state.selectedWorkspaceID
-            || group.workspaces.contains(where: { $0.id == store.state.selectedWorkspaceID })
+        group.landingWorkspaceID == applicationIntent.problemArchiveViewState.selectedWorkspaceID
+            || group.workspaces.contains(where: { $0.id == applicationIntent.problemArchiveViewState.selectedWorkspaceID })
     }
 
     private func workspace(topInset: CGFloat, bottomInset: CGFloat) -> some View {
@@ -255,7 +263,7 @@ struct ProblemArchiveWorkspacePage: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color(red: 0.45, green: 0.52, blue: 0.62))
 
-                    if store.saveFailed {
+                    if applicationIntent.problemArchiveViewState.saveFailed {
                         Label("保存失败，请重试", systemImage: "exclamationmark.triangle.fill")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Color.red)
@@ -334,7 +342,11 @@ struct ProblemArchiveWorkspacePage: View {
         HStack(spacing: 4) {
             ForEach(ProblemArchiveLayout.allCases, id: \.self) { layout in
                 Button {
-                    store.selectLayout(layout)
+                    Task {
+                        if !(await applicationIntent.selectProblemArchiveLayout(layout)) {
+                            showIntentFailure()
+                        }
+                    }
                 } label: {
                     VStack(spacing: 6) {
                         Image(systemName: layout.symbol)
@@ -344,13 +356,13 @@ struct ProblemArchiveWorkspacePage: View {
                             .lineLimit(1)
                     }
                     .foregroundStyle(
-                        store.selectedLayout == layout
+                        applicationIntent.problemArchiveViewState.selectedLayout == layout
                             ? Color(red: 0.02, green: 0.43, blue: 0.88)
                             : Color(red: 0.28, green: 0.38, blue: 0.52)
                     )
                     .frame(maxWidth: .infinity, minHeight: 58)
                     .background(
-                        store.selectedLayout == layout
+                        applicationIntent.problemArchiveViewState.selectedLayout == layout
                             ? Color.blue.opacity(0.08)
                             : Color.clear,
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -367,7 +379,7 @@ struct ProblemArchiveWorkspacePage: View {
 
     @ViewBuilder
     private var moduleCollection: some View {
-        if store.modules.isEmpty {
+        if applicationIntent.problemArchiveViewState.modules.isEmpty {
             VStack(spacing: 8) {
                 Image(systemName: "square.grid.2x2")
                     .font(.system(size: 26))
@@ -379,22 +391,22 @@ struct ProblemArchiveWorkspacePage: View {
             .foregroundStyle(Color(red: 0.42, green: 0.50, blue: 0.61))
             .frame(maxWidth: .infinity, minHeight: 130)
             .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        } else if store.selectedLayout == .list {
+        } else if applicationIntent.problemArchiveViewState.selectedLayout == .list {
             List {
-                ForEach(store.modules) { module in
+                ForEach(applicationIntent.problemArchiveViewState.modules) { module in
                     moduleRow(module)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
-                .onMove(perform: store.moveModules)
+                .onMove(perform: moveModules)
             }
             .listStyle(.plain)
             .scrollDisabled(true)
             .environment(\.editMode, .constant(.active))
-            .frame(height: CGFloat(store.modules.count) * 102)
+            .frame(height: CGFloat(applicationIntent.problemArchiveViewState.modules.count) * 102)
         } else {
             LazyVGrid(columns: gridColumns, spacing: 10) {
-                ForEach(Array(store.modules.enumerated()), id: \.element.id) { index, module in
+                ForEach(Array(applicationIntent.problemArchiveViewState.modules.enumerated()), id: \.element.id) { index, module in
                     moduleCard(module, index: index)
                         .draggable(module.id.uuidString)
                         .dropDestination(for: String.self) { items, location in
@@ -404,11 +416,11 @@ struct ProblemArchiveWorkspacePage: View {
                             else {
                                 return false
                             }
-                            if location.y >= 44 {
-                                store.moveModule(id: draggedID, after: module.id)
-                            } else {
-                                store.moveModule(id: draggedID, before: module.id)
-                            }
+                            moveModule(
+                                id: draggedID,
+                                relativeTo: module.id,
+                                placeAfter: location.y >= 44
+                            )
                             return true
                         }
                 }
@@ -417,7 +429,7 @@ struct ProblemArchiveWorkspacePage: View {
     }
 
     private var gridColumns: [GridItem] {
-        switch store.selectedLayout {
+        switch applicationIntent.problemArchiveViewState.selectedLayout {
         case .table, .calendar:
             [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
         case .list, .note, .freeform:
@@ -426,7 +438,7 @@ struct ProblemArchiveWorkspacePage: View {
     }
 
     private func moduleRow(_ module: ProblemArchiveModule) -> some View {
-        moduleCard(module, index: store.modules.firstIndex(where: { $0.id == module.id }) ?? 0)
+        moduleCard(module, index: applicationIntent.problemArchiveViewState.modules.firstIndex(where: { $0.id == module.id }) ?? 0)
             .padding(.vertical, 3)
     }
 
@@ -485,7 +497,7 @@ struct ProblemArchiveWorkspacePage: View {
 
     @ViewBuilder
     private func layoutDetail(index: Int) -> some View {
-        switch store.selectedLayout {
+        switch applicationIntent.problemArchiveViewState.selectedLayout {
         case .calendar:
             Label("本月 \(index + 1) 项记录", systemImage: "calendar")
                 .font(.system(size: 9, weight: .medium))
@@ -507,19 +519,23 @@ struct ProblemArchiveWorkspacePage: View {
         Menu {
             Button("编辑", systemImage: "pencil") { beginEditing(module) }
             Button("复制", systemImage: "plus.square.on.square") {
-                _ = store.duplicateModule(id: module.id)
+                Task {
+                    if !(await applicationIntent.duplicateProblemArchiveModule(id: module.id)) {
+                        showIntentFailure()
+                    }
+                }
             }
             .accessibilityIdentifier("problem-archive-module-duplicate-\(module.id.uuidString)")
             Button("上移", systemImage: "arrow.up") {
                 guard index > 0 else { return }
-                store.moveModules(fromOffsets: IndexSet(integer: index), toOffset: index - 1)
+                moveModules(fromOffsets: IndexSet(integer: index), toOffset: index - 1)
             }
             .disabled(index == 0)
             Button("下移", systemImage: "arrow.down") {
-                guard index < store.modules.count - 1 else { return }
-                store.moveModules(fromOffsets: IndexSet(integer: index), toOffset: index + 2)
+                guard index < applicationIntent.problemArchiveViewState.modules.count - 1 else { return }
+                moveModules(fromOffsets: IndexSet(integer: index), toOffset: index + 2)
             }
-            .disabled(index == store.modules.count - 1)
+            .disabled(index == applicationIntent.problemArchiveViewState.modules.count - 1)
             Divider()
             Button("删除", systemImage: "trash", role: .destructive) {
                 pendingDeleteID = module.id
@@ -594,19 +610,57 @@ struct ProblemArchiveWorkspacePage: View {
     }
 
     private func createModule() {
-        guard store.createModule(title: draftTitle, summary: draftSummary) != nil else {
-            validationMessage = "请输入模块名称"
-            return
+        Task {
+            guard await applicationIntent.createProblemArchiveModule(
+                title: draftTitle,
+                summary: draftSummary
+            ) else {
+                validationMessage = "请输入模块名称或稍后重试"
+                return
+            }
+            closeEditor()
         }
-        closeEditor()
     }
 
     private func saveEdit(moduleID: UUID) {
-        guard store.updateModule(id: moduleID, title: draftTitle, summary: draftSummary) else {
-            validationMessage = "请输入模块名称"
-            return
+        Task {
+            guard await applicationIntent.updateProblemArchiveModule(
+                id: moduleID,
+                title: draftTitle,
+                summary: draftSummary
+            ) else {
+                validationMessage = "请输入模块名称或稍后重试"
+                return
+            }
+            closeEditor()
         }
-        closeEditor()
+    }
+
+    private func moveModules(fromOffsets offsets: IndexSet, toOffset: Int) {
+        Task {
+            if !(await applicationIntent.moveProblemArchiveModules(
+                fromOffsets: offsets,
+                toOffset: toOffset
+            )) {
+                showIntentFailure()
+            }
+        }
+    }
+
+    private func moveModule(id: UUID, relativeTo targetID: UUID, placeAfter: Bool) {
+        Task {
+            let succeeded: Bool
+            if placeAfter {
+                succeeded = await applicationIntent.moveProblemArchiveModule(id: id, after: targetID)
+            } else {
+                succeeded = await applicationIntent.moveProblemArchiveModule(id: id, before: targetID)
+            }
+            if !succeeded { showIntentFailure() }
+        }
+    }
+
+    private func showIntentFailure() {
+        validationMessage = "操作未完成，请稍后重试"
     }
 
     private func tint(for name: String) -> Color {

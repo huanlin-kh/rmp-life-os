@@ -50,7 +50,7 @@ private enum QuickDirectionPhaseUI: Equatable {
 // MARK: - Page
 
 struct TerritoryPlanningQuickDirectionPage: View {
-    @Environment(\.applicationAI) private var applicationAI
+    @Environment(\.applicationIntent) private var applicationIntent
     let territoryName: String
     var endpointWish: String = ""
     let onBack: () -> Void
@@ -62,7 +62,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
     @State private var input = ""
     @State private var isSending = false
     @State private var errorText = ""
-    @State private var extractedInsights = QuickDirectionAIService.ExtractedInsights()
+    @State private var extractedInsights = ApplicationQuickDirectionInsights()
     @State private var canGenerateResult = false
     @State private var showVoiceSheet = false
     @StateObject private var speechRecognizer = ChatSpeechRecognizer()
@@ -184,7 +184,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
                 .buttonStyle(.plain)
                 Spacer(minLength: 0)
                 if case .chatting = phase {
-                    Text("\(userAnswerCount)/\(QuickDirectionAIService.maximumQuestionRounds)")
+                    Text("\(userAnswerCount)/\(applicationIntent.quickDirectionMaximumQuestionRounds)")
                         .font(.system(size: TPQD.pt(11, scale: s), weight: .heavy))
                         .foregroundStyle(.white.opacity(0.88))
                         .padding(.horizontal, TPQD.pt(8, scale: s))
@@ -248,8 +248,11 @@ struct TerritoryPlanningQuickDirectionPage: View {
 
             ProQuickDirectionReportUnlockSheet(
                 onActivate: {
-                    ProMembershipStore.activatePro()
-                    unlockReportIfProActivated()
+                    Task {
+                        if await applicationIntent.activateProMembership() {
+                            await MainActor.run { unlockReportIfProActivated() }
+                        }
+                    }
                 },
                 onDismiss: {
                     phase = .chatting
@@ -259,7 +262,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
     }
 
     private func unlockReportIfProActivated() {
-        guard ProMembershipStore.isPro else { return }
+        guard applicationIntent.isProMember else { return }
         if case .reportPaywall(let record) = phase {
             phase = .result(record)
         }
@@ -268,7 +271,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
     private func presentGeneratedReport(_ record: QuickDirectionRecord) {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         onResultArchived?(record)
-        if ProMembershipStore.isPro {
+        if applicationIntent.isProMember {
             phase = .result(record)
         } else {
             phase = .reportPaywall(record)
@@ -432,7 +435,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
             }
             .buttonStyle(TPQDPressStyle())
 
-            if userAnswerCount < QuickDirectionAIService.maximumQuestionRounds {
+            if userAnswerCount < applicationIntent.quickDirectionMaximumQuestionRounds {
                 Button {
                     canGenerateResult = false
                     inputFocused = true
@@ -475,7 +478,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
         messages = [
             ExpeditionChatMessage(
                 role: "assistant",
-                content: QuickDirectionAIService.openingMessage(
+                content: applicationIntent.quickDirectionOpeningMessage(
                     territoryName: territoryName,
                     endpointWish: endpointWish
                 )
@@ -504,7 +507,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
         messages.append(ExpeditionChatMessage(role: "user", content: line))
 
         do {
-            let turn = try await applicationAI.quickDirectionTurn(
+            let turn = try await applicationIntent.quickDirectionTurn(
                 territoryName: territoryName,
                 endpointWish: endpointWish,
                 history: messages,
@@ -531,7 +534,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
         phase = .generating
 
         do {
-            let record = try await applicationAI.generateQuickDirectionResult(
+            let record = try await applicationIntent.generateQuickDirectionResult(
                 territoryName: territoryName,
                 endpointWish: endpointWish,
                 history: messages,
@@ -540,7 +543,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
             )
             presentGeneratedReport(record)
         } catch {
-            let fallback = QuickDirectionAIService.localFallbackResult(
+            let fallback = applicationIntent.localQuickDirectionFallback(
                 territoryName: territoryName,
                 endpointWish: endpointWish,
                 history: messages,
@@ -555,7 +558,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
         messages = []
         input = ""
         errorText = ""
-        extractedInsights = QuickDirectionAIService.ExtractedInsights()
+        extractedInsights = ApplicationQuickDirectionInsights()
         canGenerateResult = false
         ensureOpeningMessage()
     }

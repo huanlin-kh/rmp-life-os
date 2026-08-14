@@ -20,6 +20,11 @@ final class ApplicationCompositionRoot: ObservableObject {
     @Published private(set) var generation = 0
     @Published private(set) var failureReason: String?
 
+    let intentRouter: ApplicationIntentRouter
+    let problemArchiveStore: ProblemArchiveWorkspaceStore
+    let gameState: GameState
+    let preferences: UserDefaults
+
     private let makePlanningContext: PlanningContextFactory
     private let recoverPlanningContext: PlanningRecovery
     private var startupTask: Task<(PlanningCompositionContext?, Bool), Never>?
@@ -30,10 +35,23 @@ final class ApplicationCompositionRoot: ObservableObject {
         recoverPlanningContext: @escaping PlanningRecovery = { context in
             _ = await context.existingFlow.resumeLatest()
             return true
-        }
+        },
+        intentRouter: ApplicationIntentRouter = ApplicationAIComposition.intentRouter,
+        gameState: GameState? = nil,
+        preferences: UserDefaults = .standard,
+        problemArchiveStore: ProblemArchiveWorkspaceStore = ProblemArchiveWorkspaceStore(
+            repository: UserDefaultsProblemArchiveRepository()
+        )
     ) {
         self.makePlanningContext = makePlanningContext
         self.recoverPlanningContext = recoverPlanningContext
+        self.intentRouter = intentRouter
+        self.gameState = gameState ?? GameState()
+        self.preferences = preferences
+        self.problemArchiveStore = problemArchiveStore
+        intentRouter.attach(preferences: preferences)
+        intentRouter.attach(gameState: self.gameState)
+        intentRouter.attach(problemArchiveStore: problemArchiveStore)
     }
 
     static func live() -> ApplicationCompositionRoot {
@@ -44,8 +62,20 @@ final class ApplicationCompositionRoot: ObservableObject {
             recoverPlanningContext: { context in
                 await context.existingFlow.resumeLatest()
                 return true
-            }
+            },
+            intentRouter: ApplicationAIComposition.intentRouter
         )
+    }
+
+    static func resetStaleActionTabChromeFlagsOnColdLaunch(preferences: UserDefaults = .standard) {
+        preferences.set(false, forKey: "action_tab_suppress_tab_background_v1")
+        preferences.set(false, forKey: "action_tab_suppress_global_chrome_v1")
+        preferences.set(false, forKey: "action_tab_focus_step_immersive_v1")
+        preferences.set(false, forKey: "action_tab_victory_settlement_v1")
+    }
+
+    static func shouldPresentStarterGuideOnLaunch(preferences: UserDefaults = .standard) -> Bool {
+        !preferences.bool(forKey: "hasSeenStarterGuideV3")
     }
 
     func start() async {

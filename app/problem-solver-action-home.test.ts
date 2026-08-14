@@ -70,21 +70,21 @@ describe("problem solver action home", () => {
     expect(archive).toContain("struct ProblemArchiveWorkspacePage: View");
   });
 
-  it("makes every visible workbench control mutate live state", () => {
+  it("routes every visible workbench mutation through the application intent boundary", () => {
     const archive = existsSync(archiveViewPath)
       ? readFileSync(archiveViewPath, "utf8")
       : "";
     const model = readFileSync(archiveModelPath, "utf8");
 
-    expect(archive).toContain("@StateObject private var store: ProblemArchiveWorkspaceStore");
-    expect(archive).toContain("store.toggleGroup(");
-    expect(archive).toContain("store.selectWorkspace(");
-    expect(archive).toContain("store.selectLayout(");
-    expect(archive).toContain("store.createModule(");
-    expect(archive).toContain("store.updateModule(");
-    expect(archive).toContain("store.duplicateModule(");
-    expect(archive).toContain("store.deleteModule(");
-    expect(archive).toContain(".onMove(");
+    expect(archive).not.toContain("@EnvironmentObject private var store: ProblemArchiveWorkspaceStore");
+    expect(archive).toContain("@Environment(\\.applicationIntent) private var applicationIntent");
+    expect(archive).toContain("applicationIntent.problemArchiveViewState");
+    expect(archive).toContain("applicationIntent.deleteProblemArchiveModule(");
+    expect(archive).not.toMatch(
+      /store\.(?:toggleGroup|selectWorkspace|selectLayout|createModule|updateModule|duplicateModule|deleteModule|moveModule|moveModules)\s*\(/,
+    );
+    expect(archive).not.toContain("UserDefaultsProblemArchiveRepository(");
+    expect(archive).not.toContain("ProblemArchiveWorkspaceStore(repository:");
     expect(model).toContain("protocol ProblemArchiveRepository");
     expect(model).toContain("repository.save(next)");
   });
@@ -100,9 +100,9 @@ describe("problem solver action home", () => {
     );
     const groupSource = archive.slice(groupStart, groupEnd);
 
-    expect(groupSource).toContain("store.toggleGroup(group.id)");
+    expect(groupSource).toContain("applicationIntent.toggleProblemArchiveGroup(group.id)");
     expect(groupSource).not.toContain(
-      "store.selectWorkspace(group.landingWorkspaceID)",
+      "applicationIntent.selectProblemArchiveWorkspace(group.landingWorkspaceID)",
     );
   });
 
@@ -112,8 +112,8 @@ describe("problem solver action home", () => {
 
     expect(archive).toContain(".draggable(module.id.uuidString)");
     expect(archive).toContain(".dropDestination(for: String.self)");
-    expect(archive).toContain("store.moveModule(id: draggedID, before: module.id)");
-    expect(archive).toContain("store.moveModule(id: draggedID, after: module.id)");
+    expect(archive).toContain("applicationIntent.moveProblemArchiveModule(id: id, before: targetID)");
+    expect(archive).toContain("applicationIntent.moveProblemArchiveModule(id: id, after: targetID)");
     expect(archive).toContain("location.y >= 44");
     expect(model).toContain("func moveModule(id: UUID, before targetID: UUID)");
     expect(model).toContain("func moveModule(id: UUID, after targetID: UUID)");

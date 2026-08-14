@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life/contracts/swiftui-intent/v1.json",
+  "title": "SwiftUIIntent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "requestId", "operation", "target", "actorReference",
+    "correlationId", "subjectId", "expectedVersion", "humanConfirmed", "payload"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "requestId": { "type": "string", "minLength": 1 },
+    "operation": { "enum": ["start", "submit", "confirm", "retry", "cancel", "resume", "delete"] },
+    "target": { "enum": ["planning", "goal_research", "diagnosis", "position", "result_clarification", "sop", "expedition", "action", "evidence", "problem_archive", "membership", "ui_recovery"] },
+    "actorReference": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "subjectId": { "type": ["string", "null"], "minLength": 1 },
+    "expectedVersion": { "type": ["integer", "null"], "minimum": 0 },
+    "humanConfirmed": { "type": "boolean" },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": {
+        "action": { "enum": ["start", "submit", "confirm", "retry", "cancel", "resume", "delete"] },
+        "source": { "type": ["string", "null"], "maxLength": 512 },
+        "identifier": { "type": ["string", "null"], "maxLength": 512 },
+        "value": { "type": ["string", "number", "boolean", "null"] },
+        "secondaryValue": { "type": ["string", "number", "boolean", "null"] },
+        "encodedValue": { "type": ["string", "null"], "maxLength": 512 }
+      }
+    }
+  },
+  "allOf": [{
+    "if": { "properties": { "operation": { "enum": ["confirm", "delete"] } } },
+    "then": { "properties": { "humanConfirmed": { "const": true } } }
+  }]
+}
