@@ -114,8 +114,8 @@
     "phase": "Phase0",
     "authorizationStatus": "frozen",
     "authority": "Human Approved",
-    "activeGate": "no_authorized_successor",
-    "allowedStep": "NO_AUTHORIZED_SUCCESSOR (MVP-T13 and Phase 0.5 not authorized; M7 locked)",
+    "activeGate": "mvp_t13_application_view_state_safe_error_mapping",
+    "allowedStep": "MVP-T13 Application ViewState and Safe Error Mapping only",
     "phase0Status": "complete_frozen_green",
     "gate1": {
       "id": "Gate1",
@@ -211,7 +211,8 @@
       "mvpT12DecisionRecord": "docs/EngineeringFoundation/MVP-T12-Result-Human-Acceptance-Decision-Record.md",
       "mvpT12CandidateSha": "9129e7a0ba9b9056101838131011152841b611d3",
       "mvpT12CandidateTree": "ba373741245d3e0f0fd0fd278b082ca7df5a932f",
-      "mvpT13": "not_authorized",
+      "mvpT13": "authorized_not_started",
+      "mvpT14": "not_authorized",
       "mvpT01Evidence": "docs/EngineeringFoundation/MVP-T01-Current-Construction-State-Report.md",
       "mvpT01ThreeLayerMatrix": "docs/EngineeringFoundation/MVP-T01-Three-Layer-Asset-Matrix.md",
       "mvpT01WorkspaceOwnershipMatrix": "docs/EngineeringFoundation/MVP-T01-Workspace-Ownership-Matrix.md",
@@ -224,7 +225,7 @@
       "formalPromotionSha": "40c68103aec060ba02e3aa1165789d853a071f91",
       "formalPromotionTree": "0678acb6a0c9394c3663fadecc6008a011795936",
       "formalPromotionDecision": "option_a_human_accepted",
-      "successorPolicy": "no_authorized_successor_no_mvp_t13_phase05_or_m7"
+      "successorPolicy": "mvp_t13_only_no_mvp_t14_phase05_or_m7"
     },
     "governanceCorrection": {
       "exceptionRule": "human_approved",
@@ -423,6 +424,26 @@
       "humanDecisionRecord": "docs/EngineeringFoundation/MVP-T12-Result-Human-Acceptance-Decision-Record.md",
       "phase05": "not_authorized",
       "mvpT13": "not_authorized",
+      "m7": "locked"
+    },
+    "applicationViewStateSafeErrorMapping": {
+      "id": "MVP-T13-Application-ViewState-and-Safe-Error-Mapping",
+      "taskId": "MVP-T13",
+      "authorizationStatus": "authorized_not_started",
+      "implementationStatus": "not_started",
+      "taskCard": "docs/EngineeringFoundation/MVP-T13-Formal-Task-Card.md",
+      "taskPackage": "docs/EngineeringFoundation/MVP-T13-Task-Package.md",
+      "exactManifest": "docs/EngineeringFoundation/MVP-T13-Exact-Manifest.md",
+      "exactManifestPathCount": 58,
+      "frozenImpact": "docs/EngineeringFoundation/MVP-T13-Frozen-Impact-and-Exception-Analysis.md",
+      "validationRecoveryRollback": "docs/EngineeringFoundation/MVP-T13-Validation-Recovery-and-Rollback-Plan.md",
+      "governanceRequest": "docs/EngineeringFoundation/MVP-T13-Governance-Opening-Authorization-Request.md",
+      "humanAuthorization": "docs/EngineeringFoundation/MVP-T13-Governance-Opening-Human-Authorization-Record.md",
+      "governanceManifest": "docs/EngineeringFoundation/MVP-T13-Governance-Opening-Manifest.md",
+      "runtimeExceptionStatus": "fixed_not_applied",
+      "runtimeExceptionPathCount": 28,
+      "phase05": "not_authorized",
+      "mvpT14": "not_authorized",
       "m7": "locked"
     },
     "gate2Status": "complete_frozen",

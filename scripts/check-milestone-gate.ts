@@ -155,6 +155,8 @@ const MVP_T12_SWIFTUI_INTENT_UNIFIED_ENTRY_STEP =
   "MVP-T12 SwiftUI Intent Unified Entry only";
 const MVP_T12_NO_AUTHORIZED_SUCCESSOR_STEP =
   "NO_AUTHORIZED_SUCCESSOR (MVP-T13 and Phase 0.5 not authorized; M7 locked)";
+const MVP_T13_APPLICATION_VIEW_STATE_SAFE_ERROR_MAPPING_STEP =
+  "MVP-T13 Application ViewState and Safe Error Mapping only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -712,6 +714,31 @@ export function renderDashboard(
     );
   }
 
+  if (foundationNextAction === MVP_T13_APPLICATION_VIEW_STATE_SAFE_ERROR_MAPPING_STEP) {
+    lines.push(
+      "",
+      "## Phase 0 Closure",
+      "",
+      "- Current Construction Gate: MVP Governance",
+      "- Phase 0: COMPLETE / FROZEN / GREEN",
+      "- Gate 1–4: COMPLETE / FROZEN",
+      "- MVP-T01–T12: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE",
+      "- MVP-T12 Candidate SHA: 9129e7a0ba9b9056101838131011152841b611d3",
+      "- MVP-T12 Candidate Tree: ba373741245d3e0f0fd0fd278b082ca7df5a932f",
+      "- MVP-T12 Exact 76 Manifest: VERIFIED",
+      "- MVP-T12 Local Acceptance: 6/6 PASS",
+      "- MVP-T12 Phase 0.5 Four-Dimension Pre-Review: PASS",
+      "- MVP-T13: AUTHORIZED / NOT STARTED",
+      "- Exact 58 Construction Manifest: FIXED / NOT EXECUTED",
+      "- Runtime/Frozen Exceptions: Exact 28 FIXED / NOT APPLIED",
+      "- MVP-T14: NOT AUTHORIZED",
+      "- M7: LOCKED",
+      "- EF0-A4-B Production Activation: NOT AUTHORIZED",
+      "- Phase 0.5: NOT AUTHORIZED",
+      "- Phase 0.75: NOT AUTHORIZED",
+    );
+  }
+
   if (
     foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP ||
     foundationNextAction === MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
@@ -908,6 +935,7 @@ export function renderDashboard(
       && foundationNextAction !== MVP_T11_NO_AUTHORIZED_SUCCESSOR_STEP
       && foundationNextAction !== MVP_T12_SWIFTUI_INTENT_UNIFIED_ENTRY_STEP
       && foundationNextAction !== MVP_T12_NO_AUTHORIZED_SUCCESSOR_STEP
+      && foundationNextAction !== MVP_T13_APPLICATION_VIEW_STATE_SAFE_ERROR_MAPPING_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -1165,6 +1193,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isMvpT13GovernanceOpenRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: MVP_T13_APPLICATION_VIEW_STATE_SAFE_ERROR_MAPPING_STEP,
+      };
+    }
 
     if (isMvpT12HumanAcceptedRegistry(parsed, cwd)) {
       return {
@@ -1699,6 +1738,55 @@ function isMvpT12HumanAcceptedRegistry(value: unknown, cwd: string): boolean {
     intentEntry.validationEvidence, intentEntry.architectureReview,
     intentEntry.completionReport, intentEntry.resultRequest,
     intentEntry.humanDecisionRecord,
+  ]) {
+    if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
+  }
+  return true;
+}
+
+function isMvpT13GovernanceOpenRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  const delivery = state?.mvpDelivery as Record<string, unknown>;
+  const lifecycle = state?.applicationCompositionLifecycle as Record<string, unknown>;
+  const intentEntry = state?.swiftUIIntentUnifiedEntry as Record<string, unknown>;
+  const viewState = state?.applicationViewStateSafeErrorMapping as Record<string, unknown>;
+  if (
+    typeof state !== "object" || state === null || Array.isArray(state) ||
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof lifecycle !== "object" || lifecycle === null || Array.isArray(lifecycle) ||
+    typeof intentEntry !== "object" || intentEntry === null || Array.isArray(intentEntry) ||
+    typeof viewState !== "object" || viewState === null || Array.isArray(viewState) ||
+    state.authorizationStatus !== "frozen" ||
+    state.phase0Status !== "complete_frozen_green" ||
+    state.activeGate !== "mvp_t13_application_view_state_safe_error_mapping" ||
+    state.allowedStep !== MVP_T13_APPLICATION_VIEW_STATE_SAFE_ERROR_MAPPING_STEP ||
+    state.phase0FinalFreeze !== "frozen_human_approved" ||
+    delivery.mvpT12 !== "pass_human_accepted" ||
+    delivery.mvpT13 !== "authorized_not_started" ||
+    delivery.mvpT14 !== "not_authorized" ||
+    delivery.successorPolicy !== "mvp_t13_only_no_mvp_t14_phase05_or_m7" ||
+    lifecycle.implementationStatus !== "pass_human_accepted" ||
+    lifecycle.candidateSha !== "558e00bc3e83ac35e9fd98e70d107165712fed74" ||
+    intentEntry.implementationStatus !== "pass_human_accepted" ||
+    intentEntry.candidateSha !== "9129e7a0ba9b9056101838131011152841b611d3" ||
+    intentEntry.candidateTree !== "ba373741245d3e0f0fd0fd278b082ca7df5a932f" ||
+    viewState.taskId !== "MVP-T13" ||
+    viewState.authorizationStatus !== "authorized_not_started" ||
+    viewState.implementationStatus !== "not_started" ||
+    viewState.exactManifestPathCount !== 58 ||
+    viewState.runtimeExceptionStatus !== "fixed_not_applied" ||
+    viewState.runtimeExceptionPathCount !== 28 ||
+    viewState.phase05 !== "not_authorized" ||
+    viewState.mvpT14 !== "not_authorized" ||
+    viewState.m7 !== "locked"
+  ) return false;
+  for (const path of [
+    viewState.taskCard, viewState.taskPackage, viewState.exactManifest,
+    viewState.frozenImpact, viewState.validationRecoveryRollback,
+    viewState.governanceRequest, viewState.humanAuthorization,
+    viewState.governanceManifest,
   ]) {
     if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
   }

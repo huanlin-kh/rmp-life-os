@@ -627,14 +627,15 @@ describe("Planning SwiftData cutover source audit", () => {
 
     const allowedNextStep = dashboard.match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1].trim();
     expect(allowedNextStep).toBe(
-      "- NO_AUTHORIZED_SUCCESSOR (MVP-T13 and Phase 0.5 not authorized; M7 locked)",
+      "- MVP-T13 Application ViewState and Safe Error Mapping only",
     );
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
     expect(dashboard).toContain("- MVP-T01–T12: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
     expect(dashboard).toContain("- MVP-T12 Exact 76 Manifest: VERIFIED");
-    expect(dashboard).toContain("- MVP-T13: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T13: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T14: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
   });
 });
