@@ -31,12 +31,13 @@
 - Current Construction Gate: MVP Governance
 - Phase 0: COMPLETE / FROZEN / GREEN
 - Gate 1–4: COMPLETE / FROZEN
-- MVP-T01–T11: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
-- MVP-T11 Candidate SHA: 558e00bc3e83ac35e9fd98e70d107165712fed74
-- MVP-T12: AUTHORIZED / NOT STARTED
+- MVP-T01–T12: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
+- MVP-T12 Candidate SHA: 9129e7a0ba9b9056101838131011152841b611d3
+- MVP-T12 Candidate Tree: ba373741245d3e0f0fd0fd278b082ca7df5a932f
+- MVP-T12 Exact 76 Manifest: VERIFIED
+- MVP-T12 Local Acceptance: 6/6 PASS
+- MVP-T12 Phase 0.5 Four-Dimension Pre-Review: PASS
 - MVP-T13: NOT AUTHORIZED
-- Exact 55 Construction Manifest: FIXED / NOT EXECUTED
-- Runtime/Frozen Exceptions: 19 FIXED / NOT APPLIED
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0.5: NOT AUTHORIZED
@@ -54,7 +55,7 @@
 
 ## Allowed Next Step
 
-- MVP-T12 SwiftUI Intent Unified Entry only
+- NO_AUTHORIZED_SUCCESSOR (MVP-T13 and Phase 0.5 not authorized; M7 locked)
 
 ## Forbidden
 
