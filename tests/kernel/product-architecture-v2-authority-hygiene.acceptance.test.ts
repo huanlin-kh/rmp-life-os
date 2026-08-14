@@ -79,16 +79,17 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       .split("\n")
       .filter(Boolean);
     expect(dashboardAllowedSteps).toEqual([
-      "- MVP-T13 Application ViewState and Safe Error Mapping only",
+      "- NO_AUTHORIZED_SUCCESSOR (MVP-T14 and Phase 0.5 not authorized; M7 locked)",
     ]);
     expect(dashboardAllowedSteps).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only",
     );
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
-    expect(dashboard).toContain("- MVP-T01–T12: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
+    expect(dashboard).toContain("- MVP-T01–T13: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- MVP-T12 Exact 76 Manifest: VERIFIED");
     expect(dashboard).toContain("- MVP-T12 Local Acceptance: 6/6 PASS");
-    expect(dashboard).toContain("- MVP-T13: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T13 Exact 60 Manifest: VERIFIED");
+    expect(dashboard).toContain("- MVP-T13: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T14: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");

@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "MVP-T13 Application ViewState and Safe Error Mapping only";
+  "NO_AUTHORIZED_SUCCESSOR (MVP-T14 and Phase 0.5 not authorized; M7 locked)";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -105,9 +105,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       mvpT10: "pass_human_accepted",
       mvpT11: "pass_human_accepted",
       mvpT12: "pass_human_accepted",
-      mvpT13: "authorized_not_started",
+      mvpT13: "pass_human_accepted",
       mvpT14: "not_authorized",
-      successorPolicy: "mvp_t13_only_no_mvp_t14_phase05_or_m7",
+      successorPolicy: "no_authorized_successor_no_mvp_t14_phase05_or_m7",
     });
     expect(registry.phase0Closure.governanceCorrection).toEqual({
       exceptionRule: "human_approved",
@@ -154,14 +154,18 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
         "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-AI-Boundary-Formal-Branch-Promotion-Result-Human-Acceptance-Request.md",
       manifestRecord: exact32Manifest,
     });
-    expect(registry.phase0Closure.activeGate).toBe("mvp_t13_application_view_state_safe_error_mapping");
+    expect(registry.phase0Closure.activeGate).toBe("no_authorized_successor");
     expect(registry.phase0Closure.applicationViewStateSafeErrorMapping).toMatchObject({
       taskId: "MVP-T13",
-      authorizationStatus: "authorized_not_started",
-      implementationStatus: "not_started",
-      exactManifestPathCount: 58,
-      runtimeExceptionStatus: "fixed_not_applied",
+      authorizationStatus: "human_accepted",
+      implementationStatus: "pass_human_accepted",
+      exactManifestPathCount: 60,
+      runtimeExceptionStatus: "applied_verified",
       runtimeExceptionPathCount: 28,
+      candidateSha: "11ed99d82038917bea554b5dd4506234ce516037",
+      candidateTree: "d648a7a43b0b704e23a38bd93a28265c5da573a4",
+      localAcceptance: "pass_6_of_6",
+      phase05FourDimensionPreReview: "pass_96_95_96_95",
       phase05: "not_authorized",
       mvpT14: "not_authorized",
       m7: "locked",
@@ -175,6 +179,12 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       registry.phase0Closure.applicationViewStateSafeErrorMapping.governanceRequest,
       registry.phase0Closure.applicationViewStateSafeErrorMapping.humanAuthorization,
       registry.phase0Closure.applicationViewStateSafeErrorMapping.governanceManifest,
+      registry.phase0Closure.applicationViewStateSafeErrorMapping.validationEvidence,
+      registry.phase0Closure.applicationViewStateSafeErrorMapping.architectureReview,
+      registry.phase0Closure.applicationViewStateSafeErrorMapping.completionReport,
+      registry.phase0Closure.applicationViewStateSafeErrorMapping.resultRequest,
+      registry.phase0Closure.applicationViewStateSafeErrorMapping.humanDecisionRecord,
+      registry.phase0Closure.applicationViewStateSafeErrorMapping.governanceSynchronizationManifest,
     ]) {
       expect(path).toBeTypeOf("string");
       expect(read(path)).not.toHaveLength(0);
@@ -200,9 +210,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     }
     expect(dashboard).toContain(`## Allowed Next Step\n\n- ${allowedStep}`);
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
-    expect(dashboard).toContain("- MVP-T01–T12: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
-    expect(dashboard).toContain("- MVP-T12 Exact 76 Manifest: VERIFIED");
-    expect(dashboard).toContain("- MVP-T13: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T01–T13: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
+    expect(dashboard).toContain("- MVP-T13 Exact 60 Manifest: VERIFIED");
+    expect(dashboard).toContain("- MVP-T13: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T14: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");

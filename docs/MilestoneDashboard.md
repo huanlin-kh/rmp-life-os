@@ -31,15 +31,18 @@
 - Current Construction Gate: MVP Governance
 - Phase 0: COMPLETE / FROZEN / GREEN
 - Gate 1–4: COMPLETE / FROZEN
-- MVP-T01–T12: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
+- MVP-T01–T13: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
 - MVP-T12 Candidate SHA: 9129e7a0ba9b9056101838131011152841b611d3
 - MVP-T12 Candidate Tree: ba373741245d3e0f0fd0fd278b082ca7df5a932f
 - MVP-T12 Exact 76 Manifest: VERIFIED
 - MVP-T12 Local Acceptance: 6/6 PASS
 - MVP-T12 Phase 0.5 Four-Dimension Pre-Review: PASS
-- MVP-T13: AUTHORIZED / NOT STARTED
-- Exact 58 Construction Manifest: FIXED / NOT EXECUTED
-- Runtime/Frozen Exceptions: Exact 28 FIXED / NOT APPLIED
+- MVP-T13 Candidate SHA: 11ed99d82038917bea554b5dd4506234ce516037
+- MVP-T13 Candidate Tree: d648a7a43b0b704e23a38bd93a28265c5da573a4
+- MVP-T13 Exact 60 Manifest: VERIFIED
+- MVP-T13 Local Acceptance: 6/6 PASS
+- MVP-T13 Phase 0.5 Four-Dimension Pre-Review: PASS
+- MVP-T13: PASS / HUMAN ACCEPTED
 - MVP-T14: NOT AUTHORIZED
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
@@ -58,7 +61,7 @@
 
 ## Allowed Next Step
 
-- MVP-T13 Application ViewState and Safe Error Mapping only
+- NO_AUTHORIZED_SUCCESSOR (MVP-T14 and Phase 0.5 not authorized; M7 locked)
 
 ## Forbidden
 
