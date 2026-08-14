@@ -151,6 +151,8 @@ const MVP_T10_SCOPE_REUSE_BASELINE_FREEZE_STEP =
 const MVP_T11_APPLICATION_COMPOSITION_LIFECYCLE_STEP =
   "MVP-T11 Application Composition Production Lifecycle only";
 const MVP_T11_NO_AUTHORIZED_SUCCESSOR_STEP = "NO_AUTHORIZED_SUCCESSOR";
+const MVP_T12_SWIFTUI_INTENT_UNIFIED_ENTRY_STEP =
+  "MVP-T12 SwiftUI Intent Unified Entry only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -665,6 +667,27 @@ export function renderDashboard(
     );
   }
 
+  if (foundationNextAction === MVP_T12_SWIFTUI_INTENT_UNIFIED_ENTRY_STEP) {
+    lines.push(
+      "",
+      "## Phase 0 Closure",
+      "",
+      "- Current Construction Gate: MVP Governance",
+      "- Phase 0: COMPLETE / FROZEN / GREEN",
+      "- Gate 1–4: COMPLETE / FROZEN",
+      "- MVP-T01–T11: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE",
+      "- MVP-T11 Candidate SHA: 558e00bc3e83ac35e9fd98e70d107165712fed74",
+      "- MVP-T12: AUTHORIZED / NOT STARTED",
+      "- MVP-T13: NOT AUTHORIZED",
+      "- Exact 55 Construction Manifest: FIXED / NOT EXECUTED",
+      "- Runtime/Frozen Exceptions: 19 FIXED / NOT APPLIED",
+      "- M7: LOCKED",
+      "- EF0-A4-B Production Activation: NOT AUTHORIZED",
+      "- Phase 0.5: NOT AUTHORIZED",
+      "- Phase 0.75: NOT AUTHORIZED",
+    );
+  }
+
   if (
     foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP ||
     foundationNextAction === MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
@@ -859,6 +882,7 @@ export function renderDashboard(
       && foundationNextAction !== MVP_T10_SCOPE_REUSE_BASELINE_FREEZE_STEP
       && foundationNextAction !== MVP_T11_APPLICATION_COMPOSITION_LIFECYCLE_STEP
       && foundationNextAction !== MVP_T11_NO_AUTHORIZED_SUCCESSOR_STEP
+      && foundationNextAction !== MVP_T12_SWIFTUI_INTENT_UNIFIED_ENTRY_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -1116,6 +1140,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isMvpT12GovernanceOpenRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: MVP_T12_SWIFTUI_INTENT_UNIFIED_ENTRY_STEP,
+      };
+    }
 
     if (isMvpT11HumanAcceptedRegistry(parsed, cwd)) {
       return {
@@ -1537,6 +1572,49 @@ function isMvpT11HumanAcceptedRegistry(value: unknown, cwd: string): boolean {
     lifecycle.taskCard, lifecycle.taskPackage, lifecycle.exactManifest,
     lifecycle.validationEvidence, lifecycle.architectureReview,
     lifecycle.completionReport, lifecycle.resultRequest, lifecycle.humanDecisionRecord,
+  ]) {
+    if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
+  }
+  return true;
+}
+
+function isMvpT12GovernanceOpenRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  const delivery = state?.mvpDelivery as Record<string, unknown>;
+  const lifecycle = state?.applicationCompositionLifecycle as Record<string, unknown>;
+  const intentEntry = state?.swiftUIIntentUnifiedEntry as Record<string, unknown>;
+  if (
+    typeof state !== "object" || state === null || Array.isArray(state) ||
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof lifecycle !== "object" || lifecycle === null || Array.isArray(lifecycle) ||
+    typeof intentEntry !== "object" || intentEntry === null || Array.isArray(intentEntry) ||
+    state.authorizationStatus !== "frozen" ||
+    state.phase0Status !== "complete_frozen_green" ||
+    state.activeGate !== "mvp_t12_swiftui_intent_unified_entry" ||
+    state.allowedStep !== MVP_T12_SWIFTUI_INTENT_UNIFIED_ENTRY_STEP ||
+    state.phase0FinalFreeze !== "frozen_human_approved" ||
+    delivery.mvpT11 !== "pass_human_accepted" ||
+    delivery.mvpT12 !== "authorized_not_started" ||
+    delivery.mvpT13 !== "not_authorized" ||
+    delivery.successorPolicy !== "mvp_t12_only_no_mvp_t13_phase05_or_m7" ||
+    lifecycle.implementationStatus !== "pass_human_accepted" ||
+    lifecycle.candidateSha !== "558e00bc3e83ac35e9fd98e70d107165712fed74" ||
+    intentEntry.taskId !== "MVP-T12" ||
+    intentEntry.authorizationStatus !== "authorized_not_started" ||
+    intentEntry.implementationStatus !== "not_started" ||
+    intentEntry.exactManifestPathCount !== 55 ||
+    intentEntry.runtimeExceptionStatus !== "fixed_not_applied" ||
+    intentEntry.runtimeExceptionPathCount !== 19 ||
+    intentEntry.phase05 !== "not_authorized" ||
+    intentEntry.mvpT13 !== "not_authorized" ||
+    intentEntry.m7 !== "locked"
+  ) return false;
+  for (const path of [
+    intentEntry.taskCard, intentEntry.taskPackage, intentEntry.exactManifest,
+    intentEntry.frozenImpact, intentEntry.validationRecoveryRollback,
+    intentEntry.governanceRequest, intentEntry.humanAuthorization,
   ]) {
     if (typeof path !== "string" || !existsSync(join(cwd, path))) return false;
   }

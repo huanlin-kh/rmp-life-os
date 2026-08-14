@@ -661,13 +661,14 @@ describe("Planning SwiftData cutover source audit", () => {
 
     const allowedNextStep = dashboard.match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1].trim();
     expect(allowedNextStep).toBe(
-      "- NO_AUTHORIZED_SUCCESSOR",
+      "- MVP-T12 SwiftUI Intent Unified Entry only",
     );
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
     expect(dashboard).toContain("- MVP-T01–T11: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
-    expect(dashboard).toContain("- MVP-T12: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T12: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T13: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
   });
 });

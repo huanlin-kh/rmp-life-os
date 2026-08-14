@@ -756,7 +756,7 @@ describe("Milestone Gate Checker", () => {
     );
   });
 
-  test("records MVP-T11 Human Acceptance without opening a successor", () => {
+  test("opens MVP-T12 governance without executing construction", () => {
     const root = process.cwd();
     const result = checkMilestoneGate("M7", {
       cwd: root,
@@ -765,16 +765,17 @@ describe("Milestone Gate Checker", () => {
     });
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
 
-    expect(result.foundationNextAction).toBe("NO_AUTHORIZED_SUCCESSOR");
+    expect(result.foundationNextAction).toBe("MVP-T12 SwiftUI Intent Unified Entry only");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- MVP-T01–T11: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
-    expect(dashboard).toContain("- MVP-T12: NOT AUTHORIZED");
-    expect(dashboard).toContain("- MVP-T11 Exact 27 Manifest: VERIFIED");
-    expect(dashboard).toContain("- MVP-T11 Local Acceptance: 6/6 PASS");
+    expect(dashboard).toContain("- MVP-T12: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T13: NOT AUTHORIZED");
+    expect(dashboard).toContain("- Exact 55 Construction Manifest: FIXED / NOT EXECUTED");
+    expect(dashboard).toContain("- Runtime/Frozen Exceptions: 19 FIXED / NOT APPLIED");
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- NO_AUTHORIZED_SUCCESSOR",
+      "## Allowed Next Step\n\n- MVP-T12 SwiftUI Intent Unified Entry only",
     );
   });
 });
