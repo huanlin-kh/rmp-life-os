@@ -247,6 +247,7 @@ struct ActionGameViewState {
 /// delegates to existing Application boundaries without exposing their concrete types.
 @MainActor
 final class ApplicationIntentRouter: ObservableObject {
+    let operationViewState: ApplicationIntentViewState
     @Published private(set) var streamingText = ""
     @Published private(set) var isStreaming = false
     @Published private(set) var problemArchiveViewState = ProblemArchiveApplicationViewState.empty
@@ -287,6 +288,7 @@ final class ApplicationIntentRouter: ObservableObject {
         applicationAI: ApplicationAICapability
     ) {
         self.session = session
+        self.operationViewState = session.viewState
         self.applicationAI = applicationAI
         let cognitionAuthority = CognitionViewModel()
         self.cognitionAuthority = cognitionAuthority
@@ -297,11 +299,21 @@ final class ApplicationIntentRouter: ObservableObject {
         applicationAI.$streamingText.assign(to: &$streamingText)
         applicationAI.$isStreaming.assign(to: &$isStreaming)
         expeditionSemanticAuthority.$snapshot.assign(to: &$expeditionSemanticState)
+        operationViewState.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &authorityObservers)
         cognitionAuthority.objectWillChange
             .sink { [weak self] _ in
                 Task { @MainActor in self?.cognitionTacticsRevision &+= 1 }
             }
             .store(in: &authorityObservers)
+    }
+
+    /// Converts an internal failure to the single safe Application presentation surface.
+    /// Views may render this copy but never receive infrastructure diagnostics.
+    func safeErrorMessage(for error: Error) -> String {
+        operationViewState.fail(error)
+        return operationViewState.errorMessage ?? ApplicationSafeErrorMapper.message(for: error)
     }
 
     func attach(problemArchiveStore: ProblemArchiveWorkspaceStore) {

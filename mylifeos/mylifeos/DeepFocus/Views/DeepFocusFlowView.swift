@@ -136,7 +136,7 @@ struct DeepFocusFlowView: View {
             Text(viewModel.actionReport)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.white.opacity(0.76))
-            if let message = viewModel.errorMessage {
+            if let message = viewModel.safeErrorMessage {
                 Text(message).font(.footnote).foregroundStyle(.orange)
             }
             Button("收下奖励", action: onClose)
@@ -166,7 +166,7 @@ struct DeepFocusFlowView: View {
 
     @ViewBuilder
     private var errorText: some View {
-        if let message = viewModel.errorMessage {
+        if let message = viewModel.safeErrorMessage {
             Text(message)
                 .font(.footnote)
                 .foregroundStyle(.orange)

@@ -200,3 +200,13 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
     );
   });
 });
+
+describe("MVP-T13 AI error presentation exception", () => {
+  it("does not expose provider, prompt or raw model diagnostics to SwiftUI", () => {
+    const mapper = read("mylifeos/mylifeos/Application/Intent/ApplicationSafeErrorMapper.swift");
+    const contract = read("mylifeos/mylifeos/Application/Intent/ApplicationViewStateContract.swift");
+    expect(mapper).not.toContain("localizedDescription");
+    expect(contract).not.toMatch(/prompt|provider|modelResponse|rawResponse/i);
+    expect(contract).not.toMatch(/humanDecision|versionCommit/i);
+  });
+});

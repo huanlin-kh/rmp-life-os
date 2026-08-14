@@ -423,7 +423,7 @@ struct TerritoryPlanningAIChatPage: View {
                     applyTurn(turn, recoveryDepth: 0, fallbackPriorResult: priorResult)
                 case .failure(let error):
                     isSending = false
-                    errorText = error.userMessage
+                    errorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
                 }
             }
         }

@@ -122,6 +122,7 @@ struct InsightPageContent: View {
     var body: some View {
         let s = IP.s(UIScreen.main.bounds.width)
         flowRootLifecycle(scale: s)
+            .accessibilityValue(applicationIntent.operationViewState.state.presentationLabel)
     }
 
     @ViewBuilder

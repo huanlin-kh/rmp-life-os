@@ -70,6 +70,7 @@ private struct TPBGPressStyle: ButtonStyle {
 // MARK: - Page
 
 struct TerritoryPlanningBlueprintGeneratingPage: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     let onGenerate: () async throws -> BlueprintPlanGenerationResult
     let onContinue: (TerritoryPlanningBlueprintPreview, String?) -> Void
 
@@ -387,7 +388,7 @@ struct TerritoryPlanningBlueprintGeneratingPage: View {
             let result = try await onGenerate()
             generatedResult = result
         } catch {
-            generationError = error.localizedDescription
+            generationError = applicationIntent.safeErrorMessage(for: error)
             markGenerationComplete()
         }
     }

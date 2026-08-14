@@ -450,7 +450,7 @@ struct TerritoryPlanningResultClarificationDeepPage: View {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
             }
         } catch {
-            errorText = error.localizedDescription
+            errorText = applicationIntent.safeErrorMessage(for: error)
             inputFocused = true
         }
 
@@ -472,7 +472,7 @@ struct TerritoryPlanningResultClarificationDeepPage: View {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } catch {
             phase = .chatting
-            errorText = error.localizedDescription
+            errorText = applicationIntent.safeErrorMessage(for: error)
         }
     }
 

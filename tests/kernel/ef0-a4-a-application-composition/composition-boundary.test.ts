@@ -23,6 +23,8 @@ const t11CompositionExceptionPaths = [
   "mylifeos/mylifeos/Application/Planning/PlanningApplicationComposition.swift",
   "mylifeos/mylifeos/Views/PlanningMockFlow/PlanningMockFlowContainer.swift",
 ];
+const t13SafeErrorMappingExceptionPath =
+  "mylifeos/mylifeos/Views/StarterGuidePage.swift";
 const removedNoOpProjection = `
 @MainActor
 protocol ExpeditionBlueprintAuthoritativeProjectionPublishing {
@@ -117,7 +119,23 @@ describe("EF0-A4-A application composition boundary", () => {
       ...t07AuditExceptionPaths,
       ...t11CompositionExceptionPaths,
       persistenceExceptionPath,
+      t13SafeErrorMappingExceptionPath,
     ].sort());
+
+    const baselineStarterGuide = execFileSync(
+      "git",
+      ["show", `${ef0A3Baseline}:${t13SafeErrorMappingExceptionPath}`],
+      { cwd: repoRoot, encoding: "utf8" },
+    );
+    const rawFailureMapping =
+      "failGoalReadiness(error.localizedDescription, requestID: requestID)";
+    const safeFailureMapping =
+      "failGoalReadiness(ApplicationSafeErrorMapper.message(for: error), requestID: requestID)";
+    expect(baselineStarterGuide.split(rawFailureMapping)).toHaveLength(6);
+    expect(read(t13SafeErrorMappingExceptionPath).split(safeFailureMapping)).toHaveLength(6);
+    expect(read(t13SafeErrorMappingExceptionPath)).toBe(
+      baselineStarterGuide.replaceAll(rawFailureMapping, safeFailureMapping),
+    );
 
     const baselineException = execFileSync(
       "git", ["show", `${ef0A3Baseline}:${persistenceExceptionPath}`],

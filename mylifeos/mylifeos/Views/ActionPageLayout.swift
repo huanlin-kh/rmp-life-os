@@ -5070,7 +5070,7 @@ struct ActionPageContent: View {
         } catch {
             await MainActor.run {
                 focusDifficultyCoachMessages.append(
-                    DifficultCoachChatMessage(role: .assistant, content: "（请求失败）\(error.localizedDescription)")
+                    DifficultCoachChatMessage(role: .assistant, content: applicationIntent.safeErrorMessage(for: error))
                 )
                 persistFocusCoachMessages(taskId: taskId)
             }
@@ -5116,7 +5116,7 @@ struct ActionPageContent: View {
                 }
             } catch {
                 await MainActor.run {
-                    focusDifficultyConvertError = error.localizedDescription
+                    focusDifficultyConvertError = applicationIntent.safeErrorMessage(for: error)
                     focusDifficultyIsConverting = false
                 }
             }
@@ -12499,7 +12499,7 @@ private struct ActionSOPAssistPage: View {
             }
             persistAssistDraft()
         } catch {
-            genError = error.localizedDescription
+            genError = applicationIntent.safeErrorMessage(for: error)
             stages = []
             stageIDs = []
             steps = []
@@ -12554,7 +12554,7 @@ private struct ActionSOPAssistPage: View {
                 }
             } catch {
                 await MainActor.run {
-                    coachConvertError = error.localizedDescription
+                    coachConvertError = applicationIntent.safeErrorMessage(for: error)
                     isConvertingCoachSteps = false
                 }
             }
@@ -12667,7 +12667,7 @@ private struct ActionSOPAssistPage: View {
             )
         } catch {
             coachMessages.append(
-                DifficultCoachChatMessage(role: .assistant, content: "（请求失败）\(error.localizedDescription)")
+                DifficultCoachChatMessage(role: .assistant, content: applicationIntent.safeErrorMessage(for: error))
             )
         }
     }
@@ -14746,10 +14746,10 @@ private struct ActionPromotionChallengePage: View {
                             showingExifWarning = true
                             return
                         }
-                        genericCaptureMessage = err.localizedDescription
+                        genericCaptureMessage = applicationIntent.safeErrorMessage(for: err)
                         genericCaptureAlert = true
                     case .failure(let err):
-                        genericCaptureMessage = err.localizedDescription
+                        genericCaptureMessage = applicationIntent.safeErrorMessage(for: err)
                         genericCaptureAlert = true
                     }
                 }
@@ -14792,7 +14792,7 @@ private struct ActionPromotionChallengePage: View {
             proofUploaded = true
             promotionProofToken = artifact.token
         } catch {
-            genericCaptureMessage = error.localizedDescription
+            genericCaptureMessage = applicationIntent.safeErrorMessage(for: error)
             genericCaptureAlert = true
         }
     }

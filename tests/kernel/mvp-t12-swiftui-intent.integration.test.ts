@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ApplicationIntentHandler } from "../../src/core/swiftui-intent-boundary/handler";
 import { ApplicationIntentSession } from "../../src/core/swiftui-intent-boundary/session";
 import type { SwiftUIIntentOperation } from "../../src/core/swiftui-intent-contract/types";
+import { canTransitionApplicationViewState } from "../../src/core/application-view-state-contract/state-machine";
 
 const base = (operation: SwiftUIIntentOperation, requestId: string, humanConfirmed = false) => ({
   schemaVersion: "1.0.0" as const,
@@ -14,6 +15,15 @@ const base = (operation: SwiftUIIntentOperation, requestId: string, humanConfirm
   expectedVersion: 1,
   humanConfirmed,
   payload: { action: operation },
+});
+
+describe("MVP-T13 recovery remains on the T12 Intent vocabulary", () => {
+  it("permits explicit retry/cancel/resume edges but blocks direct failure-to-success", () => {
+    expect(canTransitionApplicationViewState("recoverableFailure", "retrying")).toBe(true);
+    expect(canTransitionApplicationViewState("recoverableFailure", "cancelled")).toBe(true);
+    expect(canTransitionApplicationViewState("blockingFailure", "loading")).toBe(true);
+    expect(canTransitionApplicationViewState("recoverableFailure", "success")).toBe(false);
+  });
 });
 
 describe("MVP-T12 unified intent lifecycle", () => {

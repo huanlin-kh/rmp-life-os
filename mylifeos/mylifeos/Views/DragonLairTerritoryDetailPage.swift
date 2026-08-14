@@ -1843,7 +1843,7 @@ private struct LevelDesignChatSheet: View {
             applicationAIErrorText = ""
             reply = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             readinessHint = error.userMessage
             return
         }
@@ -1886,7 +1886,7 @@ private struct LevelDesignChatSheet: View {
             applicationAIErrorText = ""
             await MainActor.run { onGenerate(levels) }
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             readinessHint = error.userMessage
         }
     }
@@ -1979,7 +1979,7 @@ private struct TerritoryPlanningChatSheet: View {
             applicationAIErrorText = ""
             reply = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         let processed = applicationIntent.summarizeStrategicDiagnosisIfNeeded(reply)
@@ -2005,7 +2005,7 @@ private struct TerritoryPlanningChatSheet: View {
             applicationAIErrorText = ""
             result = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         _ = await applicationIntent.updateExpeditionPlan(

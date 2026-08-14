@@ -926,7 +926,7 @@ private struct SOPChatSheet: View {
                                             applicationAIErrorText = ""
                                         case .failure(let error):
                                             committed = false
-                                            applicationAIErrorText = error.userMessage
+                                            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
                                         }
                                     }
                                 } label: {

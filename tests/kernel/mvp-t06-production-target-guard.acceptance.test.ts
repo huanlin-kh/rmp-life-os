@@ -36,3 +36,12 @@ describe("MVP-T06 production target guard", () => {
     expect(source.match(/\bLegacyStarterGuidePage\b/g)).toHaveLength(1);
   });
 });
+
+describe("MVP-T13 production ViewState guard", () => {
+  test("keeps safe ViewState behind the existing Application router", () => {
+    const router = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift", "utf8");
+    const state = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentViewState.swift", "utf8");
+    expect(router).toContain("operationViewState");
+    expect(state).not.toMatch(/UserDefaults\.standard|ModelContext\(|Repository\(/);
+  });
+});

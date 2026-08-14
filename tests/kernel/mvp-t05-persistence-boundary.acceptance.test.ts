@@ -226,6 +226,14 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
   });
 });
 
+describe("MVP-T13 persistence exception", () => {
+  it("maps persistence failures without creating a second persistence authority", () => {
+    const mapper = readFileSync(join(root, "mylifeos/mylifeos/Application/Intent/ApplicationSafeErrorMapper.swift"), "utf8");
+    expect(mapper).toContain(".dataUnavailable");
+    expect(mapper).not.toMatch(/UserDefaults\.standard|ModelContext\(|Repository\(/);
+  });
+});
+
 describe("MVP-T12 persistence exception", () => {
   it("moves Problem Archive construction and confirmed deletion behind the Application entry", () => {
     const view = readFileSync(join(root, "mylifeos/mylifeos/Views/ProblemArchiveWorkspacePage.swift"), "utf8");

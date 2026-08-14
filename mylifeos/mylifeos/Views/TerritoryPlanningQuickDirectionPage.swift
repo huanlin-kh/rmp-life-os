@@ -522,7 +522,7 @@ struct TerritoryPlanningQuickDirectionPage: View {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
             }
         } catch {
-            errorText = error.localizedDescription
+            errorText = applicationIntent.safeErrorMessage(for: error)
             inputFocused = true
         }
 

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rmp.life/contracts/application-view-state/v1.json",
+  "title": "ApplicationViewState",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "status", "requestId", "correlationId", "outputReference", "error"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "status": { "enum": ["idle", "loading", "success", "empty", "recoverableFailure", "blockingFailure", "retrying", "cancelled"] },
+    "requestId": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+    "correlationId": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+    "outputReference": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+    "error": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "messageKey", "recoveryActions", "supportReference"],
+          "properties": {
+            "code": { "enum": ["invalid_request", "audit_unavailable", "duplicate_request", "operation_failed", "temporarily_unavailable", "permission_denied", "data_unavailable", "recovery_failed", "unknown"] },
+            "messageKey": { "type": "string", "pattern": "^application\\.[a-z0-9_.-]{1,96}$" },
+            "recoveryActions": { "type": "array", "uniqueItems": true, "items": { "enum": ["retry", "cancel", "resume"] } },
+            "supportReference": { "type": ["string", "null"], "pattern": "^[a-z0-9-]{6,48}$" }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "enum": ["recoverableFailure", "blockingFailure"] } } },
+      "then": { "properties": { "error": { "type": "object" } } },
+      "else": { "properties": { "error": { "type": "null" } } }
+    }
+  ]
+}

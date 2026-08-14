@@ -113,6 +113,7 @@ private struct TPBGDPressStyle: ButtonStyle {
 // MARK: - Page
 
 struct TerritoryPlanningBlueprintGeneratedPage: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     let draft: TerritoryPlanningDraft
     let onBack: () -> Void
     let onReanalyze: () -> Void
@@ -847,7 +848,7 @@ struct TerritoryPlanningBlueprintGeneratedPage: View {
         do {
             try await onGenerateVisualBlueprint(preview, nil)
         } catch {
-            visualBlueprintGenerationError = error.localizedDescription
+            visualBlueprintGenerationError = applicationIntent.safeErrorMessage(for: error)
         }
     }
 

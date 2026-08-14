@@ -142,3 +142,15 @@ describe("MVP-T12 SwiftUI authority boundary", () => {
     expect(legacy).not.toContain("applicationIntent");
   });
 });
+
+describe("MVP-T13 safe presentation exception", () => {
+  it("extends the T12 entry without adding a second Router, Session or Handler", () => {
+    const router = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift", "utf8");
+    const session = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentSession.swift", "utf8");
+    const handler = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentHandler.swift", "utf8");
+    expect(router.match(/final class ApplicationIntentRouter/g)).toHaveLength(1);
+    expect(session.match(/final class ApplicationIntentSession/g)).toHaveLength(1);
+    expect(handler.match(/final class ApplicationIntentHandler/g)).toHaveLength(1);
+    expect(router).toContain("safeErrorMessage(for error: Error)");
+  });
+});

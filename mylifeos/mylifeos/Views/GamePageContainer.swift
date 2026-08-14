@@ -187,6 +187,7 @@ struct GamePageContainer<Content: View>: View {
                 .scrollBounceBehavior(bouncyTabs ? .always : .automatic, axes: .vertical)
             }
         }
+        .accessibilityValue(applicationIntent.operationViewState.state.presentationLabel)
         .statusBarHidden(true)
         .overlay(StatusBarHiddenBridge(hidden: true).frame(width: 0, height: 0).allowsHitTesting(false))
         .overlay(alignment: .bottomTrailing) {

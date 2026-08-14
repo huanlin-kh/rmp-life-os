@@ -678,7 +678,7 @@ struct InsightGoalSettingPage: View {
             )
             onGenerate()
         } catch {
-            generateError = error.localizedDescription
+            generateError = applicationIntent.safeErrorMessage(for: error)
         }
     }
 

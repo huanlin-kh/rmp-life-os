@@ -472,7 +472,7 @@ struct LegacyStarterGuidePage: View {
         } catch is CancellationError {
             return
         } catch {
-            failGoalReadiness(error.localizedDescription, requestID: requestID)
+            failGoalReadiness(ApplicationSafeErrorMapper.message(for: error), requestID: requestID)
         }
     }
 
@@ -501,7 +501,7 @@ struct LegacyStarterGuidePage: View {
             } catch is CancellationError {
                 return
             } catch {
-                failGoalReadiness(error.localizedDescription, requestID: requestID)
+                failGoalReadiness(ApplicationSafeErrorMapper.message(for: error), requestID: requestID)
             }
         case .readyForArchitecture:
             goalReadinessState = .readyForArchitecture(profile)
@@ -545,7 +545,7 @@ struct LegacyStarterGuidePage: View {
                 await continueGoalReadinessFlow(profile: updated, requestID: requestID)
             }
         } catch {
-            failGoalReadiness(error.localizedDescription, requestID: requestID)
+            failGoalReadiness(ApplicationSafeErrorMapper.message(for: error), requestID: requestID)
         }
     }
 
@@ -585,7 +585,7 @@ struct LegacyStarterGuidePage: View {
         } catch is CancellationError {
             return
         } catch {
-            failGoalReadiness(error.localizedDescription, requestID: requestID)
+            failGoalReadiness(ApplicationSafeErrorMapper.message(for: error), requestID: requestID)
         }
     }
 
@@ -614,7 +614,7 @@ struct LegacyStarterGuidePage: View {
         } catch is CancellationError {
             return
         } catch {
-            failGoalReadiness(error.localizedDescription, requestID: requestID)
+            failGoalReadiness(ApplicationSafeErrorMapper.message(for: error), requestID: requestID)
         }
     }
 

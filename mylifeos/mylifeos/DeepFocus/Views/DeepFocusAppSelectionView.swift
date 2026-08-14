@@ -27,7 +27,7 @@ struct DeepFocusAppSelectionView: View {
 
                 FamilyActivityPicker(selection: $viewModel.selection)
 
-                if let errorMessage = viewModel.errorMessage {
+                if let errorMessage = viewModel.safeErrorMessage {
                     Text(errorMessage)
                         .font(.footnote)
                         .foregroundStyle(.red)

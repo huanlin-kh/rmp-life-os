@@ -593,7 +593,7 @@ struct HomeView: View {
             } catch {
                 await MainActor.run {
                     isStartingPointLoading = false
-                    startingPointErrorText = error.localizedDescription
+                    startingPointErrorText = applicationIntent.safeErrorMessage(for: error)
                     startingPointTurn = applicationIntent.localStartingPointFallback(
                         decomposition: decomposition,
                         answers: startingPointAnswers
@@ -632,7 +632,7 @@ struct HomeView: View {
             } catch {
                 await MainActor.run {
                     isStartingPointLoading = false
-                    startingPointErrorText = error.localizedDescription
+                    startingPointErrorText = applicationIntent.safeErrorMessage(for: error)
                     startingPointTurn = applicationIntent.localStartingPointFallback(
                         decomposition: decomposition,
                         answers: startingPointAnswers

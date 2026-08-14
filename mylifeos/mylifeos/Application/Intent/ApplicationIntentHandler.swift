@@ -23,7 +23,12 @@ final class ApplicationIntentHandler {
             try await audit(intent, .received)
             try await audit(intent, .accepted)
         } catch let failure as ApplicationIntentFailure {
-            return .failure(failure)
+            do {
+                try await audit(intent, .failed)
+                return .failure(failure)
+            } catch {
+                return .failure(.auditUnavailable)
+            }
         } catch is ApplicationIntentContractError {
             try? await audit(intent, .rejected)
             return .failure(.invalidIntent)

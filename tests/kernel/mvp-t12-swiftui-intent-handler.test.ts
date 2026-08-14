@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApplicationIntentHandler } from "../../src/core/swiftui-intent-boundary/handler";
 import type { SwiftUIIntent } from "../../src/core/swiftui-intent-contract/types";
+import { validateApplicationViewState } from "../../src/core/application-view-state-contract/validate";
 
 function intent(overrides: Partial<SwiftUIIntent> = {}): SwiftUIIntent {
   return {
@@ -35,5 +36,16 @@ describe("ApplicationIntentHandler", () => {
     expect((await handler.handle(intent({ operation: "delete" }))).status).toBe("rejected");
     expect((await handler.handle({ ...intent(), unknown: true } as SwiftUIIntent)).status).toBe("rejected");
     expect(calls).toBe(0);
+  });
+});
+
+describe("MVP-T13 handler result boundary", () => {
+  it("rejects raw technical fields before presentation", () => {
+    const result = validateApplicationViewState({
+      schemaVersion: "1.0.0", status: "blockingFailure", requestId: "req-1",
+      correlationId: "corr-1", outputReference: null,
+      error: { code: "unknown", messageKey: "application.error.unavailable", recoveryActions: ["resume"], supportReference: null, rawError: "secret" },
+    });
+    expect(result.ok).toBe(false);
   });
 });

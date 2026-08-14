@@ -33,13 +33,7 @@ nonisolated enum ApplicationIntentFailure: Error, Equatable, Sendable {
     case operationFailed
 
     var userMessage: String {
-        switch self {
-        case .invalidIntent: return "本次操作无效，请重新尝试。"
-        case .auditUnavailable: return "暂时无法安全记录本次操作，请稍后再试。"
-        case .duplicateRequest: return "本次操作正在处理中。"
-        case .cancelled: return "操作已取消。"
-        case .operationFailed: return "操作未完成，请稍后再试。"
-        }
+        ApplicationSafeErrorMapper.map(self).message
     }
 }
 
@@ -50,14 +44,61 @@ nonisolated enum ApplicationIntentExecutionResult<Output: Sendable>: Sendable {
 
 @MainActor
 final class ApplicationIntentViewState: ObservableObject {
-    @Published private(set) var isWorking = false
-    @Published private(set) var errorMessage: String?
+    @Published private(set) var state = ApplicationViewState.idle
 
-    func begin() { isWorking = true; errorMessage = nil }
-    func finish() { isWorking = false }
+    var isWorking: Bool { state.status == .loading || state.status == .retrying }
+    var errorMessage: String? { state.error?.message }
+
+    func begin(requestID: String, correlationID: String) {
+        transition(.loading, requestID: requestID, correlationID: correlationID)
+    }
+
+    func beginRetry(requestID: String, correlationID: String) {
+        transition(.retrying, requestID: requestID, correlationID: correlationID)
+    }
+
+    func succeed(outputReference: String? = nil) {
+        transition(.success, outputReference: outputReference)
+    }
+
+    func finishEmpty() { transition(.empty) }
+
     func fail(_ failure: ApplicationIntentFailure) {
-        isWorking = false
-        errorMessage = failure.userMessage
+        let mapped = ApplicationSafeErrorMapper.map(failure)
+        let status: ApplicationViewStateStatus = mapped.recoveryActions.contains(.retry)
+            ? .recoverableFailure : .blockingFailure
+        transition(status, error: mapped)
+    }
+
+    func fail(_ error: Error) {
+        let mapped = ApplicationSafeErrorMapper.map(error)
+        let status: ApplicationViewStateStatus = mapped.recoveryActions.contains(.retry)
+            ? .recoverableFailure : .blockingFailure
+        transition(status, error: mapped)
+    }
+
+    func cancel(requestID: String, correlationID: String) {
+        transition(.cancelled, requestID: requestID, correlationID: correlationID)
+    }
+
+    func acknowledge() { transition(.idle, requestID: nil, correlationID: nil) }
+
+    private func transition(
+        _ status: ApplicationViewStateStatus,
+        requestID: String? = nil,
+        correlationID: String? = nil,
+        outputReference: String? = nil,
+        error: ApplicationSafeError? = nil
+    ) {
+        guard ApplicationViewStateTransition.permits(state.status, status) else { return }
+        state = ApplicationViewState(
+            schemaVersion: ApplicationViewState.schemaVersion,
+            status: status,
+            requestId: requestID ?? state.requestId,
+            correlationId: correlationID ?? state.correlationId,
+            outputReference: outputReference,
+            error: error
+        )
     }
 }
 

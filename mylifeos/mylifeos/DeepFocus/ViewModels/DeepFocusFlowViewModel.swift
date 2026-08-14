@@ -16,7 +16,7 @@ final class DeepFocusFlowViewModel: ObservableObject {
     @Published private(set) var phase: Phase = .launchCountdown
     @Published private(set) var launchCountdown = 5
     @Published private(set) var remainingSeconds: Int
-    @Published private(set) var errorMessage: String?
+    @Published private(set) var safeErrorMessage: String?
     @Published private(set) var session: DeepFocusSession?
 
     let taskTitle: String
@@ -68,12 +68,12 @@ final class DeepFocusFlowViewModel: ObservableObject {
     }
 
     func requestScreenTimeAuthorization() async {
-        errorMessage = nil
+        safeErrorMessage = nil
         do {
             try await authorizationService.requestAuthorization()
             try loadSelectionAndAdvance()
         } catch {
-            errorMessage = error.localizedDescription
+            safeErrorMessage = ApplicationSafeErrorMapper.message(for: error)
             phase = .authorization
         }
     }
@@ -82,13 +82,13 @@ final class DeepFocusFlowViewModel: ObservableObject {
         do {
             try loadSelectionAndAdvance()
         } catch {
-            errorMessage = error.localizedDescription
+            safeErrorMessage = ApplicationSafeErrorMapper.message(for: error)
             phase = .appSelection
         }
     }
 
     func confirmAndStart(now: Date = Date()) {
-        errorMessage = nil
+        safeErrorMessage = nil
         do {
             try DeepFocusRules.validateStart(
                 authorization: authorizationService.state,
@@ -114,7 +114,7 @@ final class DeepFocusFlowViewModel: ObservableObject {
             startFocusTicker()
         } catch {
             restrictionManager.stop()
-            errorMessage = error.localizedDescription
+            safeErrorMessage = ApplicationSafeErrorMapper.message(for: error)
             phase = authorizationService.state == .approved ? .confirmation : .authorization
         }
     }
@@ -129,7 +129,7 @@ final class DeepFocusFlowViewModel: ObservableObject {
     func reconcile(now: Date = Date()) {
         authorizationService.refresh()
         if authorizationService.state != .approved, phase == .focusing {
-            errorMessage = "屏幕使用时间权限已被关闭，限制已解除，本局未计为完成。"
+            safeErrorMessage = "屏幕使用时间权限已被关闭，限制已解除，本局未计为完成。"
             finish(completed: false, now: now)
             phase = .authorization
             return
@@ -161,7 +161,7 @@ final class DeepFocusFlowViewModel: ObservableObject {
         do {
             try loadSelectionAndAdvance()
         } catch {
-            errorMessage = error.localizedDescription
+            safeErrorMessage = ApplicationSafeErrorMapper.message(for: error)
             phase = .appSelection
         }
     }

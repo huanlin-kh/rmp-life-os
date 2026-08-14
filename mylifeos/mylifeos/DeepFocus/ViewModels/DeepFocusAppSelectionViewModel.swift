@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 final class DeepFocusAppSelectionViewModel: ObservableObject {
     @Published var selection: FamilyActivitySelection
-    @Published private(set) var errorMessage: String?
+    @Published private(set) var safeErrorMessage: String?
 
     private let store: DeepFocusSelectionStore
 
@@ -16,7 +16,7 @@ final class DeepFocusAppSelectionViewModel: ObservableObject {
             selection = try resolvedStore.load()
         } catch {
             selection = FamilyActivitySelection()
-            errorMessage = error.localizedDescription
+            safeErrorMessage = ApplicationSafeErrorMapper.message(for: error)
         }
     }
 
@@ -25,10 +25,10 @@ final class DeepFocusAppSelectionViewModel: ObservableObject {
     func save() -> Bool {
         do {
             try store.save(selection)
-            errorMessage = nil
+            safeErrorMessage = nil
             return true
         } catch {
-            errorMessage = error.localizedDescription
+            safeErrorMessage = ApplicationSafeErrorMapper.message(for: error)
             return false
         }
     }

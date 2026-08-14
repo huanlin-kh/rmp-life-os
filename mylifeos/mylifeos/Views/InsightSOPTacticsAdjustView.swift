@@ -422,7 +422,9 @@ struct InsightSOPTacticsAdjustView: View {
                         source: "InsightSOPTacticsAdjustView.adopt"
                     )
                     guard case .success = result else {
-                        if case let .failure(failure) = result { safeErrorMessage = failure.userMessage }
+                        if case let .failure(failure) = result {
+                            safeErrorMessage = applicationIntent.operationViewState.errorMessage ?? failure.userMessage
+                        }
                         return
                     }
                     onAdoptNewTactics()
@@ -461,7 +463,9 @@ struct InsightSOPTacticsAdjustView: View {
                         source: "InsightSOPTacticsAdjustView.readjust"
                     )
                     guard case .success = result else {
-                        if case let .failure(failure) = result { safeErrorMessage = failure.userMessage }
+                        if case let .failure(failure) = result {
+                            safeErrorMessage = applicationIntent.operationViewState.errorMessage ?? failure.userMessage
+                        }
                         return
                     }
                     onReadjust()

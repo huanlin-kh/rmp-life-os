@@ -305,7 +305,7 @@ struct TerritoryPlanningPositionAnalysisChatPage: View {
                 recommendedEvidenceNote = turn.evidencePhaseNote ?? ""
             }
         } catch {
-            errorText = error.localizedDescription
+            errorText = applicationIntent.safeErrorMessage(for: error)
             input = line
             inputFocused = true
         }

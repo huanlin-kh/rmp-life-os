@@ -2720,7 +2720,7 @@ private struct BlueprintExpeditionLivePage: View {
                 applicationAIErrorText = ""
                 obstacleAIHelpText = value
             case .failure(let error):
-                applicationAIErrorText = error.userMessage
+                applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
                 obstacleAIHelpText = error.userMessage
             }
             showObstacleAIHelpSheet = true
@@ -2818,7 +2818,7 @@ private struct BlueprintExpeditionLivePage: View {
             applicationAIErrorText = ""
             result = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         guard planningVagueWishFromChat() == wish else { return }
@@ -2879,7 +2879,7 @@ private struct BlueprintExpeditionLivePage: View {
             applicationAIErrorText = ""
             recommendation = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         guard obstacleStepLoadKey() == loadKey else { return }
@@ -2918,7 +2918,7 @@ private struct BlueprintExpeditionLivePage: View {
             applicationAIErrorText = ""
             recommendation = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         guard actionResourcesStepLoadKey() == loadKey else { return }
@@ -3194,7 +3194,7 @@ private struct ExpeditionPlanningChatSheet: View {
             applicationAIErrorText = ""
             reply = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         let processed = applicationIntent.summarizeStrategicDiagnosisIfNeeded(reply)
@@ -3220,7 +3220,7 @@ private struct ExpeditionPlanningChatSheet: View {
             applicationAIErrorText = ""
             result = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         applicationIntent.scheduleUpdateExpeditionPlan(ultimateGoal: result.ultimate, milestones: result.milestones, for: source)
@@ -3345,7 +3345,7 @@ private struct ExpeditionLevelChatSheet: View {
             applicationAIErrorText = ""
             reply = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             readinessHint = error.userMessage
             return
         }
@@ -3512,7 +3512,7 @@ private struct BlueprintTerritoryDetailPage: View {
             applicationAIErrorText = ""
             generated = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             insufficientInfoMessage = error.userMessage
             showInsufficientInfoAlert = true
             return
@@ -3571,7 +3571,7 @@ private struct BlueprintTerritoryDetailPage: View {
             applicationAIErrorText = ""
             generated = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             insufficientInfoMessage = error.userMessage
             showInsufficientInfoAlert = true
             return

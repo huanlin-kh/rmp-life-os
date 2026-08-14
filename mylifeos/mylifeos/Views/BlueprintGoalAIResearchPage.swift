@@ -341,7 +341,7 @@ struct BlueprintGoalAIResearchPage: View {
             form = draft
             onSubmit?()
         } catch {
-            generateError = error.localizedDescription
+            generateError = applicationIntent.safeErrorMessage(for: error)
         }
     }
 }

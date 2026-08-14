@@ -46,6 +46,7 @@ struct ProblemArchiveWorkspacePage: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .ignoresSafeArea()
+        .accessibilityValue(applicationIntent.operationViewState.state.presentationLabel)
         .alert("删除模块？", isPresented: deleteConfirmation) {
             Button("取消", role: .cancel) { pendingDeleteID = nil }
             Button("删除", role: .destructive) {

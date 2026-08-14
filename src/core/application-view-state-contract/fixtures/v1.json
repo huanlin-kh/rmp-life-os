@@ -1,0 +1,12 @@
+{
+  "states": [
+    { "schemaVersion": "1.0.0", "status": "idle", "requestId": null, "correlationId": null, "outputReference": null, "error": null },
+    { "schemaVersion": "1.0.0", "status": "loading", "requestId": "req-1", "correlationId": "corr-1", "outputReference": null, "error": null },
+    { "schemaVersion": "1.0.0", "status": "success", "requestId": "req-1", "correlationId": "corr-1", "outputReference": "result-1", "error": null },
+    { "schemaVersion": "1.0.0", "status": "empty", "requestId": "req-1", "correlationId": "corr-1", "outputReference": null, "error": null },
+    { "schemaVersion": "1.0.0", "status": "recoverableFailure", "requestId": "req-1", "correlationId": "corr-1", "outputReference": null, "error": { "code": "temporarily_unavailable", "messageKey": "application.error.try_again", "recoveryActions": ["retry", "cancel"], "supportReference": "ref-a1b2c3" } },
+    { "schemaVersion": "1.0.0", "status": "blockingFailure", "requestId": "req-1", "correlationId": "corr-1", "outputReference": null, "error": { "code": "unknown", "messageKey": "application.error.unavailable", "recoveryActions": ["resume"], "supportReference": null } },
+    { "schemaVersion": "1.0.0", "status": "retrying", "requestId": "req-2", "correlationId": "corr-1", "outputReference": null, "error": null },
+    { "schemaVersion": "1.0.0", "status": "cancelled", "requestId": "req-1", "correlationId": "corr-1", "outputReference": null, "error": null }
+  ]
+}

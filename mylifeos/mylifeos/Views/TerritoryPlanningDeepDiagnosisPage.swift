@@ -611,7 +611,7 @@ struct TerritoryPlanningDeepDiagnosisPage: View {
             extractedInsights = turn.extractedInsights
             canGenerateReport = turn.canGenerateReport
         } catch {
-            errorText = error.localizedDescription
+            errorText = applicationIntent.safeErrorMessage(for: error)
             input = line
             inputFocused = true
         }

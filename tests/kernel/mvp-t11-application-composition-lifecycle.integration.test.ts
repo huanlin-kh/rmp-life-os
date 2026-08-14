@@ -204,3 +204,13 @@ describe("MVP-T11 production lifecycle integration", () => {
     expect(composition).not.toContain("makeDefaultRuntime");
   });
 });
+
+describe("MVP-T13 composition preservation", () => {
+  it("attaches one ViewState to the existing unique Application Session", () => {
+    const session = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentSession.swift");
+    const router = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift");
+    expect(session.match(/final class ApplicationIntentSession/g)).toHaveLength(1);
+    expect(session).toContain("let viewState: ApplicationIntentViewState");
+    expect(router).toContain("self.operationViewState = session.viewState");
+  });
+});

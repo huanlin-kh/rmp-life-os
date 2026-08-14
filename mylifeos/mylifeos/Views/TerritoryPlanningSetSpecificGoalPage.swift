@@ -696,7 +696,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             applicationAIErrorText = ""
             result = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         loadedVerificationKey = key
@@ -1164,7 +1164,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             applicationAIErrorText = ""
             result = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         applyVerificationResult(result)
@@ -1339,7 +1339,7 @@ struct TerritoryPlanningSetSpecificGoalPage: View {
             applicationAIErrorText = ""
             updated = value
         case .failure(let error):
-            applicationAIErrorText = error.userMessage
+            applicationAIErrorText = applicationIntent.operationViewState.errorMessage ?? error.userMessage
             return
         }
         applyVerificationResult(updated)

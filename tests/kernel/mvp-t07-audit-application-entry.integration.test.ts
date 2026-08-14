@@ -26,6 +26,16 @@ describe("MVP-T07 Application entry audit", () => {
   });
 });
 
+describe("MVP-T13 audit failure presentation", () => {
+  test("keeps protected audit failure fail-closed and safely mapped", () => {
+    const handler = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentHandler.swift");
+    const mapper = read("mylifeos/mylifeos/Application/Intent/ApplicationSafeErrorMapper.swift");
+    expect(handler).toContain(".auditUnavailable");
+    expect(mapper).toContain("application.error.audit_unavailable");
+    expect(mapper).not.toContain("localizedDescription");
+  });
+});
+
 describe("MVP-T12 unified Application entry audit", () => {
   test("fails closed when Intent audit recording is unavailable", () => {
     const handler = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentHandler.swift");
