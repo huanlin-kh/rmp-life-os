@@ -49,7 +49,11 @@
 - MVP-T14 Local Acceptance: 6/6 PASS
 - MVP-T14 Phase 0.5 Four-Dimension Pre-Review: PASS
 - MVP-T14: PASS / HUMAN ACCEPTED
-- MVP-T15: NOT AUTHORIZED
+- MVP-T15: AUTHORIZED / NOT STARTED
+- MVP-T15 Exact 10 Evidence Manifest: FIXED / NOT EXECUTED
+- Phase 0.5 Formal Acceptance: NOT STARTED
+- Phase 0.5 Final Freeze: NOT AUTHORIZED / NOT EXECUTED
+- MVP-T16: NOT AUTHORIZED
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0.5: NOT AUTHORIZED
@@ -67,7 +71,7 @@
 
 ## Allowed Next Step
 
-- NO_AUTHORIZED_SUCCESSOR (MVP-T15 and Phase 0.5 not authorized; M7 locked)
+- MVP-T15 Phase 0.5 Integration Acceptance and Final Freeze only
 
 ## Forbidden
 

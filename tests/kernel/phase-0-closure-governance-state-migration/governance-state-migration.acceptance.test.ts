@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "NO_AUTHORIZED_SUCCESSOR (MVP-T15 and Phase 0.5 not authorized; M7 locked)";
+  "MVP-T15 Phase 0.5 Integration Acceptance and Final Freeze only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -107,8 +107,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       mvpT12: "pass_human_accepted",
       mvpT13: "pass_human_accepted",
       mvpT14: "pass_human_accepted",
-      mvpT15: "not_authorized",
-      successorPolicy: "no_authorized_successor_after_mvp_t14",
+      mvpT15: "authorized_not_started",
+      mvpT16: "not_authorized",
+      successorPolicy: "mvp_t15_only_no_mvp_t16_phase075_or_m7",
     });
     expect(registry.phase0Closure.governanceCorrection).toEqual({
       exceptionRule: "human_approved",
@@ -156,7 +157,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       manifestRecord: exact32Manifest,
     });
     expect(registry.phase0Closure.activeGate).toBe(
-      "no_authorized_successor",
+      "mvp_t15_phase_05_integration_acceptance_final_freeze",
     );
     expect(registry.phase0Closure.applicationViewStateSafeErrorMapping).toMatchObject({
       taskId: "MVP-T13",
@@ -220,6 +221,32 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       expect(path).toBeTypeOf("string");
       expect(read(path)).not.toHaveLength(0);
     }
+    expect(registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze).toMatchObject({
+      taskId: "MVP-T15",
+      authorizationStatus: "authorized_not_started",
+      implementationStatus: "not_started",
+      exactManifestPathCount: 10,
+      runtimeExceptionStatus: "none",
+      phase05: "not_authorized",
+      phase075: "not_authorized",
+      mvpT16: "not_authorized",
+      m7: "locked",
+    });
+    for (const path of [
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.taskCard,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.taskPackage,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.exactManifest,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.fourDimensionAcceptancePlan,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.frozenImpact,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.validationRecoveryRollback,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.humanAcceptanceFinalFreezePlan,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.governanceRequest,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.humanAuthorization,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.governanceManifest,
+    ]) {
+      expect(path).toBeTypeOf("string");
+      expect(read(path)).not.toHaveLength(0);
+    }
     expect(registry.phase0Closure.gate2Status).toBe("complete_frozen");
     expect(registry.phase0Closure.gate3Status).toBe("complete_frozen");
     expect(registry.phase0Closure.gate4Status).toBe("complete_frozen");
@@ -250,7 +277,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- MVP-T14 Local Acceptance: 6/6 PASS");
     expect(dashboard).toContain("- MVP-T14 Phase 0.5 Four-Dimension Pre-Review: PASS");
     expect(dashboard).toContain("- MVP-T14: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- MVP-T15: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T15: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T15 Exact 10 Evidence Manifest: FIXED / NOT EXECUTED");
+    expect(dashboard).toContain("- MVP-T16: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
