@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)";
+  "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -108,8 +108,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       mvpT13: "pass_human_accepted",
       mvpT14: "pass_human_accepted",
       mvpT15: "pass_human_accepted",
-      mvpT16: "not_authorized",
-      successorPolicy: "no_authorized_successor_phase05_frozen_no_mvp_t16_phase075_or_m7",
+      mvpT16: "authorized_not_started",
+      mvpT17: "not_authorized",
+      successorPolicy: "mvp_t16_only_no_mvp_t17_phase1_or_m7",
     });
     expect(registry.phase0Closure.governanceCorrection).toEqual({
       exceptionRule: "human_approved",
@@ -157,7 +158,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       manifestRecord: exact32Manifest,
     });
     expect(registry.phase0Closure.activeGate).toBe(
-      "no_authorized_successor",
+      "mvp_t16_phase_075_scope_reuse_baseline_construction_admission",
     );
     expect(registry.phase0Closure.applicationViewStateSafeErrorMapping).toMatchObject({
       taskId: "MVP-T13",
@@ -189,6 +190,39 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       registry.phase0Closure.applicationViewStateSafeErrorMapping.resultRequest,
       registry.phase0Closure.applicationViewStateSafeErrorMapping.humanDecisionRecord,
       registry.phase0Closure.applicationViewStateSafeErrorMapping.governanceSynchronizationManifest,
+    ]) {
+      expect(path).toBeTypeOf("string");
+      expect(read(path)).not.toHaveLength(0);
+    }
+    expect(registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission).toMatchObject({
+      taskId: "MVP-T16",
+      authorizationStatus: "authorized_not_started",
+      implementationStatus: "not_started",
+      runtimeStatus: "not_authorized",
+      exactConstructionPathCount: 8,
+      governanceOpeningPathCount: 22,
+      runtimeExceptionStatus: "none_applied",
+      runtimeExceptionPathCount: 0,
+      phase0: "complete_frozen_green",
+      phase05: "complete_frozen_green",
+      phase075: "not_complete",
+      mvpT17: "not_authorized",
+      phase1AndLater: "not_authorized",
+      m7: "locked",
+    });
+    for (const path of [
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.taskCard,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.taskPackage,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.exactConstructionManifest,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.scopeNonGoals,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.reuseMatrix,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.frozenImpact,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.validationRecoveryRollback,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.localAcceptancePlan,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.fourDimensionContributionPlan,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.governanceRequest,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.humanAuthorization,
+      registry.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.governanceManifest,
     ]) {
       expect(path).toBeTypeOf("string");
       expect(read(path)).not.toHaveLength(0);
@@ -297,12 +331,13 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- MVP-T15: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T15 Exact 10 Evidence Manifest: VERIFIED");
     expect(dashboard).toContain("- Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED");
-    expect(dashboard).toContain("- MVP-T16: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T16: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T17: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.5: COMPLETE / FROZEN / GREEN");
-    expect(dashboard).toContain("- Phase 0.75: NOT AUTHORIZED");
+    expect(dashboard).toContain("- Phase 0.75: NOT COMPLETE");
     for (const path of Object.values(localAcceptanceEvidence).filter(
       (value) => typeof value === "string" && value.startsWith("docs/"),
     )) {

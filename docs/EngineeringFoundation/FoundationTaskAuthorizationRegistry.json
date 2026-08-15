@@ -114,8 +114,8 @@
     "phase": "Phase0",
     "authorizationStatus": "frozen",
     "authority": "Human Approved",
-    "activeGate": "no_authorized_successor",
-    "allowedStep": "NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)",
+    "activeGate": "mvp_t16_phase_075_scope_reuse_baseline_construction_admission",
+    "allowedStep": "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
     "phase0Status": "complete_frozen_green",
     "gate1": {
       "id": "Gate1",
@@ -242,7 +242,13 @@
       "mvpT15FinalFreezeGovernanceManifest": "docs/EngineeringFoundation/MVP-T15-Human-Acceptance-and-Final-Freeze-Governance-Manifest.md",
       "mvpT15CandidateSha": "0bc6bce40247401e0089eb88c90907e9aa2d89a8",
       "mvpT15CandidateTree": "4b4ea2ce91553bae95a6a7c821290c16b84de5a1",
-      "mvpT16": "not_authorized",
+      "mvpT16": "authorized_not_started",
+      "mvpT16TaskCard": "docs/EngineeringFoundation/MVP-T16-Formal-Task-Card.md",
+      "mvpT16TaskPackage": "docs/EngineeringFoundation/MVP-T16-Task-Package.md",
+      "mvpT16ExactManifest": "docs/EngineeringFoundation/MVP-T16-Exact-Construction-Manifest.md",
+      "mvpT16HumanAuthorization": "docs/EngineeringFoundation/MVP-T16-Governance-Opening-Human-Authorization-Record.md",
+      "mvpT16GovernanceManifest": "docs/EngineeringFoundation/MVP-T16-Governance-Opening-Manifest.md",
+      "mvpT17": "not_authorized",
       "mvpT01Evidence": "docs/EngineeringFoundation/MVP-T01-Current-Construction-State-Report.md",
       "mvpT01ThreeLayerMatrix": "docs/EngineeringFoundation/MVP-T01-Three-Layer-Asset-Matrix.md",
       "mvpT01WorkspaceOwnershipMatrix": "docs/EngineeringFoundation/MVP-T01-Workspace-Ownership-Matrix.md",
@@ -255,7 +261,7 @@
       "formalPromotionSha": "40c68103aec060ba02e3aa1165789d853a071f91",
       "formalPromotionTree": "0678acb6a0c9394c3663fadecc6008a011795936",
       "formalPromotionDecision": "option_a_human_accepted",
-      "successorPolicy": "no_authorized_successor_phase05_frozen_no_mvp_t16_phase075_or_m7"
+      "successorPolicy": "mvp_t16_only_no_mvp_t17_phase1_or_m7"
     },
     "governanceCorrection": {
       "exceptionRule": "human_approved",
@@ -558,12 +564,42 @@
       "mvpT16": "not_authorized",
       "m7": "locked"
     },
+    "phase075ScopeReuseBaselineConstructionAdmission": {
+      "id": "MVP-T16-Phase-0.75-Scope-Reuse-Baseline-Construction-Admission",
+      "taskId": "MVP-T16",
+      "name": "Phase 0.75 Scope, Reuse Baseline and Construction Admission",
+      "authorizationStatus": "authorized_not_started",
+      "implementationStatus": "not_started",
+      "runtimeStatus": "not_authorized",
+      "taskCard": "docs/EngineeringFoundation/MVP-T16-Formal-Task-Card.md",
+      "taskPackage": "docs/EngineeringFoundation/MVP-T16-Task-Package.md",
+      "exactConstructionManifest": "docs/EngineeringFoundation/MVP-T16-Exact-Construction-Manifest.md",
+      "exactConstructionPathCount": 8,
+      "scopeNonGoals": "docs/EngineeringFoundation/MVP-T16-Phase-0.75-Scope-and-Non-Goals.md",
+      "reuseMatrix": "docs/EngineeringFoundation/MVP-T16-Phase-0-and-0.5-Reuse-Matrix.md",
+      "frozenImpact": "docs/EngineeringFoundation/MVP-T16-Frozen-Impact-and-Exception-Analysis.md",
+      "validationRecoveryRollback": "docs/EngineeringFoundation/MVP-T16-Validation-Recovery-and-Rollback-Plan.md",
+      "localAcceptancePlan": "docs/EngineeringFoundation/MVP-T16-Local-Acceptance-Plan.md",
+      "fourDimensionContributionPlan": "docs/EngineeringFoundation/MVP-T16-Phase-0.75-Four-Dimension-Contribution-Plan.md",
+      "governanceRequest": "docs/EngineeringFoundation/MVP-T16-Governance-Opening-Authorization-Request.md",
+      "humanAuthorization": "docs/EngineeringFoundation/MVP-T16-Governance-Opening-Human-Authorization-Record.md",
+      "governanceManifest": "docs/EngineeringFoundation/MVP-T16-Governance-Opening-Manifest.md",
+      "governanceOpeningPathCount": 22,
+      "runtimeExceptionStatus": "none_applied",
+      "runtimeExceptionPathCount": 0,
+      "phase0": "complete_frozen_green",
+      "phase05": "complete_frozen_green",
+      "phase075": "not_complete",
+      "mvpT17": "not_authorized",
+      "phase1AndLater": "not_authorized",
+      "m7": "locked"
+    },
     "gate2Status": "complete_frozen",
     "gate3Status": "complete_frozen",
     "gate4Status": "complete_frozen",
     "ef0A4BProductionActivation": "not_authorized",
     "phase0FinalFreeze": "frozen_human_approved",
     "phase05Status": "complete_frozen_green",
-    "phase075": "not_authorized"
+    "phase075": "not_complete"
   }
 }

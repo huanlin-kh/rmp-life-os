@@ -32,7 +32,7 @@ describe("MVP-T07 Frozen regression", () => {
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
     expect(registry.phase0Closure.mvpDelivery.mvpT08).toBe("pass_human_accepted");
     expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("pass_human_accepted");
-    expect(dashboard).toContain("- NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)");
+    expect(dashboard).toContain("- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only");
     expect(dashboard).toContain("- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- MVP-T12 Exact 76 Manifest: VERIFIED");
@@ -41,7 +41,8 @@ describe("MVP-T07 Frozen regression", () => {
     expect(dashboard).toContain("- MVP-T14 Exact 58 Manifest: VERIFIED");
     expect(dashboard).toContain("- MVP-T14: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T15: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- MVP-T16: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T16: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T17: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0.5: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED");
     expect(dashboard).toContain("- M7: LOCKED");

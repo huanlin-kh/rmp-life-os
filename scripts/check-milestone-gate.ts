@@ -167,6 +167,8 @@ const MVP_T15_PHASE_05_INTEGRATION_ACCEPTANCE_FINAL_FREEZE_STEP =
   "MVP-T15 Phase 0.5 Integration Acceptance and Final Freeze only";
 const PHASE_05_COMPLETE_FROZEN_NO_SUCCESSOR_STEP =
   "NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)";
+const MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP =
+  "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -923,6 +925,52 @@ export function renderDashboard(
     );
   }
 
+  if (foundationNextAction === MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP) {
+    lines.push(
+      "",
+      "## Phase 0 Closure",
+      "",
+      "- Current Construction Gate: MVP-T16 Phase 0.75 Construction Baseline",
+      "- Phase 0: COMPLETE / FROZEN / GREEN",
+      "- Gate 1–4: COMPLETE / FROZEN",
+      "- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE",
+      "- MVP-T12 Candidate SHA: 9129e7a0ba9b9056101838131011152841b611d3",
+      "- MVP-T12 Candidate Tree: ba373741245d3e0f0fd0fd278b082ca7df5a932f",
+      "- MVP-T12 Exact 76 Manifest: VERIFIED",
+      "- MVP-T12 Local Acceptance: 6/6 PASS",
+      "- MVP-T12 Phase 0.5 Four-Dimension Pre-Review: PASS",
+      "- MVP-T13 Candidate SHA: 11ed99d82038917bea554b5dd4506234ce516037",
+      "- MVP-T13 Candidate Tree: d648a7a43b0b704e23a38bd93a28265c5da573a4",
+      "- MVP-T13 Exact 60 Manifest: VERIFIED",
+      "- MVP-T13 Local Acceptance: 6/6 PASS",
+      "- MVP-T13 Phase 0.5 Four-Dimension Pre-Review: PASS",
+      "- MVP-T13: PASS / HUMAN ACCEPTED",
+      "- MVP-T14 Candidate SHA: dbe78144bc24a62584d651b9b4c72b02fca6cae2",
+      "- MVP-T14 Candidate Tree: 023582e26b061b4089c66518fe0bcaca6f109092",
+      "- MVP-T14 Exact 58 Manifest: VERIFIED",
+      "- MVP-T14 Local Acceptance: 6/6 PASS",
+      "- MVP-T14 Phase 0.5 Four-Dimension Pre-Review: PASS",
+      "- MVP-T14: PASS / HUMAN ACCEPTED",
+      "- MVP-T15 Candidate SHA: 0bc6bce40247401e0089eb88c90907e9aa2d89a8",
+      "- MVP-T15 Candidate Tree: 4b4ea2ce91553bae95a6a7c821290c16b84de5a1",
+      "- MVP-T15 Exact 10 Evidence Manifest: VERIFIED",
+      "- MVP-T15 Local Acceptance: 6/6 PASS",
+      "- MVP-T15: PASS / HUMAN ACCEPTED",
+      "- Phase 0.5 Formal Four-Dimension Acceptance: 4/4 PASS",
+      "- Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED",
+      "- Phase 0.5: COMPLETE / FROZEN / GREEN",
+      "- MVP-T16 Governance Opening: PASS",
+      "- MVP-T16: AUTHORIZED / NOT STARTED",
+      "- MVP-T16 Exact 8 Construction Manifest: FIXED / NOT EXECUTED",
+      "- MVP-T16 Runtime Construction: NOT AUTHORIZED",
+      "- MVP-T17: NOT AUTHORIZED",
+      "- Phase 0.75: NOT COMPLETE",
+      "- Phase 1 and later: NOT AUTHORIZED",
+      "- M7: LOCKED",
+      "- EF0-A4-B Production Activation: NOT AUTHORIZED",
+    );
+  }
+
   if (
     foundationNextAction === NO_AUTHORIZED_GATE_3_SUCCESSOR_STEP ||
     foundationNextAction === MVP_T07_GATE_4_GOVERNANCE_AUDIT_STEP
@@ -1125,6 +1173,7 @@ export function renderDashboard(
       && foundationNextAction !== MVP_T14_NO_AUTHORIZED_SUCCESSOR_STEP
       && foundationNextAction !== MVP_T15_PHASE_05_INTEGRATION_ACCEPTANCE_FINAL_FREEZE_STEP
       && foundationNextAction !== PHASE_05_COMPLETE_FROZEN_NO_SUCCESSOR_STEP
+      && foundationNextAction !== MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -1382,6 +1431,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isMvpT16GovernanceOpenRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP,
+      };
+    }
 
     if (isPhase05CompleteFrozenRegistry(parsed, cwd)) {
       return {
@@ -1794,6 +1854,79 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
       nextAction: NO_AUTHORIZED_FOUNDATION_STEP,
     };
   }
+}
+
+const MVP_T16_GOVERNANCE_REFERENCE_PATHS = {
+  taskCard: "docs/EngineeringFoundation/MVP-T16-Formal-Task-Card.md",
+  taskPackage: "docs/EngineeringFoundation/MVP-T16-Task-Package.md",
+  exactConstructionManifest: "docs/EngineeringFoundation/MVP-T16-Exact-Construction-Manifest.md",
+  scopeNonGoals: "docs/EngineeringFoundation/MVP-T16-Phase-0.75-Scope-and-Non-Goals.md",
+  reuseMatrix: "docs/EngineeringFoundation/MVP-T16-Phase-0-and-0.5-Reuse-Matrix.md",
+  frozenImpact: "docs/EngineeringFoundation/MVP-T16-Frozen-Impact-and-Exception-Analysis.md",
+  validationRecoveryRollback: "docs/EngineeringFoundation/MVP-T16-Validation-Recovery-and-Rollback-Plan.md",
+  localAcceptancePlan: "docs/EngineeringFoundation/MVP-T16-Local-Acceptance-Plan.md",
+  fourDimensionContributionPlan: "docs/EngineeringFoundation/MVP-T16-Phase-0.75-Four-Dimension-Contribution-Plan.md",
+  governanceRequest: "docs/EngineeringFoundation/MVP-T16-Governance-Opening-Authorization-Request.md",
+  humanAuthorization: "docs/EngineeringFoundation/MVP-T16-Governance-Opening-Human-Authorization-Record.md",
+  governanceManifest: "docs/EngineeringFoundation/MVP-T16-Governance-Opening-Manifest.md",
+} as const;
+
+export function isMvpT16GovernanceOpenRegistry(value: unknown, cwd: string): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  const delivery = state?.mvpDelivery as Record<string, unknown>;
+  const phase05Acceptance = state?.phase05IntegrationAcceptanceFinalFreeze as Record<string, unknown>;
+  const admission = state?.phase075ScopeReuseBaselineConstructionAdmission as Record<string, unknown>;
+  if (
+    typeof state !== "object" || state === null || Array.isArray(state) ||
+    typeof delivery !== "object" || delivery === null || Array.isArray(delivery) ||
+    typeof phase05Acceptance !== "object" || phase05Acceptance === null || Array.isArray(phase05Acceptance) ||
+    typeof admission !== "object" || admission === null || Array.isArray(admission) ||
+    state.authorizationStatus !== "frozen" ||
+    state.phase0Status !== "complete_frozen_green" ||
+    state.phase05Status !== "complete_frozen_green" ||
+    state.activeGate !== "mvp_t16_phase_075_scope_reuse_baseline_construction_admission" ||
+    state.allowedStep !== MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP ||
+    state.phase0FinalFreeze !== "frozen_human_approved" ||
+    state.phase075 !== "not_complete" ||
+    delivery.mvpT15 !== "pass_human_accepted" ||
+    delivery.mvpT16 !== "authorized_not_started" ||
+    delivery.mvpT17 !== "not_authorized" ||
+    delivery.successorPolicy !== "mvp_t16_only_no_mvp_t17_phase1_or_m7" ||
+    phase05Acceptance.authorizationStatus !== "human_accepted" ||
+    phase05Acceptance.implementationStatus !== "pass_human_accepted" ||
+    phase05Acceptance.exactManifestPathCount !== 10 ||
+    phase05Acceptance.localAcceptance !== "pass_6_of_6" ||
+    phase05Acceptance.doubleCleanReplay !== "pass_identical" ||
+    phase05Acceptance.formalFourDimensionResult !== "pass_97_96_98_96" ||
+    phase05Acceptance.finalFreeze !== "frozen_human_approved" ||
+    phase05Acceptance.candidateSha !== "0bc6bce40247401e0089eb88c90907e9aa2d89a8" ||
+    phase05Acceptance.candidateTree !== "4b4ea2ce91553bae95a6a7c821290c16b84de5a1" ||
+    phase05Acceptance.phase05 !== "complete_frozen_green" ||
+    phase05Acceptance.phase075 !== "not_authorized" ||
+    phase05Acceptance.mvpT16 !== "not_authorized" ||
+    phase05Acceptance.m7 !== "locked" ||
+    admission.taskId !== "MVP-T16" ||
+    admission.authorizationStatus !== "authorized_not_started" ||
+    admission.implementationStatus !== "not_started" ||
+    admission.runtimeStatus !== "not_authorized" ||
+    admission.exactConstructionPathCount !== 8 ||
+    admission.governanceOpeningPathCount !== 22 ||
+    admission.runtimeExceptionStatus !== "none_applied" ||
+    admission.runtimeExceptionPathCount !== 0 ||
+    admission.phase0 !== "complete_frozen_green" ||
+    admission.phase05 !== "complete_frozen_green" ||
+    admission.phase075 !== "not_complete" ||
+    admission.mvpT17 !== "not_authorized" ||
+    admission.phase1AndLater !== "not_authorized" ||
+    admission.m7 !== "locked"
+  ) return false;
+  for (const [field, expectedPath] of Object.entries(MVP_T16_GOVERNANCE_REFERENCE_PATHS)) {
+    const path = admission[field];
+    if (path !== expectedPath || !existsSync(join(cwd, expectedPath))) return false;
+  }
+  return true;
 }
 
 const GATE_1_FORMAL_EVIDENCE_BLOBS = {

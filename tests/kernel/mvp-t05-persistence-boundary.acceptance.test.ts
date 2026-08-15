@@ -204,7 +204,7 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
     expect(registry.phase0Closure.gate4Status).toBe("complete_frozen");
     expect(registry.phase0Closure.phase0FinalFreeze).toBe("frozen_human_approved");
     expect(dashboard).toContain(
-      "- NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)",
+      "- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
     );
     expect(registry.phase0Closure.mvpDelivery.mvpT08).toBe("pass_human_accepted");
     expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("pass_human_accepted");
@@ -216,7 +216,8 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
     expect(dashboard).toContain("- MVP-T14 Exact 58 Manifest: VERIFIED");
     expect(dashboard).toContain("- MVP-T14: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T15: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- MVP-T16: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T16: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T17: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0.5: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED");
     expect(dashboard).toContain("- M7: LOCKED");

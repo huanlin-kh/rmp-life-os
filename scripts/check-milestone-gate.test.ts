@@ -3,7 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
-import { checkMilestoneGate, inferCurrentMilestone, renderDashboard } from "./check-milestone-gate";
+import {
+  checkMilestoneGate,
+  inferCurrentMilestone,
+  isMvpT16GovernanceOpenRegistry,
+  renderDashboard,
+} from "./check-milestone-gate";
 
 const FOUNDATION_BASELINE = "1bb5d2383f3a22d51fc68626efe742890d638dd7";
 const EF0_A2_BASELINE = "10dde6d661b38ec00ee624360b6191663c1c01df";
@@ -756,7 +761,7 @@ describe("Milestone Gate Checker", () => {
     );
   });
 
-  test("records MVP-T15 accepted and Phase 0.5 frozen without opening a successor", () => {
+  test("opens only MVP-T16 after Phase 0.5 is frozen", () => {
     const root = process.cwd();
     const result = checkMilestoneGate("M7", {
       cwd: root,
@@ -766,7 +771,7 @@ describe("Milestone Gate Checker", () => {
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
 
     expect(result.foundationNextAction).toBe(
-      "NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)",
+      "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
     );
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
@@ -790,11 +795,38 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("- Phase 0.5 Formal Four-Dimension Acceptance: 4/4 PASS");
     expect(dashboard).toContain("- Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED");
     expect(dashboard).toContain("- Phase 0.5: COMPLETE / FROZEN / GREEN");
-    expect(dashboard).toContain("- MVP-T16: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T16 Governance Opening: PASS");
+    expect(dashboard).toContain("- MVP-T16: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T16 Runtime Construction: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T17: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
-    expect(dashboard).toContain("- Phase 0.75: NOT AUTHORIZED");
+    expect(dashboard).toContain("- Phase 0.75: NOT COMPLETE");
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)",
+      "## Allowed Next Step\n\n- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
     );
+  });
+
+  test("fails closed when the MVP-T16 opening authority or frozen predecessor drifts", () => {
+    const root = process.cwd();
+    const registryPath = join(
+      root,
+      "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json",
+    );
+    const registry = JSON.parse(readFileSync(registryPath, "utf8")) as Record<string, any>;
+
+    expect(isMvpT16GovernanceOpenRegistry(registry, root)).toBe(true);
+
+    const driftedFreeze = JSON.parse(JSON.stringify(registry)) as Record<string, any>;
+    driftedFreeze.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.exactManifestPathCount = 11;
+    expect(isMvpT16GovernanceOpenRegistry(driftedFreeze, root)).toBe(false);
+
+    const driftedCeiling = JSON.parse(JSON.stringify(registry)) as Record<string, any>;
+    driftedCeiling.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.phase075 = "authorized";
+    expect(isMvpT16GovernanceOpenRegistry(driftedCeiling, root)).toBe(false);
+
+    const substitutedReference = JSON.parse(JSON.stringify(registry)) as Record<string, any>;
+    substitutedReference.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.taskCard =
+      "docs/EngineeringFoundation/MVP-T15-Formal-Task-Card.md";
+    expect(isMvpT16GovernanceOpenRegistry(substitutedReference, root)).toBe(false);
   });
 });

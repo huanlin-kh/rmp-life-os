@@ -28,7 +28,7 @@
 
 ## Phase 0 Closure
 
-- Current Construction Gate: NO AUTHORIZED SUCCESSOR
+- Current Construction Gate: MVP-T16 Phase 0.75 Construction Baseline
 - Phase 0: COMPLETE / FROZEN / GREEN
 - Gate 1–4: COMPLETE / FROZEN
 - MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
@@ -57,8 +57,13 @@
 - Phase 0.5 Formal Four-Dimension Acceptance: 4/4 PASS
 - Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED
 - Phase 0.5: COMPLETE / FROZEN / GREEN
-- MVP-T16: NOT AUTHORIZED
-- Phase 0.75: NOT AUTHORIZED
+- MVP-T16 Governance Opening: PASS
+- MVP-T16: AUTHORIZED / NOT STARTED
+- MVP-T16 Exact 8 Construction Manifest: FIXED / NOT EXECUTED
+- MVP-T16 Runtime Construction: NOT AUTHORIZED
+- MVP-T17: NOT AUTHORIZED
+- Phase 0.75: NOT COMPLETE
+- Phase 1 and later: NOT AUTHORIZED
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 
@@ -74,7 +79,7 @@
 
 ## Allowed Next Step
 
-- NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)
+- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only
 
 ## Forbidden
 
