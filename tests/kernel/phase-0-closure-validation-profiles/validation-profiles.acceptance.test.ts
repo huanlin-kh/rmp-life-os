@@ -81,6 +81,14 @@ const authorizedMvpT13Tests = [
   "tests/kernel/mvp-t13-safe-error-mapping.test.ts",
   "tests/kernel/mvp-t13-swiftui-view-state-architecture.acceptance.test.ts",
 ];
+const authorizedMvpT14Tests = [
+  "tests/kernel/mvp-t14-production-flow-contract.acceptance.test.ts",
+  "tests/kernel/mvp-t14-production-flow-equivalence.acceptance.test.ts",
+  "tests/kernel/mvp-t14-production-flow-reachability.acceptance.test.ts",
+  "tests/kernel/mvp-t14-production-flow-source-guard.acceptance.test.ts",
+  "tests/kernel/mvp-t14-production-flow-swift.test.ts",
+  "tests/kernel/mvp-t14-production-flow.integration.test.ts",
+];
 
 function read(path: string): string {
   return readFileSync(path, "utf8");
@@ -262,11 +270,11 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
 
     const p0 = plan("p0");
     expect(p0.profile).toBe("p0");
-    expect(p0.canonicalUniverse.count).toBe(231);
+    expect(p0.canonicalUniverse.count).toBe(237);
     expect(p0.canonicalUniverse.sha256).toBe(
-      "38ede140ca536c17ec4a679e39e6d84a3c61712e3c92cf1e089208da45fa773c",
+      "82cfde7c01ba14a7b3e3443c05e2973eb0da9cd124ed3f795a10123d3c16e605",
     );
-    expect(p0.testFiles).toHaveLength(231);
+    expect(p0.testFiles).toHaveLength(237);
     const authorizedAbsentFromParent = [
       ...authorizedMvpT05Tests,
       ...authorizedMvpT06Tests,
@@ -274,6 +282,7 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
       ...authorizedMvpT11Tests,
       ...authorizedMvpT12Tests,
       ...authorizedMvpT13Tests,
+      ...authorizedMvpT14Tests,
     ].sort();
     const parentEntries = queryParentTree(() =>
       execFileSync("git", ["ls-tree", "-r", "-z", admittedParent], {

@@ -78,16 +78,13 @@ private struct CRAPPressStyle: ButtonStyle {
 }
 
 struct CompanionReviewAdjustPickerOverlay: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     @Binding var isPresented: Bool
     let onConfirm: (CompanionReviewAdjustSelection) -> Void
 
-    private var actionTasksStore: String {
-        LegacyRuntimeBoundary.string(for: .actionTasksV2)
-    }
-    @AppStorage("blueprint_created_sources_v1") private var blueprintCreatedSourcesStore: String = ""
-    @AppStorage("insightTamingMonsters.v1") private var tamingMonstersData: Data = Data()
-
-    @ObservedObject private var blueprintStore = ExpeditionBlueprintStore.shared
+    private var actionTasksStore: String { applicationIntent.actionViewState.tasksStore }
+    private var blueprintCreatedSourcesStore: String { applicationIntent.actionViewState.blueprintCreatedSourcesStore }
+    private var tamingMonstersData: Data { applicationIntent.productionFlowViewState.tamingMonstersData }
 
     @State private var mode: CRAPMode = .territory
     @State private var selectedTerritory: TaskItemSource?
@@ -125,7 +122,7 @@ struct CompanionReviewAdjustPickerOverlay: View {
         return bases.compactMap { src in
             guard !seen.contains(src.rawValue) else { return nil }
             seen.insert(src.rawValue)
-            return (src, blueprintStore.displayName(for: src))
+            return (src, applicationIntent.expeditionDisplayName(for: src))
         }
     }
 
@@ -144,11 +141,8 @@ struct CompanionReviewAdjustPickerOverlay: View {
 
     private var blueprintContext: ExpeditionBlueprintMainLineContext? {
         guard let task = activeBlueprintTask else { return nil }
-        return resolveExpeditionBlueprintMainLineContext(
-            task: task,
-            allTasks: tasks,
-            blueprintStore: blueprintStore
-        ) ?? fallbackBlueprintContext(for: task)
+        return applicationIntent.expeditionMainLineContext(task: task, allTasks: tasks)
+            ?? fallbackBlueprintContext(for: task)
     }
 
     private var activeLevel: ExpeditionBlueprintLevelOption? {
@@ -325,7 +319,7 @@ struct CompanionReviewAdjustPickerOverlay: View {
             )
         }
         return ExpeditionBlueprintMainLineContext(
-            territory: blueprintStore.displayName(for: task.source),
+            territory: applicationIntent.expeditionDisplayName(for: task.source),
             taskId: task.id,
             source: task.source,
             levelOptions: [

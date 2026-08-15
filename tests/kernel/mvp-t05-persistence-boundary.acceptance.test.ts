@@ -247,3 +247,14 @@ describe("MVP-T12 persistence exception", () => {
     expect(router).toContain("humanConfirmed: true");
   });
 });
+
+describe("MVP-T14 persistence ownership exception", () => {
+  it("keeps production-flow persistence behind the existing Application router", () => {
+    const router = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift");
+    const state = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentViewState.swift");
+    expect(router).toContain("refreshProductionFlowViewState()");
+    expect(router).toContain("mutateProductionPreferences");
+    expect(state).toContain("struct ProductionFlowApplicationViewState");
+    expect(state).not.toMatch(/UserDefaults\.standard|ModelContext\(|Repository\(/);
+  });
+});

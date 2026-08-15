@@ -372,6 +372,7 @@ private enum FocusStepSFX {
 
 struct ActionFocusStepPage: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.applicationIntent) private var applicationIntent
 
     let scale: CGFloat
     let context: ActionFocusStepDisplayContext
@@ -391,7 +392,7 @@ struct ActionFocusStepPage: View {
     @State private var sessionStart = Date()
     @State private var elapsedSeconds = 0
     private var liveCoinBalance: Int {
-        LegacyRuntimeBoundary.integer(for: .gameTotalCoinsV1)
+        applicationIntent.productionFlowViewState.totalCoins
     }
     @State private var flyingCoins: [FocusFlyingCoin] = []
     @State private var coinBadgePulse = false

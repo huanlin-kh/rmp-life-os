@@ -45,3 +45,14 @@ describe("MVP-T13 production ViewState guard", () => {
     expect(state).not.toMatch(/UserDefaults\.standard|ModelContext\(|Repository\(/);
   });
 });
+
+describe("MVP-T14 production surface guard", () => {
+  test("keeps representative production flows on the existing Intent entry", () => {
+    for (const name of ["BasePageLayout.swift", "HonorHallPageLayout.swift", "MyPartnerPageLayout.swift"]) {
+      const source = readFileSync(`mylifeos/mylifeos/Views/${name}`, "utf8");
+      expect(source, name).toContain("@Environment(\\.applicationIntent)");
+      expect(source, name).toContain("applicationIntent.productionFlowViewState");
+      expect(source, name).not.toMatch(/UserDefaults\.standard|@AppStorage/);
+    }
+  });
+});

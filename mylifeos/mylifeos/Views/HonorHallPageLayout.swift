@@ -86,8 +86,8 @@ private enum HH {
 // MARK: - Page
 
 struct HonorHallPageContent: View {
-    @EnvironmentObject private var gameState: GameState
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
     let scale: CGFloat
     let topInset: CGFloat
     let onOpenLoot: () -> Void
@@ -95,25 +95,25 @@ struct HonorHallPageContent: View {
     let onOpenRankDetail: () -> Void
 
     private var decodedTasks: [TaskItem] { honorHallDecodedTasks(from: tasksStore) }
-    private var rankTitle: String { gameState.currentRank.name }
+    private var rankTitle: String { applicationIntent.actionGameState.currentRank.name }
 
     private var rankProgressFraction: CGFloat {
-        let cur = gameState.competitiveScore
-        let low = gameState.currentRank.currentThreshold
-        let high = gameState.currentRank.nextThreshold ?? max(low + 1, cur + 1)
+        let cur = applicationIntent.actionGameState.competitiveScore
+        let low = applicationIntent.actionGameState.currentRank.currentThreshold
+        let high = applicationIntent.actionGameState.currentRank.nextThreshold ?? max(low + 1, cur + 1)
         let span = max(1, high - low)
         return CGFloat(min(max(0, cur - low), span)) / CGFloat(span)
     }
 
     private var rankProgressLabel: String {
-        let cur = gameState.competitiveScore
-        let high = gameState.currentRank.nextThreshold ?? cur
+        let cur = applicationIntent.actionGameState.competitiveScore
+        let high = applicationIntent.actionGameState.currentRank.nextThreshold ?? cur
         return "\(cur) / \(high)"
     }
 
     private var pointsToNextRank: Int {
-        guard let next = gameState.currentRank.nextThreshold else { return 0 }
-        return max(0, next - gameState.competitiveScore)
+        guard let next = applicationIntent.actionGameState.currentRank.nextThreshold else { return 0 }
+        return max(0, next - applicationIntent.actionGameState.competitiveScore)
     }
 
     private var challengeStats: (joined: Int, wins: Int, winRate: Int, levels: Int, focusLabel: String) {
@@ -202,7 +202,7 @@ struct HonorHallPageContent: View {
                 HStack(alignment: .top, spacing: 8 * scale) {
                     Button(action: onOpenRankDetail) {
                         VStack(spacing: 5 * scale) {
-                            Image(rankBadgeAsset(forRankIndex: gameState.rankIndex))
+                            Image(rankBadgeAsset(forRankIndex: applicationIntent.actionGameState.rankIndex))
                                 .resizable()
                                 .renderingMode(.original)
                                 .interpolation(.high)

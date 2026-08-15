@@ -88,7 +88,7 @@ private struct BeautyPlanSOPContent {
     let stages: [BeautyPlanStageNode]
     let versions: [BeautyPlanVersionRow]
 
-    static func build(cognition: CognitionViewModel, monsterId: String) -> BeautyPlanSOPContent {
+    static func build(cognition: ApplicationCognitionIntentBoundary, monsterId: String) -> BeautyPlanSOPContent {
         let monster = cognition.tamingMonsters.first(where: { $0.id == monsterId })
         let bp = monster?.strategicBlueprint
         let name = monster?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -264,7 +264,8 @@ private struct BeautyPlanSOPContent {
 
 struct InsightBeautyPlanSOPView: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @Environment(\.applicationIntent) private var applicationIntent
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let monsterId: String
     let onBack: () -> Void
     let onFeedbackAdjust: () -> Void

@@ -119,13 +119,14 @@ private enum FSCL {
 }
 
 struct ActionFocusStepChecklistPage: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     let context: ActionFocusStepDisplayContext
     let onOpenMap: () -> Void
     let onDismiss: () -> Void
 
     private var liveCoinBalance: Int {
-        LegacyRuntimeBoundary.integer(for: .gameTotalCoinsV1)
+        applicationIntent.productionFlowViewState.totalCoins
     }
 
     private var fillScale: CGFloat { scale }

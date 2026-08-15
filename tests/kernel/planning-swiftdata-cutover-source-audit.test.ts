@@ -85,7 +85,6 @@ const currentReachableWriters = Object.fromEntries(
   Object.entries(reviewedReachableWriters).filter(([path]) => [
     "mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift",
     "mylifeos/mylifeos/Models/TerritoryPlanningBlueprintBridge.swift",
-    "mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift",
   ].includes(path)),
 );
 
@@ -99,7 +98,6 @@ const approvedStoreReceivers: Record<string, readonly string[]> = {
   "mylifeos/mylifeos/Models/InsightGoalBlueprintBridge.swift": ["store"],
   "mylifeos/mylifeos/Views/BlueprintPageLayout.swift": ["expeditionBlueprint", "blueprintStore"],
   "mylifeos/mylifeos/Views/DragonLairTerritoryDetailPage.swift": ["blueprintStore"],
-  "mylifeos/mylifeos/Views/BlueprintLevelRoutePage.swift": ["blueprintStore"],
   "mylifeos/mylifeos/Models/TerritoryPlanningBlueprintBridge.swift": ["store"],
   [applicationIntentWriterPath]: ["ExpeditionBlueprintStore.shared"],
 };
@@ -438,9 +436,8 @@ describe("Planning SwiftData cutover source audit", () => {
     expect(blueprint).toContain("@Environment(\\.applicationIntent) private var applicationIntent");
     expect(dragon).not.toMatch(/@ObservedObject[^{\n]*ExpeditionBlueprintStore/);
     expect(dragon).toContain("@Environment(\\.applicationIntent) private var applicationIntent");
-    expect(levelRoute).toMatch(
-      /@ObservedObject\s+private\s+var\s+blueprintStore\s*=\s*ExpeditionBlueprintStore\s*\.\s*shared/,
-    );
+    expect(levelRoute).not.toMatch(/@ObservedObject[^{\n]*ExpeditionBlueprintStore/);
+    expect(levelRoute).toContain("@Environment(\\.applicationIntent) private var applicationIntent");
     expect(functionBodies(bridge, "applyPreview")[0]).toBeDefined();
     expect(bridge).toMatch(/to\s+store\s*:\s*ExpeditionBlueprintStore/);
   });
@@ -569,7 +566,10 @@ describe("Planning SwiftData cutover source audit", () => {
 
     const syncBody = functionBodies(levelRoute, "syncMilestoneStepsToBlueprintStore");
     expect(syncBody).toHaveLength(1);
-    expect(storeReferences(syncBody[0]).map((item) => item.method)).toEqual(["setGeneratedLevels"]);
+    expect(storeReferences(syncBody[0]).map((item) => item.method)).toEqual([]);
+    expect(syncBody[0]).toMatch(
+      /await\s+applicationIntent\s*\.\s*setExpeditionLevels\s*\(\s*merged\s*,\s*for:\s*source\s*\)/,
+    );
     const sanitizedLevelRoute = sanitizeSwiftLexically(levelRoute);
     expect(sanitizedLevelRoute).toMatch(/\.onAppear\s*\{\s*syncMilestoneStepsToBlueprintStore\s*\(\s*\)/);
     expect(sanitizedLevelRoute).toMatch(

@@ -35,3 +35,13 @@ describe("MVP-T13 SwiftUI safe ViewState architecture", () => {
     expect(state).not.toContain("error.localizedDescription");
   });
 });
+
+describe("MVP-T14 safe production projection exception", () => {
+  it("exposes immutable production projection without raw technical errors", () => {
+    const state = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentViewState.swift", "utf8");
+    const router = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift", "utf8");
+    expect(state).toContain("struct ProductionFlowApplicationViewState: Equatable");
+    expect(router).toContain("@Published private(set) var productionFlowViewState");
+    expect(state).not.toContain("localizedDescription");
+  });
+});

@@ -61,7 +61,7 @@ struct ThreeStepReframeContent: Equatable {
 }
 
 enum ThreeStepReframeContentBuilder {
-    static func build(cognition: CognitionViewModel, monsterId: String?) -> ThreeStepReframeContent {
+    static func build(cognition: ApplicationCognitionIntentBoundary, monsterId: String?) -> ThreeStepReframeContent {
         let monster = monsterId.flatMap { id in
             cognition.tamingMonsters.first(where: { $0.id == id })
         }
@@ -244,7 +244,8 @@ enum ThreeStepReframeContentBuilder {
 
 struct InsightThreeStepReframeView: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @Environment(\.applicationIntent) private var applicationIntent
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     var monsterId: String?
     let onBack: () -> Void
     var onGenerateActionCard: (() -> Void)?
@@ -585,12 +586,14 @@ struct InsightThreeStepReframeView: View {
         HStack(spacing: TS.pt(10, scale: s)) {
             Button {
                 TS.haptic()
-                if let mid = monsterId, !mid.isEmpty {
-                    cognition.syncMonsterSOPToActionTab(monsterId: mid)
-                } else if cognition.duplicateCurrentBattleCardToTamingRoster() {
-                    onBack()
+                Task {
+                    if let mid = monsterId, !mid.isEmpty {
+                        _ = await cognition.syncSOPToAction(monsterId: mid)
+                    } else if await cognition.duplicateCurrentBattleCardToTamingRoster() {
+                        onBack()
+                    }
+                    onGenerateActionCard?()
                 }
-                onGenerateActionCard?()
             } label: {
                 HStack(spacing: TS.pt(6, scale: s)) {
                     Image(systemName: "star.square.fill")

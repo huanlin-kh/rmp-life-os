@@ -29,7 +29,8 @@ private let workbenchInk = Color.black
 /// 立案拆解 / 调整 SOP 入口后的卡点工作台（视觉稿还原）。
 struct InsightBlockageWorkbenchView: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @Environment(\.applicationIntent) private var applicationIntent
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let monsterId: String
     /// 0 对话 … 1 调整SOP …
     let initialTab: Int
@@ -43,7 +44,7 @@ struct InsightBlockageWorkbenchView: View {
 
     init(
         scale: CGFloat,
-        cognition: CognitionViewModel,
+        cognition: ApplicationCognitionIntentBoundary,
         monsterId: String,
         initialTab: Int,
         onBack: @escaping () -> Void,
@@ -325,8 +326,10 @@ struct InsightBlockageWorkbenchView: View {
             }
             Button {
                 blockageWorkbenchHaptic()
-                cognition.commitPendingMonsterFromBreakdown()
-                showPendingCommitBanner = false
+                Task {
+                    _ = await cognition.commitPendingMonsterFromBreakdown()
+                    showPendingCommitBanner = false
+                }
             } label: {
                 Text("确认，生成作战指令")
                     .gameFont(.rowTitle, scale: scale)

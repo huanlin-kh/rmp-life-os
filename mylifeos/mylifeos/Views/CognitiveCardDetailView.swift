@@ -10,7 +10,8 @@ import UIKit
 
 struct CognitiveCardDetailView: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @Environment(\.applicationIntent) private var applicationIntent
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let card: InsightLibraryCardDTO
     let detail: InsightLibraryDetailContext
     let onClose: () -> Void

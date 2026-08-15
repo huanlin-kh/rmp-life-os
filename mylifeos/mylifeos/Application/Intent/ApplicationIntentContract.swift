@@ -14,6 +14,7 @@ nonisolated enum ApplicationIntentTarget: String, Codable, CaseIterable, Sendabl
     case problemArchive = "problem_archive"
     case membership
     case uiRecovery = "ui_recovery"
+    case base, honor, companion
 }
 
 nonisolated enum ApplicationLifecycleFlag: String, Sendable {

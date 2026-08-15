@@ -13,6 +13,10 @@ const INTENT_FIELDS = [
   "correlationId", "subjectId", "expectedVersion", "humanConfirmed", "payload",
 ] as const;
 
+// One immutable target set is shared by validation and parity checks. T14 extends
+// the existing Intent authority; it does not introduce a second dispatcher.
+export const SWIFTUI_INTENT_TARGET_SET = new Set<string>(SWIFTUI_INTENT_TARGETS);
+
 export function validateSwiftUIIntent(value: unknown): SwiftUIIntentValidationResult {
   if (!isRecord(value) || !hasExactKeys(value, INTENT_FIELDS)) {
     return invalid("intent contains forbidden or unknown fields");
@@ -23,7 +27,7 @@ export function validateSwiftUIIntent(value: unknown): SwiftUIIntentValidationRe
   if (!includes(SWIFTUI_INTENT_OPERATIONS, value.operation)) {
     return invalid("intent contains an invalid operation");
   }
-  if (!includes(SWIFTUI_INTENT_TARGETS, value.target)) {
+  if (typeof value.target !== "string" || !SWIFTUI_INTENT_TARGET_SET.has(value.target)) {
     return invalid("intent contains an invalid target");
   }
   for (const field of ["requestId", "actorReference", "correlationId"] as const) {

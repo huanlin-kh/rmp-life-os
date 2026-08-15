@@ -84,7 +84,7 @@ final class ApplicationCognitionIntentBoundary: ObservableObject {
 
     /// Compatibility projection for existing, separately frozen Insight child views.
     /// New and migrated surfaces must use this boundary's read projections and commands.
-    var legacyChildViewProjection: CognitionViewModel { authority }
+    var legacyChildViewProjection: ApplicationCognitionIntentBoundary { self }
 
     // Commands. No writable authority escapes this Application boundary.
     func addCustomTamingMonster(name: String) async -> Bool { await void("addMonster") { self.authority.addCustomTamingMonster(name: name) } }
@@ -98,6 +98,9 @@ final class ApplicationCognitionIntentBoundary: ObservableObject {
     func beginFreshConversationForMonster(monsterId: String, initialDescription: String? = nil) async -> Bool { await void("freshConversation") { self.authority.beginFreshConversationForMonster(monsterId: monsterId, initialDescription: initialDescription) } }
     func consumeStrategicNavigationIntent() async -> Bool { await void("consumeNavigation") { self.authority.consumeStrategicNavigationIntent() } }
     func resetCurrentChatViewOnly() async -> Bool { await void("resetChat") { self.authority.resetCurrentChatViewOnly() } }
+    func reloadTamingMonstersFromStorage() {
+        Task { _ = await void(.retry, "reloadTamingMonsters") { self.authority.reloadTamingMonstersFromStorage() } }
+    }
     func dismissTacticalBreakoutPresentation() async -> Bool { await void("dismissBreakout") { self.authority.dismissTacticalBreakoutPresentation() } }
     func dismissFirstFlagDraft() async -> Bool { await void("dismissFlag") { self.authority.dismissFirstFlagDraft() } }
     func refreshFirstFlagDraftIfReady() async -> Bool { await void("refreshFlag") { self.authority.refreshFirstFlagDraftIfReady() } }
@@ -109,9 +112,40 @@ final class ApplicationCognitionIntentBoundary: ObservableObject {
     func fileCurrentChatToRosterAndGenerateSOP() async -> Bool { await perform(operation: .confirm, source: "fileChat") { await self.authority.fileCurrentChatToRosterAndGenerateSOP() } ?? false }
     func convertCurrentDiscussionToSOPAndStore() async -> Bool { await perform(operation: .confirm, source: "convertSOP") { await self.authority.convertCurrentDiscussionToSOPAndStore() } ?? false }
     func confirmPendingBreakdownDraftFromUI() async -> Bool { await void(.confirm, "confirmBreakdown") { self.authority.confirmPendingBreakdownDraftFromUI() } }
+    func commitPendingMonsterFromBreakdown() async -> Bool {
+        await void(.confirm, "commitPendingMonster") { self.authority.commitPendingMonsterFromBreakdown() }
+    }
     func cancelPendingBreakdownDraft() async -> Bool { await void(.cancel, "cancelBreakdown") { self.authority.cancelPendingBreakdownDraft() } }
     func commitPendingFiveStageSOPToHome() async -> Bool { await void(.confirm, "commitFiveStage") { self.authority.commitPendingFiveStageSOPToHome() } }
     func syncSOPToAction(monsterId: String) async -> Bool { await void(.confirm, "syncSOP") { self.authority.syncMonsterSOPToActionTab(monsterId: monsterId) } }
+    func syncMonsterSOPToActionTab(monsterId: String) {
+        Task { _ = await syncSOPToAction(monsterId: monsterId) }
+    }
+    func duplicateCurrentBattleCardToTamingRoster() async -> Bool {
+        await perform(operation: .confirm, source: "duplicateBattleCard") {
+            self.authority.duplicateCurrentBattleCardToTamingRoster()
+        } ?? false
+    }
+    func isBattleArchiveQuickActionDone(monsterId: String, actionLine: String) -> Bool {
+        authority.isBattleArchiveQuickActionDone(monsterId: monsterId, actionLine: actionLine)
+    }
+    func markBattleArchiveQuickActionDone(
+        monsterId: String,
+        actionTitle: String,
+        actionLine: String,
+        durationSeconds: Int
+    ) {
+        Task {
+            _ = await void(.confirm, "battleArchiveQuickAction") {
+                self.authority.markBattleArchiveQuickActionDone(
+                    monsterId: monsterId,
+                    actionTitle: actionTitle,
+                    actionLine: actionLine,
+                    durationSeconds: durationSeconds
+                )
+            }
+        }
+    }
     func presentFirstFlagForGeneratedActionCard(monsterId: String) async -> Bool { await void("presentFlag") { self.authority.presentFirstFlagForGeneratedActionCard(monsterId: monsterId) } }
     func replaceSOPSummaries(id: String, steps: [String]) async -> Bool { await void(.confirm, "replaceSummaries") { self.authority.replaceMonsterSOPSummaries(id: id, steps: steps) } }
     func appendEvidenceLog(monsterId: String, source: InsightProcessLogEntry.Source, title: String, detail: String, isCompleted: Bool) async -> Bool { await void(.confirm, "appendLog") { self.authority.appendProcessLog(monsterId: monsterId, source: source, title: title, detail: detail, isCompleted: isCompleted) } }
@@ -241,6 +275,9 @@ struct ActionGameViewState {
     let nextRankConfig: RankConfig?
     let isDailyRankProgressCreditFullyConsumed: Bool
     let scoreWealthModule: ScoreWealthModule
+    let focusStreakConsecutiveCalendarDays: Int
+
+    func calculateWealth() -> Int { userStats.wealth }
 }
 
 /// The only execution surface exposed to SwiftUI. It owns request construction and
@@ -259,6 +296,7 @@ final class ApplicationIntentRouter: ObservableObject {
     @Published private(set) var sopViewState = SOPApplicationViewState.empty
     @Published private(set) var expeditionRevision = 0
     @Published private(set) var blueprintViewState = BlueprintApplicationViewState.empty
+    @Published private(set) var productionFlowViewState = ProductionFlowApplicationViewState.empty
 
     private let session: ApplicationIntentSession
     private let applicationAI: ApplicationAICapability
@@ -316,6 +354,14 @@ final class ApplicationIntentRouter: ObservableObject {
         return operationViewState.errorMessage ?? ApplicationSafeErrorMapper.message(for: error)
     }
 
+    func refreshApplicationProjections() {
+        refreshLifecycleViewState()
+        refreshCompanionViewState()
+        refreshActionViewState()
+        refreshBlueprintViewState()
+        refreshProductionFlowViewState()
+    }
+
     func attach(problemArchiveStore: ProblemArchiveWorkspaceStore) {
         self.problemArchiveStore = problemArchiveStore
         refreshProblemArchiveViewState()
@@ -327,6 +373,7 @@ final class ApplicationIntentRouter: ObservableObject {
         refreshCompanionViewState()
         refreshActionViewState()
         refreshBlueprintViewState()
+        refreshProductionFlowViewState()
     }
 
     func attach(gameState: GameState) {
@@ -347,6 +394,7 @@ final class ApplicationIntentRouter: ObservableObject {
                     self?.refreshCompanionViewState()
                     self?.refreshActionViewState()
                     self?.refreshBlueprintViewState()
+                    self?.refreshProductionFlowViewState()
                 }
             }
             .store(in: &authorityObservers)
@@ -368,6 +416,144 @@ final class ApplicationIntentRouter: ObservableObject {
         refreshCompanionViewState()
         refreshSOPViewState()
         refreshBlueprintViewState()
+        refreshProductionFlowViewState()
+    }
+
+    private func refreshProductionFlowViewState() {
+        guard let defaults = preferences else {
+            productionFlowViewState = .empty
+            return
+        }
+        productionFlowViewState = ProductionFlowApplicationViewState(
+            totalCoins: defaults.object(forKey: "game_total_coins_v1") as? Int ?? 12_860,
+            totalGems: defaults.object(forKey: "game_gems_v1") as? Int ?? 1_240,
+            seaBreezePoints: defaults.object(forKey: "sea_breeze_points_v1") as? Int ?? 450,
+            baseDisplayName: defaults.string(forKey: "base_display_name_v1") ?? "海风的约定",
+            tasksStore: defaults.string(forKey: "action_tasks_v2") ?? "",
+            cottageDecorationLayout: defaults.string(forKey: "cottage_decoration_layout_v1") ?? "",
+            cottageLevel: defaults.object(forKey: "cottage_level_v1") as? Int ?? 3,
+            cottageUpgradeProgress: defaults.object(forKey: "cottage_upgrade_progress_v1") as? Int ?? 320,
+            cottageFocusRoundsToday: defaults.object(forKey: "cottage_focus_rounds_today_v1") as? Int ?? 2,
+            cottageFocusRoundGoal: defaults.object(forKey: "cottage_focus_round_goal_v1") as? Int ?? 4,
+            cottageFocusRewardCoins: defaults.object(forKey: "cottage_focus_reward_coins_v1") as? Int ?? 600,
+            partnerHungerValue: defaults.object(forKey: "partner_hunger_value_v1") as? Double ?? 0.58,
+            partnerHungerLastUpdate: defaults.double(forKey: "partner_hunger_last_update_ts_v1"),
+            partnerLastFeed: defaults.double(forKey: "partner_last_feed_ts_v1"),
+            partnerConfideCountToday: defaults.integer(forKey: "partner_confide_count_today_v1"),
+            tamingMonstersData: defaults.data(forKey: "insightTamingMonsters.v1") ?? Data(),
+            totalFocusSeconds: defaults.integer(forKey: "user_total_focus_seconds_v1"),
+            totalFocusMinutes: defaults.integer(forKey: "user_total_focus_minutes_v1"),
+            monstersTamed: defaults.integer(forKey: "user_monsters_tamed_v1"),
+            gatesAttacked: defaults.integer(forKey: "user_gates_attacked_v1"),
+            guardianRapport: defaults.integer(forKey: "user_guardian_rapport_v1"),
+            milestoneCertificatesStore: defaults.string(forKey: "game_milestone_certificates_v2") ?? "",
+            todayFocusSeconds: defaults.integer(forKey: "user_calendar_focus_seconds_today_v1"),
+            careerTotalXP: defaults.integer(forKey: "game_total_xp_v1"),
+            honorFocusTrendTestHours: defaults.string(forKey: "honor_focus_trend_test_hours_v1") ?? "{}",
+            chestOpenedToday: defaults.bool(forKey: "game_chest_opened_v1"),
+            cornerCompanionEnabled: defaults.object(forKey: "ui_show_corner_companion_v1") as? Bool ?? true,
+            honorOpenRankDetail: defaults.bool(forKey: "honor_open_rank_detail_v1"),
+            isProMember: defaults.bool(forKey: ProMembershipStore.activeStorageKey),
+            appSkinRawValue: defaults.string(forKey: "app_skin_v1") ?? AppSkin.defaultSkin.rawValue,
+            persistedTotalRounds: defaults.integer(forKey: FocusRoundStatsStore.totalStartedKey),
+            persistedGrowthValue: defaults.integer(forKey: GrowthValueStore.totalKey),
+            persistedFocusRoundEventsData: defaults.data(forKey: FocusRoundStatsStore.eventsKey) ?? Data(),
+            persistedSettlementOutcomesData: defaults.data(forKey: FocusRoundStatsStore.settlementOutcomesKey) ?? Data(),
+            persistedCommittedActionsData: defaults.data(forKey: CommittedActionStore.storageKey) ?? Data()
+        )
+    }
+
+    private func mutateProductionPreferences(
+        operation: ApplicationIntentOperation = .submit,
+        target: ApplicationIntentTarget,
+        source: String,
+        humanConfirmed: Bool = false,
+        mutation: @MainActor (UserDefaults) -> Void
+    ) async -> Bool {
+        guard let preferences else { return false }
+        let result: ApplicationIntentExecutionResult<Bool> = await session.dispatch(
+            intent(operation: operation, target: target, source: source, humanConfirmed: humanConfirmed)
+        ) {
+            mutation(preferences)
+            return true
+        }
+        refreshProductionFlowViewState()
+        if case .success = result { return true }
+        return false
+    }
+
+    func saveCottageDecorationLayout(_ value: String) async -> Bool {
+        await mutateProductionPreferences(target: .base, source: "Cottage.decoration") {
+            $0.set(value, forKey: "cottage_decoration_layout_v1")
+        }
+    }
+
+    func feedCompanion(hungerValue: Double, at timestamp: Double) async -> Bool {
+        await mutateProductionPreferences(operation: .confirm, target: .companion, source: "Companion.feed", humanConfirmed: true) {
+            $0.set(hungerValue, forKey: "partner_hunger_value_v1")
+            $0.set(timestamp, forKey: "partner_hunger_last_update_ts_v1")
+            $0.set(timestamp, forKey: "partner_last_feed_ts_v1")
+        }
+    }
+
+    func recordCompanionConfide(count: Int) async -> Bool {
+        await mutateProductionPreferences(target: .companion, source: "Companion.confide") {
+            $0.set(count, forKey: "partner_confide_count_today_v1")
+        }
+    }
+
+    func saveHonorTasks(_ value: String) async -> Bool {
+        await mutateProductionPreferences(target: .honor, source: "Honor.tasks") {
+            $0.set(value, forKey: "action_tasks_v2")
+        }
+    }
+
+    func saveHonorCertificates(_ value: String) async -> Bool {
+        await mutateProductionPreferences(target: .honor, source: "Honor.certificates") {
+            $0.set(value, forKey: "game_milestone_certificates_v2")
+        }
+    }
+
+    func saveHonorFocusTrendHours(_ value: String) async -> Bool {
+        await mutateProductionPreferences(target: .honor, source: "Honor.focusTrend") {
+            $0.set(value, forKey: "honor_focus_trend_test_hours_v1")
+        }
+    }
+
+    func setHonorRankDetailPresented(_ value: Bool) async -> Bool {
+        await mutateProductionPreferences(target: .honor, source: "Honor.rankDetail") {
+            $0.set(value, forKey: "honor_open_rank_detail_v1")
+        }
+    }
+
+    func setCornerCompanionEnabled(_ value: Bool) async -> Bool {
+        await mutateProductionPreferences(target: .honor, source: "Honor.cornerCompanion") {
+            $0.set(value, forKey: "ui_show_corner_companion_v1")
+        }
+    }
+
+    func deactivateProMembership() async -> Bool {
+        let result: ApplicationIntentExecutionResult<Bool> = await session.dispatch(
+            intent(operation: .confirm, target: .membership, source: "Honor.deactivatePro", humanConfirmed: true)
+        ) {
+            ProMembershipStore.deactivatePro()
+            return true
+        }
+        refreshProductionFlowViewState()
+        if case .success = result { return true }
+        return false
+    }
+
+    func markHonorChestOpened() async -> Bool {
+        await mutateProductionPreferences(operation: .confirm, target: .honor, source: "Honor.openChest", humanConfirmed: true) {
+            $0.set(true, forKey: "game_chest_opened_v1")
+        }
+    }
+
+    func setHonorAppSkin(_ rawValue: String) async -> Bool {
+        await mutateProductionPreferences(target: .honor, source: "Honor.appSkin") {
+            $0.set(rawValue, forKey: "app_skin_v1")
+        }
     }
 
     private func refreshBlueprintViewState() {
@@ -926,7 +1112,8 @@ final class ApplicationIntentRouter: ObservableObject {
             currentRankConfig: state.currentRankConfig,
             nextRankConfig: state.nextRankConfig,
             isDailyRankProgressCreditFullyConsumed: state.isDailyRankProgressCreditFullyConsumed,
-            scoreWealthModule: state.scoreWealthModule
+            scoreWealthModule: state.scoreWealthModule,
+            focusStreakConsecutiveCalendarDays: state.focusStreakConsecutiveCalendarDays
         )
     }
 
@@ -1265,6 +1452,12 @@ final class ApplicationIntentRouter: ObservableObject {
 
     func expeditionDisplayName(for source: TaskItemSource) -> String {
         ExpeditionBlueprintStore.shared.displayName(for: source)
+    }
+
+    func expeditionMainLineContext(task: TaskItem, allTasks: [TaskItem]) -> ExpeditionBlueprintMainLineContext? {
+        resolveExpeditionBlueprintMainLineContext(
+            task: task, allTasks: allTasks, blueprintStore: ExpeditionBlueprintStore.shared
+        )
     }
 
     var userDisplayName: String {

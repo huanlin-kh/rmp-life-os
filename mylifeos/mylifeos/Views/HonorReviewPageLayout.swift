@@ -138,9 +138,10 @@ struct HonorReviewPageContent: View {
 }
 
 private struct HonorReviewPageInner: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     @Binding var route: HonorReviewPageContent.Route
     let width: CGFloat
-    @AppStorage("honor_open_rank_detail_v1") private var shouldOpenRankDetail = false
+    @State private var shouldOpenRankDetail = false
 
     private func openDailyReport() {
         TelemetryTracker.shared.track(
@@ -221,9 +222,11 @@ private struct HonorReviewPageInner: View {
             route = .rankDetail
         }
         .onAppear {
+            shouldOpenRankDetail = applicationIntent.productionFlowViewState.honorOpenRankDetail
             if shouldOpenRankDetail {
                 route = .rankDetail
                 shouldOpenRankDetail = false
+                Task { _ = await applicationIntent.setHonorRankDetailPresented(false) }
             }
             NotificationCenter.default.post(
                 name: .insightSuppressTabBackground,
@@ -261,10 +264,10 @@ private struct HonorReviewPageInner: View {
 // MARK: - 今日战报主页
 
 private struct HonorBattleReportHomePage: View {
-    @EnvironmentObject private var gameState: GameState
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
-    @AppStorage("user_calendar_focus_seconds_today_v1") private var todayFocusSeconds: Int = 0
-    @ObservedObject private var expeditionBlueprint = ExpeditionBlueprintStore.shared
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var gameState: ActionGameViewState { applicationIntent.actionGameState }
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
+    private var todayFocusSeconds: Int { applicationIntent.productionFlowViewState.todayFocusSeconds }
     @State private var didSetTomorrowMainLine = false
 
     let scale: CGFloat
@@ -294,7 +297,7 @@ private struct HonorBattleReportHomePage: View {
         if !sourceTitle.isEmpty { return sourceTitle }
         let goal = task.mainLineGoalTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !goal.isEmpty { return goal }
-        return expeditionBlueprint.displayName(for: task.source)
+        return applicationIntent.expeditionDisplayName(for: task.source)
     }
 
     private var todayFocusMinutes: Int {
@@ -314,7 +317,7 @@ private struct HonorBattleReportHomePage: View {
     private var blueprintTiles: [(asset: String, title: String, subtitle: String)] {
         let completed = Set(todayCompletedTasks.map { task -> String in
             let raw = task.sourceTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return raw.isEmpty ? expeditionBlueprint.displayName(for: task.source) : raw
+            return raw.isEmpty ? applicationIntent.expeditionDisplayName(for: task.source) : raw
         })
         let second = primaryDomainTitle == "财富自由" ? "自媒体运营" : "财富自由"
         return [
@@ -440,7 +443,7 @@ private struct HonorBattleReportHomePage: View {
         }
         guard let encoded = try? JSONEncoder().encode(tasks),
               let store = String(data: encoded, encoding: .utf8) else { return }
-        tasksStore = store
+        Task { _ = await applicationIntent.saveHonorTasks(store) }
         didSetTomorrowMainLine = true
         NotificationCenter.default.post(name: .actionTasksStoreDidMutateExternally, object: nil)
         TelemetryTracker.shared.track(
@@ -1537,11 +1540,12 @@ private struct HonorBattleReportHomePage: View {
 }
 
 private struct HonorSettingsReplicaPage: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     let scale: CGFloat
     let topInset: CGFloat
     let onBack: () -> Void
-    @AppStorage("ui_show_corner_companion_v1") private var cornerCompanionOrbUserEnabled = true
-    @AppStorage(ProMembershipStore.activeStorageKey) private var isProMember = false
+    @State private var cornerCompanionOrbUserEnabled = true
+    private var isProMember: Bool { applicationIntent.productionFlowViewState.isProMember }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -1620,8 +1624,7 @@ private struct HonorSettingsReplicaPage: View {
                 if !isProMember {
                     Divider().opacity(0.35)
                     Button {
-                        ProMembershipStore.activatePro()
-                        isProMember = true
+                        Task { _ = await applicationIntent.activateProMembership() }
                     } label: {
                         Text("开通 Pro")
                             .gameFont(.rowTitle, scale: scale)
@@ -1654,12 +1657,11 @@ private struct HonorSettingsReplicaPage: View {
                     isOn: Binding(
                         get: { isProMember },
                         set: { newValue in
-                            if newValue {
-                                ProMembershipStore.activatePro()
-                            } else {
-                                ProMembershipStore.deactivatePro()
+                            Task {
+                                _ = newValue
+                                    ? await applicationIntent.activateProMembership()
+                                    : await applicationIntent.deactivateProMembership()
                             }
-                            isProMember = newValue
                         }
                     )
                 )
@@ -1727,7 +1729,13 @@ private struct HonorSettingsReplicaPage: View {
                 settingsCompanionToggle(
                     symbol: "pawprint.fill",
                     title: "显示右下角伙伴",
-                    isOn: $cornerCompanionOrbUserEnabled
+                    isOn: Binding(
+                        get: { cornerCompanionOrbUserEnabled },
+                        set: { newValue in
+                            cornerCompanionOrbUserEnabled = newValue
+                            Task { _ = await applicationIntent.setCornerCompanionEnabled(newValue) }
+                        }
+                    )
                 )
                 Divider().opacity(0.35)
                 settingsItem(symbol: "questionmark.circle.fill", title: "帮助与反馈")
@@ -1736,6 +1744,9 @@ private struct HonorSettingsReplicaPage: View {
             }
             .padding(.top, 6 * scale)
             .padding(.horizontal, 14 * scale)
+            .onAppear {
+                cornerCompanionOrbUserEnabled = applicationIntent.productionFlowViewState.cornerCompanionEnabled
+            }
             .padding(.bottom, 8 * scale)
         }
         .background(
@@ -1892,12 +1903,12 @@ private struct HonorSettingsReplicaPage: View {
 // MARK: - 本周蓝图推进（承接行动结算）
 
 private struct HonorBlueprintWeeklyDomainsCard: View {
-    @EnvironmentObject private var gameState: GameState
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var gameState: ActionGameViewState { applicationIntent.actionGameState }
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
     let scale: CGFloat
     let onStartTodayAction: () -> Void
     let onViewLoot: () -> Void
-    @ObservedObject private var expeditionBlueprint = ExpeditionBlueprintStore.shared
 
     private var decodedTasks: [TaskItem] { honorDecodedTasks(from: tasksStore) }
 
@@ -1925,7 +1936,7 @@ private struct HonorBlueprintWeeklyDomainsCard: View {
         if !sourceTitle.isEmpty { return sourceTitle }
         let goal = task.mainLineGoalTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !goal.isEmpty { return goal }
-        return expeditionBlueprint.displayName(for: task.source)
+        return applicationIntent.expeditionDisplayName(for: task.source)
     }
 
     private var weekCompletedTasks: [TaskItem] {
@@ -1946,7 +1957,7 @@ private struct HonorBlueprintWeeklyDomainsCard: View {
         Set(weekCompletedTasks.map { task in
             let sourceTitle = task.sourceTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if !sourceTitle.isEmpty { return sourceTitle }
-            return expeditionBlueprint.displayName(for: task.source)
+            return applicationIntent.expeditionDisplayName(for: task.source)
         }).count
     }
 
@@ -2287,10 +2298,11 @@ private struct HonorSummaryMiniCard: View {
 // MARK: - 金币收益页（由「金币收益」进入）
 
 private struct HonorCoinIncomePage: View {
-    @EnvironmentObject private var gameState: GameState
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
-    @AppStorage("user_calendar_focus_seconds_today_v1") private var todayFocusSeconds: Int = 0
-    @AppStorage("game_total_xp_v1") private var careerTotalXP: Int = 0
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var gameState: ActionGameViewState { applicationIntent.actionGameState }
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
+    private var todayFocusSeconds: Int { applicationIntent.productionFlowViewState.todayFocusSeconds }
+    private var careerTotalXP: Int { applicationIntent.productionFlowViewState.careerTotalXP }
     let scale: CGFloat
     let topInset: CGFloat
     let onBack: () -> Void
@@ -2524,7 +2536,7 @@ private struct HonorCoinIncomePage: View {
         .alert("清零成长数据？", isPresented: $showingResetConfirm) {
             Button("取消", role: .cancel) {}
             Button("确认清零", role: .destructive) {
-                gameState.resetAllProgress()
+                Task { _ = await applicationIntent.resetAllActionProgress() }
             }
         } message: {
             Text("会清空身价、竞技分、经验值、任务与里程碑等进度。")
@@ -2672,8 +2684,9 @@ private struct HonorFocusTrendPage: View {
 }
 
 private struct HonorReviewRankStatsCard: View {
-    @EnvironmentObject private var gameState: GameState
-    @AppStorage("game_total_xp_v1") private var careerTotalXP: Int = 0
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var gameState: ActionGameViewState { applicationIntent.actionGameState }
+    private var careerTotalXP: Int { applicationIntent.productionFlowViewState.careerTotalXP }
     let scale: CGFloat
     let onOpenRank: () -> Void
 
@@ -2741,16 +2754,17 @@ private struct HonorReviewRankStatsCard: View {
 }
 
 private struct HonorRankDetailPage: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var gameState: ActionGameViewState { applicationIntent.actionGameState }
     let scale: CGFloat
     let topInset: CGFloat
     let onBack: () -> Void
-    @AppStorage("game_milestone_certificates_v2") private var milestoneCertificatesStore: String = ""
-    @AppStorage("user_total_focus_minutes_v1") private var totalFocusMinutes: Int = 0
-    @AppStorage("user_monsters_tamed_v1") private var monstersTamed: Int = 0
-    @AppStorage("user_gates_attacked_v1") private var gatesAttacked: Int = 0
-    @AppStorage("user_guardian_rapport_v1") private var guardianRapport: Int = 0
-    @AppStorage("app_skin_v1") private var appSkinRawValue: String = AppSkin.defaultSkin.rawValue
+    private var milestoneCertificatesStore: String { applicationIntent.productionFlowViewState.milestoneCertificatesStore }
+    private var totalFocusMinutes: Int { applicationIntent.productionFlowViewState.totalFocusMinutes }
+    private var monstersTamed: Int { applicationIntent.productionFlowViewState.monstersTamed }
+    private var gatesAttacked: Int { applicationIntent.productionFlowViewState.gatesAttacked }
+    private var guardianRapport: Int { applicationIntent.productionFlowViewState.guardianRapport }
+    @State private var appSkinRawValue: String = AppSkin.defaultSkin.rawValue
     @State private var showPromotionSheet = false
     @State private var selectedMilestone = ""
     @State private var honorPromotionProofCaptured = false
@@ -2768,7 +2782,7 @@ private struct HonorRankDetailPage: View {
     private var remainingPointsForPromotion: Int { max(0, requiredPointsForCurrentPromotion - gameState.competitiveScore) }
     private var remainingMilestonesForPromotion: Int { max(0, requiredMilestoneForCurrentPromotion - milestoneCount) }
     private var requiredPromotionAccumulatedDays: Int? {
-        promotionAccumulatedDaysRequirement(rankConfigs: GameState.rankConfigs, forRankIndex: gameState.rankIndex)
+        promotionAccumulatedDaysRequirement(rankConfigs: applicationIntent.rankConfigs, forRankIndex: gameState.rankIndex)
     }
     private var remainingActiveDaysForPromotion: Int {
         max(0, promotionTierGateConfig.requiredDays - gameState.accumulatedActiveDays)
@@ -2853,7 +2867,7 @@ private struct HonorRankDetailPage: View {
         "我在 Life OS 当前段位 \(currentRankDisplay.title)，竞技分 \(gameState.competitiveScore)，距离\(nextTierName)还差 \(pointsToNextTier) 分。"
     }
     private var hardConditions: [PromotionConditionStatus] {
-        let configs = GameState.rankConfigs
+        let configs = applicationIntent.rankConfigs
         var rows: [PromotionConditionStatus] = []
         for index in 0..<(configs.count - 1) {
             let current = configs[index]
@@ -2902,7 +2916,7 @@ private struct HonorRankDetailPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea()
-        .onAppear { gameState.refreshMilestoneCountIfPossible() }
+        .onAppear { applicationIntent.refreshApplicationProjections() }
         .sheet(isPresented: $showPromotionSheet) {
             promotionChallengeSheet
                 .presentationDetents([.height(480 * scale)])
@@ -3049,7 +3063,7 @@ private struct HonorRankDetailPage: View {
             }
             VStack(spacing: 0) {
                 honorLadderHeader(s: s)
-                ForEach(Array(GameState.rankConfigs.dropFirst().enumerated()), id: \.element.id) { idx, cfg in
+                ForEach(Array(applicationIntent.rankConfigs.dropFirst().enumerated()), id: \.element.id) { idx, cfg in
                     honorLadderRow(cfg: cfg, rankIndex: min((idx + 1) * rankSubTierCount(), totalRankLevels() - 1), s: s)
                 }
             }
@@ -3256,6 +3270,12 @@ private struct HonorRankDetailPage: View {
                         Text("王者光环").tag(AppSkin.kingAura.rawValue)
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: appSkinRawValue) { _, value in
+                        Task { _ = await applicationIntent.setHonorAppSkin(value) }
+                    }
+                    .onAppear {
+                        appSkinRawValue = applicationIntent.productionFlowViewState.appSkinRawValue
+                    }
                 } else {
                     Text("当前段位未达到钻石，暂不可切换皮肤")
                         .gameFont(.body, scale: scale)
@@ -3482,9 +3502,8 @@ private struct HonorRankDetailPage: View {
               !selectedMilestone.isEmpty,
               honorPromotionProofCaptured,
               !proofToken.isEmpty else { return }
-        gameState.rankIndex = min(gameState.rankIndex + 1, totalRankLevels() - 1)
-        let reward = promotionReward(forTargetRankIndex: gameState.rankIndex)
-        gameState.assetReward += reward.assetValue
+        let targetRankIndex = min(gameState.rankIndex + 1, totalRankLevels() - 1)
+        let reward = promotionReward(forTargetRankIndex: targetRankIndex)
 
         var certs = (try? JSONDecoder().decode([HonorMilestoneVoucher].self, from: Data(milestoneCertificatesStore.utf8))) ?? []
         certs.append(
@@ -3497,11 +3516,14 @@ private struct HonorRankDetailPage: View {
         )
         if let data = try? JSONEncoder().encode(certs),
            let encoded = String(data: data, encoding: .utf8) {
-            milestoneCertificatesStore = encoded
+            Task {
+                guard await applicationIntent.saveHonorCertificates(encoded) else { return }
+                _ = await applicationIntent.completeActionPromotion(
+                    targetRankIndex: targetRankIndex,
+                    assetReward: reward.assetValue
+                )
+            }
         }
-        gameState.refreshMilestoneCountIfPossible()
-        gameState.refreshPromotionEligibleFlag()
-        _ = gameState.flushCompetitiveCompensationFromSoftCapOverflowXP()
 
         selectedMilestone = ""
         honorPromotionProofCaptured = false
@@ -3550,9 +3572,10 @@ private struct RankInfoCard: View {
 // MARK: - 7 天柱图
 
 private struct HonorWeeklyFocusChartCard: View {
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
-    @AppStorage("user_calendar_focus_seconds_today_v1") private var todayFocusSeconds: Int = 0
-    @AppStorage("honor_focus_trend_test_hours_v1") private var testHoursStore: String = "{}"
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
+    private var todayFocusSeconds: Int { applicationIntent.productionFlowViewState.todayFocusSeconds }
+    private var testHoursStore: String { applicationIntent.productionFlowViewState.honorFocusTrendTestHours }
     let scale: CGFloat
     var showTestPanel: Bool = false
     @State private var selectedTestDate: Date = Date()
@@ -3729,7 +3752,7 @@ private struct HonorWeeklyFocusChartCard: View {
         }
         if let data = try? JSONEncoder().encode(raw),
            let encoded = String(data: data, encoding: .utf8) {
-            testHoursStore = encoded
+            Task { _ = await applicationIntent.saveHonorFocusTrendHours(encoded) }
         }
     }
 }
@@ -3737,9 +3760,10 @@ private struct HonorWeeklyFocusChartCard: View {
 // MARK: - 统计文案
 
 private struct HonorStatsFactsCard: View {
-    @EnvironmentObject private var gameState: GameState
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
-    @AppStorage("user_calendar_focus_seconds_today_v1") private var todayFocusSeconds: Int = 0
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var gameState: ActionGameViewState { applicationIntent.actionGameState }
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
+    private var todayFocusSeconds: Int { applicationIntent.productionFlowViewState.todayFocusSeconds }
     let scale: CGFloat
     private var decodedTasks: [TaskItem] { honorDecodedTasks(from: tasksStore) }
     private var weekMinutes: Int {
@@ -4049,11 +4073,11 @@ private struct HonorDailyChestOpenHeroView: View {
 // MARK: - 今日宝箱已开启页（一比一还原 UI 稿：宝箱主插画 + 远征摘要 + 本次获得 + 奖励结算依据 + 明日宝箱状态/下一步建议 + 继续前进/返回荣耀页）
 
 private struct HonorDailyChestReportPage: View {
-    @EnvironmentObject private var gameState: GameState
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
-    @AppStorage("user_calendar_focus_seconds_today_v1") private var todayFocusSeconds: Int = 0
-    @AppStorage("game_chest_opened_v1") private var chestOpenedToday = false
-    @ObservedObject private var expeditionBlueprint = ExpeditionBlueprintStore.shared
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var gameState: ActionGameViewState { applicationIntent.actionGameState }
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
+    private var todayFocusSeconds: Int { applicationIntent.productionFlowViewState.todayFocusSeconds }
+    private var chestOpenedToday: Bool { applicationIntent.productionFlowViewState.chestOpenedToday }
     @State private var reportViewStart = Date()
     @State private var didTrackReward = false
 
@@ -4081,7 +4105,7 @@ private struct HonorDailyChestReportPage: View {
         if !sourceTitle.isEmpty { return sourceTitle }
         let goal = task.mainLineGoalTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !goal.isEmpty { return goal }
-        return expeditionBlueprint.displayName(for: task.source)
+        return applicationIntent.expeditionDisplayName(for: task.source)
     }
     private var primaryFocusMinutes: Int {
         let secs = primaryCompletedTask?.actualSeconds ?? (primaryCompletedTask?.estimatedMinutes ?? 15) * 60
@@ -4133,7 +4157,7 @@ private struct HonorDailyChestReportPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear {
             reportViewStart = Date()
-            chestOpenedToday = true
+            Task { _ = await applicationIntent.markHonorChestOpened() }
             NotificationCenter.default.post(name: .gameContainerHideCompanionOrb, object: true)
             TelemetryTracker.shared.track(
                 "victory_report_viewed",

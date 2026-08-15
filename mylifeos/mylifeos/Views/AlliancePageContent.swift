@@ -9,7 +9,7 @@ import SwiftUI
 import UIKit
 
 struct AlliancePageContent: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     private var screenH: CGFloat { UIScreen.main.bounds.height }
 
     var body: some View {
@@ -17,10 +17,10 @@ struct AlliancePageContent: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("身价榜 · 我的综合实力")
                     .font(.system(size: 17, weight: .heavy))
-                Text(gameState.scoreWealthModule.wealthFormula)
+                Text(applicationIntent.actionGameState.scoreWealthModule.wealthFormula)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)
-                Text("\(gameState.userStats.wealth)")
+                Text("\(applicationIntent.actionGameState.userStats.wealth)")
                     .font(.system(size: 34, weight: .black))
             }
             .padding(14)

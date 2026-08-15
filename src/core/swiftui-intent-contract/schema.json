@@ -12,7 +12,7 @@
     "schemaVersion": { "const": "1.0.0" },
     "requestId": { "type": "string", "minLength": 1 },
     "operation": { "enum": ["start", "submit", "confirm", "retry", "cancel", "resume", "delete"] },
-    "target": { "enum": ["planning", "goal_research", "diagnosis", "position", "result_clarification", "sop", "expedition", "action", "evidence", "problem_archive", "membership", "ui_recovery"] },
+    "target": { "enum": ["planning", "goal_research", "diagnosis", "position", "result_clarification", "sop", "expedition", "action", "evidence", "problem_archive", "membership", "ui_recovery", "base", "honor", "companion"] },
     "actorReference": { "type": "string", "minLength": 1 },
     "correlationId": { "type": "string", "minLength": 1 },
     "subjectId": { "type": ["string", "null"], "minLength": 1 },

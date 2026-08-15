@@ -292,8 +292,9 @@ private struct LandingBurstToken: Identifiable {
 
 struct CottageDecorationModePageView: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("game_total_coins_v1") private var totalCoins: Int = 12_860
-    @AppStorage("cottage_decoration_layout_v1") private var layoutJSON: String = ""
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var totalCoins: Int { applicationIntent.productionFlowViewState.totalCoins }
+    private var layoutJSON: String { applicationIntent.productionFlowViewState.cottageDecorationLayout }
 
     @State private var selectedCategory: DecorationCategory = .furniture
     @State private var showSaveConfirmation = false
@@ -981,7 +982,7 @@ struct CottageDecorationModePageView: View {
         let payload = SavedDecorationLayout(items: placedItems)
         guard let data = try? JSONEncoder().encode(payload),
               let json = String(data: data, encoding: .utf8) else { return }
-        layoutJSON = json
+        Task { _ = await applicationIntent.saveCottageDecorationLayout(json) }
     }
 
     // MARK: - Helpers

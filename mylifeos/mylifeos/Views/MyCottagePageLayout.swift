@@ -33,12 +33,13 @@ private enum MC {
 
 struct MyCottagePageView: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("game_total_coins_v1") private var totalCoins: Int = 12_860
-    @AppStorage("cottage_level_v1") private var cottageLevel: Int = 3
-    @AppStorage("cottage_upgrade_progress_v1") private var upgradeProgress: Int = 320
-    @AppStorage("cottage_focus_rounds_today_v1") private var focusRoundsToday: Int = 2
-    @AppStorage("cottage_focus_round_goal_v1") private var focusRoundGoal: Int = 4
-    @AppStorage("cottage_focus_reward_coins_v1") private var focusRewardCoins: Int = 600
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var totalCoins: Int { applicationIntent.productionFlowViewState.totalCoins }
+    private var cottageLevel: Int { applicationIntent.productionFlowViewState.cottageLevel }
+    private var upgradeProgress: Int { applicationIntent.productionFlowViewState.cottageUpgradeProgress }
+    private var focusRoundsToday: Int { applicationIntent.productionFlowViewState.cottageFocusRoundsToday }
+    private var focusRoundGoal: Int { applicationIntent.productionFlowViewState.cottageFocusRoundGoal }
+    private var focusRewardCoins: Int { applicationIntent.productionFlowViewState.cottageFocusRewardCoins }
 
     @State private var showArchiveHint = false
     @State private var showIndoorClosedHint = false

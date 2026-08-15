@@ -7,7 +7,7 @@ export const SWIFTUI_INTENT_OPERATIONS = [
 export const SWIFTUI_INTENT_TARGETS = [
   "planning", "goal_research", "diagnosis", "position", "result_clarification",
   "sop", "expedition", "action", "evidence", "problem_archive",
-  "membership", "ui_recovery",
+  "membership", "ui_recovery", "base", "honor", "companion",
 ] as const;
 
 export const SWIFTUI_INTENT_PAYLOAD_FIELDS = [

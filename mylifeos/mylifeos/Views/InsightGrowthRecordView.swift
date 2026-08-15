@@ -195,7 +195,8 @@ private struct GrowthRecordContent {
 
 struct InsightGrowthRecordView: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @Environment(\.applicationIntent) private var applicationIntent
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let monsterId: String
     let onBack: () -> Void
     let onContinueCurrentAction: () -> Void
@@ -208,7 +209,7 @@ struct InsightGrowthRecordView: View {
     private var content: GrowthRecordContent {
         GrowthRecordContent.build(
             monster: monster,
-            logs: cognition.processLogs(for: monsterId)
+            logs: cognition.processLogProjection(for: monsterId)
         )
     }
 

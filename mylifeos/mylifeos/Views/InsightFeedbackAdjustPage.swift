@@ -92,7 +92,7 @@ private struct FeedbackAdjustContent {
     let reduceItems: [String]
     let addItems: [String]
 
-    static func build(cognition: CognitionViewModel, monsterId: String) -> FeedbackAdjustContent {
+    static func build(cognition: ApplicationCognitionIntentBoundary, monsterId: String) -> FeedbackAdjustContent {
         let monster = cognition.tamingMonsters.first(where: { $0.id == monsterId })
         let steps = monster?.sopSteps.map(\.content).filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? []
         let total = max(5, steps.count)
@@ -126,7 +126,8 @@ private struct FeedbackAdjustContent {
 
 struct InsightFeedbackAdjustPage: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @Environment(\.applicationIntent) private var applicationIntent
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let monsterId: String
     let onBack: () -> Void
     let onSaveFeedback: () -> Void
@@ -696,7 +697,7 @@ struct InsightFeedbackAdjustPage: View {
 #Preview {
     InsightFeedbackAdjustPage(
         scale: FA.pt(1, scale: 1),
-        cognition: CognitionViewModel(),
+        cognition: ApplicationAIComposition.intentRouter.cognitionBoundary,
         monsterId: "preview",
         onBack: {},
         onSaveFeedback: {},

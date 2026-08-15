@@ -99,6 +99,7 @@ private struct AEHRPressStyle: ButtonStyle {
 // MARK: - Model
 
 struct ActionExpeditionHomeReplica: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     /// 山径晶石节点本局结果：未挑战 / 完成 / 强制退出未完成。
     enum RouteNodeOutcome: String, Equatable {
         case pending
@@ -241,11 +242,11 @@ struct ActionExpeditionHomeReplica: View {
     @State private var showGrowthValueSheet = false
 
     /// 订阅持久化键：UserDefaults 写入后立刻刷新「我的成长」四格，无需点进详情 sheet。
-    @AppStorage(FocusRoundStatsStore.totalStartedKey) private var persistedTotalRounds = 0
-    @AppStorage(GrowthValueStore.totalKey) private var persistedGrowthValue = 0
-    @AppStorage(FocusRoundStatsStore.eventsKey) private var persistedFocusRoundEventsData = Data()
-    @AppStorage(FocusRoundStatsStore.settlementOutcomesKey) private var persistedSettlementOutcomesData = Data()
-    @AppStorage(CommittedActionStore.storageKey) private var persistedCommittedActionsData = Data()
+    private var persistedTotalRounds: Int { applicationIntent.productionFlowViewState.persistedTotalRounds }
+    private var persistedGrowthValue: Int { applicationIntent.productionFlowViewState.persistedGrowthValue }
+    private var persistedFocusRoundEventsData: Data { applicationIntent.productionFlowViewState.persistedFocusRoundEventsData }
+    private var persistedSettlementOutcomesData: Data { applicationIntent.productionFlowViewState.persistedSettlementOutcomesData }
+    private var persistedCommittedActionsData: Data { applicationIntent.productionFlowViewState.persistedCommittedActionsData }
     @AppStorage(AppAppearanceStore.modeKey) private var appearanceModeRaw = AppAppearanceMode.dark.rawValue
 
     private enum DayListMode: Equatable {

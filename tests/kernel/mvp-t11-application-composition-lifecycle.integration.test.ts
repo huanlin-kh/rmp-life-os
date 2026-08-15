@@ -214,3 +214,13 @@ describe("MVP-T13 composition preservation", () => {
     expect(router).toContain("self.operationViewState = session.viewState");
   });
 });
+
+describe("MVP-T14 composition preservation", () => {
+  it("publishes production ViewState without adding a second root or session", () => {
+    const root = read("mylifeos/mylifeos/Application/ApplicationCompositionRoot.swift");
+    const router = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift");
+    expect(root.match(/final class ApplicationCompositionRoot/g)).toHaveLength(1);
+    expect(root).toContain("intentRouter.productionFlowViewState");
+    expect(router.match(/final class ApplicationIntentRouter/g)).toHaveLength(1);
+  });
+});

@@ -154,3 +154,13 @@ describe("MVP-T13 safe presentation exception", () => {
     expect(router).toContain("safeErrorMessage(for error: Error)");
   });
 });
+
+describe("MVP-T14 production-flow Intent exception", () => {
+  it("keeps migrated production Views on the T12 router", () => {
+    for (const name of ["ActionExpeditionHomeReplica.swift", "BasePageLayout.swift", "HonorHallPageLayout.swift"]) {
+      const source = readFileSync(viewPath(name), "utf8");
+      expect(source, name).toContain("@Environment(\\.applicationIntent)");
+      expect(source, name).not.toContain("UserDefaults.standard");
+    }
+  });
+});

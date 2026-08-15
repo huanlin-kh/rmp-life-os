@@ -647,11 +647,11 @@ private struct RankPromotionPosterCanvas: View {
 
 struct RankPromotionPosterView: View {
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var gameState: GameState
-    @AppStorage("user_total_focus_seconds_v1") private var totalFocusSeconds: Int = 0
-    @AppStorage("user_total_focus_minutes_v1") private var totalFocusMinutes: Int = 0
-    @AppStorage("user_monsters_tamed_v1") private var monstersTamed: Int = 0
-    @AppStorage("user_gates_attacked_v1") private var gatesAttacked: Int = 0
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var totalFocusSeconds: Int { applicationIntent.productionFlowViewState.totalFocusSeconds }
+    private var totalFocusMinutes: Int { applicationIntent.productionFlowViewState.totalFocusMinutes }
+    private var monstersTamed: Int { applicationIntent.productionFlowViewState.monstersTamed }
+    private var gatesAttacked: Int { applicationIntent.productionFlowViewState.gatesAttacked }
 
     let newRankTitle: String
     let rankBadgeAsset: String
@@ -667,10 +667,10 @@ struct RankPromotionPosterView: View {
 
     private var commanderPercentile: Int {
         rankPosterCommanderPercentile(
-            competitiveScore: gameState.competitiveScore,
+            competitiveScore: applicationIntent.actionGameState.competitiveScore,
             focusMinutesRounded: max(totalFocusMinutes, totalFocusSeconds / 60),
-            rankIndex: gameState.rankIndex,
-            milestones: gameState.milestoneCount
+            rankIndex: applicationIntent.actionGameState.rankIndex,
+            milestones: applicationIntent.actionGameState.milestoneCount
         )
     }
 

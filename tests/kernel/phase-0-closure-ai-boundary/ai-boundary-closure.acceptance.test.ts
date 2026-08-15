@@ -211,3 +211,13 @@ describe("MVP-T13 AI error presentation exception", () => {
     expect(contract).not.toMatch(/humanDecision|versionCommit/i);
   });
 });
+
+describe("MVP-T14 AI boundary preservation", () => {
+  it("keeps production-flow migration free of a second AI entry", () => {
+    const root = read("mylifeos/mylifeos/Application/ApplicationCompositionRoot.swift");
+    const router = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift");
+    expect(root).toContain("intentRouter.productionFlowViewState");
+    expect(router.match(/final class ApplicationIntentRouter/g)).toHaveLength(1);
+    expect(router).not.toMatch(/ApplicationAIComposition\.live\(|\.environment\(\\\.applicationAI/);
+  });
+});

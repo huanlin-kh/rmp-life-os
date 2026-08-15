@@ -46,3 +46,12 @@ describe("MVP-T12 unified Application entry audit", () => {
     expect(app).not.toContain(".environment(\\.applicationAI");
   });
 });
+
+describe("MVP-T14 audited production-flow entry", () => {
+  test("routes production mutations through the existing audited Intent session", () => {
+    const router = read("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift");
+    expect(router).toContain("mutateProductionPreferences");
+    expect(router).toContain("await session.dispatch(");
+    expect(router).not.toContain("try? await session.dispatch");
+  });
+});

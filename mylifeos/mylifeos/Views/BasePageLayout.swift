@@ -72,13 +72,13 @@ private struct BaseGlassCard<Content: View>: View {
 }
 
 struct BasePageContent: View {
-    @EnvironmentObject private var gameState: GameState
+    @Environment(\.applicationIntent) private var applicationIntent
     var onSelectTab: ((MainTab) -> Void)? = nil
     var onOpenHonorRoute: ((HonorReviewPageContent.Route) -> Void)? = nil
-    @AppStorage("game_total_coins_v1") private var totalCoins: Int = 12_860
-    @AppStorage("game_gems_v1") private var totalGems: Int = 1_240
-    @AppStorage("base_display_name_v1") private var displayName: String = "海风的约定"
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
+    private var totalCoins: Int { applicationIntent.productionFlowViewState.totalCoins }
+    private var totalGems: Int { applicationIntent.productionFlowViewState.totalGems }
+    private var displayName: String { applicationIntent.productionFlowViewState.baseDisplayName }
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
 
     @State private var showCottageSheet = false
     @State private var showPartnerSheet = false
@@ -165,7 +165,6 @@ struct BasePageContent: View {
         }
         .fullScreenCover(isPresented: $showBackpackSheet) {
             BackpackPageView()
-                .environmentObject(gameState)
         }
         .fullScreenCover(isPresented: $showShopSheet) {
             SeaBreezeShopPageView()
@@ -251,7 +250,7 @@ struct BasePageContent: View {
     }
 
     private func profileChip(scale s: CGFloat) -> some View {
-        let rank = rankDisplay(forRankIndex: gameState.rankIndex)
+        let rank = rankDisplay(forRankIndex: applicationIntent.actionGameState.rankIndex)
         let progress = rankProgressFraction
         return HStack(spacing: 8 * s) {
             Image("bc69")
@@ -765,16 +764,16 @@ struct BasePageContent: View {
     // MARK: - Data
 
     private var rankProgressFraction: CGFloat {
-        let cur = gameState.competitiveScore
-        let low = gameState.currentRank.currentThreshold
-        let high = gameState.currentRank.nextThreshold ?? max(low + 1, cur + 1)
+        let cur = applicationIntent.actionGameState.competitiveScore
+        let low = applicationIntent.actionGameState.currentRank.currentThreshold
+        let high = applicationIntent.actionGameState.currentRank.nextThreshold ?? max(low + 1, cur + 1)
         let span = max(1, high - low)
         return CGFloat(min(max(0, cur - low), span)) / CGFloat(span)
     }
 
     private var rankProgressLabel: String {
-        let cur = gameState.competitiveScore
-        let high = gameState.currentRank.nextThreshold ?? cur
+        let cur = applicationIntent.actionGameState.competitiveScore
+        let high = applicationIntent.actionGameState.currentRank.nextThreshold ?? cur
         return "\(cur)/\(high)"
     }
 

@@ -87,7 +87,7 @@ private struct TodayExecutionContent {
         tasks.first(where: { !$0.isCompleted }) ?? tasks.first
     }
 
-    static func build(cognition: CognitionViewModel, monsterId: String) -> TodayExecutionContent {
+    static func build(cognition: ApplicationCognitionIntentBoundary, monsterId: String) -> TodayExecutionContent {
         let monster = cognition.tamingMonsters.first(where: { $0.id == monsterId })
         let name = monster?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let isBeauty = name.contains("变美") || name.contains("形象") || name.contains("外貌")
@@ -197,7 +197,8 @@ private struct TodayExecutionContent {
 
 struct InsightTodayExecutionPage: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @Environment(\.applicationIntent) private var applicationIntent
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let monsterId: String
     let onBack: () -> Void
     let onFeedbackAdjust: () -> Void
@@ -684,7 +685,7 @@ struct InsightTodayExecutionPage: View {
 #Preview("Today Execution") {
     InsightTodayExecutionPage(
         scale: 1,
-        cognition: CognitionViewModel(),
+        cognition: ApplicationAIComposition.intentRouter.cognitionBoundary,
         monsterId: "preview",
         onBack: {},
         onFeedbackAdjust: {}

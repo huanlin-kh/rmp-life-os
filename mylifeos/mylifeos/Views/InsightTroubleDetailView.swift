@@ -300,7 +300,8 @@ private struct InsightBattleArchiveCountdownView: View {
 
 struct InsightTroubleDetailView: View {
     let scale: CGFloat
-    @ObservedObject var cognition: CognitionViewModel
+    @Environment(\.applicationIntent) private var applicationIntent
+    @ObservedObject var cognition: ApplicationCognitionIntentBoundary
     let monsterId: String
     let onBack: () -> Void
     let onAdjustAction: () -> Void

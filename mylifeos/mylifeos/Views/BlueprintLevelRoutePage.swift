@@ -188,8 +188,7 @@ private struct BLRTextDetailPayload: Identifiable {
 
 struct BlueprintLevelRoutePage: View {
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var gameState: GameState
-    @ObservedObject private var blueprintStore = ExpeditionBlueprintStore.shared
+    @Environment(\.applicationIntent) private var applicationIntent
 
     let source: TaskItemSource
     let level: ExpeditionGeneratedLevel
@@ -207,7 +206,7 @@ struct BlueprintLevelRoutePage: View {
     @State private var isDetailCardExpanded = true
     @State private var keyActionEditContext: KeyActionEditContext?
     @State private var keyActionEditTitleDraft: String = ""
-    @AppStorage(ProMembershipStore.activeStorageKey) private var isProMember = false
+    private var isProMember: Bool { applicationIntent.productionFlowViewState.isProMember }
     @State private var showReviewPaywall = false
     @State private var pendingDeleteKeyActionIndex: Int?
     @State private var stepMinuteDraftByKey: [String: String] = [:]
@@ -244,7 +243,7 @@ struct BlueprintLevelRoutePage: View {
     private var effectiveLevels: [ExpeditionGeneratedLevel] {
         expeditionLevelsWithSyncedSteps(
             liveLevels: allLevels,
-            storedLevels: blueprintStore.snapshot(for: source).generatedLevels,
+            storedLevels: applicationIntent.expeditionSnapshot(for: source).generatedLevels,
             allTasks: allTasks,
             source: source
         )
@@ -280,7 +279,7 @@ struct BlueprintLevelRoutePage: View {
     }
 
     private var snapshot: ExpeditionTerritorySnapshot {
-        blueprintStore.snapshot(for: source)
+        applicationIntent.expeditionSnapshot(for: source)
     }
 
     private var selectedLevel: ExpeditionGeneratedLevel? {
@@ -364,7 +363,7 @@ struct BlueprintLevelRoutePage: View {
 
     private func syncMilestoneStepsToBlueprintStore() {
         let merged = effectiveLevels
-        blueprintStore.setGeneratedLevels(merged, for: source)
+        Task { _ = await applicationIntent.setExpeditionLevels(merged, for: source) }
         allLevels = merged
     }
 
@@ -653,7 +652,7 @@ struct BlueprintLevelRoutePage: View {
         }
         levels = expeditionLevelsWithSyncedSteps(
             liveLevels: levels,
-            storedLevels: blueprintStore.snapshot(for: source).generatedLevels,
+            storedLevels: applicationIntent.expeditionSnapshot(for: source).generatedLevels,
             allTasks: allTasks,
             source: source
         )
@@ -907,9 +906,11 @@ struct BlueprintLevelRoutePage: View {
             if showReviewPaywall {
                 ProBlueprintDepthUnlockSheet(
                     onActivate: {
-                        ProMembershipStore.activatePro()
-                        isProMember = true
-                        showReviewPaywall = false
+                        Task {
+                            if await applicationIntent.activateProMembership() {
+                                showReviewPaywall = false
+                            }
+                        }
                     },
                     onDismiss: { showReviewPaywall = false }
                 )

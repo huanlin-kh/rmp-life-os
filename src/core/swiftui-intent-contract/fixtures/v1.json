@@ -2,11 +2,11 @@
   "schemaVersion": "1.0.0",
   "requestId": "fixture-request-1",
   "operation": "submit",
-  "target": "planning",
+  "target": "base",
   "actorReference": "fixture-human",
   "correlationId": "fixture-correlation-1",
   "subjectId": "fixture-goal-1",
   "expectedVersion": 1,
   "humanConfirmed": false,
-  "payload": { "action": "submit" }
+  "payload": { "action": "submit", "source": "mvp-t14-production-flow" }
 }

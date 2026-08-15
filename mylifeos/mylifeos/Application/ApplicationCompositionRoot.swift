@@ -25,6 +25,13 @@ final class ApplicationCompositionRoot: ObservableObject {
     let gameState: GameState
     let preferences: UserDefaults
 
+    /// The single production-flow projection owned by the existing Composition Root.
+    /// SwiftUI receives the router through the environment and never constructs a
+    /// second Session, Store, or Coordinator for T14 flows.
+    var productionFlowViewState: ProductionFlowApplicationViewState {
+        intentRouter.productionFlowViewState
+    }
+
     private let makePlanningContext: PlanningContextFactory
     private let recoverPlanningContext: PlanningRecovery
     private var startupTask: Task<(PlanningCompositionContext?, Bool), Never>?

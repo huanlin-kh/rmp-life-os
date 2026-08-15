@@ -172,9 +172,10 @@ struct MyPartnerPageView: View {
 // MARK: - 主卡片：宠物状态 + 关系进度（设计稿）
 
 private struct PartnerHeroRelationshipCard: View {
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
-    @AppStorage("partner_hunger_value_v1") private var hungerValueStored: Double = 0.58
-    @AppStorage("partner_hunger_last_update_ts_v1") private var hungerLastUpdateTS: Double = 0
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
+    private var hungerValueStored: Double { applicationIntent.productionFlowViewState.partnerHungerValue }
+    private var hungerLastUpdateTS: Double { applicationIntent.productionFlowViewState.partnerHungerLastUpdate }
 
     let scale: CGFloat
     let cardContentWidth: CGFloat
@@ -379,8 +380,9 @@ private struct PartnerRelationshipBarRow: View {
 // MARK: - 伙伴记忆
 
 private struct PartnerMemoryCard: View {
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
-    @AppStorage("insightTamingMonsters.v1") private var tamingMonstersStoreData: Data = Data()
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
+    private var tamingMonstersStoreData: Data { applicationIntent.productionFlowViewState.tamingMonstersData }
 
     let scale: CGFloat
 
@@ -459,7 +461,8 @@ private struct PartnerMemoryCard: View {
 // MARK: - 今日观察 / 伙伴建议
 
 private struct PartnerObservationCard: View {
-    @AppStorage("action_tasks_v2") private var tasksStore: String = ""
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var tasksStore: String { applicationIntent.productionFlowViewState.tasksStore }
     let scale: CGFloat
 
     private var tasks: [TaskItem] { partnerDecodedTasks(from: tasksStore) }
@@ -780,10 +783,11 @@ private struct PartnerMemoryStackIllustration: View {
 // MARK: - 底部主行动条
 
 private struct PartnerBottomActionStrip: View {
-    @AppStorage("partner_hunger_value_v1") private var hungerValueStored: Double = 0.58
-    @AppStorage("partner_hunger_last_update_ts_v1") private var hungerLastUpdateTS: Double = 0
-    @AppStorage("partner_last_feed_ts_v1") private var lastFeedTS: Double = 0
-    @AppStorage("partner_confide_count_today_v1") private var confideCountToday: Int = 0
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var hungerValueStored: Double { applicationIntent.productionFlowViewState.partnerHungerValue }
+    private var hungerLastUpdateTS: Double { applicationIntent.productionFlowViewState.partnerHungerLastUpdate }
+    private var lastFeedTS: Double { applicationIntent.productionFlowViewState.partnerLastFeed }
+    private var confideCountToday: Int { applicationIntent.productionFlowViewState.partnerConfideCountToday }
 
     let scale: CGFloat
     let onStartSuggested: () -> Void
@@ -800,9 +804,7 @@ private struct PartnerBottomActionStrip: View {
     private func feedNow() {
         let now = Date().timeIntervalSince1970
         let lowered = max(0.08, Double(hungerPercent) - 0.42)
-        hungerValueStored = lowered
-        hungerLastUpdateTS = now
-        lastFeedTS = now
+        Task { _ = await applicationIntent.feedCompanion(hungerValue: lowered, at: now) }
     }
 
     var body: some View {
@@ -843,7 +845,7 @@ private struct PartnerBottomActionStrip: View {
 
             HStack(spacing: 10 * scale) {
                 Button {
-                    confideCountToday += 1
+                    Task { _ = await applicationIntent.recordCompanionConfide(count: confideCountToday + 1) }
                     onConfide()
                 } label: {
                     HStack(spacing: 8 * scale) {
@@ -1638,7 +1640,8 @@ private struct PartnerGuardianRevisionDetailPage: View {
     let entry: PartnerGuardianBestiaryEntry
     let revision: TroubleVersionRevision?
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("insightTamingMonsters.v1") private var tamingMonstersStoreData: Data = Data()
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var tamingMonstersStoreData: Data { applicationIntent.productionFlowViewState.tamingMonstersData }
     @State private var showGuardianBestiary: Bool = false
 
     private var dateText: String {

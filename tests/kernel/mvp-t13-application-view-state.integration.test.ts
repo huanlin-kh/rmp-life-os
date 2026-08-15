@@ -23,3 +23,12 @@ describe("MVP-T13 Intent to safe ViewState recovery closure", () => {
     }
   });
 });
+
+describe("MVP-T14 production ViewState closure", () => {
+  it("refreshes the safe projection only from the Application router", () => {
+    const router = readFileSync("mylifeos/mylifeos/Application/Intent/ApplicationIntentRouter.swift", "utf8");
+    expect(router).toContain("private func refreshProductionFlowViewState()");
+    expect(router).toContain("productionFlowViewState = ProductionFlowApplicationViewState(");
+    expect(router).toContain("await session.dispatch(");
+  });
+});

@@ -110,9 +110,10 @@ private enum ShopBottomTab: String, CaseIterable, Identifiable {
 
 struct SeaBreezeShopPageView: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("game_total_coins_v1") private var totalCoins: Int = 12_860
-    @AppStorage("game_gems_v1") private var totalGems: Int = 1_240
-    @AppStorage("sea_breeze_points_v1") private var seaBreezePoints: Int = 450
+    @Environment(\.applicationIntent) private var applicationIntent
+    private var totalCoins: Int { applicationIntent.productionFlowViewState.totalCoins }
+    private var totalGems: Int { applicationIntent.productionFlowViewState.totalGems }
+    private var seaBreezePoints: Int { applicationIntent.productionFlowViewState.seaBreezePoints }
 
     @State private var selectedCategory: ShopCategory = .recommended
     @State private var selectedBottomTab: ShopBottomTab = .shop

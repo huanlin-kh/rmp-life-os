@@ -24,7 +24,7 @@ describe("MVP-T12 SwiftUI Intent contract", () => {
     expect(SWIFTUI_INTENT_TARGETS).toEqual([
       "planning", "goal_research", "diagnosis", "position", "result_clarification",
       "sop", "expedition", "action", "evidence", "problem_archive", "membership",
-      "ui_recovery",
+      "ui_recovery", "base", "honor", "companion",
     ]);
   });
 

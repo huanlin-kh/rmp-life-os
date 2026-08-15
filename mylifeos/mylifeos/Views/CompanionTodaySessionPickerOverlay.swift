@@ -86,22 +86,15 @@ private struct CTSPPressStyle: ButtonStyle {
 }
 
 struct CompanionTodaySessionPickerOverlay: View {
+    @Environment(\.applicationIntent) private var applicationIntent
     @Binding var isPresented: Bool
     let onConfirm: (CompanionTodaySessionSelection) -> Void
 
-    private var actionTasksStore: String {
-        LegacyRuntimeBoundary.string(for: .actionTasksV2)
-    }
-    @AppStorage("blueprint_created_sources_v1") private var blueprintCreatedSourcesStore: String = ""
-    private var storedDailyTargetMinutes: Int {
-        LegacyRuntimeBoundary.integer(for: .actionFocusDailyTargetMinutesV1, default: 15)
-    }
-    private var storedDailyTargetTaskId: String {
-        LegacyRuntimeBoundary.string(for: .actionFocusDailyTargetTaskIdV1)
-    }
-    @AppStorage("insightTamingMonsters.v1") private var tamingMonstersData: Data = Data()
-
-    @ObservedObject private var blueprintStore = ExpeditionBlueprintStore.shared
+    private var actionTasksStore: String { applicationIntent.actionViewState.tasksStore }
+    private var blueprintCreatedSourcesStore: String { applicationIntent.actionViewState.blueprintCreatedSourcesStore }
+    private var storedDailyTargetMinutes: Int { applicationIntent.actionViewState.focusDailyTargetMinutes }
+    private var storedDailyTargetTaskId: String { applicationIntent.actionViewState.focusDailyTargetTaskID }
+    private var tamingMonstersData: Data { applicationIntent.productionFlowViewState.tamingMonstersData }
 
     @State private var mode: CTSPMode = .blueprint
     @State private var selectedTerritory: TaskItemSource?
@@ -138,7 +131,7 @@ struct CompanionTodaySessionPickerOverlay: View {
         return bases.compactMap { src in
             guard !seen.contains(src.rawValue) else { return nil }
             seen.insert(src.rawValue)
-            return (src, blueprintStore.displayName(for: src))
+            return (src, applicationIntent.expeditionDisplayName(for: src))
         }
     }
 
@@ -157,11 +150,8 @@ struct CompanionTodaySessionPickerOverlay: View {
 
     private var blueprintContext: ExpeditionBlueprintMainLineContext? {
         guard let task = activeBlueprintTask else { return nil }
-        return resolveExpeditionBlueprintMainLineContext(
-            task: task,
-            allTasks: tasks,
-            blueprintStore: blueprintStore
-        ) ?? fallbackBlueprintContext(for: task)
+        return applicationIntent.expeditionMainLineContext(task: task, allTasks: tasks)
+            ?? fallbackBlueprintContext(for: task)
     }
 
     private var activeLevel: ExpeditionBlueprintLevelOption? {
@@ -354,7 +344,7 @@ struct CompanionTodaySessionPickerOverlay: View {
         selectedPhaseIndex = ctx.defaultStepIndex(for: selectedLevelOrder)
         selectedStepIndex = selectedPhaseIndex
         if let task = activeBlueprintTask,
-           let prefs = MainLineTaskFocusPrefsStore.load(taskId: task.id, source: ctx.source)
+           let prefs = applicationIntent.mainLineFocusPreferences(taskID: task.id, source: ctx.source)
         {
             if let order = prefs.levelOrder, ctx.levelOption(for: order) != nil {
                 selectedLevelOrder = order
@@ -407,7 +397,7 @@ struct CompanionTodaySessionPickerOverlay: View {
             )
         }
         return ExpeditionBlueprintMainLineContext(
-            territory: blueprintStore.displayName(for: task.source),
+            territory: applicationIntent.expeditionDisplayName(for: task.source),
             taskId: task.id,
             source: task.source,
             levelOptions: [
@@ -908,15 +898,15 @@ struct CompanionTodaySessionPickerOverlay: View {
             let detail = activeBlueprintDetail
             let taskId = activeBlueprintTask?.id
             if let task = activeBlueprintTask, let ctx = blueprintContext {
-                MainLineTaskFocusPrefsStore.save(
-                    taskId: task.id,
+                Task { _ = await applicationIntent.saveMainLineFocusPreferences(
+                    taskID: task.id,
                     source: ctx.source,
-                    prefs: MainLineTaskFocusPrefs(
+                    preferences: MainLineTaskFocusPrefs(
                         levelOrder: selectedLevelOrder,
                         stepIndex: selectedStepIndex,
                         estimatedMinutes: selectedMinutes
                     )
-                )
+                ) }
             }
             return CompanionTodaySessionSelection(
                 taskId: taskId,
