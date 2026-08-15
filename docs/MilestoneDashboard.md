@@ -43,7 +43,10 @@
 - MVP-T13 Local Acceptance: 6/6 PASS
 - MVP-T13 Phase 0.5 Four-Dimension Pre-Review: PASS
 - MVP-T13: PASS / HUMAN ACCEPTED
-- MVP-T14: NOT AUTHORIZED
+- MVP-T14: AUTHORIZED / NOT STARTED
+- Exact 55 Construction Manifest: FIXED / NOT EXECUTED
+- Runtime/Frozen Exceptions: FIXED / NOT APPLIED
+- MVP-T15: NOT AUTHORIZED
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
 - Phase 0.5: NOT AUTHORIZED
@@ -61,7 +64,7 @@
 
 ## Allowed Next Step
 
-- NO_AUTHORIZED_SUCCESSOR (MVP-T14 and Phase 0.5 not authorized; M7 locked)
+- MVP-T14 Production Flow Migration and End-to-End Experience Closure only
 
 ## Forbidden
 

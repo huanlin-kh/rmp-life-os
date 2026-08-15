@@ -756,7 +756,7 @@ describe("Milestone Gate Checker", () => {
     );
   });
 
-  test("records MVP-T13 Human Acceptance without activating Phase 0.5 or MVP-T14", () => {
+  test("opens MVP-T14 governance without activating Phase 0.5 or MVP-T15", () => {
     const root = process.cwd();
     const result = checkMilestoneGate("M7", {
       cwd: root,
@@ -766,7 +766,7 @@ describe("Milestone Gate Checker", () => {
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
 
     expect(result.foundationNextAction).toBe(
-      "NO_AUTHORIZED_SUCCESSOR (MVP-T14 and Phase 0.5 not authorized; M7 locked)",
+      "MVP-T14 Production Flow Migration and End-to-End Experience Closure only",
     );
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- MVP-T01–T13: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
@@ -776,11 +776,14 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("- MVP-T13 Local Acceptance: 6/6 PASS");
     expect(dashboard).toContain("- MVP-T13 Phase 0.5 Four-Dimension Pre-Review: PASS");
     expect(dashboard).toContain("- MVP-T13: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- MVP-T14: NOT AUTHORIZED");
+    expect(dashboard).toContain("- MVP-T14: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- Exact 55 Construction Manifest: FIXED / NOT EXECUTED");
+    expect(dashboard).toContain("- Runtime/Frozen Exceptions: FIXED / NOT APPLIED");
+    expect(dashboard).toContain("- MVP-T15: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- NO_AUTHORIZED_SUCCESSOR (MVP-T14 and Phase 0.5 not authorized; M7 locked)",
+      "## Allowed Next Step\n\n- MVP-T14 Production Flow Migration and End-to-End Experience Closure only",
     );
   });
 });
