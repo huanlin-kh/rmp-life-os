@@ -204,17 +204,17 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
     expect(registry.phase0Closure.gate4Status).toBe("complete_frozen");
     expect(registry.phase0Closure.phase0FinalFreeze).toBe("frozen_human_approved");
     expect(dashboard).toContain(
-      "- MVP-T14 Production Flow Migration and End-to-End Experience Closure only",
+      "- NO_AUTHORIZED_SUCCESSOR (MVP-T15 and Phase 0.5 not authorized; M7 locked)",
     );
     expect(registry.phase0Closure.mvpDelivery.mvpT08).toBe("pass_human_accepted");
     expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("pass_human_accepted");
-    expect(dashboard).toContain("- MVP-T01–T13: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
+    expect(dashboard).toContain("- MVP-T01–T14: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- MVP-T12 Exact 76 Manifest: VERIFIED");
     expect(dashboard).toContain("- MVP-T13 Exact 60 Manifest: VERIFIED");
     expect(dashboard).toContain("- MVP-T13: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- MVP-T14: AUTHORIZED / NOT STARTED");
-    expect(dashboard).toContain("- Exact 55 Construction Manifest: FIXED / NOT EXECUTED");
+    expect(dashboard).toContain("- MVP-T14 Exact 58 Manifest: VERIFIED");
+    expect(dashboard).toContain("- MVP-T14: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T15: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
