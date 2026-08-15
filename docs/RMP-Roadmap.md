@@ -393,6 +393,20 @@ M7 remains Not Started and LOCKED. Phase 0.5, Production Activation and every
 successor Phase remain unauthorized. A separate Dashboard governance opening is
 required before any successor work.
 
+## Phase 0.5 Application Integration Boundary
+
+Status: **COMPLETE / FROZEN / GREEN**
+
+MVP-T11 through MVP-T15 are PASS / HUMAN ACCEPTED. The frozen integration
+object is Candidate `0bc6bce40247401e0089eb88c90907e9aa2d89a8`, Tree
+`4b4ea2ce91553bae95a6a7c821290c16b84de5a1`. One Composition Root and Session,
+one SwiftUI Intent entry, safe Application ViewState/error mapping and the
+production flow are formally integrated and replay-verified.
+
+This record does not open a successor. MVP-T16 and Phase 0.75 remain NOT
+AUTHORIZED; M7 remains LOCKED. Any successor requires a separate Formal Task
+Card, exact Manifest and Human governance decision.
+
 ## Release Path
 
 ```text

@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "MVP-T15 Phase 0.5 Integration Acceptance and Final Freeze only";
+  "NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -107,9 +107,9 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       mvpT12: "pass_human_accepted",
       mvpT13: "pass_human_accepted",
       mvpT14: "pass_human_accepted",
-      mvpT15: "authorized_not_started",
+      mvpT15: "pass_human_accepted",
       mvpT16: "not_authorized",
-      successorPolicy: "mvp_t15_only_no_mvp_t16_phase075_or_m7",
+      successorPolicy: "no_authorized_successor_phase05_frozen_no_mvp_t16_phase075_or_m7",
     });
     expect(registry.phase0Closure.governanceCorrection).toEqual({
       exceptionRule: "human_approved",
@@ -157,7 +157,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       manifestRecord: exact32Manifest,
     });
     expect(registry.phase0Closure.activeGate).toBe(
-      "mvp_t15_phase_05_integration_acceptance_final_freeze",
+      "no_authorized_successor",
     );
     expect(registry.phase0Closure.applicationViewStateSafeErrorMapping).toMatchObject({
       taskId: "MVP-T13",
@@ -223,11 +223,15 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     }
     expect(registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze).toMatchObject({
       taskId: "MVP-T15",
-      authorizationStatus: "authorized_not_started",
-      implementationStatus: "not_started",
+      authorizationStatus: "human_accepted",
+      implementationStatus: "pass_human_accepted",
       exactManifestPathCount: 10,
+      localAcceptance: "pass_6_of_6",
+      doubleCleanReplay: "pass_identical",
+      formalFourDimensionResult: "pass_97_96_98_96",
+      finalFreeze: "frozen_human_approved",
       runtimeExceptionStatus: "none",
-      phase05: "not_authorized",
+      phase05: "complete_frozen_green",
       phase075: "not_authorized",
       mvpT16: "not_authorized",
       m7: "locked",
@@ -243,6 +247,19 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.governanceRequest,
       registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.humanAuthorization,
       registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.governanceManifest,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.validationEvidence,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.architectureReview,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.formalFourDimensionAcceptance,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.integrationAcceptance,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.engineeringEvidence,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.lifecycleReadiness,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.localAcceptanceReport,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.completionReport,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.resultRequest,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.humanDecisionRecord,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.finalFreezeDecisionRecord,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.finalFreezeReport,
+      registry.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.finalFreezeGovernanceManifest,
     ]) {
       expect(path).toBeTypeOf("string");
       expect(read(path)).not.toHaveLength(0);
@@ -268,7 +285,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     }
     expect(dashboard).toContain(`## Allowed Next Step\n\n- ${allowedStep}`);
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
-    expect(dashboard).toContain("- MVP-T01–T14: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
+    expect(dashboard).toContain("- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- MVP-T13 Exact 60 Manifest: VERIFIED");
     expect(dashboard).toContain("- MVP-T13: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T14 Candidate SHA: dbe78144bc24a62584d651b9b4c72b02fca6cae2");
@@ -277,13 +294,14 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
     expect(dashboard).toContain("- MVP-T14 Local Acceptance: 6/6 PASS");
     expect(dashboard).toContain("- MVP-T14 Phase 0.5 Four-Dimension Pre-Review: PASS");
     expect(dashboard).toContain("- MVP-T14: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- MVP-T15: AUTHORIZED / NOT STARTED");
-    expect(dashboard).toContain("- MVP-T15 Exact 10 Evidence Manifest: FIXED / NOT EXECUTED");
+    expect(dashboard).toContain("- MVP-T15: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- MVP-T15 Exact 10 Evidence Manifest: VERIFIED");
+    expect(dashboard).toContain("- Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED");
     expect(dashboard).toContain("- MVP-T16: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- EF0-A4-B Production Activation: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
-    expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
+    expect(dashboard).toContain("- Phase 0.5: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- Phase 0.75: NOT AUTHORIZED");
     for (const path of Object.values(localAcceptanceEvidence).filter(
       (value) => typeof value === "string" && value.startsWith("docs/"),

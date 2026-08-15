@@ -28,10 +28,10 @@
 
 ## Phase 0 Closure
 
-- Current Construction Gate: MVP Governance
+- Current Construction Gate: NO AUTHORIZED SUCCESSOR
 - Phase 0: COMPLETE / FROZEN / GREEN
 - Gate 1–4: COMPLETE / FROZEN
-- MVP-T01–T14: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
+- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
 - MVP-T12 Candidate SHA: 9129e7a0ba9b9056101838131011152841b611d3
 - MVP-T12 Candidate Tree: ba373741245d3e0f0fd0fd278b082ca7df5a932f
 - MVP-T12 Exact 76 Manifest: VERIFIED
@@ -49,15 +49,18 @@
 - MVP-T14 Local Acceptance: 6/6 PASS
 - MVP-T14 Phase 0.5 Four-Dimension Pre-Review: PASS
 - MVP-T14: PASS / HUMAN ACCEPTED
-- MVP-T15: AUTHORIZED / NOT STARTED
-- MVP-T15 Exact 10 Evidence Manifest: FIXED / NOT EXECUTED
-- Phase 0.5 Formal Acceptance: NOT STARTED
-- Phase 0.5 Final Freeze: NOT AUTHORIZED / NOT EXECUTED
+- MVP-T15 Candidate SHA: 0bc6bce40247401e0089eb88c90907e9aa2d89a8
+- MVP-T15 Candidate Tree: 4b4ea2ce91553bae95a6a7c821290c16b84de5a1
+- MVP-T15 Exact 10 Evidence Manifest: VERIFIED
+- MVP-T15 Local Acceptance: 6/6 PASS
+- MVP-T15: PASS / HUMAN ACCEPTED
+- Phase 0.5 Formal Four-Dimension Acceptance: 4/4 PASS
+- Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED
+- Phase 0.5: COMPLETE / FROZEN / GREEN
 - MVP-T16: NOT AUTHORIZED
+- Phase 0.75: NOT AUTHORIZED
 - M7: LOCKED
 - EF0-A4-B Production Activation: NOT AUTHORIZED
-- Phase 0.5: NOT AUTHORIZED
-- Phase 0.75: NOT AUTHORIZED
 
 ## Golden Dataset
 
@@ -71,7 +74,7 @@
 
 ## Allowed Next Step
 
-- MVP-T15 Phase 0.5 Integration Acceptance and Final Freeze only
+- NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)
 
 ## Forbidden
 

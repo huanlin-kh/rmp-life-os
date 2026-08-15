@@ -756,7 +756,7 @@ describe("Milestone Gate Checker", () => {
     );
   });
 
-  test("opens MVP-T15 governance without activating Phase 0.5 or MVP-T16", () => {
+  test("records MVP-T15 accepted and Phase 0.5 frozen without opening a successor", () => {
     const root = process.cwd();
     const result = checkMilestoneGate("M7", {
       cwd: root,
@@ -766,10 +766,10 @@ describe("Milestone Gate Checker", () => {
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
 
     expect(result.foundationNextAction).toBe(
-      "MVP-T15 Phase 0.5 Integration Acceptance and Final Freeze only",
+      "NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)",
     );
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
-    expect(dashboard).toContain("- MVP-T01–T14: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
+    expect(dashboard).toContain("- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- MVP-T13 Candidate SHA: 11ed99d82038917bea554b5dd4506234ce516037");
     expect(dashboard).toContain("- MVP-T13 Candidate Tree: d648a7a43b0b704e23a38bd93a28265c5da573a4");
     expect(dashboard).toContain("- MVP-T13 Exact 60 Manifest: VERIFIED");
@@ -782,13 +782,19 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("- MVP-T14 Local Acceptance: 6/6 PASS");
     expect(dashboard).toContain("- MVP-T14 Phase 0.5 Four-Dimension Pre-Review: PASS");
     expect(dashboard).toContain("- MVP-T14: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- MVP-T15: AUTHORIZED / NOT STARTED");
-    expect(dashboard).toContain("- MVP-T15 Exact 10 Evidence Manifest: FIXED / NOT EXECUTED");
+    expect(dashboard).toContain("- MVP-T15 Candidate SHA: 0bc6bce40247401e0089eb88c90907e9aa2d89a8");
+    expect(dashboard).toContain("- MVP-T15 Candidate Tree: 4b4ea2ce91553bae95a6a7c821290c16b84de5a1");
+    expect(dashboard).toContain("- MVP-T15 Exact 10 Evidence Manifest: VERIFIED");
+    expect(dashboard).toContain("- MVP-T15 Local Acceptance: 6/6 PASS");
+    expect(dashboard).toContain("- MVP-T15: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- Phase 0.5 Formal Four-Dimension Acceptance: 4/4 PASS");
+    expect(dashboard).toContain("- Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED");
+    expect(dashboard).toContain("- Phase 0.5: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- MVP-T16: NOT AUTHORIZED");
     expect(dashboard).toContain("- M7: LOCKED");
-    expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
+    expect(dashboard).toContain("- Phase 0.75: NOT AUTHORIZED");
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- MVP-T15 Phase 0.5 Integration Acceptance and Final Freeze only",
+      "## Allowed Next Step\n\n- NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)",
     );
   });
 });

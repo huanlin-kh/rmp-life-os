@@ -79,23 +79,23 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       .split("\n")
       .filter(Boolean);
     expect(dashboardAllowedSteps).toEqual([
-      "- MVP-T15 Phase 0.5 Integration Acceptance and Final Freeze only",
+      "- NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)",
     ]);
     expect(dashboardAllowedSteps).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only",
     );
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
-    expect(dashboard).toContain("- MVP-T01–T14: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
+    expect(dashboard).toContain("- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- MVP-T12 Exact 76 Manifest: VERIFIED");
     expect(dashboard).toContain("- MVP-T12 Local Acceptance: 6/6 PASS");
     expect(dashboard).toContain("- MVP-T13 Exact 60 Manifest: VERIFIED");
     expect(dashboard).toContain("- MVP-T13: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T14 Exact 58 Manifest: VERIFIED");
     expect(dashboard).toContain("- MVP-T14: PASS / HUMAN ACCEPTED");
-    expect(dashboard).toContain("- MVP-T15: AUTHORIZED / NOT STARTED");
+    expect(dashboard).toContain("- MVP-T15: PASS / HUMAN ACCEPTED");
     expect(dashboard).toContain("- MVP-T16: NOT AUTHORIZED");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
-    expect(dashboard).toContain("- Phase 0.5: NOT AUTHORIZED");
+    expect(dashboard).toContain("- Phase 0.5: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- M7: LOCKED");
   });
 });

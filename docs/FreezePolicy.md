@@ -244,6 +244,28 @@ Freeze evidence:
 - `docs/EngineeringFoundation/MVP-T09-Human-Decision-Record.md`;
 - `docs/EngineeringFoundation/Phase-0-Final-Freeze-Report.md`.
 
+## Phase 0.5 Application Integration Boundary Frozen
+
+Status: **COMPLETE / FROZEN / GREEN**
+
+The frozen Phase 0.5 object is MVP-T15 Candidate
+`0bc6bce40247401e0089eb88c90907e9aa2d89a8`, Tree
+`4b4ea2ce91553bae95a6a7c821290c16b84de5a1`. It preserves the accepted T11
+Composition lifecycle, T12 Intent boundary, T13 safe ViewState/error mapping
+and T14 production-flow closure as one integrated Application boundary.
+
+Any change to that boundary requires an explicit Exception Rule, impact
+analysis, exact Manifest, regression evidence and Human approval. This freeze
+does not authorize MVP-T16, Phase 0.75, Personal Model, Memory, Evolution Loop,
+Production Activation or M7 unlock.
+
+Freeze evidence:
+
+- `docs/EngineeringFoundation/MVP-T15-Result-Human-Acceptance-Decision-Record.md`;
+- `docs/EngineeringFoundation/Phase-0.5-Formal-Four-Dimension-Acceptance-Report.md`;
+- `docs/EngineeringFoundation/Phase-0.5-Final-Freeze-Human-Decision-Record.md`;
+- `docs/EngineeringFoundation/Phase-0.5-Final-Freeze-Report.md`.
+
 ## Merge Rule
 
 Any pull request that modifies M1 frozen modules must run:
