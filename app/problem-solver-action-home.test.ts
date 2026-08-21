@@ -293,7 +293,7 @@ describe("problem solver action home", () => {
     expect(home).toContain(".onChange(of: surfaceStore.surface) { _, surface in");
     expect(home).toContain("onSurfaceVisible(surface)");
     expect(layout).toContain("private func syncActionHomeSurfaceCompanionVisibility(_ surface: ActionHomeSurface)");
-    expect(layout).toContain("object: surface != .actionRoute");
+    expect(layout).toContain("object: surface == .problemSolver");
     expect(layout).toContain("onSurfaceVisible: syncActionHomeSurfaceCompanionVisibility");
   });
 
@@ -354,11 +354,12 @@ describe("problem solver action home", () => {
     expect(home).toContain("onStartProblemVoice:");
     expect(home).toContain("pendingInsightInitialEntry = .voice(");
     expect(home).toContain("InsightPageContent(");
-    expect(home).toContain("initialEntry: pendingInsightInitialEntry");
-    expect(insight).toContain("let initialEntry: InsightInitialEntry?");
+    expect(home).toContain("initialEntry: $pendingInsightInitialEntry");
+    expect(insight).toContain("@Binding private var initialEntry: InsightInitialEntry?");
+    expect(insight).toContain("consumedProblemSubmissionID = id");
     expect(insight).toContain("private func consumeInitialEntryIfNeeded()");
     expect(insight).toContain("cognition.startTextFlow(opening: text)");
-    expect(insight).toContain("Task { await cognition.fetchOpeningAssistantReply() }");
+    expect(insight).toContain("await cognition.fetchOpeningAssistantReply()");
     expect(insight).toContain("flowState = .listening");
   });
 

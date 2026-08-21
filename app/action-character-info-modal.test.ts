@@ -79,10 +79,14 @@ describe("action character info modal", () => {
     expect(routeSource).toContain("var accumulatedActiveDays: Int = 0");
     expect(routeSource).toContain("var hasCompletedAction: Bool = false");
 
-    expect(layoutSource).toContain("rankProgress: gameState.currentRank.progress");
-    expect(layoutSource).toContain("milestoneCount: gameState.milestoneCount");
     expect(layoutSource).toContain(
-      "accumulatedActiveDays: gameState.accumulatedActiveDays"
+      "rankProgress: applicationIntent.actionGameState.currentRank.progress"
+    );
+    expect(layoutSource).toContain(
+      "milestoneCount: applicationIntent.actionGameState.milestoneCount"
+    );
+    expect(layoutSource).toContain(
+      "accumulatedActiveDays: applicationIntent.actionGameState.accumulatedActiveDays"
     );
     expect(layoutSource).toContain(
       "hasCompletedAction: taskRows.contains { $0.status == .completed }"
@@ -96,7 +100,10 @@ describe("action character info modal", () => {
   });
 
   it("uses large readable typography and library-backed level and rank badges", () => {
-    expect(modalSource).toContain('asset("8d3c", width: 520, height: 720)');
+    expect(modalSource).toContain(
+      "CharacterAppearancePreview(selection: savedAppearance)"
+    );
+    expect(modalSource).toContain(".frame(width: 468, height: 648)");
     expect(modalSource).toContain('asset("0a5a", width: 120, height: 120)');
     expect(modalSource).toContain(
       "asset(rankBadgeAsset(forRankIndex: model.rankIndex), width: 122, height: 122)"

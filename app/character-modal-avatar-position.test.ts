@@ -8,11 +8,14 @@ const modalSource = readFileSync(
 
 describe("character modal avatar position", () => {
   it("moves the current avatar down without changing its size or horizontal position", () => {
-    const start = modalSource.indexOf('asset("8d3c"');
-    const end = modalSource.indexOf("Button(action: {})", start);
+    const start = modalSource.indexOf(
+      "CharacterAppearancePreview(selection: savedAppearance)"
+    );
+    const end = modalSource.indexOf("Button {", start);
     const avatarBlock = modalSource.slice(start, end);
 
-    expect(avatarBlock).toContain('asset("8d3c", width: 468, height: 648)');
+    expect(avatarBlock).toContain(".frame(width: 468, height: 648)");
+    expect(avatarBlock).toContain(".scaleEffect(x: 0.88, y: 0.88, anchor: .bottom)");
     expect(avatarBlock).toContain(".position(x: 262, y: 400)");
     expect(avatarBlock).not.toContain(".position(x: 262, y: 310)");
   });

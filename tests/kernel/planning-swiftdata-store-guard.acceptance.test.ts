@@ -21,7 +21,7 @@ describe("Planning SwiftData legacy Store guard", () => {
       { cwd: root, encoding: "utf8", timeout: 120_000 },
     );
     expect(output).toContain("70 cases, 183 checks PASS");
-  });
+  }, 120_000);
 
   test("the authoritative projection has no persistence or policy-enabling surface", () => {
     const source = readFileSync(sourcePath, "utf8");

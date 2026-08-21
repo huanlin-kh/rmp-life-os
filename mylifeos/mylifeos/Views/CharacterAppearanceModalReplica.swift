@@ -223,6 +223,9 @@ struct CharacterAppearanceModalReplica: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("装扮分类：\(category.rawValue)")
+        .accessibilityIdentifier("action.characterAppearanceModal.category.\(category.accessibilityKey)")
+        .accessibilityValue(selectedCategory == category ? "已选择" : "未选择")
+        .accessibilityAddTraits(selectedCategory == category ? .isSelected : [])
     }
 
     private func hairCard(_ item: CharacterAppearanceItem) -> some View {
@@ -278,7 +281,13 @@ struct CharacterAppearanceModalReplica: View {
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
+        .disabled(item.locked)
         .accessibilityLabel(item.locked ? "\(item.title)，未解锁" : item.title)
+        .accessibilityIdentifier(
+            "action.characterAppearanceModal.item.\(selectedCategory.accessibilityKey).\(item.assetName)"
+        )
+        .accessibilityValue(selected ? "已选择" : (item.locked ? "未解锁" : "可选择"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var equipmentSidecard: some View {
@@ -402,6 +411,8 @@ struct CharacterAppearanceModalReplica: View {
                     .shadow(color: .black.opacity(0.22), radius: 4, y: 4)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("保存装扮")
+            .accessibilityHint("保存当前预览中的完整装扮")
             .accessibilityIdentifier("action.characterAppearanceModal.save")
 
             Button(action: {}) {

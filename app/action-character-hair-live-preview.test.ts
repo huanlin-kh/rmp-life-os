@@ -157,6 +157,13 @@ describe("character hairstyle live preview", () => {
 
     expect(guardIndex).toBeGreaterThanOrEqual(0);
     expect(selectionIndex).toBeGreaterThan(guardIndex);
+    expect(hairCardSource).toContain(".disabled(item.locked)");
+    expect(hairCardSource).toContain(
+      '.accessibilityValue(selected ? "已选择" : (item.locked ? "未解锁" : "可选择"))'
+    );
+    expect(hairCardSource).toContain(
+      ".accessibilityAddTraits(selected ? .isSelected : [])"
+    );
     expect(hairCardSource).not.toContain("selectedHairAsset");
   });
 
@@ -174,6 +181,9 @@ describe("character hairstyle live preview", () => {
     );
     expect(actionButtonsSource).not.toContain("CharacterAppearanceSelectionStore.save");
     expect(actionButtonsSource).not.toContain("CharacterHairSelectionStore.save");
+    expect(actionButtonsSource).toContain(
+      '.accessibilityHint("保存当前预览中的完整装扮")'
+    );
   });
 
   it("commits the full selection through one parent coordinator before closing", () => {

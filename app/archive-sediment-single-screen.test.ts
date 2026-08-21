@@ -38,4 +38,16 @@ describe("sediment archive single-screen layout", () => {
     expect(sedimentPageSource.match(/sedimentAssetCard\(/g)?.length).toBeGreaterThanOrEqual(7);
     expect(sedimentPageSource.match(/sedimentRecentRow\(/g)?.length).toBeGreaterThanOrEqual(4);
   });
+
+  it("exposes selected archive and category state without relying on color", () => {
+    expect(sedimentPageSource).toContain('.accessibilityLabel("\\(title)，\\(subtitle)")');
+    expect(sedimentPageSource).toContain(
+      '.accessibilityValue(selected ? "当前档案" : "可切换")',
+    );
+    expect(sedimentPageSource).toContain('.accessibilityLabel("\\(title)，\\(value) 条")');
+    expect(sedimentPageSource).toContain(
+      '.accessibilityValue(selected ? "已选择" : "未选择")',
+    );
+    expect(sedimentPageSource.match(/accessibilityAddTraits\(selected \? \.isSelected : \[\]\)/g)).toHaveLength(2);
+  });
 });

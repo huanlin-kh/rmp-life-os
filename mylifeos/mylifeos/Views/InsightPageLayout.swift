@@ -7,6 +7,7 @@
 //
 
 import Combine
+import Foundation
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -91,7 +92,10 @@ struct InsightPageContent: View {
     }
 
     private var cognition: ApplicationCognitionIntentBoundary { applicationIntent.cognitionBoundary }
+    @Binding private var initialEntry: InsightInitialEntry?
+    @Binding private var consumedProblemSubmissionID: UUID?
     @State private var flowState: FlowState = .main
+    @State private var consumedInitialEntryIDs: Set<UUID> = []
     @State private var renameMonsterId: String?
     @State private var renameDraft: String = ""
     @State private var showAddMonsterAlert: Bool = false
@@ -118,6 +122,14 @@ struct InsightPageContent: View {
     @State private var goalSettingForm: GoalSettingFormData = .empty
     /// 三步转念页绑定的烦恼 id（认知首页「一键转念」或聊天跳转）
     @State private var reframeMonsterId: String?
+
+    init(
+        initialEntry: Binding<InsightInitialEntry?> = .constant(nil),
+        consumedProblemSubmissionID: Binding<UUID?> = .constant(nil)
+    ) {
+        _initialEntry = initialEntry
+        _consumedProblemSubmissionID = consumedProblemSubmissionID
+    }
 
     var body: some View {
         let s = IP.s(UIScreen.main.bounds.width)
@@ -158,6 +170,10 @@ struct InsightPageContent: View {
             .onAppear {
                 postInsightOverlayChrome(for: flowState)
                 consumePendingCompanionInsightFlowIfNeeded()
+                consumeInitialEntryIfNeeded()
+            }
+            .onChange(of: initialEntry) { _, _ in
+                consumeInitialEntryIfNeeded()
             }
             .onChange(of: flowState) { _, newValue in
                 postInsightOverlayChrome(for: newValue)
@@ -170,6 +186,27 @@ struct InsightPageContent: View {
                 NotificationCenter.default.post(name: .insightSuppressTabBackground, object: false)
                 NotificationCenter.default.post(name: .gameContainerHideCompanionOrb, object: false)
             }
+    }
+
+    private func consumeInitialEntryIfNeeded() {
+        guard let initialEntry, !consumedInitialEntryIDs.contains(initialEntry.id) else { return }
+        consumedInitialEntryIDs.insert(initialEntry.id)
+
+        switch initialEntry {
+        case .text(let id, let text):
+            flowState = .chat
+            consumedProblemSubmissionID = id
+            self.initialEntry = nil
+            Task {
+                _ = await cognition.bindVentSessionToMonster(nil)
+                _ = await cognition.openMainChatThread()
+                _ = await cognition.startTextFlow(opening: text)
+                await cognition.fetchOpeningAssistantReply()
+            }
+        case .voice:
+            flowState = .listening
+            self.initialEntry = nil
+        }
     }
 
     @ViewBuilder

@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum CharacterWardrobeLayer: String, Hashable {
+enum CharacterWardrobeLayer: String, CaseIterable, Hashable {
     case back
     case base
     case pants

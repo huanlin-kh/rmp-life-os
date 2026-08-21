@@ -98,6 +98,13 @@ describe("character appearance category switching", () => {
     expect(modalSource).toContain("draftSelection[selectedCategory] = item.assetName");
     expect(modalSource).toContain("draftSelection[selectedCategory] == item.assetName");
     expect(modalSource).toContain("selectedCategory = category");
+    expect(catalogSource).toContain("var accessibilityKey: String { assetPrefix }");
+    expect(modalSource).toContain(
+      '"action.characterAppearanceModal.category.\\(category.accessibilityKey)"'
+    );
+    expect(modalSource).toContain(
+      ".accessibilityAddTraits(selectedCategory == category ? .isSelected : [])"
+    );
     expect(modalSource).not.toContain("draftSelection.pants =");
     expect(modalSource).not.toContain("draftSelection.top =");
     expect(modalSource).not.toContain("draftSelection.shoes =");

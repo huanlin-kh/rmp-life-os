@@ -52,9 +52,37 @@ const evidenceBlobs = {
     "a010322e5c9f58d1fd358a5bd5b1146add013b7c",
 } as const;
 
+type GovernanceRegistryFixture = {
+  phase0Closure: {
+    assetReconciliation: {
+      candidateSha: string;
+      candidateTree: string;
+      candidatePathCount: number;
+      freezeStatus: string;
+      manifestRecord?: string;
+      candidateConstructionEvidence?: string;
+    };
+    gate1: {
+      humanFreezeDecision: string;
+    };
+    gate2Status: string;
+    mvpDelivery: {
+      mvpT02: string;
+      mvpT02HumanDecision: string;
+      mvpT03: string;
+      mvpT05: string;
+      formalPromotionSha: string;
+    };
+    governanceCorrection?: {
+      evidenceSupplementation: string;
+      humanResultDecision?: string;
+    };
+  };
+};
+
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-function fixture(mutator: (registry: Record<string, any>) => void): string {
+function fixture(mutator: (registry: GovernanceRegistryFixture) => void): string {
   const cwd = mkdtempSync(join(tmpdir(), "gate1-governance-migration-"));
   for (const path of [
     "docs/RMP-Roadmap.md",
@@ -65,7 +93,9 @@ function fixture(mutator: (registry: Record<string, any>) => void): string {
     mkdirSync(dirname(join(cwd, path)), { recursive: true });
     cpSync(join(root, path), join(cwd, path));
   }
-  const registry = JSON.parse(readFileSync(join(cwd, registryPath), "utf8"));
+  const registry = JSON.parse(
+    readFileSync(join(cwd, registryPath), "utf8"),
+  ) as GovernanceRegistryFixture;
   mutator(registry);
   writeFileSync(join(cwd, registryPath), `${JSON.stringify(registry, null, 2)}\n`);
   return cwd;
@@ -349,23 +379,23 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
   });
 
   it.each([
-    ["wrong Candidate SHA", (r: any) => { r.phase0Closure.assetReconciliation.candidateSha = "wrong"; }],
-    ["wrong Candidate tree", (r: any) => { r.phase0Closure.assetReconciliation.candidateTree = "wrong"; }],
-    ["wrong Candidate count", (r: any) => { r.phase0Closure.assetReconciliation.candidatePathCount = 33; }],
-    ["missing Human Freeze", (r: any) => { r.phase0Closure.gate1.humanFreezeDecision = "pending"; }],
-    ["missing Freeze status", (r: any) => { r.phase0Closure.assetReconciliation.freezeStatus = "not_executed"; }],
-    ["missing evidence", (r: any) => { delete r.phase0Closure.assetReconciliation.manifestRecord; }],
-    ["successor activation", (r: any) => { r.phase0Closure.gate2Status = "active"; }],
-    ["MVP-T02 not Human accepted", (r: any) => { r.phase0Closure.mvpDelivery.mvpT02 = "in_progress"; }],
-    ["missing MVP-T02 Human decision", (r: any) => { r.phase0Closure.mvpDelivery.mvpT02HumanDecision = "pending"; }],
-    ["MVP-T05 already started", (r: any) => { r.phase0Closure.mvpDelivery.mvpT05 = "in_progress"; }],
-    ["MVP-T05 paused again", (r: any) => { r.phase0Closure.gate2Status = "authorized_paused"; }],
-    ["correction exception removed", (r: any) => { delete r.phase0Closure.governanceCorrection; }],
-    ["evidence closure not complete", (r: any) => { r.phase0Closure.governanceCorrection.evidenceSupplementation = "not_started"; }],
-    ["Human result decision missing", (r: any) => { delete r.phase0Closure.governanceCorrection.humanResultDecision; }],
-    ["missing Candidate evidence reference", (r: any) => { delete r.phase0Closure.assetReconciliation.candidateConstructionEvidence; }],
-    ["wrong formal promotion SHA", (r: any) => { r.phase0Closure.mvpDelivery.formalPromotionSha = "wrong"; }],
-    ["wrong reuse mapping", (r: any) => { r.phase0Closure.mvpDelivery.mvpT03 = "not_started"; }],
+    ["wrong Candidate SHA", (r: GovernanceRegistryFixture) => { r.phase0Closure.assetReconciliation.candidateSha = "wrong"; }],
+    ["wrong Candidate tree", (r: GovernanceRegistryFixture) => { r.phase0Closure.assetReconciliation.candidateTree = "wrong"; }],
+    ["wrong Candidate count", (r: GovernanceRegistryFixture) => { r.phase0Closure.assetReconciliation.candidatePathCount = 33; }],
+    ["missing Human Freeze", (r: GovernanceRegistryFixture) => { r.phase0Closure.gate1.humanFreezeDecision = "pending"; }],
+    ["missing Freeze status", (r: GovernanceRegistryFixture) => { r.phase0Closure.assetReconciliation.freezeStatus = "not_executed"; }],
+    ["missing evidence", (r: GovernanceRegistryFixture) => { delete r.phase0Closure.assetReconciliation.manifestRecord; }],
+    ["successor activation", (r: GovernanceRegistryFixture) => { r.phase0Closure.gate2Status = "active"; }],
+    ["MVP-T02 not Human accepted", (r: GovernanceRegistryFixture) => { r.phase0Closure.mvpDelivery.mvpT02 = "in_progress"; }],
+    ["missing MVP-T02 Human decision", (r: GovernanceRegistryFixture) => { r.phase0Closure.mvpDelivery.mvpT02HumanDecision = "pending"; }],
+    ["MVP-T05 already started", (r: GovernanceRegistryFixture) => { r.phase0Closure.mvpDelivery.mvpT05 = "in_progress"; }],
+    ["MVP-T05 paused again", (r: GovernanceRegistryFixture) => { r.phase0Closure.gate2Status = "authorized_paused"; }],
+    ["correction exception removed", (r: GovernanceRegistryFixture) => { delete r.phase0Closure.governanceCorrection; }],
+    ["evidence closure not complete", (r: GovernanceRegistryFixture) => { r.phase0Closure.governanceCorrection!.evidenceSupplementation = "not_started"; }],
+    ["Human result decision missing", (r: GovernanceRegistryFixture) => { delete r.phase0Closure.governanceCorrection!.humanResultDecision; }],
+    ["missing Candidate evidence reference", (r: GovernanceRegistryFixture) => { delete r.phase0Closure.assetReconciliation.candidateConstructionEvidence; }],
+    ["wrong formal promotion SHA", (r: GovernanceRegistryFixture) => { r.phase0Closure.mvpDelivery.formalPromotionSha = "wrong"; }],
+    ["wrong reuse mapping", (r: GovernanceRegistryFixture) => { r.phase0Closure.mvpDelivery.mvpT03 = "not_started"; }],
   ])("fails closed on %s", (_label, mutate) => {
     const cwd = fixture(mutate);
     const result = checkMilestoneGate("M7", {

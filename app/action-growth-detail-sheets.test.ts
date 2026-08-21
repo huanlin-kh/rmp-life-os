@@ -39,7 +39,7 @@ describe("action growth detail sheets", () => {
     expect(intentRouterSource).toContain("consecutiveRounds: FocusRoundStatsStore.consecutiveSuccessfulCountForDisplay()");
     expect(intentRouterSource).toContain("highestConsecutiveRounds: FocusRoundStatsStore.highestConsecutiveSuccessfulCountForDisplay()");
     expect(modelBody).not.toContain("consecutiveDays:");
-    expect(modelBody).not.toContain("accumulatedActiveDays");
+    expect(modelBody).not.toContain("consecutiveRounds: applicationIntent.actionGameState.accumulatedActiveDays");
   });
 
   it("persists round history and highest consecutive streak", () => {
@@ -146,7 +146,7 @@ describe("action growth detail sheets", () => {
       homeSource.indexOf("private func growthDetailDismissButton"),
     );
     expect(growthSheetBody).toContain("let heroFontSize = AEHR.fz(34, width: screenWidth)");
-    expect(growthSheetBody).toContain('Text("成长值 \\(model.growthValue)")');
+    expect(growthSheetBody).toContain('Text("成长值 \\(liveGrowthValue)")');
     expect(growthSheetBody).toContain(".font(.system(size: heroFontSize, weight: .black))");
     expect(growthSheetBody).toContain('Text("\\(durationLabel)有效行动")');
     expect(growthSheetBody).toContain(

@@ -238,6 +238,10 @@ struct ActionExpeditionHomeReplica: View {
     ) ?? Date()
     @State private var dayListMode: DayListMode = .list
     @State private var showCategoryPicker = false
+    @State private var showFocusHeatmapSheet = false
+    @State private var heatmapMonth = Calendar.current.date(
+        from: Calendar.current.dateComponents([.year, .month], from: Date())
+    ) ?? Date()
     @State private var showConsecutiveRecordSheet = false
     @State private var showGrowthValueSheet = false
 
@@ -355,7 +359,7 @@ struct ActionExpeditionHomeReplica: View {
     }
 
     private var activeRouteNodeCount: Int {
-        pathCrystalSpots.count
+        max(pathCrystalSpots.count, displayPlanItems.count)
     }
 
     private var completedRouteNodeCount: Int {
@@ -369,6 +373,16 @@ struct ActionExpeditionHomeReplica: View {
     /// 顶部内容：刘海正下方
     private var topContentInset: CGFloat {
         safeAreaTop + AEHR.sp(4, width: screenWidth)
+    }
+
+    /// 为“问题解决AI / 行动路径”切换栏预留独立空间。
+    private var surfaceSwitcherClearance: CGFloat {
+        AEHR.sp(56, width: screenWidth)
+    }
+
+    /// 顶部 HUD 的统一起点；路径人物和晶石继续使用原始画布坐标。
+    private var topHUDContentInset: CGFloat {
+        topContentInset + surfaceSwitcherClearance
     }
 
     /// 问候区高度（用于人生路线标题下移避让）
@@ -489,7 +503,7 @@ struct ActionExpeditionHomeReplica: View {
             if hudPanelsVisible {
                 lifeRouteHeader
                     .padding(.horizontal, AEHR.sp(14, width: screenWidth))
-                    .padding(.top, topContentInset + topHeaderBlockHeight + AEHR.sp(8, width: screenWidth))
+                    .padding(.top, topHUDContentInset + topHeaderBlockHeight + AEHR.sp(8, width: screenWidth))
                     .contentShape(Rectangle())
                     .onTapGesture(perform: toggleHUDPanels)
                     .transition(.opacity)
@@ -501,7 +515,7 @@ struct ActionExpeditionHomeReplica: View {
                 if hudPanelsVisible {
                     headerRow
                     .padding(.horizontal, AEHR.sp(12, width: screenWidth))
-                    .padding(.top, topContentInset)
+                    .padding(.top, topHUDContentInset)
                     .transition(.opacity)
                 }
 
@@ -597,10 +611,19 @@ struct ActionExpeditionHomeReplica: View {
         .allowsHitTesting(false)
     }
 
+    /// 保留顶部页面切换器的点击区域，避免路线页的全屏手势吞掉切换事件。
+    private var backgroundTapSurfaceTopExclusion: CGFloat {
+        safeAreaTop + AEHR.sp(70, width: screenWidth)
+    }
+
     private var backgroundTapSurface: some View {
         Color.clear
-            .frame(width: screenWidth, height: screenHeight)
+            .frame(
+                width: screenWidth,
+                height: max(0, screenHeight - backgroundTapSurfaceTopExclusion)
+            )
             .contentShape(Rectangle())
+            .offset(y: backgroundTapSurfaceTopExclusion)
             .onTapGesture(perform: toggleHUDPanels)
             .allowsHitTesting(true)
     }
@@ -619,16 +642,16 @@ struct ActionExpeditionHomeReplica: View {
         ZStack {
             VStack(spacing: 0) {
                 LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.72),
-                        Color(red: 0.01, green: 0.07, blue: 0.12).opacity(0.55),
-                        Color.black.opacity(0.22),
-                        Color.clear,
-                    ],
+                    gradient: Gradient(stops: [
+                        .init(color: Color(red: 0.005, green: 0.055, blue: 0.12).opacity(0.72), location: 0.00),
+                        .init(color: Color(red: 0.01, green: 0.09, blue: 0.19).opacity(0.48), location: 0.32),
+                        .init(color: Color(red: 0.01, green: 0.14, blue: 0.28).opacity(0.18), location: 0.68),
+                        .init(color: Color.clear, location: 1.00),
+                    ]),
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: AEHR.sp(218, width: screenWidth) + safeAreaTop)
+                .frame(height: AEHR.sp(230, width: screenWidth) + safeAreaTop)
 
                 Spacer(minLength: 0)
             }
@@ -769,6 +792,13 @@ struct ActionExpeditionHomeReplica: View {
         .position(characterPosition(viewHeight: viewHeight))
     }
 
+    private var firstStepHintHitSize: CGSize {
+        CGSize(
+            width: AEHR.sp(220, width: screenWidth),
+            height: AEHR.sp(70, width: screenWidth)
+        )
+    }
+
     private func firstStepHintOverlay(viewHeight: CGFloat) -> some View {
         let target = characterPosition(viewHeight: viewHeight)
         let red = Color(red: 1, green: 0.12, blue: 0.08)
@@ -795,6 +825,8 @@ struct ActionExpeditionHomeReplica: View {
             }
         }
         .buttonStyle(AEHRPressStyle())
+        .frame(width: firstStepHintHitSize.width, height: firstStepHintHitSize.height)
+        .contentShape(Rectangle())
         .scaleEffect(firstStepHintBreath ? 1.06 : 0.94)
         .opacity(firstStepHintBreath ? 1 : 0.82)
         .position(
@@ -802,7 +834,6 @@ struct ActionExpeditionHomeReplica: View {
             y: max(topContentInset + AEHR.sp(202, width: screenWidth), target.y - routeCharacterSize.height * 0.72)
         )
         .accessibilityLabel("开启你的第一步")
-        .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -873,7 +904,7 @@ struct ActionExpeditionHomeReplica: View {
 
             Spacer(minLength: 0)
 
-            HStack(spacing: AEHR.pt(5, width: screenWidth)) {
+            HStack(alignment: .top, spacing: AEHR.pt(5, width: screenWidth)) {
                 VStack(alignment: .trailing, spacing: AEHR.pt(4, width: screenWidth)) {
                     rankBadgeChip
 #if DEBUG
@@ -984,54 +1015,60 @@ struct ActionExpeditionHomeReplica: View {
         glassCard {
             VStack(alignment: .leading, spacing: AEHR.pt(7, width: screenWidth)) {
                 HStack(alignment: .center) {
-                    Text("今日计划")
+                    Text("主线目标")
                         .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .black))
                         .foregroundStyle(.white)
                     Spacer(minLength: 0)
-                    Text("\(completedTodayPlanCount) / \(todayPlanTargetCount)")
-                        .font(.system(size: AEHR.fz(16, width: screenWidth), weight: .black))
-                        .foregroundStyle(Color(red: 0.76, green: 0.98, blue: 1.0))
-                }
-
-                VStack(alignment: .leading, spacing: AEHR.pt(5, width: screenWidth)) {
-                    ForEach(restoredTodayPlanItems.prefix(3)) { item in
-                        HStack(spacing: AEHR.pt(6, width: screenWidth)) {
-                            if item.isCompleted {
-                                assetImage(AEHR.check, width: AEHR.fz(11, width: screenWidth), height: AEHR.fz(11, width: screenWidth))
-                            } else {
-                                Image(systemName: "circle.fill")
-                                    .font(.system(size: AEHR.fz(9, width: screenWidth), weight: .bold))
-                                    .foregroundStyle(Color(red: 0.42, green: 0.77, blue: 0.83).opacity(0.34))
-                            }
-                            Text(item.title)
-                                .font(.system(size: AEHR.fz(11, width: screenWidth), weight: .semibold))
-                                .foregroundStyle(Color.white.opacity(0.78))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.72)
-                        }
-                    }
-                }
-
-                Button(action: onOpenDailyReview) {
-                    HStack(spacing: AEHR.pt(4, width: screenWidth)) {
-                        Text("查看今日复盘")
+                    Button(action: onEditMainGoal) {
+                        Image(systemName: "pencil")
                             .font(.system(size: AEHR.fz(11, width: screenWidth), weight: .black))
-                        Spacer(minLength: 0)
-                        Text("›")
-                            .font(.system(size: AEHR.fz(15, width: screenWidth), weight: .black))
+                            .foregroundStyle(Color.white.opacity(0.82))
+                            .frame(width: AEHR.pt(24, width: screenWidth), height: AEHR.pt(24, width: screenWidth))
+                            .contentShape(Rectangle())
                     }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, AEHR.pt(7, width: screenWidth))
-                    .frame(height: AEHR.pt(20, width: screenWidth))
-                    .background(
-                        RoundedRectangle(cornerRadius: AEHR.pt(5, width: screenWidth), style: .continuous)
-                            .fill(Color.white.opacity(0.12))
-                    )
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+
+                Text(model.mainGoalTitle)
+                    .font(.system(size: AEHR.fz(12, width: screenWidth), weight: .bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+
+                HStack(spacing: AEHR.pt(6, width: screenWidth)) {
+                    Text(model.mainGoalDeadline)
+                    Spacer(minLength: 0)
+                    Text("总进度")
+                    Text("\(model.mainGoalProgressPercent)%")
+                }
+                .font(.system(size: AEHR.fz(9, width: screenWidth), weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.72))
+
+                mainGoalProgressBar
+
+                Text("还需 \(model.crystalsRemaining) 枚晶石")
+                    .font(.system(size: AEHR.fz(9, width: screenWidth), weight: .semibold))
+                    .foregroundStyle(Color(red: 0.76, green: 0.98, blue: 1.0))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(AEHR.pt(10, width: screenWidth))
         }
+    }
+
+    private var mainGoalProgressBar: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.16))
+                Capsule()
+                    .fill(Color(red: 0.76, green: 0.98, blue: 1.0))
+                    .frame(
+                        width: geometry.size.width * CGFloat(min(max(model.mainGoalProgressPercent, 0), 100)) / 100
+                    )
+            }
+        }
+        .frame(height: AEHR.pt(5, width: screenWidth))
+        .accessibilityLabel("主线目标进度")
+        .accessibilityValue("\(min(max(model.mainGoalProgressPercent, 0), 100))%")
     }
 
     private var displayPlanItems: [PlanItem] {
@@ -1504,7 +1541,7 @@ struct ActionExpeditionHomeReplica: View {
                 .frame(width: AEHR.sp(78, width: screenWidth))
                 .position(
                     x: screenWidth - AEHR.sp(53, width: screenWidth),
-                    y: topContentInset + AEHR.sp(118, width: screenWidth)
+                    y: topHUDContentInset + AEHR.sp(118, width: screenWidth)
                 )
                 .transition(.opacity)
             }
@@ -1544,7 +1581,7 @@ struct ActionExpeditionHomeReplica: View {
         let titleSize = expanded ? AEHR.pt(36, width: screenWidth) : AEHR.pt(30, width: screenWidth)
         let subtitleSize = expanded ? AEHR.pt(16, width: screenWidth) : AEHR.pt(14, width: screenWidth)
 
-        return Button(action: { presentFirstStepActionDialog(source: "action_bar") }) {
+        return Button(action: { presentFirstStepActionDialog(source: "action_card_tool") }) {
             HStack(spacing: AEHR.pt(expanded ? 14 : 10, width: screenWidth)) {
                 ZStack {
                     Circle().fill(Color.white.opacity(0.58))
@@ -1854,11 +1891,8 @@ struct ActionExpeditionHomeReplica: View {
                         showCategoryPicker = true
                     }
                     dayActionChip("复盘", active: isReviewMode) {
-                        if case .review = dayListMode {
-                            dayListMode = .list
-                        } else {
-                            dayListMode = .review
-                        }
+                        heatmapMonth = roundCalendarMonth
+                        showFocusHeatmapSheet = true
                     }
                 }
 
@@ -1892,9 +1926,98 @@ struct ActionExpeditionHomeReplica: View {
             }
             Button("取消", role: .cancel) {}
         }
+        .sheet(isPresented: $showFocusHeatmapSheet) {
+            focusHeatmapSheet
+        }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(tokens.sheetBackground)
+    }
+
+    private var focusHeatmapSheet: some View {
+        let calendar = Calendar.current
+        let monthTitle: String = {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "zh_CN")
+            formatter.dateFormat = "yyyy年M月"
+            return formatter.string(from: heatmapMonth)
+        }()
+        let days = roundCalendarDayCells(for: heatmapMonth, calendar: calendar)
+        let accent = Color(red: 0.45, green: 0.62, blue: 1.0)
+
+        return VStack(spacing: AEHR.pt(14, width: screenWidth)) {
+            Text("热力图")
+                .font(.system(size: AEHR.fz(24, width: screenWidth), weight: .black))
+                .foregroundStyle(appearanceTokens.primaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack {
+                Button {
+                    heatmapMonth = calendar.date(byAdding: .month, value: -1, to: heatmapMonth) ?? heatmapMonth
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .frame(width: AEHR.pt(36, width: screenWidth), height: AEHR.pt(36, width: screenWidth))
+                        .background(Circle().fill(appearanceTokens.cardFill))
+                }
+                .buttonStyle(AEHRPressStyle())
+                Spacer()
+                Text(monthTitle)
+                    .font(.system(size: AEHR.fz(18, width: screenWidth), weight: .bold))
+                    .foregroundStyle(appearanceTokens.primaryText)
+                Spacer()
+                Button {
+                    heatmapMonth = calendar.date(byAdding: .month, value: 1, to: heatmapMonth) ?? heatmapMonth
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .frame(width: AEHR.pt(36, width: screenWidth), height: AEHR.pt(36, width: screenWidth))
+                        .background(Circle().fill(appearanceTokens.cardFill))
+                }
+                .buttonStyle(AEHRPressStyle())
+            }
+
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: AEHR.pt(6, width: screenWidth)), count: 7),
+                spacing: AEHR.pt(8, width: screenWidth)
+            ) {
+                ForEach(Array(days.enumerated()), id: \.offset) { _, cell in
+                    if let cell {
+                        let minutes = heatmapMinutesByDay[cell.dayKey] ?? 0
+                        let hoursLabel = FocusRoundDayViewRules.formatHeatmapHours(plannedMinutes: minutes)
+                        let intensity = min(1, Double(minutes) / 240.0)
+                        Button {
+                            selectedRoundDayKey = cell.dayKey
+                            dayListMode = .list
+                            showFocusHeatmapSheet = false
+                        } label: {
+                            VStack(spacing: AEHR.pt(4, width: screenWidth)) {
+                                RoundedRectangle(cornerRadius: AEHR.pt(8, width: screenWidth), style: .continuous)
+                                    .fill(minutes > 0 ? accent.opacity(0.25 + 0.55 * intensity) : appearanceTokens.cardFill)
+                                    .overlay(
+                                        Text(hoursLabel.isEmpty ? " " : hoursLabel)
+                                            .font(.system(size: AEHR.fz(11, width: screenWidth), weight: .bold))
+                                            .foregroundStyle(appearanceTokens.primaryText.opacity(minutes > 0 ? 0.95 : 0.25))
+                                    )
+                                    .frame(height: AEHR.pt(36, width: screenWidth))
+                                Text("\(cell.day)")
+                                    .font(.system(size: AEHR.fz(11, width: screenWidth), weight: .medium))
+                                    .foregroundStyle(appearanceTokens.secondaryText)
+                            }
+                        }
+                        .buttonStyle(AEHRPressStyle())
+                        .disabled(cell.isFuture)
+                    } else {
+                        Color.clear.frame(height: AEHR.pt(52, width: screenWidth))
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+            growthDetailDismissButton { showFocusHeatmapSheet = false }
+        }
+        .padding(AEHR.pt(20, width: screenWidth))
+        .background(appearanceTokens.sheetBackground.ignoresSafeArea())
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
 
     @ViewBuilder

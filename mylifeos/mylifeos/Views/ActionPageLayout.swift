@@ -480,6 +480,9 @@ struct ActionPageContent: View {
     let onOpenDailyReview: (() -> Void)?
     let onSelectTab: ((MainTab) -> Void)?
     let onOpenWorldOverview: (() -> Void)?
+    let onSubmitProblem: ((ProblemSolverSubmission) -> Void)?
+    let onStartProblemVoice: (() -> Void)?
+    let consumedProblemSubmissionID: UUID?
     private enum Flow {
         case main
         case focusStepEntry
@@ -568,6 +571,8 @@ struct ActionPageContent: View {
     @State private var showSOPAssistCover = false
     /// 仅首次进入行动 Tab 时执行 `resetActionTabToDefaultStarHome`；切子流程（如 main→专注）不应再触发 onAppear 重置。
     @State private var actionTabSurfaceInitialized = false
+    @State private var problemSolverHomeState = ProblemSolverActionHomeState()
+    @StateObject private var problemSolverHomeSurfaceStore: ActionHomeSurfaceStore
     @State private var focusStepUIRefreshToken = 0
     /// 步进页步骤完成等持久化变更后递增，触发 context 重算但不重置整页 `@State`（避免插旗动画被 `.id` 刷新打断）。
     @State private var focusStepStatusesRevision = 0
@@ -653,7 +658,6 @@ struct ActionPageContent: View {
 
     /// true：展示设计稿「今日远征」多卡列表；false：岛屿风「今日行动」主页。
     @State private var showExpeditionTaskListPage = false
-    @State private var suppressExpeditionRouteCharacterTapProxy = false
     @State private var expeditionRouteAdvanceToken = 0
     @State private var expeditionRouteAdvanceStartRounds: Int?
     @State private var pendingExpeditionRouteAdvanceStartRounds: Int?
@@ -903,6 +907,39 @@ struct ActionPageContent: View {
         showFocusStepEntryCover || flow == .focusStepEntry || flow == .focusDifficultyChat
     }
 
+    private var isProblemSolverHomeVisible: Bool {
+        flow == .main
+            && !showExpeditionTaskListPage
+            && problemSolverHomeSurfaceStore.surface == .problemSolver
+    }
+
+    private func syncProblemSolverStatusBarVisibility() {
+        NotificationCenter.default.post(
+            name: .problemSolverStatusBarHiddenChanged,
+            object: !isProblemSolverHomeVisible
+        )
+    }
+
+    private func syncActionHomeSurfaceCompanionVisibility(_ surface: ActionHomeSurface) {
+        NotificationCenter.default.post(
+            name: .gameContainerHideCompanionOrb,
+            object: surface == .problemSolver
+        )
+    }
+
+    private func switchProblemSolverSurface(_ target: ActionHomeSurface) {
+        guard problemSolverHomeSurfaceStore.surface != target else { return }
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
+        withAnimation(.easeOut(duration: 0.18)) {
+            problemSolverHomeSurfaceStore.select(target)
+        }
+    }
+
     /// 自带全屏草原/庆祝底图的流程：勿隐藏 Tab 容器底图，否则首帧未铺满时底栏区会露出窗口黑底。
     private var shouldSuppressTabContainerBackground: Bool {
         switch flow {
@@ -919,7 +956,7 @@ struct ActionPageContent: View {
     private func postActionOverlayChrome(hideBar: Bool) {
         let focusImmersive = isFocusStepImmersiveFlow
         let suppressChrome = hideBar || focusImmersive
-        let hideCompanionOrb = focusImmersive || flow != .main || showFocusStepEntryCover || showSOPAssistCover
+        let hideCompanionOrb = isProblemSolverHomeVisible || focusImmersive || flow != .main || showFocusStepEntryCover || showSOPAssistCover
         let suppressTabBackground = shouldSuppressTabContainerBackground
         let victorySettlement = flow == .victory || flow == .levelMilestoneReward
         Task {
@@ -1075,14 +1112,21 @@ struct ActionPageContent: View {
         onOpenRankDetail: (() -> Void)? = nil,
         onOpenDailyReview: (() -> Void)? = nil,
         onSelectTab: ((MainTab) -> Void)? = nil,
-        onOpenWorldOverview: (() -> Void)? = nil
+        onOpenWorldOverview: (() -> Void)? = nil,
+        onSubmitProblem: ((ProblemSolverSubmission) -> Void)? = nil,
+        onStartProblemVoice: (() -> Void)? = nil,
+        consumedProblemSubmissionID: UUID? = nil
     ) {
         self.onOpenRankDetail = onOpenRankDetail
         self.onOpenDailyReview = onOpenDailyReview
         self.onSelectTab = onSelectTab
         self.onOpenWorldOverview = onOpenWorldOverview
+        self.onSubmitProblem = onSubmitProblem
+        self.onStartProblemVoice = onStartProblemVoice
+        self.consumedProblemSubmissionID = consumedProblemSubmissionID
         _actionPersistence = State(initialValue: initialApplicationState)
         _tasks = State(initialValue: decodeActionTasksStore(initialApplicationState.tasksStore) ?? makeDefaultActionTasks())
+        _problemSolverHomeSurfaceStore = StateObject(wrappedValue: ActionHomeSurfaceStore())
     }
 
     var body: some View {
@@ -1128,6 +1172,7 @@ struct ActionPageContent: View {
                         clearActionTabOverlayChromePersistence()
                     }
                     syncBottomBarVisibilityForActionFlow()
+                    syncProblemSolverStatusBarVisibility()
                     DispatchQueue.main.async {
                         if flow == .main, !showFocusStepEntryCover, !showSOPAssistCover {
                             syncBottomBarVisibilityForActionFlow()
@@ -1143,6 +1188,7 @@ struct ActionPageContent: View {
                 }
                 .onDisappear {
                     clearActionTabOverlayChromePersistence()
+                    NotificationCenter.default.post(name: .problemSolverStatusBarHiddenChanged, object: true)
                 }
         )
         let promotionBound = AnyView(
@@ -1186,6 +1232,7 @@ struct ActionPageContent: View {
             promotionBound
                 .onChange(of: flow) { old, new in
                     reassertActionOverlayChromeAfterPresentation()
+                    syncProblemSolverStatusBarVisibility()
                     if new == .main, old == .focusStepEntry || old == .focusDifficultyChat {
                         focusEntryTask = nil
                     }
@@ -1203,6 +1250,16 @@ struct ActionPageContent: View {
                 }
                 .onChange(of: showExpeditionTaskListPage) { _, _ in
                     syncBottomBarVisibilityForActionFlow()
+                    syncProblemSolverStatusBarVisibility()
+                }
+                .onChange(of: problemSolverHomeSurfaceStore.surface) { _, surface in
+                    syncBottomBarVisibilityForActionFlow()
+                    syncProblemSolverStatusBarVisibility()
+                    syncActionHomeSurfaceCompanionVisibility(surface)
+                }
+                .onChange(of: consumedProblemSubmissionID) { _, submissionID in
+                    guard let submissionID else { return }
+                    problemSolverHomeState.finishSubmission(id: submissionID)
                 }
                 .onChange(of: scenePhase) { _, phase in
                     handleFocusBattleScenePhaseChange(phase)
@@ -2540,22 +2597,32 @@ struct ActionPageContent: View {
                     .frame(maxWidth: .infinity, alignment: .top)
                     .background(Color.clear)
                 } else {
-                    VStack(spacing: 0) {
-                        expeditionHomeReplicaMount(
-                            screenWidth: screenW,
-                            screenHeight: screenH,
-                            tabBarInset: tabBarInset,
-                            routeModel: routeModel,
-                            stableRouteProgressStep: stableRouteProgressStep
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .ignoresSafeArea(edges: .bottom)
-                        if showActionDebugTools {
-                            expeditionMainPageDebugAttachments(scale: scale)
+                    ActionHomeSurfaceHost(
+                        surfaceStore: problemSolverHomeSurfaceStore,
+                        problemSolverState: $problemSolverHomeState,
+                        scale: scale,
+                        onSubmit: { submission in onSubmitProblem?(submission) },
+                        onStartVoice: { onStartProblemVoice?() },
+                        onSelect: switchProblemSolverSurface,
+                        onSurfaceVisible: syncActionHomeSurfaceCompanionVisibility
+                    ) {
+                        VStack(spacing: 0) {
+                            expeditionHomeReplicaMount(
+                                screenWidth: screenW,
+                                screenHeight: screenH,
+                                tabBarInset: tabBarInset,
+                                routeModel: routeModel,
+                                stableRouteProgressStep: stableRouteProgressStep
+                            )
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .ignoresSafeArea(edges: .bottom)
+                            if showActionDebugTools {
+                                expeditionMainPageDebugAttachments(scale: scale)
+                            }
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .background(Color.clear)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .background(Color.clear)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -2605,9 +2672,7 @@ struct ActionPageContent: View {
                     // Route advance bridge is intentionally disabled on the home mount.
                 },
                 onFirstStepDialogOverlayActiveChanged: { active in
-                    if suppressExpeditionRouteCharacterTapProxy != active {
-                        suppressExpeditionRouteCharacterTapProxy = active
-                    }
+                    NotificationCenter.default.post(name: .gameContainerHideCompanionOrb, object: active)
                 },
                 onSelectFirstStepTask: { apply in
                     loadTasksIfNeeded()
@@ -3401,8 +3466,12 @@ struct ActionPageContent: View {
             greetingName: "远征者",
             level: applicationIntent.actionGameState.level,
             rankIndex: applicationIntent.actionGameState.rankIndex,
+            rankProgress: applicationIntent.actionGameState.currentRank.progress,
             xpCurrent: applicationIntent.actionGameState.xp,
             xpRequired: xpToNextLevel,
+            milestoneCount: applicationIntent.actionGameState.milestoneCount,
+            accumulatedActiveDays: applicationIntent.actionGameState.accumulatedActiveDays,
+            hasCompletedAction: taskRows.contains { $0.status == .completed },
             actionCrystals: totalCoins,
             energy: applicationIntent.actionGameState.currentEnergy,
             mainGoalTitle: mainTitle.isEmpty ? "RMP Life OS 上架" : mainTitle,

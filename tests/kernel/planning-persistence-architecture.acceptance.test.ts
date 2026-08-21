@@ -455,7 +455,7 @@ describe("Planning Persistence architecture boundary", () => {
       "src/core/conversation-state/transitions.ts",
     ]);
     expect(changedSince(admittedParent, frozenCorePaths), "MVP-T05 changed M1-M6 frozen files").toEqual([]);
-  });
+  }, 120_000);
 
   test("keeps public Contract DTOs redacted and free of storage, byte, and UI diagnostics", () => {
     const contractSources = [

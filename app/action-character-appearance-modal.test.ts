@@ -67,6 +67,18 @@ describe("character appearance modal replica", () => {
     expect(appearanceSource).toContain(
       '.accessibilityIdentifier("action.characterAppearanceModal.save")'
     );
+    expect(appearanceSource).toContain(
+      '"action.characterAppearanceModal.category.\\(category.accessibilityKey)"'
+    );
+    expect(appearanceSource).toContain(
+      '"action.characterAppearanceModal.item.\\(selectedCategory.accessibilityKey).\\(item.assetName)"'
+    );
+    expect(appearanceSource).toContain(
+      '.accessibilityValue(selected ? "已选择" : (item.locked ? "未解锁" : "可选择"))'
+    );
+    expect(appearanceSource).toContain(
+      '.accessibilityHint("保存当前预览中的完整装扮")'
+    );
   });
 
   it("uses the shared layered wardrobe preview without changing the preview viewport", () => {

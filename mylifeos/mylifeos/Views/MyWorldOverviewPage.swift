@@ -197,6 +197,13 @@ struct MyWorldOverviewPage: View {
     let onOpenShop: () -> Void
     @State private var presentedWorldLifeSection: MyWorldLifeSection?
     @State private var selectedIsland = 0
+    @State private var showAppearanceSettingsSheet = false
+    @State private var showAllianceComingSoon = false
+    @AppStorage(AppAppearanceStore.modeKey) private var appearanceModeRaw = AppAppearanceMode.dark.rawValue
+
+    private var appearanceMode: AppAppearanceMode {
+        AppAppearanceMode(rawValue: appearanceModeRaw) ?? .dark
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -277,6 +284,66 @@ struct MyWorldOverviewPage: View {
                 onDismiss: { presentedWorldLifeSection = nil }
             )
         }
+        .sheet(isPresented: $showAppearanceSettingsSheet) {
+            appearanceSettingsSheet
+        }
+        .alert("联盟建设中", isPresented: $showAllianceComingSoon) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text("联盟功能正在准备中，敬请期待。")
+        }
+    }
+
+    private var appearanceSettingsSheet: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("外观")
+                .font(.system(size: 24, weight: .black))
+                .foregroundStyle(Color(red: 0.12, green: 0.14, blue: 0.18))
+
+            Text("只影响行动页「我的成长」详情弹层")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color(red: 0.45, green: 0.48, blue: 0.55))
+
+            ForEach(AppAppearanceMode.allCases, id: \.rawValue) { mode in
+                Button {
+                    AppAppearanceStore.setMode(mode)
+                    appearanceModeRaw = mode.rawValue
+                } label: {
+                    HStack {
+                        Text(mode.title)
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(Color(red: 0.12, green: 0.14, blue: 0.18))
+                        Spacer(minLength: 0)
+                        if appearanceMode == mode {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(Color(red: 0.55, green: 0.40, blue: 0.92))
+                        }
+                    }
+                    .padding(14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Color.white)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(
+                                        appearanceMode == mode
+                                            ? Color(red: 0.55, green: 0.40, blue: 0.92)
+                                            : Color.black.opacity(0.06),
+                                        lineWidth: appearanceMode == mode ? 2 : 1
+                                    )
+                            )
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(red: 0.94, green: 0.96, blue: 0.98).ignoresSafeArea())
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 
     private func worldContent(
@@ -313,7 +380,7 @@ struct MyWorldOverviewPage: View {
                     .background(Capsule().fill(Color.white.opacity(0.96)))
                     .shadow(color: Color.black.opacity(0.07), radius: 7 * s, y: 3 * s)
 
-                    Button(action: {}) {
+                    Button(action: { showAppearanceSettingsSheet = true }) {
                         Image(systemName: "gearshape.fill")
                             .font(.system(size: 18 * s, weight: .bold))
                             .foregroundStyle(MyWorldUI.blue)
@@ -322,6 +389,7 @@ struct MyWorldOverviewPage: View {
                             .shadow(color: Color.black.opacity(0.07), radius: 7 * s, y: 3 * s)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("外观设置")
                 }
                 .position(x: 355 * s, y: 72 * s)
 
@@ -432,9 +500,15 @@ struct MyWorldOverviewPage: View {
     private func secondIslandModules(scale s: CGFloat) -> some View {
         ZStack {
             displayModulePill(icon: "📝", title: "复盘", subtitle: "回顾你的进步", scale: s)
-                .position(x: 130 * s, y: 190 * s)
+                .position(x: 130 * s, y: 150 * s)
             displayModulePill(icon: "⚔️", title: "竞技", subtitle: "挑战你的极限", scale: s)
-                .position(x: 300 * s, y: 190 * s)
+                .position(x: 300 * s, y: 150 * s)
+            modulePill(icon: "🏛️", title: "人生沉淀", subtitle: "留下什么", scale: s, action: { presentedWorldLifeSection = .track })
+                .accessibilityLabel("进入人生沉淀")
+                .position(x: 130 * s, y: 225 * s)
+            modulePill(icon: "🤝", title: "联盟", subtitle: "一起成长", scale: s, action: { showAllianceComingSoon = true })
+                .accessibilityLabel("打开联盟")
+                .position(x: 300 * s, y: 225 * s)
         }
     }
 
@@ -463,6 +537,7 @@ struct MyWorldOverviewPage: View {
             modulePillContent(icon: icon, title: title, subtitle: subtitle, scale: s, width: width)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(title)，\(subtitle)")
     }
 
     private func displayModulePill(icon: String, title: String, subtitle: String, scale s: CGFloat) -> some View {
@@ -622,12 +697,12 @@ struct MyWorldOverviewPage: View {
                 Text("查看我的人生 ›")
                     .font(.system(size: 11 * s, weight: .black))
                     .foregroundStyle(MyWorldUI.ink)
-                    .padding(.horizontal, 14 * s)
-                    .padding(.vertical, 7 * s)
+                    .frame(width: 100 * s, height: 54 * s)
                     .background(Capsule().fill(Color.white.opacity(0.96)))
                     .shadow(color: Color.black.opacity(0.06), radius: 6 * s, y: 2 * s)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("查看我的人生")
                 .position(x: 291 * s, y: 50 * s)
         }
         .frame(width: 394 * s, height: 78 * s)
@@ -663,6 +738,7 @@ struct MyWorldOverviewPage: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     private func progressBar(width: CGFloat, progress: CGFloat, scale s: CGFloat) -> some View {
@@ -741,11 +817,210 @@ private struct MyWorldLifeTrackStablePage: View {
     let onOpenAIInsight: () -> Void
     let onOpenArchive: () -> Void
 
+    @State private var expandedRecordIDs: Set<String> = []
+    @State private var showStableLifeTrackSearch = false
+    @State private var stableLifeTrackSearchText = ""
+    @State private var showAddLifeNodeSheet = false
+    @State private var stableLifeRecords: [StableLifeRecord] = MyWorldLifeTrackStablePage.defaultStableLifeRecords
+    @State private var pendingDeleteRecordID: String?
+    @State private var fullExperienceRecordID: String?
+    @State private var fullExperienceTab = "时间线"
+    @State private var locatedExperienceID: String?
+    @State private var editingRecordID: String?
+    @State private var editDraftTitle = ""
+    @State private var editDraftSubtitle = ""
+    @State private var editDraftYear = ""
+    @State private var editDraftDate = ""
+    @State private var editDraftDetailTitle = ""
+    @State private var editDraftEvent = ""
+    @State private var editDraftThought = ""
+    @State private var editDraftChoice = ""
+    @State private var editDraftLater = ""
+    @State private var editDraftIdentity = ""
+    @State private var editDraftWorks = ""
+
+    private struct StableLifeRecord: Identifiable {
+        let id: String
+        var year: String
+        let image: String
+        var title: String
+        var subtitle: String
+        var tag: String
+        var date: String
+        var detailTitle: String
+        var event: String
+        var thoughtThen: String
+        var choice: String
+        var laterUnderstanding: String
+        var formedIdentity: String
+        var leftoverWorks: String
+    }
+
+    private static var defaultStableLifeRecords: [StableLifeRecord] {
+        [
+            StableLifeRecord(
+                id: "2001-birth",
+                year: "2001",
+                image: "6eb",
+                title: "出生于江西",
+                subtitle: "在充满烟火气的小城里",
+                tag: "人生起点",
+                date: "2001.08.12",
+                detailTitle: "来到这个世界，落脚江西小城。",
+                event: "在江西的一座小城出生，家人把我带进烟火气很足的日常。",
+                thoughtThen: "那时候还没有想法，只有被接住的安全感。",
+                choice: "家人选择在熟悉的土地上把我养大。",
+                laterUnderstanding: "故乡给了我最初的归属感，也成了我后来每次回头的坐标。",
+                formedIdentity: "小城孩子 / 被爱着长大的人",
+                leftoverWorks: "家里的老照片、方言口音、节日里的味道。"
+            ),
+            StableLifeRecord(
+                id: "2023-university",
+                year: "2023",
+                image: "517f",
+                title: "考上大学",
+                subtitle: "开启了全新生活的新篇章",
+                tag: "成长阶段",
+                date: "2023.09.01",
+                detailTitle: "拿到录取，踏上陌生又期待的校园。",
+                event: "考入大学，离开熟悉的环境，开始独立生活。",
+                thoughtThen: "兴奋里夹着紧张，想证明自己也怕跟不上。",
+                choice: "接受录取，按时入学，认真对待新阶段。",
+                laterUnderstanding: "入学不只是学历起点，更是第一次真正为自己负责。",
+                formedIdentity: "大学生 / 远行者",
+                leftoverWorks: "录取通知书、入学日记、第一堂课的笔记。"
+            ),
+            StableLifeRecord(
+                id: "2023-travel",
+                year: "2023",
+                image: "e8e",
+                title: "第一次独自旅行",
+                subtitle: "重新认识了自己和世界",
+                tag: "重要经历",
+                date: "2023.12.25",
+                detailTitle: "一个人出发，把世界和自己看得更清楚。",
+                event: "第一次独自规划并完成一场短途旅行。",
+                thoughtThen: "既想逃开喧哗，也想确认自己能不能扛住未知。",
+                choice: "自己买票、订宿、安排行程，把决定权留在自己手里。",
+                laterUnderstanding: "独处并不等于孤独，它让我学会和自己相处。",
+                formedIdentity: "旅行者 / 独自做事的人",
+                leftoverWorks: "旅途照片、手绘路线图、写给自己的几行话。"
+            ),
+            StableLifeRecord(
+                id: "2024-work",
+                year: "2024",
+                image: "3642",
+                title: "开始工作",
+                subtitle: "步入社会，全新起点",
+                tag: "转折时刻",
+                date: "2024.04.01",
+                detailTitle: "第一份工作，正式走进社会节奏。",
+                event: "入职第一份工作，开始用劳动交换成长与收入。",
+                thoughtThen: "既盼望自立，又担心做得不够好。",
+                choice: "接受 offer，按时到岗，把任务当作练习场。",
+                laterUnderstanding: "职场教会我交付、协作，以及把情绪和结果分开。",
+                formedIdentity: "职场新人 / 实践者",
+                leftoverWorks: "第一份工资截图、项目复盘、同事留下的反馈。"
+            ),
+            StableLifeRecord(
+                id: "2025-product",
+                year: "2025",
+                image: "d874",
+                title: "开始做自己的产品",
+                subtitle: "RMP Life OS 开发启动",
+                tag: "蜕变阶段",
+                date: "2025.02.20",
+                detailTitle: "把想法落成产品，动手建造 RMP Life OS。",
+                event: "正式启动自己的人生操作系统产品开发。",
+                thoughtThen: "兴奋又忐忑，怕做不出，更怕半途而废。",
+                choice: "每天推进一点点，用可运行的版本代替空想。",
+                laterUnderstanding: "创造比等待更可靠，产品是把自己看得更清楚的镜子。",
+                formedIdentity: "创造者 / 建造者 / 长期主义者",
+                leftoverWorks: "产品原型、开发日志、第一版可运行构建。"
+            ),
+        ]
+    }
+
+    private func toggleStableRecordDetail(_ id: String) {
+        withAnimation(.easeInOut(duration: 0.22)) {
+            if expandedRecordIDs.contains(id) {
+                expandedRecordIDs.remove(id)
+            } else {
+                expandedRecordIDs.insert(id)
+            }
+        }
+    }
+
+    private func stableRecord(_ id: String) -> StableLifeRecord? {
+        stableLifeRecords.first { $0.id == id }
+    }
+
+    private func beginEditingRecord(_ id: String) {
+        guard let record = stableRecord(id) else { return }
+        editDraftTitle = record.title
+        editDraftSubtitle = record.subtitle
+        editDraftYear = record.year
+        editDraftDate = record.date
+        editDraftDetailTitle = record.detailTitle
+        editDraftEvent = record.event
+        editDraftThought = record.thoughtThen
+        editDraftChoice = record.choice
+        editDraftLater = record.laterUnderstanding
+        editDraftIdentity = record.formedIdentity
+        editDraftWorks = record.leftoverWorks
+        editingRecordID = id
+    }
+
+    private func saveEditedRecord() {
+        guard let id = editingRecordID, let index = stableLifeRecords.firstIndex(where: { $0.id == id }) else {
+            editingRecordID = nil
+            return
+        }
+        func apply(_ draft: String, _ write: (String) -> Void) {
+            let value = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !value.isEmpty { write(value) }
+        }
+        apply(editDraftTitle) { stableLifeRecords[index].title = $0 }
+        apply(editDraftSubtitle) { stableLifeRecords[index].subtitle = $0 }
+        apply(editDraftYear) { stableLifeRecords[index].year = $0 }
+        apply(editDraftDate) { stableLifeRecords[index].date = $0 }
+        apply(editDraftDetailTitle) { stableLifeRecords[index].detailTitle = $0 }
+        apply(editDraftEvent) { stableLifeRecords[index].event = $0 }
+        apply(editDraftThought) { stableLifeRecords[index].thoughtThen = $0 }
+        apply(editDraftChoice) { stableLifeRecords[index].choice = $0 }
+        apply(editDraftLater) { stableLifeRecords[index].laterUnderstanding = $0 }
+        apply(editDraftIdentity) { stableLifeRecords[index].formedIdentity = $0 }
+        apply(editDraftWorks) { stableLifeRecords[index].leftoverWorks = $0 }
+        editingRecordID = nil
+    }
+
+    private func confirmDeleteRecord() {
+        guard let id = pendingDeleteRecordID else { return }
+        withAnimation(.easeInOut(duration: 0.22)) {
+            stableLifeRecords.removeAll { $0.id == id }
+            expandedRecordIDs.remove(id)
+        }
+        pendingDeleteRecordID = nil
+    }
+
+    private var filteredStableLifeRecords: [StableLifeRecord] {
+        let keyword = stableLifeTrackSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard showStableLifeTrackSearch, !keyword.isEmpty else { return stableLifeRecords }
+        return stableLifeRecords.filter { record in
+            record.title.localizedCaseInsensitiveContains(keyword)
+                || record.subtitle.localizedCaseInsensitiveContains(keyword)
+                || record.tag.localizedCaseInsensitiveContains(keyword)
+                || record.year.localizedCaseInsensitiveContains(keyword)
+                || record.event.localizedCaseInsensitiveContains(keyword)
+        }
+    }
+
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = max(geo.size.height, UIScreen.main.bounds.height)
             let s = min(w / 393, h / 852)
+            let fullExperienceSafeTop = max(geo.safeAreaInsets.top, AppSafeAreaInset.keyWindowTop())
 
             ZStack(alignment: .top) {
                 Color(red: 0.985, green: 0.975, blue: 0.945)
@@ -768,8 +1043,466 @@ private struct MyWorldLifeTrackStablePage: View {
 
                 lifeTrackBottomNav(scale: s)
                     .position(x: w / 2, y: h - max(62 * s, geo.safeAreaInsets.bottom + 50 * s))
+
+                if showStableLifeTrackSearch {
+                    stableLifeTrackSearchBar(scale: s)
+                        .position(x: w / 2, y: max(geo.safeAreaInsets.top, 54) + 100 * s)
+                        .zIndex(40)
+                }
+
+                if showAddLifeNodeSheet {
+                    addLifeNodeSheet(scale: s, width: w, height: h)
+                        .zIndex(50)
+                }
+
+                if editingRecordID != nil {
+                    editLifeNodeSheet(scale: s, width: w, height: h)
+                        .zIndex(60)
+                }
+
+                if let fullRecord = fullExperienceRecordID.flatMap(stableRecord) {
+                    fullExperiencePage(record: fullRecord, scale: s, width: w, height: h, safeTop: fullExperienceSafeTop, safeBottom: geo.safeAreaInsets.bottom)
+                        .zIndex(80)
+                }
+
+            }
+            .ignoresSafeArea(.keyboard)
+            .alert(
+                "确认删除该人生节点？",
+                isPresented: Binding(
+                    get: { pendingDeleteRecordID != nil },
+                    set: { if !$0 { pendingDeleteRecordID = nil } }
+                ),
+                presenting: pendingDeleteRecordID
+            ) { _ in
+                Button("删除", role: .destructive) { confirmDeleteRecord() }
+                Button("取消", role: .cancel) { pendingDeleteRecordID = nil }
+            } message: { _ in
+                Text("删除后该节点将从人生时间线移除，无法恢复。")
             }
         }
+    }
+
+    private func stableLifeTrackSearchBar(scale s: CGFloat) -> some View {
+        HStack(spacing: 10 * s) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 16 * s, weight: .bold))
+                .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.58))
+            TextField("搜索人生节点、事件、年份", text: $stableLifeTrackSearchText)
+                .font(.system(size: 15 * s, weight: .semibold))
+                .foregroundStyle(MyWorldLifeTrackUI.ink)
+                .textInputAutocapitalization(.never)
+            Button(action: {
+                stableLifeTrackSearchText = ""
+                showStableLifeTrackSearch = false
+            }) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 18 * s, weight: .bold))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.30))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16 * s)
+        .frame(width: 348 * s, height: 46 * s)
+        .background(
+            RoundedRectangle(cornerRadius: 15 * s, style: .continuous)
+                .fill(Color.white.opacity(0.97))
+                .shadow(color: Color.black.opacity(0.14), radius: 12 * s, y: 6 * s)
+        )
+    }
+
+    private func addLifeNodeSheet(scale s: CGFloat, width w: CGFloat, height h: CGFloat) -> some View {
+        ZStack {
+            Color.black.opacity(0.35)
+                .ignoresSafeArea()
+                .onTapGesture { showAddLifeNodeSheet = false }
+
+            VStack(alignment: .leading, spacing: 18 * s) {
+                HStack(alignment: .center) {
+                    Text("新增人生节点")
+                        .font(.system(size: 20 * s, weight: .black))
+                        .foregroundStyle(MyWorldLifeTrackUI.ink)
+                    Spacer()
+                    Button(action: { showAddLifeNodeSheet = false }) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14 * s, weight: .black))
+                            .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.58))
+                            .frame(width: 32 * s, height: 32 * s)
+                            .background(Circle().fill(Color.black.opacity(0.05)))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                VStack(spacing: 10 * s) {
+                    addLifeNodeOption(emoji: "⭐", title: "重要人生事件", subtitle: "记录改变你的重要经历", scale: s)
+                    addLifeNodeOption(emoji: "🔄", title: "人生转折点", subtitle: "记录方向改变的关键时刻", scale: s)
+                    addLifeNodeOption(emoji: "📌", title: "手动添加节点", subtitle: "自由记录任意人生节点", scale: s)
+                }
+            }
+            .padding(22 * s)
+            .frame(width: 330 * s, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: 22 * s, style: .continuous)
+                    .fill(Color.white.opacity(0.98))
+                    .shadow(color: Color.black.opacity(0.18), radius: 22 * s, y: 10 * s)
+            )
+            .position(x: w / 2, y: h / 2)
+        }
+    }
+
+    private func editLifeNodeSheet(scale s: CGFloat, width w: CGFloat, height h: CGFloat) -> some View {
+        lifeNodeFormSheet(
+            title: "编辑人生节点",
+            fields: [
+                ("标题事件", $editDraftTitle),
+                ("小字内容", $editDraftSubtitle),
+                ("年份", $editDraftYear),
+                ("日期", $editDraftDate),
+                ("详情标题", $editDraftDetailTitle),
+                ("事件", $editDraftEvent),
+                ("当时想法", $editDraftThought),
+                ("我的选择", $editDraftChoice),
+                ("后来理解", $editDraftLater),
+                ("形成的身份", $editDraftIdentity),
+                ("留下的作品", $editDraftWorks),
+            ],
+            scale: s, width: w, height: h,
+            onCancel: { editingRecordID = nil },
+            onSave: saveEditedRecord
+        )
+    }
+
+    private func fullExperiencePage(record: StableLifeRecord, scale s: CGFloat, width w: CGFloat, height h: CGFloat, safeTop: CGFloat, safeBottom: CGFloat) -> some View {
+        let headerHeight = 176 * s + safeTop
+        return ZStack(alignment: .top) {
+            Color(red: 0.93, green: 0.96, blue: 0.99)
+                .ignoresSafeArea()
+
+            ScrollViewReader { proxy in
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 0) {
+                    fullExperienceTabs(scale: s)
+                        .padding(.top, headerHeight + 14 * s)
+
+                    if fullExperienceTab == "时间线" {
+                        VStack(spacing: 26 * s) {
+                            ForEach(stableLifeRecords) { entry in
+                                Button(action: { fullExperienceRecordID = entry.id }) {
+                                    fullExperienceRow(entry, scale: s)
+                                }
+                                .buttonStyle(.plain)
+                                .id(entry.id)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 13 * s, style: .continuous)
+                                        .stroke(
+                                            locatedExperienceID == entry.id ? MyWorldLifeTrackUI.ocean : Color.clear,
+                                            lineWidth: 3 * s
+                                        )
+                                )
+                            }
+                        }
+                        .padding(.top, 24 * s)
+                        .padding(.horizontal, 20 * s)
+                    } else {
+                        Text("阶段总结整理中")
+                            .font(.system(size: 14 * s, weight: .semibold))
+                            .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.5))
+                            .frame(maxWidth: .infinity, minHeight: 200 * s, alignment: .center)
+                    }
+
+                    Button(action: { showAddLifeNodeSheet = true }) {
+                        HStack(spacing: 7 * s) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 14 * s, weight: .bold))
+                            Text("添加年份经历")
+                                .font(.system(size: 15 * s, weight: .semibold))
+                        }
+                        .foregroundStyle(MyWorldLifeTrackUI.ocean)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 48 * s)
+                        .background(Capsule().fill(Color(red: 0.88, green: 0.94, blue: 0.99)))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 20 * s)
+                    .padding(.top, 30 * s)
+                    .padding(.bottom, safeBottom + 28 * s)
+                    }
+                    .frame(width: w)
+                }
+                .frame(width: w, height: h)
+                .onChange(of: locatedExperienceID) { _, locatedID in
+                    guard let locatedID else { return }
+                    withAnimation(.easeInOut(duration: 0.35)) {
+                        proxy.scrollTo(locatedID, anchor: .center)
+                    }
+                }
+            }
+
+            fullExperienceHeader(record: record, scale: s, width: w, safeTop: safeTop, headerHeight: headerHeight)
+        }
+        .frame(width: w, height: h)
+    }
+
+    private func fullExperienceHeader(record: StableLifeRecord, scale s: CGFloat, width w: CGFloat, safeTop: CGFloat, headerHeight: CGFloat) -> some View {
+        ZStack {
+            Image("105fa")
+                .renderingMode(.original)
+                .resizable()
+                .scaledToFill()
+                .frame(width: w, height: headerHeight)
+                .clipped()
+
+            Button(action: { fullExperienceRecordID = nil }) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 17 * s, weight: .bold))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink)
+                    .frame(width: 40 * s, height: 40 * s)
+                    .background(Circle().fill(Color.white.opacity(0.85)))
+            }
+            .buttonStyle(.plain)
+            .position(x: 36 * s, y: safeTop + 40 * s)
+
+            HStack(spacing: 12 * s) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 15 * s, weight: .semibold))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink)
+                    .frame(width: 40 * s, height: 40 * s)
+                    .background(Circle().fill(Color.white.opacity(0.85)))
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 15 * s, weight: .semibold))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink)
+                    .frame(width: 40 * s, height: 40 * s)
+                    .background(Circle().fill(Color.white.opacity(0.85)))
+            }
+            .position(x: w - 62 * s, y: safeTop + 40 * s)
+
+            VStack(spacing: 5 * s) {
+                HStack(spacing: 6 * s) {
+                    Text(record.title)
+                        .font(.system(size: 20 * s, weight: .black))
+                        .foregroundStyle(MyWorldLifeTrackUI.ink)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12 * s, weight: .bold))
+                        .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.7))
+                }
+                Text("2001 - 2023")
+                    .font(.system(size: 12 * s, weight: .medium))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.68))
+            }
+            .position(x: w / 2, y: safeTop + 44 * s)
+        }
+        .frame(width: w, height: headerHeight)
+    }
+
+    private func fullExperienceTabs(scale s: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                fullExperienceTab("时间线", scale: s)
+                fullExperienceTab("阶段总结", scale: s)
+            }
+            Rectangle()
+                .fill(Color.black.opacity(0.06))
+                .frame(height: 1)
+        }
+        .background(Color.white.opacity(0.65))
+    }
+
+    private func fullExperienceTab(_ title: String, scale s: CGFloat) -> some View {
+        let selected = fullExperienceTab == title
+        return Button(action: {
+            withAnimation(.easeInOut(duration: 0.18)) { fullExperienceTab = title }
+        }) {
+            VStack(spacing: 8 * s) {
+                Text(title)
+                    .font(.system(size: 15 * s, weight: selected ? .black : .semibold))
+                    .foregroundStyle(selected ? MyWorldLifeTrackUI.ocean : MyWorldLifeTrackUI.ink.opacity(0.55))
+                Capsule()
+                    .fill(selected ? MyWorldLifeTrackUI.ocean : Color.clear)
+                    .frame(width: 28 * s, height: 3 * s)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 12 * s)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func fullExperienceRow(_ entry: StableLifeRecord, scale s: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 12 * s) {
+            VStack(spacing: 3 * s) {
+                ZStack {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 14 * s, height: 14 * s)
+                    Circle()
+                        .stroke(MyWorldLifeTrackUI.ocean, lineWidth: 3 * s)
+                        .frame(width: 11 * s, height: 11 * s)
+                }
+                Text(entry.year)
+                    .font(.system(size: 15 * s, weight: .black))
+                    .foregroundStyle(MyWorldLifeTrackUI.deepBlue)
+                Text(entry.date)
+                    .font(.system(size: 10 * s, weight: .medium))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.42))
+            }
+            .frame(width: 44 * s)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(Color(red: 0.79, green: 0.88, blue: 0.96))
+                    .frame(width: 2 * s)
+                    .offset(y: 16 * s)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
+            }
+
+            Image(entry.image)
+                .renderingMode(.original)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 64 * s, height: 64 * s)
+                .clipShape(RoundedRectangle(cornerRadius: 12 * s, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 6 * s) {
+                Text(entry.title)
+                    .font(.system(size: 15 * s, weight: .black))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink)
+                Text(entry.subtitle)
+                    .font(.system(size: 12 * s, weight: .medium))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.62))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12 * s) {
+                    HStack(spacing: 3 * s) {
+                        Image(systemName: "doc.text")
+                            .font(.system(size: 10 * s, weight: .medium))
+                        Text("1")
+                            .font(.system(size: 10 * s, weight: .semibold))
+                    }
+                    HStack(spacing: 3 * s) {
+                        Image(systemName: "photo")
+                            .font(.system(size: 10 * s, weight: .medium))
+                        Text("1")
+                            .font(.system(size: 10 * s, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.45))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13 * s, weight: .semibold))
+                .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.32))
+                .padding(.top, 24 * s)
+        }
+    }
+
+    private func lifeNodeFormSheet(
+        title: String,
+        fields: [(label: String, text: Binding<String>)],
+        scale s: CGFloat,
+        width w: CGFloat,
+        height h: CGFloat,
+        onCancel: @escaping () -> Void,
+        onSave: @escaping () -> Void
+    ) -> some View {
+        ZStack {
+            Color.black.opacity(0.35)
+                .ignoresSafeArea()
+                .onTapGesture(perform: onCancel)
+
+            VStack(alignment: .leading, spacing: 16 * s) {
+                Text(title)
+                    .font(.system(size: 20 * s, weight: .black))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink)
+
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 10 * s) {
+                        ForEach(fields.indices, id: \.self) { index in
+                            VStack(alignment: .leading, spacing: 5 * s) {
+                                Text(fields[index].label)
+                                    .font(.system(size: 11 * s, weight: .bold))
+                                    .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.56))
+                                TextField(fields[index].label, text: fields[index].text, axis: .vertical)
+                                    .font(.system(size: 14 * s, weight: .semibold))
+                                    .foregroundStyle(MyWorldLifeTrackUI.ink)
+                                    .lineLimit(1...4)
+                                    .padding(.horizontal, 12 * s)
+                                    .padding(.vertical, 11 * s)
+                                    .frame(minHeight: 42 * s)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 11 * s, style: .continuous)
+                                            .fill(Color.black.opacity(0.04))
+                                    )
+                            }
+                        }
+                    }
+                }
+                .frame(maxHeight: fields.count > 3 ? 380 * s : nil)
+
+                HStack(spacing: 10 * s) {
+                    Button(action: onCancel) {
+                        Text("取消")
+                            .font(.system(size: 14 * s, weight: .bold))
+                            .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.62))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44 * s)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                                    .fill(Color.black.opacity(0.05))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    Button(action: onSave) {
+                        Text("保存")
+                            .font(.system(size: 14 * s, weight: .black))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44 * s)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12 * s, style: .continuous)
+                                    .fill(MyWorldLifeTrackUI.ocean)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(22 * s)
+            .frame(width: 320 * s, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: 22 * s, style: .continuous)
+                    .fill(Color.white.opacity(0.98))
+                    .shadow(color: Color.black.opacity(0.18), radius: 22 * s, y: 10 * s)
+            )
+            .position(x: w / 2, y: h / 2 - 20 * s)
+        }
+    }
+
+    private func addLifeNodeOption(emoji: String, title: String, subtitle: String, scale s: CGFloat) -> some View {
+        Button(action: { showAddLifeNodeSheet = false }) {
+            HStack(spacing: 13 * s) {
+                Text(emoji)
+                    .font(.system(size: 21 * s))
+                    .frame(width: 42 * s, height: 42 * s)
+                    .background(RoundedRectangle(cornerRadius: 11 * s, style: .continuous).fill(Color.black.opacity(0.045)))
+                VStack(alignment: .leading, spacing: 4 * s) {
+                    Text(title)
+                        .font(.system(size: 15 * s, weight: .black))
+                        .foregroundStyle(MyWorldLifeTrackUI.ink)
+                    Text(subtitle)
+                        .font(.system(size: 11 * s, weight: .semibold))
+                        .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.56))
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12 * s, weight: .black))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.26))
+            }
+            .padding(.horizontal, 13 * s)
+            .frame(height: 62 * s)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: 13 * s, style: .continuous).fill(Color.black.opacity(0.025)))
+        }
+        .buttonStyle(.plain)
     }
 
     private func lifeTrackTopBar(scale s: CGFloat, safeTop: CGFloat) -> some View {
@@ -792,12 +1525,23 @@ private struct MyWorldLifeTrackStablePage: View {
             .position(x: 34 * s, y: safeTop + 44 * s)
 
             HStack(spacing: 14 * s) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 19 * s, weight: .semibold))
-                Image(systemName: "plus")
-                    .font(.system(size: 22 * s, weight: .semibold))
+                Button(action: { showStableLifeTrackSearch = true }) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 19 * s, weight: .semibold))
+                        .foregroundStyle(MyWorldLifeTrackUI.ink)
+                        .frame(width: 40 * s, height: 40 * s)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Button(action: { showAddLifeNodeSheet = true }) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 22 * s, weight: .semibold))
+                        .foregroundStyle(MyWorldLifeTrackUI.ink)
+                        .frame(width: 40 * s, height: 40 * s)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
-            .foregroundStyle(MyWorldLifeTrackUI.ink)
             .position(x: 346 * s, y: safeTop + 44 * s)
 
             VStack(spacing: 10 * s) {
@@ -866,12 +1610,35 @@ private struct MyWorldLifeTrackStablePage: View {
             }
             .padding(.horizontal, 20 * s)
 
+            if filteredStableLifeRecords.isEmpty {
+                Text("没有找到匹配的人生节点")
+                    .font(.system(size: 13 * s, weight: .semibold))
+                    .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.56))
+                    .frame(maxWidth: .infinity, minHeight: 80 * s, alignment: .center)
+            }
+
             VStack(spacing: 13 * s) {
-                stableLifeNode(year: "2001", image: "6eb", title: "出生于江西", subtitle: "在充满烟火气的小城里", tag: "人生起点", date: "2001.08.12", scale: s)
-                stableLifeNode(year: "2023", image: "517f", title: "考上大学", subtitle: "开启了全新生活的新篇章", tag: "成长阶段", date: "2023.09.01", scale: s)
-                stableLifeNode(year: "2023", image: "e8e", title: "第一次独自旅行", subtitle: "重新认识了自己和世界", tag: "重要经历", date: "2023.12.25", scale: s)
-                stableLifeNode(year: "2024", image: "3642", title: "开始工作", subtitle: "步入社会，全新起点", tag: "转折时刻", date: "2024.04.01", scale: s)
-                stableLifeNode(year: "2025", image: "d874", title: "开始做自己的产品", subtitle: "RMP Life OS 开发启动", tag: "蜕变阶段", date: "2025.02.20", scale: s)
+                ForEach(filteredStableLifeRecords) { record in
+                    VStack(spacing: 8 * s) {
+                        // 点击=查看详情；编辑入口在详情面板头部。
+                        Button(action: { toggleStableRecordDetail(record.id) }) {
+                            stableLifeNode(
+                                year: record.year,
+                                image: record.image,
+                                title: record.title,
+                                subtitle: record.subtitle,
+                                tag: record.tag,
+                                date: record.date,
+                                scale: s
+                            )
+                        }
+                        .buttonStyle(.plain)
+
+                        if expandedRecordIDs.contains(record.id) {
+                            stableLifeNodeDetail(record: record, scale: s)
+                        }
+                    }
+                }
             }
         }
         .frame(width: 365 * s)
@@ -925,6 +1692,113 @@ private struct MyWorldLifeTrackStablePage: View {
                 .fill(Color.white.opacity(0.96))
                 .shadow(color: Color.black.opacity(0.06), radius: 8 * s, y: 4 * s)
         )
+    }
+
+    private func stableLifeNodeDetail(record: StableLifeRecord, scale s: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 10 * s) {
+                Text(record.detailTitle)
+                    .font(.system(size: 15 * s, weight: .bold))
+                    .foregroundStyle(MyWorldLifeTrackUI.deepBlue)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8 * s)
+                Button(action: { fullExperienceRecordID = record.id }) {
+                    Text("完整经历")
+                        .font(.system(size: 11 * s, weight: .black))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10 * s)
+                        .frame(height: 26 * s)
+                        .background(Capsule().fill(MyWorldLifeTrackUI.ocean))
+                }
+                .buttonStyle(.plain)
+                Button(action: { beginEditingRecord(record.id) }) {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 13 * s, weight: .bold))
+                        .foregroundStyle(MyWorldLifeTrackUI.ocean)
+                        .frame(width: 28 * s, height: 28 * s)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                // 详情页内的删除，仍走同一个二次确认。
+                Button(action: { pendingDeleteRecordID = record.id }) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 13 * s, weight: .bold))
+                        .foregroundStyle(Color(red: 0.85, green: 0.28, blue: 0.25))
+                        .frame(width: 28 * s, height: 28 * s)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16 * s)
+            .padding(.top, 16 * s)
+            .padding(.bottom, 12 * s)
+
+            VStack(spacing: 0) {
+                stableDetailRow(icon: "doc.text", label: "事件", value: record.event, scale: s)
+                Divider().overlay(MyWorldLifeTrackUI.softBlue.opacity(0.55))
+                stableDetailRow(icon: "bubble.left", label: "当时想法", value: record.thoughtThen, scale: s)
+                Divider().overlay(MyWorldLifeTrackUI.softBlue.opacity(0.55))
+                stableDetailRow(icon: "pencil", label: "我的选择", value: record.choice, scale: s)
+                Divider().overlay(MyWorldLifeTrackUI.softBlue.opacity(0.55))
+                stableDetailRow(icon: "lightbulb", label: "后来理解", value: record.laterUnderstanding, scale: s)
+                Divider().overlay(MyWorldLifeTrackUI.softBlue.opacity(0.55))
+                stableDetailRow(icon: "person", label: "形成的身份", value: record.formedIdentity, scale: s)
+                Divider().overlay(MyWorldLifeTrackUI.softBlue.opacity(0.55))
+                stableDetailRow(icon: "book", label: "留下的作品", value: record.leftoverWorks, scale: s)
+            }
+            .padding(.horizontal, 12 * s)
+            .padding(.vertical, 4 * s)
+            .background(
+                RoundedRectangle(cornerRadius: 14 * s, style: .continuous)
+                    .fill(Color.white)
+            )
+            .padding(.horizontal, 12 * s)
+            .padding(.bottom, 14 * s)
+        }
+        .frame(width: 365 * s, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16 * s, style: .continuous)
+                .fill(Color(red: 0.97, green: 0.98, blue: 1.0))
+                .shadow(color: Color.black.opacity(0.06), radius: 10 * s, y: 4 * s)
+        )
+        .overlay(alignment: .topLeading) {
+            SpeechBubblePointer()
+                .fill(Color(red: 0.97, green: 0.98, blue: 1.0))
+                .frame(width: 14 * s, height: 10 * s)
+                .offset(x: 28 * s, y: -8 * s)
+        }
+    }
+
+    private func stableDetailRow(icon: String, label: String, value: String, scale s: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 10 * s) {
+            Image(systemName: icon)
+                .font(.system(size: 14 * s, weight: .semibold))
+                .foregroundStyle(MyWorldLifeTrackUI.ocean)
+                .frame(width: 18 * s, alignment: .center)
+                .padding(.top, 2 * s)
+            Text(label)
+                .font(.system(size: 12 * s, weight: .bold))
+                .foregroundStyle(MyWorldLifeTrackUI.deepBlue)
+                .frame(width: 72 * s, alignment: .leading)
+            Text(value)
+                .font(.system(size: 12 * s, weight: .medium))
+                .foregroundStyle(MyWorldLifeTrackUI.ink.opacity(0.82))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 11 * s)
+        .padding(.horizontal, 8 * s)
+    }
+
+    private struct SpeechBubblePointer: Shape {
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.closeSubpath()
+            return path
+        }
     }
 
     private func lifeTrackBottomNav(scale s: CGFloat) -> some View {
@@ -3442,6 +4316,9 @@ private struct MyWorldLifeArchiveSedimentPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(title)，\(subtitle)")
+        .accessibilityValue(selected ? "当前档案" : "可切换")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func sedimentCategoryTabs(scale s: CGFloat) -> some View {
@@ -3486,6 +4363,9 @@ private struct MyWorldLifeArchiveSedimentPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(title)，\(value) 条")
+        .accessibilityValue(selected ? "已选择" : "未选择")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func sedimentHeroBanner(scale s: CGFloat) -> some View {
@@ -3678,7 +4558,7 @@ private struct MyWorldLifeArchiveSedimentPage: View {
             sedimentNavItem(asset: "0b0", title: "AI洞察", selected: false, scale: s, action: onOpenAIInsight)
             sedimentNavItem(asset: "0256", title: "人生档案", selected: true, scale: s, action: {})
         }
-        .frame(width: 704 * s, height: 124 * s)
+        .frame(width: 704 * s, height: 104 * s)
         .background(
             RoundedRectangle(cornerRadius: 26 * s, style: .continuous)
                 .fill(Color.white.opacity(0.94))

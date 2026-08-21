@@ -20,6 +20,8 @@ enum CharacterAppearanceCategory: String, CaseIterable, Hashable {
         }
     }
 
+    var accessibilityKey: String { assetPrefix }
+
     func wearableAssetName(for assetName: String) -> String {
         switch self {
         case .top: assetName
@@ -38,7 +40,7 @@ struct CharacterAppearanceItem: Identifiable, Equatable {
 }
 
 struct CharacterAppearanceSelection: Equatable {
-    var hair = "4dd8"
+    var hair = "0205"
     var top = "ad4ca"
     var pants = "1fc4"
     var shoes = "1aa9"
@@ -72,12 +74,12 @@ struct CharacterAppearanceSelection: Equatable {
 struct CharacterAppearanceCatalog {
     private static let catalog: [CharacterAppearanceCategory: [CharacterAppearanceItem]] = [
         .hair: [
-            item("4dd8", "冒险短发"),
-            item("b246", "海风中分"),
-            item("b2d9", "勇者精神"),
-            item("9e55", "阳光少年"),
-            item("ec93", "风语凌乱"),
-            item("47d9", "潮流背头"),
+            item("0205", "冒险短发"),
+            item("6b8a", "海风中分"),
+            item("8fca", "勇者精神"),
+            item("6176", "阳光少年"),
+            item("cc6c", "风语凌乱", rating: 0, locked: true),
+            item("c2c1", "潮流背头", rating: 0, locked: true),
         ],
         .top: [
             item("7ac1", "棕色冒险马甲"),

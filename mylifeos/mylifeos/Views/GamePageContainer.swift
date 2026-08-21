@@ -83,6 +83,7 @@ struct GamePageContainer<Content: View>: View {
     @AppStorage("ui_show_corner_companion_v1") private var cornerCompanionOrbUserEnabled = true
     /// 行动页「晋级挑战 / 段位庆祝」嵌在外层 `ScrollView` 内时，会抢走子视图点击；由行动页发通知临时锁死纵向滚动。
     @State private var lockMainVerticalScroll = false
+    @State private var statusBarHidden = true
     @AppStorage("app_skin_v1") private var appSkinRawValue: String = AppSkin.defaultSkin.rawValue
 
     init(
@@ -188,8 +189,16 @@ struct GamePageContainer<Content: View>: View {
             }
         }
         .accessibilityValue(applicationIntent.operationViewState.state.presentationLabel)
-        .statusBarHidden(true)
-        .overlay(StatusBarHiddenBridge(hidden: true).frame(width: 0, height: 0).allowsHitTesting(false))
+        .statusBarHidden(statusBarHidden)
+        .overlay(StatusBarHiddenBridge(hidden: statusBarHidden).frame(width: 0, height: 0).allowsHitTesting(false))
+        .background {
+            if statusBarHidden {
+                StatusBarHiddenBridge(hidden: true)
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+                    .statusBarHidden(true)
+            }
+        }
         .overlay(alignment: .bottomTrailing) {
             if shouldShowCompanionOrb {
                 GamePageCompanionOrb(
@@ -254,6 +263,10 @@ struct GamePageContainer<Content: View>: View {
             if let locked = note.object as? Bool {
                 lockMainVerticalScroll = locked
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .problemSolverStatusBarHiddenChanged)) { note in
+            guard let hidden = note.object as? Bool else { return }
+            statusBarHidden = hidden
         }
         .onReceive(NotificationCenter.default.publisher(for: .blueprintRequestStartTodaySession)) { _ in
             showTodaySessionPicker = true
@@ -482,6 +495,7 @@ struct GamePageContainer<Content: View>: View {
 }
 
 extension Notification.Name {
+    static let problemSolverStatusBarHiddenChanged = Notification.Name("problemSolverStatusBarHiddenChanged")
     static let insightOverlayModeChanged = Notification.Name("insightOverlayModeChanged")
     /// 子页使用独立全屏底图时设为 `true`，`GamePageContainer` 不再绘制 Tab 默认底图。
     static let insightSuppressTabBackground = Notification.Name("insightSuppressTabBackground")

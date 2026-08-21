@@ -864,6 +864,7 @@ struct ActionFocusStepPage: View {
         .buttonStyle(FocusStepPressButtonStyle())
         .accessibilityLabel("当前步骤：\(displayTitle)，步骤 \(displayStepNumber) 共 \(context.totalSteps)")
         .accessibilityHint(allStepsComplete ? "点按进入结算" : "点按打开步骤操作")
+        .accessibilityIdentifier("action.focusStep.current")
         .frame(width: w, height: h)
         .offset(x: cx - w / 2, y: cy - h / 2)
         .zIndex(15)
@@ -1274,6 +1275,7 @@ struct ActionFocusStepPage: View {
                         )
                 }
                 .buttonStyle(FocusStepPressButtonStyle())
+                .accessibilityIdentifier("action.focusStep.complete")
 
                 Button {
                     withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
@@ -1292,6 +1294,7 @@ struct ActionFocusStepPage: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("action.focusStep.needHelp")
             }
             .padding(FSE.pt(22, scale: fs))
             .frame(maxWidth: FSE.pt(300, scale: fs))
@@ -1347,6 +1350,7 @@ struct ActionFocusStepPage: View {
             )
         }
         .buttonStyle(FocusStepPressButtonStyle())
+        .accessibilityIdentifier("action.focusStep.enterSettlement")
         .contentShape(Capsule(style: .continuous))
         .frame(width: btnW, height: btnH)
         .offset(x: cx - btnW / 2, y: cy - btnH / 2)

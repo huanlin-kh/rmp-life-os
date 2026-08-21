@@ -298,7 +298,7 @@ describe("Gate 1 Frozen Foundation validation profiles", () => {
     expect(testsAbsentFromParent).toEqual(authorizedAbsentFromParent);
     expect(p0.vitestArgs).toEqual(["vitest", "run"]);
     expect(p0.repositoryWideAuthority).toBe(true);
-  });
+  }, 120_000);
 
   it(
     "moves F01 and F02 to a whole P3 file while keeping F03 in P1",

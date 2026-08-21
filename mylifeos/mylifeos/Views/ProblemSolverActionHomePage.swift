@@ -262,7 +262,6 @@ struct ActionHomeSurfaceHost<RouteContent: View>: View {
                     onStartVoice: onStartVoice
                 )
                 .zIndex(1)
-
             case .problemArchive:
                 ProblemArchiveWorkspacePage {
                     onSelect(.problemSolver)

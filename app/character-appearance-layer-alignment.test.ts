@@ -53,6 +53,9 @@ describe("character appearance preview alignment", () => {
     expect(rigSource).toContain(
       "static let previewCenter = CGPoint(x: 270, y: 425)",
     );
+    expect(rigSource).toContain(
+      "enum CharacterWardrobeLayer: String, CaseIterable, Hashable",
+    );
     expect(rigSource).toContain("static let layerOrder: [CharacterWardrobeLayer] = [");
     expect(rigSource).toMatch(
       /\.back,\s*\.base,\s*\.top,\s*\.pants,\s*\.shoes,\s*\.accessory,\s*\.hair,/,

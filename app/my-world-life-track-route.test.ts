@@ -23,6 +23,9 @@ const archivePageSource =
   overviewSource.match(/private struct MyWorldLifeArchivePage[\s\S]*?private struct MyWorldLifeArchiveSedimentPage/)?.[0] ?? "";
 const archiveSedimentPageSource =
   overviewSource.match(/private struct MyWorldLifeArchiveSedimentPage[\s\S]*?private struct MyWorldLifeArchiveStatusPage/)?.[0] ?? "";
+const sedimentBoardPageSource =
+  overviewSource.match(/private struct MyWorldLifeArchiveSedimentBoardPage[\s\S]*?#if DEBUG/)?.[0] ?? "";
+const sedimentFeatureSource = archiveSedimentPageSource + "\n" + sedimentBoardPageSource;
 const archiveStatusPageSource =
   overviewSource.match(/private struct MyWorldLifeArchiveStatusPage[\s\S]*?private struct MyWorldAIInsightPage/)?.[0] ?? "";
 const aiInsightPageSource =
@@ -201,7 +204,9 @@ describe("MyWorldOverviewPage life track route", () => {
     expect(overviewSource).toContain("@State private var presentedWorldLifeSection: MyWorldLifeSection?");
     expect(overviewSource).toContain(".fullScreenCover(item: $presentedWorldLifeSection)");
     expect(overviewSource).toContain("MyWorldLifePortalPage(");
-    expect(overviewSource).toContain("explorationCard(scale: s, onOpenWorldMap: { presentedWorldLifeSection = .track })");
+    expect(overviewSource).toContain(
+      "explorationCard(scale: s, onOpenWorldMap: { presentedWorldLifeSection = .track })"
+    );
     expect(overviewSource).not.toContain("explorationCard(scale: s, onOpenWorldMap: { onOpenSecondaryPage(.blueprint) })");
     expect(overviewSource).toContain("private func explorationCard(scale s: CGFloat, onOpenWorldMap: @escaping () -> Void) -> some View");
     expect(overviewSource).toContain("Button(action: onOpenWorldMap) {");
@@ -590,7 +595,7 @@ describe("MyWorldOverviewPage life track route", () => {
     expect(archiveSedimentPageSource).toContain("sedimentRecentRow(asset: \"4045\", badge: \"新作品\", title: \"RMP Life OS 2.0 版本上线\"");
     expect(archiveSedimentPageSource).toContain("sedimentRecentRow(asset: \"d9b4\", badge: \"新成就\", title: \"连续开发 120 天\"");
     expect(archiveSedimentPageSource).toContain("sedimentRecentRow(asset: \"cebc\", badge: \"新经验\", title: \"先验证，再创造\"");
-    expect(archiveSedimentPageSource).toContain(".frame(width: 704 * s, height: 124 * s)");
+    expect(archiveSedimentPageSource).toContain(".frame(width: 704 * s, height: 104 * s)");
     expect(archiveSedimentPageSource).toContain("VStack(spacing: 7 * s)");
     expect(archiveSedimentPageSource).toContain(".frame(width: 42 * s, height: 42 * s)");
     expect(archiveSedimentPageSource).toContain(".font(.system(size: 22 * s, weight: .black))");
@@ -627,39 +632,39 @@ describe("MyWorldOverviewPage life track route", () => {
   it("keeps the compact sediment overview and switches into the full sediment board", () => {
     expect(archiveSedimentPageSource).toContain("@State private var showSedimentBoardPage = false");
     expect(archiveSedimentPageSource).toContain("MyWorldLifeArchiveSedimentBoardPage(");
-    expect(archiveSedimentPageSource).toContain("private struct MyWorldLifeArchiveSedimentBoardPage: View");
-    expect(archiveSedimentPageSource).not.toContain("sedimentBoardBottomNav(scale: s)");
-    expect(archiveSedimentPageSource).not.toContain("private func sedimentBoardBottomNav");
-    expect(archiveSedimentPageSource).not.toContain("private func sedimentBoardNavItem");
-    expect(archiveSedimentPageSource).not.toContain("sedimentBoardTimeline(scale: s)");
-    expect(archiveSedimentPageSource).not.toContain("private func sedimentBoardTimeline");
-    expect(archiveSedimentPageSource).not.toContain("Text(\"人生档案时间轴\")");
-    expect(archiveSedimentPageSource).not.toContain("sedimentBoardQuote(scale: s)");
-    expect(archiveSedimentPageSource).not.toContain("private func sedimentBoardQuote");
-    expect(archiveSedimentPageSource).not.toContain("你无法回到过去");
-    expect(archiveSedimentPageSource).toContain("sedimentHeroBanner(scale: s)");
-    expect(archiveSedimentPageSource).toContain("sedimentAssetOverview(height: assetModuleHeight, scale: s)");
-    expect(archiveSedimentPageSource).toContain("sedimentRecentItems(height: recentModuleHeight, scale: s)");
-    expect(archiveSedimentPageSource).toContain("sedimentBoardTopBar(scale: s)");
-    expect(archiveSedimentPageSource).toContain("sedimentBoardSegments(scale: s)");
-    expect(archiveSedimentPageSource).toContain(".position(x: 426.5 * s, y: 128 * s)");
-    expect(archiveSedimentPageSource).toContain(".position(x: 426.5 * s, y: 228 * s)");
-    expect(archiveSedimentPageSource).toContain(".position(x: 426.5 * s, y: 376 * s)");
-    expect(archiveSedimentPageSource).toContain(".font(.system(size: 42 * s, weight: .black))");
-    expect(archiveSedimentPageSource).toContain(".frame(width: 704 * s, height: 96 * s)");
-    expect(archiveSedimentPageSource).toContain(".font(.system(size: 24 * s, weight: .black))");
-    expect(archiveSedimentPageSource).toContain(".font(.system(size: 19 * s, weight: .semibold))");
-    expect(archiveSedimentPageSource).toContain(".frame(width: 784 * s, height: 170 * s)");
-    expect(archiveSedimentPageSource).toContain(".font(.system(size: 28 * s, weight: .bold))");
-    expect(archiveSedimentPageSource).toContain(".frame(width: 54 * s, height: 54 * s)");
-    expect(archiveSedimentPageSource).toContain(".font(.system(size: 26 * s, weight: .black))");
-    expect(archiveSedimentPageSource).toContain(".frame(width: 383 * s, height: 360 * s, alignment: .topLeading)");
-    expect(archiveSedimentPageSource).toContain("Button(action: onBack)");
-    expect(archiveSedimentPageSource).toContain("sedimentBoardSegment(title: \"状态档案\", subtitle: \"现在的我\", selected: false");
-    expect(archiveSedimentPageSource).toContain("sedimentBoardSegment(title: \"沉淀档案\", subtitle: \"留下的我\", selected: true");
-    expect(archiveSedimentPageSource).not.toContain("Text(\"Life Archive\")");
-    expect(archiveSedimentPageSource).not.toContain("Text(\"时间轴视图\")");
-    expect(archiveSedimentPageSource).not.toContain("Text(\"新增内容\")");
+    expect(sedimentFeatureSource).toContain("private struct MyWorldLifeArchiveSedimentBoardPage: View");
+    expect(sedimentFeatureSource).not.toContain("sedimentBoardBottomNav(scale: s)");
+    expect(sedimentFeatureSource).not.toContain("private func sedimentBoardBottomNav");
+    expect(sedimentFeatureSource).not.toContain("private func sedimentBoardNavItem");
+    expect(sedimentFeatureSource).not.toContain("sedimentBoardTimeline(scale: s)");
+    expect(sedimentFeatureSource).not.toContain("private func sedimentBoardTimeline");
+    expect(sedimentFeatureSource).not.toContain("Text(\"人生档案时间轴\")");
+    expect(sedimentFeatureSource).not.toContain("sedimentBoardQuote(scale: s)");
+    expect(sedimentFeatureSource).not.toContain("private func sedimentBoardQuote");
+    expect(sedimentFeatureSource).not.toContain("你无法回到过去");
+    expect(sedimentFeatureSource).toContain("sedimentHeroBanner(scale: s)");
+    expect(sedimentFeatureSource).toContain("sedimentAssetOverview(height: assetModuleHeight, scale: s)");
+    expect(sedimentFeatureSource).toContain("sedimentRecentItems(height: recentModuleHeight, scale: s)");
+    expect(sedimentFeatureSource).toContain("sedimentBoardTopBar(scale: s)");
+    expect(sedimentFeatureSource).toContain("sedimentBoardSegments(scale: s)");
+    expect(sedimentFeatureSource).toContain(".position(x: 426.5 * s, y: 128 * s)");
+    expect(sedimentFeatureSource).toContain(".position(x: 426.5 * s, y: 228 * s)");
+    expect(sedimentFeatureSource).toContain(".position(x: 426.5 * s, y: 376 * s)");
+    expect(sedimentFeatureSource).toContain(".font(.system(size: 42 * s * sedimentBoardTextScale, weight: .black))");
+    expect(sedimentFeatureSource).toContain(".frame(width: 704 * s, height: 96 * s)");
+    expect(sedimentFeatureSource).toContain(".font(.system(size: 24 * s, weight: .black))");
+    expect(sedimentFeatureSource).toContain(".font(.system(size: 19 * s * sedimentBoardTextScale, weight: .semibold))");
+    expect(sedimentFeatureSource).toContain(".frame(width: 784 * s, height: 170 * s)");
+    expect(sedimentFeatureSource).toContain(".font(.system(size: 28 * s, weight: .bold))");
+    expect(sedimentFeatureSource).toContain(".frame(width: 54 * s, height: 54 * s)");
+    expect(sedimentFeatureSource).toContain(".font(.system(size: 26 * s * sedimentBoardTextScale, weight: .black))");
+    expect(sedimentFeatureSource).toContain(".frame(width: 383 * s, height: 360 * s, alignment: .topLeading)");
+    expect(sedimentFeatureSource).toContain("Button(action: onBack)");
+    expect(sedimentFeatureSource).toContain("sedimentBoardSegment(title: \"状态档案\", subtitle: \"现在的我\", selected: false");
+    expect(sedimentFeatureSource).toContain("sedimentBoardSegment(title: \"沉淀档案\", subtitle: \"留下的我\", selected: true");
+    expect(sedimentFeatureSource).not.toContain("Text(\"Life Archive\")");
+    expect(sedimentFeatureSource).not.toContain("Text(\"时间轴视图\")");
+    expect(sedimentFeatureSource).not.toContain("Text(\"新增内容\")");
   });
 
   it("starts the full sediment board empty and keeps every module addable", () => {

@@ -52,6 +52,8 @@ struct HomeView: View {
     @State private var startingPointAnswers: [StartingPointAnswer] = []
     @State private var isStartingPointLoading = false
     @State private var startingPointErrorText = ""
+    @State private var pendingInsightInitialEntry: InsightInitialEntry?
+    @State private var consumedProblemSubmissionID: UUID?
 
     init() {
         _showingStarterGuide = State(initialValue: ApplicationCompositionRoot.shouldPresentStarterGuideOnLaunch())
@@ -351,7 +353,16 @@ struct HomeView: View {
                 },
                 onOpenWorldOverview: {
                     openWorldOverview(source: "action_page")
-                }
+                },
+                onSubmitProblem: { submission in
+                    pendingInsightInitialEntry = .text(id: submission.id, text: submission.text)
+                    openSecondaryPage(.insight, source: "problem_solver_home")
+                },
+                onStartProblemVoice: {
+                    pendingInsightInitialEntry = .voice(id: UUID())
+                    openSecondaryPage(.insight, source: "problem_solver_home_voice")
+                },
+                consumedProblemSubmissionID: consumedProblemSubmissionID
             )
         }
     }
@@ -361,20 +372,21 @@ struct HomeView: View {
         switch presentation {
         case .overview:
             MyWorldOverviewPage(
-                onBack: { worldPresentation = nil },
+                onBack: dismissWorldPresentationToHome,
                 onOpenSecondaryPage: { tab in
+                    presentedSecondaryPage = nil
                     worldPresentation = .secondary(tab)
                 },
                 onOpenBackpack: {
+                    presentedSecondaryPage = nil
                     worldPresentation = .secondary(.base)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                         NotificationCenter.default.post(name: .baseRequestOpenBackpack, object: nil)
                     }
                 },
-                onStartAction: {
-                    worldPresentation = nil
-                },
+                onStartAction: dismissWorldPresentationToHome,
                 onOpenShop: {
+                    presentedSecondaryPage = nil
                     worldPresentation = .secondary(.base)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                         NotificationCenter.default.post(name: .baseRequestOpenSeaBreezeShop, object: nil)
@@ -442,7 +454,15 @@ struct HomeView: View {
     }
 
     private func returnToMyWorldOverview() {
+        // Clear any leftover direct secondary cover (e.g. blueprint opened from home),
+        // otherwise dismissing My World later re-shows that page instead of home.
+        presentedSecondaryPage = nil
         worldPresentation = .overview
+    }
+
+    private func dismissWorldPresentationToHome() {
+        presentedSecondaryPage = nil
+        worldPresentation = nil
     }
 
     private func secondaryPageBinding(_ page: MainTab) -> Binding<MainTab> {
@@ -476,7 +496,10 @@ struct HomeView: View {
             fullBackgroundName: MainTab.insight.fullScreenBackgroundAssetName,
             selectedTab: secondaryPageBinding(.insight)
         ) {
-            InsightPageContent()
+            InsightPageContent(
+                initialEntry: $pendingInsightInitialEntry,
+                consumedProblemSubmissionID: $consumedProblemSubmissionID
+            )
         }
     }
 
