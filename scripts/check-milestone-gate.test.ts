@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 import {
   checkMilestoneGate,
   inferCurrentMilestone,
+  isThreeLayerFourSystemReconciliationRegistry,
   isMvpT16GovernanceOpenRegistry,
   renderDashboard,
 } from "./check-milestone-gate";
@@ -18,6 +19,13 @@ const FROZEN_EF0_A2_STATUS = "EF0-A2 Contract Foundation — FROZEN";
 const EF0_A3_AUTHORIZATION_REQUEST_STEP = "EF0-A3 Authorization Request only";
 const AUTHORIZED_CBP_UI_STEP = "CBP-UI-001 Problem Solver Action Home only";
 const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)";
+
+type MvpT16RegistryFixture = Record<string, unknown> & {
+  phase0Closure: {
+    phase05IntegrationAcceptanceFinalFreeze: { exactManifestPathCount: number; phase075: string };
+    phase075ScopeReuseBaselineConstructionAdmission: { taskCard: string };
+  };
+};
 
 function foundationWorkUnit(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -812,21 +820,95 @@ describe("Milestone Gate Checker", () => {
       root,
       "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json",
     );
-    const registry = JSON.parse(readFileSync(registryPath, "utf8")) as Record<string, any>;
+    const registry = JSON.parse(readFileSync(registryPath, "utf8")) as MvpT16RegistryFixture;
 
     expect(isMvpT16GovernanceOpenRegistry(registry, root)).toBe(true);
 
-    const driftedFreeze = JSON.parse(JSON.stringify(registry)) as Record<string, any>;
+    const driftedFreeze = structuredClone(registry);
     driftedFreeze.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.exactManifestPathCount = 11;
     expect(isMvpT16GovernanceOpenRegistry(driftedFreeze, root)).toBe(false);
 
-    const driftedCeiling = JSON.parse(JSON.stringify(registry)) as Record<string, any>;
+    const driftedCeiling = structuredClone(registry);
     driftedCeiling.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.phase075 = "authorized";
     expect(isMvpT16GovernanceOpenRegistry(driftedCeiling, root)).toBe(false);
 
-    const substitutedReference = JSON.parse(JSON.stringify(registry)) as Record<string, any>;
+    const substitutedReference = structuredClone(registry);
     substitutedReference.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.taskCard =
       "docs/EngineeringFoundation/MVP-T15-Formal-Task-Card.md";
     expect(isMvpT16GovernanceOpenRegistry(substitutedReference, root)).toBe(false);
+  });
+
+  test("separates Relay capability, product integration, and release readiness with 51/51 attribution", () => {
+    const root = process.cwd();
+    const registry = JSON.parse(
+      readFileSync(
+        join(root, "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+        "utf8",
+      ),
+    ) as {
+      threeLayerFourSystemReconciliation: {
+        layer1: { name: string; security: number; audit: number; evaluation: number; recovery: number };
+        layer2: { overall: number; attributedFailures: number };
+        layer3: { score: number; status: string };
+        currentCandidate: { commit: string; status: string };
+      };
+    };
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(isThreeLayerFourSystemReconciliationRegistry(registry, root)).toBe(true);
+    expect(registry.threeLayerFourSystemReconciliation.layer1).toEqual({
+      name: "Relay Four-System Component Capability",
+      security: 100,
+      audit: 100,
+      evaluation: 100,
+      recovery: 100,
+    });
+    expect(registry.threeLayerFourSystemReconciliation.layer2).toEqual({
+      name: "Phase 0–0.5 Product Integration Maturity",
+      securityIntegration: 50,
+      auditIntegration: 50,
+      evaluationIntegration: 50,
+      recoveryIntegration: 40,
+      necessaryUiCoreCompletion: 40,
+      endToEndIntegration: 20,
+      overall: 42,
+      attributedFailures: 51,
+      f2: 45,
+      f4: 6,
+      unattributed: 0,
+    });
+    expect(registry.threeLayerFourSystemReconciliation.layer3).toEqual({
+      name: "Release Readiness",
+      score: 5,
+      status: "blocked",
+    });
+    expect(registry.threeLayerFourSystemReconciliation.currentCandidate).toEqual({
+      commit: "b1b22b7f2eb7d7f4bbbda52da00ccc1d910fbcd5",
+      tree: "1a1222b118a4c211e72c8d592c84c525384f4ee3",
+      status: "superseded_not_human_acceptable",
+    });
+    expect(dashboard).toContain(
+      "- Relay Four-System Component Capability: PASS / Security 100 / Audit 100 / Evaluation 100 / Recovery 100",
+    );
+    expect(dashboard).toContain("- Phase 0–0.5 Product Integration Maturity: BLOCKED / 42/100");
+    expect(dashboard).toContain("- Independent Release Readiness: BLOCKED / 5/100");
+    expect(dashboard).toContain("- Full-suite Failure Attribution: 51/51 / F2 45 / F4 6");
+    expect(dashboard).not.toContain("- Four-System Capability Maturity:");
+
+    const ambiguousName = structuredClone(registry);
+    ambiguousName.threeLayerFourSystemReconciliation.layer1.name = "Four-System Capability";
+    expect(isThreeLayerFourSystemReconciliationRegistry(ambiguousName, root)).toBe(false);
+
+    const missingFailure = structuredClone(registry);
+    missingFailure.threeLayerFourSystemReconciliation.layer2.attributedFailures = 50;
+    expect(isThreeLayerFourSystemReconciliationRegistry(missingFailure, root)).toBe(false);
+
+    const inflatedProduct = structuredClone(registry);
+    inflatedProduct.threeLayerFourSystemReconciliation.layer2.overall = 95;
+    expect(isThreeLayerFourSystemReconciliationRegistry(inflatedProduct, root)).toBe(false);
+
+    const acceptedOldCandidate = structuredClone(registry);
+    acceptedOldCandidate.threeLayerFourSystemReconciliation.currentCandidate.status = "human_accepted";
+    expect(isThreeLayerFourSystemReconciliationRegistry(acceptedOldCandidate, root)).toBe(false);
   });
 });

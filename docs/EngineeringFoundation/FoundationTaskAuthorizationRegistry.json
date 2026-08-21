@@ -1,5 +1,45 @@
 {
   "schemaVersion": "3.0.0",
+  "threeLayerFourSystemReconciliation": {
+    "status": "pass_awaiting_human_acceptance",
+    "layer1": {
+      "name": "Relay Four-System Component Capability",
+      "security": 100,
+      "audit": 100,
+      "evaluation": 100,
+      "recovery": 100
+    },
+    "layer2": {
+      "name": "Phase 0–0.5 Product Integration Maturity",
+      "securityIntegration": 50,
+      "auditIntegration": 50,
+      "evaluationIntegration": 50,
+      "recoveryIntegration": 40,
+      "necessaryUiCoreCompletion": 40,
+      "endToEndIntegration": 20,
+      "overall": 42,
+      "attributedFailures": 51,
+      "f2": 45,
+      "f4": 6,
+      "unattributed": 0
+    },
+    "layer3": {
+      "name": "Release Readiness",
+      "score": 5,
+      "status": "blocked"
+    },
+    "currentCandidate": {
+      "commit": "b1b22b7f2eb7d7f4bbbda52da00ccc1d910fbcd5",
+      "tree": "1a1222b118a4c211e72c8d592c84c525384f4ee3",
+      "status": "superseded_not_human_acceptable"
+    },
+    "relayEvidenceMatrix": "docs/EngineeringFoundation/Four-System-Evidence-to-Score-Matrix.md",
+    "scopeReconciliation": "docs/EngineeringFoundation/Three-Layer-Score-Scope-Reconciliation-Report.md",
+    "failureAttribution": "docs/EngineeringFoundation/Four-System-51-Failure-Attribution-Reconciliation-Report.md",
+    "productIntegrationAssessment": "docs/EngineeringFoundation/Phase-0-0.5-Product-Integration-Maturity-Assessment.md",
+    "releaseAssessment": "docs/EngineeringFoundation/Independent-Release-Readiness-Assessment-Report.md",
+    "humanRequest": "docs/EngineeringFoundation/Corrected-Governance-Candidate-Human-Acceptance-Request.md"
+  },
   "frozenPredecessor": {
     "id": "EF0-A3",
     "name": "Application Boundary Foundation",

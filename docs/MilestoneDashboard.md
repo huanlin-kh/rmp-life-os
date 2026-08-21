@@ -57,6 +57,15 @@
 - Phase 0.5 Formal Four-Dimension Acceptance: 4/4 PASS
 - Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED
 - Phase 0.5: COMPLETE / FROZEN / GREEN
+- Relay V4 Runtime: PASS / HUMAN ACCEPTED
+- Relay V4-01–V4-31: 31/31 GREEN
+- Relay V6: PASS / HUMAN ACCEPTED
+- Relay V6 Candidate SHA: 8a0e0702c9ac8fbb8c8e311c761d6bd33ef465b4
+- Relay Four-System Component Capability: PASS / Security 100 / Audit 100 / Evaluation 100 / Recovery 100
+- Phase 0–0.5 Product Integration Maturity: BLOCKED / 42/100
+- Independent Release Readiness: BLOCKED / 5/100
+- Full-suite Failure Attribution: 51/51 / F2 45 / F4 6
+- Governance Candidate b1b22b7f2eb7d7f4bbbda52da00ccc1d910fbcd5: SUPERSEDED / NOT HUMAN ACCEPTABLE
 - MVP-T16 Governance Opening: PASS
 - MVP-T16: AUTHORIZED / NOT STARTED
 - MVP-T16 Exact 8 Construction Manifest: FIXED / NOT EXECUTED

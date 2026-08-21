@@ -959,6 +959,15 @@ export function renderDashboard(
       "- Phase 0.5 Formal Four-Dimension Acceptance: 4/4 PASS",
       "- Phase 0.5 Final Freeze: COMPLETE / HUMAN APPROVED",
       "- Phase 0.5: COMPLETE / FROZEN / GREEN",
+      "- Relay V4 Runtime: PASS / HUMAN ACCEPTED",
+      "- Relay V4-01–V4-31: 31/31 GREEN",
+      "- Relay V6: PASS / HUMAN ACCEPTED",
+      "- Relay V6 Candidate SHA: 8a0e0702c9ac8fbb8c8e311c761d6bd33ef465b4",
+      "- Relay Four-System Component Capability: PASS / Security 100 / Audit 100 / Evaluation 100 / Recovery 100",
+      "- Phase 0–0.5 Product Integration Maturity: BLOCKED / 42/100",
+      "- Independent Release Readiness: BLOCKED / 5/100",
+      "- Full-suite Failure Attribution: 51/51 / F2 45 / F4 6",
+      "- Governance Candidate b1b22b7f2eb7d7f4bbbda52da00ccc1d910fbcd5: SUPERSEDED / NOT HUMAN ACCEPTABLE",
       "- MVP-T16 Governance Opening: PASS",
       "- MVP-T16: AUTHORIZED / NOT STARTED",
       "- MVP-T16 Exact 8 Construction Manifest: FIXED / NOT EXECUTED",
@@ -1432,7 +1441,10 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
 
-    if (isMvpT16GovernanceOpenRegistry(parsed, cwd)) {
+    if (
+      isMvpT16GovernanceOpenRegistry(parsed, cwd) &&
+      isThreeLayerFourSystemReconciliationRegistry(parsed, cwd)
+    ) {
       return {
         authorization: FROZEN_EF0_A4_B_STATUS,
         predecessor: FROZEN_EF0_A3_STATUS,
@@ -1925,6 +1937,53 @@ export function isMvpT16GovernanceOpenRegistry(value: unknown, cwd: string): boo
   for (const [field, expectedPath] of Object.entries(MVP_T16_GOVERNANCE_REFERENCE_PATHS)) {
     const path = admission[field];
     if (path !== expectedPath || !existsSync(join(cwd, expectedPath))) return false;
+  }
+  return true;
+}
+
+const THREE_LAYER_RECONCILIATION_PATHS = {
+  relayEvidenceMatrix: "docs/EngineeringFoundation/Four-System-Evidence-to-Score-Matrix.md",
+  scopeReconciliation: "docs/EngineeringFoundation/Three-Layer-Score-Scope-Reconciliation-Report.md",
+  failureAttribution: "docs/EngineeringFoundation/Four-System-51-Failure-Attribution-Reconciliation-Report.md",
+  productIntegrationAssessment: "docs/EngineeringFoundation/Phase-0-0.5-Product-Integration-Maturity-Assessment.md",
+  releaseAssessment: "docs/EngineeringFoundation/Independent-Release-Readiness-Assessment-Report.md",
+  humanRequest: "docs/EngineeringFoundation/Corrected-Governance-Candidate-Human-Acceptance-Request.md",
+} as const;
+
+export function isThreeLayerFourSystemReconciliationRegistry(
+  value: unknown,
+  cwd: string,
+): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const registry = value as Record<string, unknown>;
+  const reconciliation = registry.threeLayerFourSystemReconciliation as Record<string, unknown>;
+  const layer1 = reconciliation?.layer1 as Record<string, unknown>;
+  const layer2 = reconciliation?.layer2 as Record<string, unknown>;
+  const layer3 = reconciliation?.layer3 as Record<string, unknown>;
+  const currentCandidate = reconciliation?.currentCandidate as Record<string, unknown>;
+  if (
+    typeof reconciliation !== "object" || reconciliation === null || Array.isArray(reconciliation) ||
+    typeof layer1 !== "object" || layer1 === null || Array.isArray(layer1) ||
+    typeof layer2 !== "object" || layer2 === null || Array.isArray(layer2) ||
+    typeof layer3 !== "object" || layer3 === null || Array.isArray(layer3) ||
+    typeof currentCandidate !== "object" || currentCandidate === null || Array.isArray(currentCandidate) ||
+    reconciliation.status !== "pass_awaiting_human_acceptance" ||
+    layer1.name !== "Relay Four-System Component Capability" ||
+    layer1.security !== 100 || layer1.audit !== 100 ||
+    layer1.evaluation !== 100 || layer1.recovery !== 100 ||
+    layer2.name !== "Phase 0–0.5 Product Integration Maturity" ||
+    layer2.securityIntegration !== 50 || layer2.auditIntegration !== 50 ||
+    layer2.evaluationIntegration !== 50 || layer2.recoveryIntegration !== 40 ||
+    layer2.necessaryUiCoreCompletion !== 40 || layer2.endToEndIntegration !== 20 ||
+    layer2.overall !== 42 || layer2.attributedFailures !== 51 ||
+    layer2.f2 !== 45 || layer2.f4 !== 6 || layer2.unattributed !== 0 ||
+    layer3.name !== "Release Readiness" || layer3.score !== 5 || layer3.status !== "blocked" ||
+    currentCandidate.commit !== "b1b22b7f2eb7d7f4bbbda52da00ccc1d910fbcd5" ||
+    currentCandidate.tree !== "1a1222b118a4c211e72c8d592c84c525384f4ee3" ||
+    currentCandidate.status !== "superseded_not_human_acceptable"
+  ) return false;
+  for (const [field, expectedPath] of Object.entries(THREE_LAYER_RECONCILIATION_PATHS)) {
+    if (reconciliation[field] !== expectedPath || !existsSync(join(cwd, expectedPath))) return false;
   }
   return true;
 }
