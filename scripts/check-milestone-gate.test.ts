@@ -22,6 +22,8 @@ const NO_AUTHORIZED_FOUNDATION_STEP = "NO_AUTHORIZED_NEXT_MILESTONE (M7 locked)"
 
 type MvpT16RegistryFixture = Record<string, unknown> & {
   phase0Closure: {
+    activeGate: string;
+    allowedStep: string;
     phase05IntegrationAcceptanceFinalFreeze: { exactManifestPathCount: number; phase075: string };
     phase075ScopeReuseBaselineConstructionAdmission: { taskCard: string };
   };
@@ -769,7 +771,7 @@ describe("Milestone Gate Checker", () => {
     );
   });
 
-  test("opens only MVP-T16 after Phase 0.5 is frozen", () => {
+  test("opens only the Human-authorized consolidated product integration closure", () => {
     const root = process.cwd();
     const result = checkMilestoneGate("M7", {
       cwd: root,
@@ -779,7 +781,7 @@ describe("Milestone Gate Checker", () => {
     const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
 
     expect(result.foundationNextAction).toBe(
-      "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
+      "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
     );
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
@@ -810,7 +812,15 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- Phase 0.75: NOT COMPLETE");
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
+      "## Allowed Next Step\n\n- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+    );
+    expect(dashboard).toContain(
+      "- CBP-UI-001 Problem Solver Action Home only (existing authorization preserved; not the current Allowed Next Step)",
+    );
+    expect(
+      dashboard.split("## Allowed Next Step\n\n", 2)[1]?.split("\n\n## Forbidden", 1)[0],
+    ).toBe(
+      "- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
     );
   });
 
@@ -822,17 +832,22 @@ describe("Milestone Gate Checker", () => {
     );
     const registry = JSON.parse(readFileSync(registryPath, "utf8")) as MvpT16RegistryFixture;
 
-    expect(isMvpT16GovernanceOpenRegistry(registry, root)).toBe(true);
+    const historicalMvpT16Registry = structuredClone(registry);
+    historicalMvpT16Registry.phase0Closure.activeGate =
+      "mvp_t16_phase_075_scope_reuse_baseline_construction_admission";
+    historicalMvpT16Registry.phase0Closure.allowedStep =
+      "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only";
+    expect(isMvpT16GovernanceOpenRegistry(historicalMvpT16Registry, root)).toBe(true);
 
-    const driftedFreeze = structuredClone(registry);
+    const driftedFreeze = structuredClone(historicalMvpT16Registry);
     driftedFreeze.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.exactManifestPathCount = 11;
     expect(isMvpT16GovernanceOpenRegistry(driftedFreeze, root)).toBe(false);
 
-    const driftedCeiling = structuredClone(registry);
+    const driftedCeiling = structuredClone(historicalMvpT16Registry);
     driftedCeiling.phase0Closure.phase05IntegrationAcceptanceFinalFreeze.phase075 = "authorized";
     expect(isMvpT16GovernanceOpenRegistry(driftedCeiling, root)).toBe(false);
 
-    const substitutedReference = structuredClone(registry);
+    const substitutedReference = structuredClone(historicalMvpT16Registry);
     substitutedReference.phase0Closure.phase075ScopeReuseBaselineConstructionAdmission.taskCard =
       "docs/EngineeringFoundation/MVP-T15-Formal-Task-Card.md";
     expect(isMvpT16GovernanceOpenRegistry(substitutedReference, root)).toBe(false);
@@ -910,5 +925,59 @@ describe("Milestone Gate Checker", () => {
     const acceptedOldCandidate = structuredClone(registry);
     acceptedOldCandidate.threeLayerFourSystemReconciliation.currentCandidate.status = "human_accepted";
     expect(isThreeLayerFourSystemReconciliationRegistry(acceptedOldCandidate, root)).toBe(false);
+  });
+
+  test("projects the Human-accepted corrected Candidate and opens only the consolidated product integration closure", () => {
+    const root = process.cwd();
+    const registry = JSON.parse(
+      readFileSync(
+        join(root, "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+        "utf8",
+      ),
+    ) as {
+      threeLayerFourSystemReconciliation: {
+        status: string;
+        acceptedCandidate: Record<string, unknown>;
+      };
+      phase0Closure: {
+        activeGate: string;
+        allowedStep: string;
+      };
+    };
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(isThreeLayerFourSystemReconciliationRegistry(registry, root)).toBe(true);
+    expect(registry.threeLayerFourSystemReconciliation.status).toBe("pass_human_accepted");
+    expect(registry.threeLayerFourSystemReconciliation.acceptedCandidate).toEqual({
+      commit: "37357a66ed58f208c90445a9f23add22fa77747c",
+      tree: "5270475b4310321fca3d2edb8dc3a13085b549c3",
+      parent: "7db0113da212bbbb17607fb4342ee94595b863a8",
+      parentTree: "5f66700f9506e1331644461c026cec9dd003de8a",
+      parentCount: 1,
+      exactManifest: "19_paths_15_add_4_modify_0_delete",
+      pathSha256: "34de62fd9250eeaf6fb6485b2273dbc3cedee23ffa6ea8a8a5250f90bb9734f4",
+      decisionRecord:
+        "docs/EngineeringFoundation/Corrected-Three-Layer-Scope-Scores-and-Governance-Candidate-Human-Acceptance-Decision-Record.md",
+      decisionRecordSha256: "03e57b67663b9a706b1523477902f151ea7538ad56db81769e4a62f9fb1b5c69",
+    });
+    expect(registry.phase0Closure).toMatchObject({
+      activeGate: "phase_0_05_product_integration_necessary_ui_four_system_joint_closure",
+      allowedStep:
+        "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+    });
+    expect(dashboard).toContain(
+      "- Corrected Governance Candidate 37357a66ed58f208c90445a9f23add22fa77747c: PASS / HUMAN ACCEPTED",
+    );
+    expect(dashboard).toContain(
+      "## Allowed Next Step\n\n- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+    );
+    expect(dashboard).not.toContain(
+      "## Allowed Next Step\n\n- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
+    );
+
+    const driftedDecision = structuredClone(registry);
+    driftedDecision.threeLayerFourSystemReconciliation.acceptedCandidate.decisionRecordSha256 =
+      "0".repeat(64);
+    expect(isThreeLayerFourSystemReconciliationRegistry(driftedDecision, root)).toBe(false);
   });
 });

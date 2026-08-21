@@ -79,7 +79,7 @@ describe("Product Architecture v2.0 authority hygiene", () => {
       .split("\n")
       .filter(Boolean);
     expect(dashboardAllowedSteps).toEqual([
-      "- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
+      "- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
     ]);
     expect(dashboardAllowedSteps).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only",

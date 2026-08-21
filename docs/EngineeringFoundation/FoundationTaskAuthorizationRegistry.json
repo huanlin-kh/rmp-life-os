@@ -1,7 +1,7 @@
 {
   "schemaVersion": "3.0.0",
   "threeLayerFourSystemReconciliation": {
-    "status": "pass_awaiting_human_acceptance",
+    "status": "pass_human_accepted",
     "layer1": {
       "name": "Relay Four-System Component Capability",
       "security": 100,
@@ -33,12 +33,24 @@
       "tree": "1a1222b118a4c211e72c8d592c84c525384f4ee3",
       "status": "superseded_not_human_acceptable"
     },
+    "acceptedCandidate": {
+      "commit": "37357a66ed58f208c90445a9f23add22fa77747c",
+      "tree": "5270475b4310321fca3d2edb8dc3a13085b549c3",
+      "parent": "7db0113da212bbbb17607fb4342ee94595b863a8",
+      "parentTree": "5f66700f9506e1331644461c026cec9dd003de8a",
+      "parentCount": 1,
+      "exactManifest": "19_paths_15_add_4_modify_0_delete",
+      "pathSha256": "34de62fd9250eeaf6fb6485b2273dbc3cedee23ffa6ea8a8a5250f90bb9734f4",
+      "decisionRecord": "docs/EngineeringFoundation/Corrected-Three-Layer-Scope-Scores-and-Governance-Candidate-Human-Acceptance-Decision-Record.md",
+      "decisionRecordSha256": "03e57b67663b9a706b1523477902f151ea7538ad56db81769e4a62f9fb1b5c69"
+    },
     "relayEvidenceMatrix": "docs/EngineeringFoundation/Four-System-Evidence-to-Score-Matrix.md",
     "scopeReconciliation": "docs/EngineeringFoundation/Three-Layer-Score-Scope-Reconciliation-Report.md",
     "failureAttribution": "docs/EngineeringFoundation/Four-System-51-Failure-Attribution-Reconciliation-Report.md",
     "productIntegrationAssessment": "docs/EngineeringFoundation/Phase-0-0.5-Product-Integration-Maturity-Assessment.md",
     "releaseAssessment": "docs/EngineeringFoundation/Independent-Release-Readiness-Assessment-Report.md",
-    "humanRequest": "docs/EngineeringFoundation/Corrected-Governance-Candidate-Human-Acceptance-Request.md"
+    "humanRequest": "docs/EngineeringFoundation/Corrected-Governance-Candidate-Human-Acceptance-Request.md",
+    "decisionRecord": "docs/EngineeringFoundation/Corrected-Three-Layer-Scope-Scores-and-Governance-Candidate-Human-Acceptance-Decision-Record.md"
   },
   "frozenPredecessor": {
     "id": "EF0-A3",
@@ -154,8 +166,8 @@
     "phase": "Phase0",
     "authorizationStatus": "frozen",
     "authority": "Human Approved",
-    "activeGate": "mvp_t16_phase_075_scope_reuse_baseline_construction_admission",
-    "allowedStep": "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
+    "activeGate": "phase_0_05_product_integration_necessary_ui_four_system_joint_closure",
+    "allowedStep": "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
     "phase0Status": "complete_frozen_green",
     "gate1": {
       "id": "Gate1",

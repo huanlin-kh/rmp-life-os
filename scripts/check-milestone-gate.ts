@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -169,6 +170,8 @@ const PHASE_05_COMPLETE_FROZEN_NO_SUCCESSOR_STEP =
   "NO_AUTHORIZED_SUCCESSOR (Phase 0.5 COMPLETE/FROZEN; MVP-T16, Phase 0.75 and M7 locked)";
 const MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP =
   "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only";
+const PHASE_05_PRODUCT_INTEGRATION_NECESSARY_UI_JOINT_CLOSURE_STEP =
+  "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =
@@ -925,12 +928,17 @@ export function renderDashboard(
     );
   }
 
-  if (foundationNextAction === MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP) {
+  if (
+    foundationNextAction === MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP ||
+    foundationNextAction === PHASE_05_PRODUCT_INTEGRATION_NECESSARY_UI_JOINT_CLOSURE_STEP
+  ) {
     lines.push(
       "",
       "## Phase 0 Closure",
       "",
-      "- Current Construction Gate: MVP-T16 Phase 0.75 Construction Baseline",
+      foundationNextAction === PHASE_05_PRODUCT_INTEGRATION_NECESSARY_UI_JOINT_CLOSURE_STEP
+        ? "- Current Construction Gate: Phase 0–0.5 Product Integration, Necessary UI and Four-System Joint Closure"
+        : "- Current Construction Gate: MVP-T16 Phase 0.75 Construction Baseline",
       "- Phase 0: COMPLETE / FROZEN / GREEN",
       "- Gate 1–4: COMPLETE / FROZEN",
       "- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE",
@@ -968,6 +976,7 @@ export function renderDashboard(
       "- Independent Release Readiness: BLOCKED / 5/100",
       "- Full-suite Failure Attribution: 51/51 / F2 45 / F4 6",
       "- Governance Candidate b1b22b7f2eb7d7f4bbbda52da00ccc1d910fbcd5: SUPERSEDED / NOT HUMAN ACCEPTABLE",
+      "- Corrected Governance Candidate 37357a66ed58f208c90445a9f23add22fa77747c: PASS / HUMAN ACCEPTED",
       "- MVP-T16 Governance Opening: PASS",
       "- MVP-T16: AUTHORIZED / NOT STARTED",
       "- MVP-T16 Exact 8 Construction Manifest: FIXED / NOT EXECUTED",
@@ -1183,6 +1192,7 @@ export function renderDashboard(
       && foundationNextAction !== MVP_T15_PHASE_05_INTEGRATION_ACCEPTANCE_FINAL_FREEZE_STEP
       && foundationNextAction !== PHASE_05_COMPLETE_FROZEN_NO_SUCCESSOR_STEP
       && foundationNextAction !== MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP
+      && foundationNextAction !== PHASE_05_PRODUCT_INTEGRATION_NECESSARY_UI_JOINT_CLOSURE_STEP
     ) {
       allowedSteps.push(closedBetaAuthorization);
     }
@@ -1199,7 +1209,8 @@ export function renderDashboard(
       "- Closed Beta Preparation (existing product track; M7 remains locked)",
       ...((foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP ||
       foundationNextAction === GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP ||
-      foundationNextAction === MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP) &&
+      foundationNextAction === MVP_T05_RESUMPTION_GOVERNANCE_DECISION_STEP ||
+      foundationNextAction === PHASE_05_PRODUCT_INTEGRATION_NECESSARY_UI_JOINT_CLOSURE_STEP) &&
       closedBetaAuthorization !== NO_AUTHORIZED_CLOSED_BETA_TASK
         ? [`- ${closedBetaAuthorization} (existing authorization preserved; not the current Allowed Next Step)`]
         : []),
@@ -1440,6 +1451,17 @@ function readFoundationState(cwd: string): FoundationGovernanceState {
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    if (isProductIntegrationJointClosureRegistry(parsed, cwd)) {
+      return {
+        authorization: FROZEN_EF0_A4_B_STATUS,
+        predecessor: FROZEN_EF0_A3_STATUS,
+        frozenFoundation: FROZEN_EF0_A4_A_STATUS,
+        freezeCriteria: "PASS",
+        humanFreezeDecision: "OPTION A — APPROVED",
+        nextAction: PHASE_05_PRODUCT_INTEGRATION_NECESSARY_UI_JOINT_CLOSURE_STEP,
+      };
+    }
 
     if (
       isMvpT16GovernanceOpenRegistry(parsed, cwd) &&
@@ -1948,7 +1970,29 @@ const THREE_LAYER_RECONCILIATION_PATHS = {
   productIntegrationAssessment: "docs/EngineeringFoundation/Phase-0-0.5-Product-Integration-Maturity-Assessment.md",
   releaseAssessment: "docs/EngineeringFoundation/Independent-Release-Readiness-Assessment-Report.md",
   humanRequest: "docs/EngineeringFoundation/Corrected-Governance-Candidate-Human-Acceptance-Request.md",
+  decisionRecord:
+    "docs/EngineeringFoundation/Corrected-Three-Layer-Scope-Scores-and-Governance-Candidate-Human-Acceptance-Decision-Record.md",
 } as const;
+
+function sha256File(path: string): string {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+function isProductIntegrationJointClosureRegistry(value: unknown, cwd: string): boolean {
+  if (!isThreeLayerFourSystemReconciliationRegistry(value, cwd)) return false;
+  const registry = value as Record<string, unknown>;
+  const state = registry.phase0Closure as Record<string, unknown>;
+  return (
+    typeof state === "object" && state !== null && !Array.isArray(state) &&
+    state.authorizationStatus === "frozen" &&
+    state.phase0Status === "complete_frozen_green" &&
+    state.activeGate === "phase_0_05_product_integration_necessary_ui_four_system_joint_closure" &&
+    state.allowedStep === PHASE_05_PRODUCT_INTEGRATION_NECESSARY_UI_JOINT_CLOSURE_STEP &&
+    state.phase0FinalFreeze === "frozen_human_approved" &&
+    state.phase05Status === "complete_frozen_green" &&
+    state.phase075 === "not_complete"
+  );
+}
 
 export function isThreeLayerFourSystemReconciliationRegistry(
   value: unknown,
@@ -1961,13 +2005,15 @@ export function isThreeLayerFourSystemReconciliationRegistry(
   const layer2 = reconciliation?.layer2 as Record<string, unknown>;
   const layer3 = reconciliation?.layer3 as Record<string, unknown>;
   const currentCandidate = reconciliation?.currentCandidate as Record<string, unknown>;
+  const acceptedCandidate = reconciliation?.acceptedCandidate as Record<string, unknown>;
   if (
     typeof reconciliation !== "object" || reconciliation === null || Array.isArray(reconciliation) ||
     typeof layer1 !== "object" || layer1 === null || Array.isArray(layer1) ||
     typeof layer2 !== "object" || layer2 === null || Array.isArray(layer2) ||
     typeof layer3 !== "object" || layer3 === null || Array.isArray(layer3) ||
     typeof currentCandidate !== "object" || currentCandidate === null || Array.isArray(currentCandidate) ||
-    reconciliation.status !== "pass_awaiting_human_acceptance" ||
+    typeof acceptedCandidate !== "object" || acceptedCandidate === null || Array.isArray(acceptedCandidate) ||
+    reconciliation.status !== "pass_human_accepted" ||
     layer1.name !== "Relay Four-System Component Capability" ||
     layer1.security !== 100 || layer1.audit !== 100 ||
     layer1.evaluation !== 100 || layer1.recovery !== 100 ||
@@ -1980,11 +2026,24 @@ export function isThreeLayerFourSystemReconciliationRegistry(
     layer3.name !== "Release Readiness" || layer3.score !== 5 || layer3.status !== "blocked" ||
     currentCandidate.commit !== "b1b22b7f2eb7d7f4bbbda52da00ccc1d910fbcd5" ||
     currentCandidate.tree !== "1a1222b118a4c211e72c8d592c84c525384f4ee3" ||
-    currentCandidate.status !== "superseded_not_human_acceptable"
+    currentCandidate.status !== "superseded_not_human_acceptable" ||
+    acceptedCandidate.commit !== "37357a66ed58f208c90445a9f23add22fa77747c" ||
+    acceptedCandidate.tree !== "5270475b4310321fca3d2edb8dc3a13085b549c3" ||
+    acceptedCandidate.parent !== "7db0113da212bbbb17607fb4342ee94595b863a8" ||
+    acceptedCandidate.parentTree !== "5f66700f9506e1331644461c026cec9dd003de8a" ||
+    acceptedCandidate.parentCount !== 1 ||
+    acceptedCandidate.exactManifest !== "19_paths_15_add_4_modify_0_delete" ||
+    acceptedCandidate.pathSha256 !== "34de62fd9250eeaf6fb6485b2273dbc3cedee23ffa6ea8a8a5250f90bb9734f4" ||
+    acceptedCandidate.decisionRecord !== THREE_LAYER_RECONCILIATION_PATHS.decisionRecord ||
+    acceptedCandidate.decisionRecordSha256 !== "03e57b67663b9a706b1523477902f151ea7538ad56db81769e4a62f9fb1b5c69"
   ) return false;
   for (const [field, expectedPath] of Object.entries(THREE_LAYER_RECONCILIATION_PATHS)) {
     if (reconciliation[field] !== expectedPath || !existsSync(join(cwd, expectedPath))) return false;
   }
+  if (
+    sha256File(join(cwd, THREE_LAYER_RECONCILIATION_PATHS.decisionRecord)) !==
+    acceptedCandidate.decisionRecordSha256
+  ) return false;
   return true;
 }
 

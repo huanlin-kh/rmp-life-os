@@ -204,7 +204,7 @@ describe("MVP-T05 Gate 2 Persistence Boundary Closure", () => {
     expect(registry.phase0Closure.gate4Status).toBe("complete_frozen");
     expect(registry.phase0Closure.phase0FinalFreeze).toBe("frozen_human_approved");
     expect(dashboard).toContain(
-      "- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
+      "- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
     );
     expect(registry.phase0Closure.mvpDelivery.mvpT08).toBe("pass_human_accepted");
     expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("pass_human_accepted");

@@ -32,7 +32,9 @@ describe("MVP-T07 Frozen regression", () => {
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
     expect(registry.phase0Closure.mvpDelivery.mvpT08).toBe("pass_human_accepted");
     expect(registry.phase0Closure.mvpDelivery.mvpT09).toBe("pass_human_accepted");
-    expect(dashboard).toContain("- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only");
+    expect(dashboard).toContain(
+      "- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+    );
     expect(dashboard).toContain("- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- Phase 0: COMPLETE / FROZEN / GREEN");
     expect(dashboard).toContain("- MVP-T12 Exact 76 Manifest: VERIFIED");

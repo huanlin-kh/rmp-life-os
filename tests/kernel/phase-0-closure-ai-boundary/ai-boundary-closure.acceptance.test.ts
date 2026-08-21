@@ -193,7 +193,7 @@ describe("Phase 0 Closure Gate 1 AI boundary", () => {
       "mvp_t16_only_no_mvp_t17_phase1_or_m7",
     );
     expect(registry.phase0Closure.allowedStep).toBe(
-      "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
+      "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
     );
     expect(registry.phase0Closure.phase0FormalAcceptance.phase0FinalFreeze).toBe(
       "frozen_human_approved",

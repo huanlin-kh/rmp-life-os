@@ -11,7 +11,7 @@ const registryPath =
   "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json";
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
-  "MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only";
+  "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -158,7 +158,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       manifestRecord: exact32Manifest,
     });
     expect(registry.phase0Closure.activeGate).toBe(
-      "mvp_t16_phase_075_scope_reuse_baseline_construction_admission",
+      "phase_0_05_product_integration_necessary_ui_four_system_joint_closure",
     );
     expect(registry.phase0Closure.applicationViewStateSafeErrorMapping).toMatchObject({
       taskId: "MVP-T13",

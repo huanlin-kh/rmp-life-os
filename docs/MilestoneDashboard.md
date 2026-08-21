@@ -28,7 +28,7 @@
 
 ## Phase 0 Closure
 
-- Current Construction Gate: MVP-T16 Phase 0.75 Construction Baseline
+- Current Construction Gate: Phase 0–0.5 Product Integration, Necessary UI and Four-System Joint Closure
 - Phase 0: COMPLETE / FROZEN / GREEN
 - Gate 1–4: COMPLETE / FROZEN
 - MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
@@ -66,6 +66,7 @@
 - Independent Release Readiness: BLOCKED / 5/100
 - Full-suite Failure Attribution: 51/51 / F2 45 / F4 6
 - Governance Candidate b1b22b7f2eb7d7f4bbbda52da00ccc1d910fbcd5: SUPERSEDED / NOT HUMAN ACCEPTABLE
+- Corrected Governance Candidate 37357a66ed58f208c90445a9f23add22fa77747c: PASS / HUMAN ACCEPTED
 - MVP-T16 Governance Opening: PASS
 - MVP-T16: AUTHORIZED / NOT STARTED
 - MVP-T16 Exact 8 Construction Manifest: FIXED / NOT EXECUTED
@@ -85,10 +86,11 @@
 ## Existing Product Track
 
 - Closed Beta Preparation (existing product track; M7 remains locked)
+- CBP-UI-001 Problem Solver Action Home only (existing authorization preserved; not the current Allowed Next Step)
 
 ## Allowed Next Step
 
-- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only
+- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only
 
 ## Forbidden
 
