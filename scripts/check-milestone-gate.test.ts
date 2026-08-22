@@ -813,7 +813,7 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- Phase 0.75: NOT COMPLETE");
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only",
+      "## Allowed Next Step\n\n- Phase 0–0.5 Canonical Exact 54 Client↔Relay Closure Construction and Validation only",
     );
     expect(dashboard).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only (existing authorization preserved; not the current Allowed Next Step)",
@@ -821,7 +821,7 @@ describe("Milestone Gate Checker", () => {
     expect(
       dashboard.split("## Allowed Next Step\n\n", 2)[1]?.split("\n\n## Forbidden", 1)[0],
     ).toBe(
-      "- Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only",
+      "- Phase 0–0.5 Canonical Exact 54 Client↔Relay Closure Construction and Validation only",
     );
   });
 
@@ -970,7 +970,7 @@ describe("Milestone Gate Checker", () => {
       "- Corrected Governance Candidate 37357a66ed58f208c90445a9f23add22fa77747c: PASS / HUMAN ACCEPTED",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only",
+      "## Allowed Next Step\n\n- Phase 0–0.5 Canonical Exact 54 Client↔Relay Closure Construction and Validation only",
     );
     expect(dashboard).not.toContain(
       "## Allowed Next Step\n\n- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
@@ -1003,7 +1003,7 @@ describe("Milestone Gate Checker", () => {
       };
     };
     const expectedStep =
-      "Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only";
+      "Phase 0–0.5 Canonical Exact 54 Client↔Relay Closure Construction and Validation only";
     const result = checkMilestoneGate("M7", {
       cwd: root,
       runCommands: false,

@@ -1,6 +1,7 @@
 name: RMP Core
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "rmp-core/**"
@@ -46,6 +47,9 @@ on:
       - "scripts/run-rmp-core-*.sh"
       - "scripts/rmp-core-bridge-test-main.swift"
       - "package.json"
+      - "mylifeos/mylifeos/Infrastructure/Relay/**"
+      - "mylifeos/mylifeos/Models/APIConfig.swift"
+      - "tests/kernel/phase-0-closure-client-relay/**"
   pull_request:
     paths:
       - "rmp-core/**"
@@ -91,6 +95,9 @@ on:
       - "scripts/run-rmp-core-*.sh"
       - "scripts/rmp-core-bridge-test-main.swift"
       - "package.json"
+      - "mylifeos/mylifeos/Infrastructure/Relay/**"
+      - "mylifeos/mylifeos/Models/APIConfig.swift"
+      - "tests/kernel/phase-0-closure-client-relay/**"
 
 jobs:
   rmp-core:

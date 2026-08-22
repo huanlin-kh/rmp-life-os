@@ -174,7 +174,7 @@ const MVP_T16_PHASE_075_SCOPE_REUSE_BASELINE_ADMISSION_STEP =
 const PHASE_05_PRODUCT_INTEGRATION_NECESSARY_UI_JOINT_CLOSURE_STEP =
   "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only";
 const PHASE_05_FINAL_CONSOLIDATED_READ_ONLY_ADMISSION_STEP =
-  "Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only";
+  "Phase 0–0.5 Canonical Exact 54 Client↔Relay Closure Construction and Validation only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_CLOSURE_STEP =
   "Gate 1 Formal Evidence Reachability Closure only";
 const GATE_1_FORMAL_EVIDENCE_REACHABILITY_RESULT_STEP =

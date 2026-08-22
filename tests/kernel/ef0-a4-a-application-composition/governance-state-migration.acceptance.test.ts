@@ -14,6 +14,8 @@ const authorizationRecordPath =
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 const canonicalAllowedStep = () =>
+  JSON.parse(read(registryPath)).governanceSynchronization.allowedStep as string;
+const historicalFoundationStep = () =>
   JSON.parse(read(registryPath)).phase0Closure.allowedStep as string;
 
 describe("EF0-A4-A governance state migration", () => {
@@ -79,7 +81,7 @@ describe("EF0-A4-A governance state migration", () => {
       "EF0-A4-B Runtime Coordination Authority Foundation — FROZEN",
     );
     expect(result.foundationNextAction).toBe(
-      canonicalAllowedStep(),
+      historicalFoundationStep(),
     );
     expect(dashboard).toContain(
       "- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN",

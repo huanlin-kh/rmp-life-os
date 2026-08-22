@@ -44,10 +44,11 @@ function swiftFunctionBody(source: string, signature: string) {
 }
 
 describe("starter guide Growth Path Compressor integration", () => {
-  it("uses a dedicated premium strategist model without a DeepSeek fallback", () => {
+  it("uses the canonical Relay profile without a client provider fallback", () => {
     expect(apiConfigSource).toContain("case growthPath");
-    expect(apiConfigSource).toContain('openAIGrowthPathChatModel = "claude-opus-4-8"');
-    expect(apiConfigSource).toContain('OPENAI_GROWTH_PATH_MODEL');
+    expect(apiConfigSource).toContain('case .growthPath: return "growth-path"');
+    expect(apiConfigSource).toContain("RelayURLProtocol.interceptURL.absoluteString");
+    expect(apiConfigSource).not.toContain("API_KEY");
     expect(serviceSource).toContain("resolvedAPIKey(for: .growthPath)");
     expect(serviceSource).toContain("chatCompletionsURL(for: .growthPath)");
     expect(serviceSource).toContain("chatModel(for: .growthPath)");
