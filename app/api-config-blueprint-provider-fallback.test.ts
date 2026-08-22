@@ -8,16 +8,18 @@ const decomposerSource = readFileSync(
 );
 const sopSource = readFileSync("mylifeos/mylifeos/Models/SOPAIService.swift", "utf8");
 
-describe("Blueprint AI provider fallback", () => {
-  it("uses the relay when configured and DeepSeek when a standalone app has no relay key", () => {
-    expect(configSource).toMatch(
-      /case \.blueprint:\s*return resolvedOpenAIAPIKey\(\) == nil \? \.deepSeek : \.openAI/,
-    );
-    expect(configSource).toContain("case .research: return .openAI");
-    expect(configSource).toContain("case .general: return .deepSeek");
+describe("Blueprint canonical Relay boundary", () => {
+  it("routes every AI use case through the one client Relay entry", () => {
+    expect(configSource).toContain('NSClassFromString("RMPRelayURLProtocol")');
+    expect(configSource).toContain("configuration.protocolClasses = [relayProtocolClass]");
+    expect(configSource).toContain("return relayInterceptURL.absoluteString");
+    expect(configSource).toContain('preconditionFailure("Relay URL loading boundary is unavailable.")');
+    expect(configSource).not.toContain("API_KEY");
+    expect(configSource).not.toContain("api.deepseek.com");
+    expect(configSource).not.toContain("api.openai.com");
   });
 
-  it("keeps both starter-guide AI stages behind the shared Blueprint resolver", () => {
+  it("keeps both starter-guide AI stages behind the shared APIConfig entry", () => {
     expect(decomposerSource).toContain("APIConfig.resolvedAPIKey(for: .blueprint)");
     expect(decomposerSource).toContain("APIConfig.chatCompletionsURL(for: .blueprint)");
     expect(decomposerSource).toContain("APIConfig.chatModel(for: .blueprint)");

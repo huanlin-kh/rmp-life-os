@@ -627,7 +627,7 @@ describe("Planning SwiftData cutover source audit", () => {
 
     const allowedNextStep = dashboard.match(/## Allowed Next Step\n([\s\S]*?)\n## Forbidden/)?.[1].trim();
     expect(allowedNextStep).toBe(
-      "- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+      "- Phase 0–0.5 Canonical Exact 54 Client↔Relay Closure Construction and Validation only",
     );
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
     expect(dashboard).toContain("- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");

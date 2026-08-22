@@ -1,0 +1,25 @@
+{
+  "valid": {
+    "version": "1",
+    "requestId": "11111111-1111-4111-8111-111111111111",
+    "sessionId": "22222222-2222-4222-8222-222222222222",
+    "operation": "generate",
+    "modelProfile": "general",
+    "input": { "text": "synthetic input" },
+    "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "safeErrors": [
+    ["UNAUTHORIZED", 401],
+    ["AUTHORIZATION_DENIED", 403],
+    ["REVOKED", 401],
+    ["REPLAY_IN_PROGRESS", 409],
+    ["QUOTA_EXCEEDED", 429],
+    ["PROJECT_QUOTA_EXCEEDED", 429],
+    ["BUDGET_EXCEEDED", 429],
+    ["KILL_SWITCH_ACTIVE", 503],
+    ["TIMED_OUT", 504],
+    ["CANCELLED", 499],
+    ["INVALID_PROVIDER_OUTPUT", 502],
+    ["UNAVAILABLE", 503]
+  ]
+}

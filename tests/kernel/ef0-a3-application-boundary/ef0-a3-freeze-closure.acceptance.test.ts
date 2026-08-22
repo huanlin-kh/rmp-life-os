@@ -13,6 +13,8 @@ const freezeRecordPath =
   "docs/EngineeringFoundation/EF0-A3-Freeze-Decision-Record.md";
 const closureReportPath =
   "docs/EngineeringFoundation/EF0-A3-Final-Freeze-Closure-Report.md";
+const canonicalClientRelayAllowedStep =
+  "Phase 0–0.5 Canonical Exact 54 Client↔Relay Closure Construction and Validation only";
 
 function read(path: string): string {
   return readFileSync(join(root, path), "utf8");
@@ -76,6 +78,7 @@ describe("EF0-A3 Human Freeze Decision", () => {
   it("renders EF0-A3 and EF0-A4-A frozen beside authorized EF0-A4-B", () => {
     const dashboard = read("docs/MilestoneDashboard.md");
 
+    expect(canonicalAllowedStep()).toBe(canonicalClientRelayAllowedStep);
     expect(dashboard).toContain(
       "- Frozen Predecessor: EF0-A3 Application Boundary — FROZEN",
     );

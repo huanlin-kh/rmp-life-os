@@ -1,0 +1,20 @@
+{
+  "cases": [
+    "missing-authentication",
+    "authorization-denied",
+    "invalid-correlation-id",
+    "revoked-user-session-or-jti",
+    "changed-replay-fingerprint",
+    "quota-exceeded",
+    "project-quota-exceeded",
+    "budget-exceeded",
+    "kill-switch-active",
+    "provider-timeout",
+    "caller-cancelled",
+    "invalid-provider-output",
+    "offline",
+    "weak-network",
+    "background-cancellation",
+    "duplicate-submission"
+  ]
+}
