@@ -1,5 +1,49 @@
 {
   "schemaVersion": "3.0.0",
+  "governanceSynchronization": {
+    "status": "pass_human_accepted",
+    "dashboard": "synchronized",
+    "parent": "891884b3443218ef8e1cbcbb631fbc8dddf3cbd6",
+    "parentTree": "0ac56c38e5639c851de0cd81fafddc90cfc5ff5b",
+    "parentCount": 1,
+    "exact": {
+      "pathCount": 12,
+      "add": 6,
+      "modify": 6,
+      "delete": 0,
+      "pathSha256": "e6b3dfafefc8328ebd371ffe4add51ee7e9e26f0c2096919edbbd24f46eab5c4"
+    },
+    "authorizationRequestSourceSha256": "59fb21da6bfd8d7b72d7cae038515921494d45a5a18a13919188224224f6f4ac",
+    "gate1": "complete_frozen_human_accepted_not_reexecuted",
+    "allowedStep": "Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only",
+    "records": {
+      "stateLineage": "docs/EngineeringFoundation/Dashboard-Gate-1-State-Lineage-Report.md",
+      "changeAttribution": "docs/EngineeringFoundation/1587-Change-Attribution-Report.md",
+      "gate1Completion": "docs/EngineeringFoundation/Gate-1-Completion-Identity-Report.md",
+      "staleDashboard": "docs/EngineeringFoundation/Stale-Dashboard-Determination.md",
+      "exactManifest": "docs/EngineeringFoundation/Governance-Reconciliation-Exact-Manifest.md",
+      "humanDecision": "docs/EngineeringFoundation/Governance-Synchronization-Human-Authorization-Request.md"
+    }
+  },
+  "productIntegrationClosure": {
+    "status": "pass_human_accepted",
+    "candidate": "891884b3443218ef8e1cbcbb631fbc8dddf3cbd6",
+    "candidateTree": "0ac56c38e5639c851de0cd81fafddc90cfc5ff5b",
+    "parent": "00aadcc285e2cf8505265f2884f4cd41345e64d1",
+    "parentTree": "1fd5ec1792d47122c12397da2358ee58979544b3",
+    "parentCount": 1,
+    "exact": "51_paths_16_add_35_modify_0_delete",
+    "pathSha256": "0c5e677d784194ffad130cb6e79e50058093a41d125562f9674749ffc3187d3b",
+    "fullTests": "2119_of_2119_pass",
+    "necessaryUi": 100,
+    "securityIntegration": 70,
+    "auditIntegration": 70,
+    "evaluationIntegration": 70,
+    "recoveryIntegration": 70,
+    "endToEndIntegration": 40,
+    "overall": 70,
+    "remainingAttributedFailures": 0
+  },
   "threeLayerFourSystemReconciliation": {
     "status": "pass_human_accepted",
     "layer1": {

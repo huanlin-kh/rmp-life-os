@@ -12,6 +12,8 @@ const registryPath =
 const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
   "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only";
+const synchronizedAllowedStep =
+  "Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";
@@ -347,7 +349,7 @@ describe("Gate 1 frozen-Candidate governance synchronization", () => {
       const actualBlob = createHash("sha1").update(header).update(bytes).digest("hex");
       expect(actualBlob, path).toBe(expectedBlob);
     }
-    expect(dashboard).toContain(`## Allowed Next Step\n\n- ${allowedStep}`);
+    expect(dashboard).toContain(`## Allowed Next Step\n\n- ${synchronizedAllowedStep}`);
     expect(dashboard).toContain("- Gate 1–4: COMPLETE / FROZEN");
     expect(dashboard).toContain("- MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE");
     expect(dashboard).toContain("- MVP-T13 Exact 60 Manifest: VERIFIED");

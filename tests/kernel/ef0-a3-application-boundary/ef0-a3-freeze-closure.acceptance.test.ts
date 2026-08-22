@@ -21,7 +21,7 @@ function read(path: string): string {
 function canonicalAllowedStep(): string {
   return JSON.parse(
     read("docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
-  ).phase0Closure.allowedStep;
+  ).governanceSynchronization.allowedStep;
 }
 
 describe("EF0-A3 Human Freeze Decision", () => {

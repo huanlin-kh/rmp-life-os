@@ -28,9 +28,10 @@
 
 ## Phase 0 Closure
 
-- Current Construction Gate: Phase 0–0.5 Product Integration, Necessary UI and Four-System Joint Closure
+- Current Construction Gate: Phase 0–0.5 Final Consolidated Read-Only Admission
 - Phase 0: COMPLETE / FROZEN / GREEN
 - Gate 1–4: COMPLETE / FROZEN
+- Gate 1: COMPLETE / FROZEN / HUMAN ACCEPTED / NOT REEXECUTED
 - MVP-T01–T15: PASS / HUMAN ACCEPTED / EVIDENCE REACHABLE
 - MVP-T12 Candidate SHA: 9129e7a0ba9b9056101838131011152841b611d3
 - MVP-T12 Candidate Tree: ba373741245d3e0f0fd0fd278b082ca7df5a932f
@@ -62,7 +63,9 @@
 - Relay V6: PASS / HUMAN ACCEPTED
 - Relay V6 Candidate SHA: 8a0e0702c9ac8fbb8c8e311c761d6bd33ef465b4
 - Relay Four-System Component Capability: PASS / Security 100 / Audit 100 / Evaluation 100 / Recovery 100
-- Phase 0–0.5 Product Integration Maturity: BLOCKED / 42/100
+- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only (COMPLETED / HUMAN ACCEPTED / SUPERSEDED BY GOVERNANCE SYNC)
+- Product Integration Candidate 891884b3443218ef8e1cbcbb631fbc8dddf3cbd6: PASS / HUMAN ACCEPTED
+- Phase 0–0.5 Product Integration Maturity: PARTIAL / 70/100
 - Independent Release Readiness: BLOCKED / 5/100
 - Full-suite Failure Attribution: 51/51 / F2 45 / F4 6
 - Governance Candidate b1b22b7f2eb7d7f4bbbda52da00ccc1d910fbcd5: SUPERSEDED / NOT HUMAN ACCEPTABLE
@@ -86,11 +89,10 @@
 ## Existing Product Track
 
 - Closed Beta Preparation (existing product track; M7 remains locked)
-- CBP-UI-001 Problem Solver Action Home only (existing authorization preserved; not the current Allowed Next Step)
 
 ## Allowed Next Step
 
-- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only
+- Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only
 
 ## Forbidden
 

@@ -7,6 +7,7 @@ import {
   checkMilestoneGate,
   inferCurrentMilestone,
   isThreeLayerFourSystemReconciliationRegistry,
+  isExact12GovernanceSynchronizedRegistry,
   isMvpT16GovernanceOpenRegistry,
   renderDashboard,
 } from "./check-milestone-gate";
@@ -771,7 +772,7 @@ describe("Milestone Gate Checker", () => {
     );
   });
 
-  test("opens only the Human-authorized consolidated product integration closure", () => {
+  test("advances from the Human-authorized product integration closure to the consolidated read-only admission", () => {
     const root = process.cwd();
     const result = checkMilestoneGate("M7", {
       cwd: root,
@@ -812,15 +813,15 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain("- M7: LOCKED");
     expect(dashboard).toContain("- Phase 0.75: NOT COMPLETE");
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+      "## Allowed Next Step\n\n- Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only",
     );
-    expect(dashboard).toContain(
+    expect(dashboard).not.toContain(
       "- CBP-UI-001 Problem Solver Action Home only (existing authorization preserved; not the current Allowed Next Step)",
     );
     expect(
       dashboard.split("## Allowed Next Step\n\n", 2)[1]?.split("\n\n## Forbidden", 1)[0],
     ).toBe(
-      "- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+      "- Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only",
     );
   });
 
@@ -905,7 +906,7 @@ describe("Milestone Gate Checker", () => {
     expect(dashboard).toContain(
       "- Relay Four-System Component Capability: PASS / Security 100 / Audit 100 / Evaluation 100 / Recovery 100",
     );
-    expect(dashboard).toContain("- Phase 0–0.5 Product Integration Maturity: BLOCKED / 42/100");
+    expect(dashboard).toContain("- Phase 0–0.5 Product Integration Maturity: PARTIAL / 70/100");
     expect(dashboard).toContain("- Independent Release Readiness: BLOCKED / 5/100");
     expect(dashboard).toContain("- Full-suite Failure Attribution: 51/51 / F2 45 / F4 6");
     expect(dashboard).not.toContain("- Four-System Capability Maturity:");
@@ -927,7 +928,7 @@ describe("Milestone Gate Checker", () => {
     expect(isThreeLayerFourSystemReconciliationRegistry(acceptedOldCandidate, root)).toBe(false);
   });
 
-  test("projects the Human-accepted corrected Candidate and opens only the consolidated product integration closure", () => {
+  test("preserves the corrected Candidate authority while opening only the final read-only admission", () => {
     const root = process.cwd();
     const registry = JSON.parse(
       readFileSync(
@@ -969,7 +970,7 @@ describe("Milestone Gate Checker", () => {
       "- Corrected Governance Candidate 37357a66ed58f208c90445a9f23add22fa77747c: PASS / HUMAN ACCEPTED",
     );
     expect(dashboard).toContain(
-      "## Allowed Next Step\n\n- Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+      "## Allowed Next Step\n\n- Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only",
     );
     expect(dashboard).not.toContain(
       "## Allowed Next Step\n\n- MVP-T16 Phase 0.75 Scope, Reuse Baseline and Construction Admission only",
@@ -979,5 +980,81 @@ describe("Milestone Gate Checker", () => {
     driftedDecision.threeLayerFourSystemReconciliation.acceptedCandidate.decisionRecordSha256 =
       "0".repeat(64);
     expect(isThreeLayerFourSystemReconciliationRegistry(driftedDecision, root)).toBe(false);
+  });
+
+  test("projects the Human-accepted Exact 12 governance synchronization without reopening Gate 1", () => {
+    const root = process.cwd();
+    const registry = JSON.parse(
+      readFileSync(
+        join(root, "docs/EngineeringFoundation/FoundationTaskAuthorizationRegistry.json"),
+        "utf8",
+      ),
+    ) as {
+      governanceSynchronization: {
+        status: string;
+        dashboard: string;
+        allowedStep: string;
+        exact: { pathCount: number; add: number; modify: number; delete: number; pathSha256: string };
+      };
+      phase0Closure: {
+        activeGate: string;
+        allowedStep: string;
+        gate1: { readinessStatus: string; implementationStatus: string; freezeCriteria: string };
+      };
+    };
+    const expectedStep =
+      "Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only";
+    const result = checkMilestoneGate("M7", {
+      cwd: root,
+      runCommands: false,
+      writeDashboard: false,
+    });
+    const dashboard = readFileSync(join(root, "docs/MilestoneDashboard.md"), "utf8");
+
+    expect(isExact12GovernanceSynchronizedRegistry(registry, root)).toBe(true);
+    expect(registry.governanceSynchronization).toMatchObject({
+      status: "pass_human_accepted",
+      dashboard: "synchronized",
+      allowedStep: expectedStep,
+      exact: {
+        pathCount: 12,
+        add: 6,
+        modify: 6,
+        delete: 0,
+        pathSha256: "e6b3dfafefc8328ebd371ffe4add51ee7e9e26f0c2096919edbbd24f46eab5c4",
+      },
+    });
+    expect(registry.phase0Closure).toMatchObject({
+      activeGate: "phase_0_05_product_integration_necessary_ui_four_system_joint_closure",
+      allowedStep:
+        "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+      gate1: {
+        readinessStatus: "frozen",
+        implementationStatus: "frozen",
+        freezeCriteria: "pass_human_accepted",
+      },
+    });
+    expect(result.foundationNextAction).toBe(
+      "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only",
+    );
+    expect(dashboard).toContain("- Gate 1: COMPLETE / FROZEN / HUMAN ACCEPTED / NOT REEXECUTED");
+    expect(dashboard).toContain("- Product Integration Candidate 891884b3443218ef8e1cbcbb631fbc8dddf3cbd6: PASS / HUMAN ACCEPTED");
+    expect(dashboard).toContain("- Phase 0–0.5 Product Integration Maturity: PARTIAL / 70/100");
+    expect(dashboard).toContain(`## Allowed Next Step\n\n- ${expectedStep}`);
+    expect(dashboard).not.toContain("Gate 1 AI Boundary Asset Reconciliation Implementation only");
+
+    const danglingRecord = structuredClone(registry);
+    (danglingRecord.governanceSynchronization as Record<string, unknown>).records = {
+      stateLineage: "docs/EngineeringFoundation/NOT-FOUND.md",
+    };
+    expect(isExact12GovernanceSynchronizedRegistry(danglingRecord, root)).toBe(false);
+
+    const reopenedGate1 = structuredClone(registry);
+    reopenedGate1.phase0Closure.gate1.implementationStatus = "not_started";
+    expect(isExact12GovernanceSynchronizedRegistry(reopenedGate1, root)).toBe(false);
+
+    const expandedManifest = structuredClone(registry);
+    expandedManifest.governanceSynchronization.exact.pathCount = 13;
+    expect(isExact12GovernanceSynchronizedRegistry(expandedManifest, root)).toBe(false);
   });
 });
