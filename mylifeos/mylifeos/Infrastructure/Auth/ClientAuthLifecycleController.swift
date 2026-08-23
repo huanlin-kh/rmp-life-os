@@ -102,10 +102,11 @@ final class ClientAuthLifecycleController: ObservableObject {
         let currentGeneration = generation
         let operation = await beginOperation(clearCurrent: true)
         state = .authenticating
-        startObservingEvents(for: currentGeneration)
         do {
             let session = try await provider.signIn(email: email, password: password)
             try await configure(session, boundary: .cold_start_valid_session, operation: operation)
+            guard isCurrent(operation), state == .authenticated else { return }
+            startObservingEvents(for: currentGeneration)
         } catch let error as ClientAuthSessionError {
             await clear(
                 boundary: boundary(for: error),

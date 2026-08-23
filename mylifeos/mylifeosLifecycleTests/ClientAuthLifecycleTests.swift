@@ -91,6 +91,32 @@ final class ClientAuthLifecycleTests: XCTestCase {
         await assertNotConfigured(authority)
     }
 
+    func testInitialMissingSessionCannotOverwriteSuccessfulExplicitSignIn() async throws {
+        let signedIn = try makeSession(token: "signed-in-token")
+        let provider = FakeClientAuthSessionProvider(restored: nil)
+        provider.signInSession = signedIn
+        provider.holdNextSignIn = true
+        let authority = RelaySessionAuthority()
+        let controller = makeController(provider: provider, authority: authority)
+
+        let signInTask = Task {
+            await controller.signIn(
+                email: "synthetic@example.invalid",
+                password: "ephemeral-password"
+            )
+        }
+        await eventually { provider.hasPendingSignIn }
+        XCTAssertFalse(provider.hasAuthObserver)
+        provider.send(.initialSession(nil))
+        provider.resumePendingSignIn()
+        await signInTask.value
+        await eventually { provider.hasAuthObserver }
+
+        XCTAssertEqual(controller.state, .authenticated)
+        let snapshot = try await authority.current()
+        XCTAssertEqual(snapshot.accessToken, signedIn.accessToken)
+    }
+
     func testBackgroundClearsInMemoryProjectionAndRestartRestoresOnlyFromProvider() async throws {
         let provider = FakeClientAuthSessionProvider(restored: try makeSession(token: "before-background"))
         let authority = RelaySessionAuthority()
@@ -363,13 +389,17 @@ private final class FakeClientAuthSessionProvider: ClientAuthSessionProvider {
     var restoreError: ClientAuthSessionError?
     var signInSession: ClientAuthSession?
     var holdNextRestore = false
+    var holdNextSignIn = false
     var holdNextSignOut = false
     private(set) var signInCount = 0
     private(set) var signOutCount = 0
     private(set) var hasPendingRestore = false
+    private(set) var hasPendingSignIn = false
     private(set) var hasPendingSignOut = false
+    private(set) var hasAuthObserver = false
     private var continuation: AsyncStream<ClientAuthEvent>.Continuation?
     private var restoreContinuation: CheckedContinuation<ClientAuthSession?, Error>?
+    private var signInContinuation: CheckedContinuation<ClientAuthSession, Error>?
     private var signOutContinuation: CheckedContinuation<Void, Error>?
 
     init(restored: ClientAuthSession?) {
@@ -390,6 +420,7 @@ private final class FakeClientAuthSessionProvider: ClientAuthSessionProvider {
 
     func authEvents() -> AsyncStream<ClientAuthEvent> {
         AsyncStream { continuation in
+            hasAuthObserver = true
             self.continuation = continuation
         }
     }
@@ -397,6 +428,13 @@ private final class FakeClientAuthSessionProvider: ClientAuthSessionProvider {
     func signIn(email _: String, password _: String) async throws -> ClientAuthSession {
         signInCount += 1
         guard let signInSession else { throw ClientAuthSessionError.invalid_session }
+        if holdNextSignIn {
+            holdNextSignIn = false
+            hasPendingSignIn = true
+            return try await withCheckedThrowingContinuation { continuation in
+                signInContinuation = continuation
+            }
+        }
         return signInSession
     }
 
@@ -419,6 +457,13 @@ private final class FakeClientAuthSessionProvider: ClientAuthSessionProvider {
         hasPendingRestore = false
         restoreContinuation?.resume(returning: restored)
         restoreContinuation = nil
+    }
+
+    func resumePendingSignIn() {
+        guard let signInSession else { return }
+        hasPendingSignIn = false
+        signInContinuation?.resume(returning: signInSession)
+        signInContinuation = nil
     }
 
     func resumePendingSignOut() {
