@@ -4,6 +4,7 @@ import Foundation
 final class RelayURLProtocol: URLProtocol, @unchecked Sendable {
     static let interceptURL = APIConfig.relayInterceptURL
     private static let handledKey = "RMPRelayURLProtocolHandled"
+    private static let maximumRequestBodyBytes = 131_072
     private var relayTask: URLSessionDataTask?
     private var startupTask: Task<Void, Never>?
 
@@ -23,7 +24,8 @@ final class RelayURLProtocol: URLProtocol, @unchecked Sendable {
                 guard UUID(uuidString: supplied) != nil else { throw RelayURLProtocolError.invalidCorrelationID }
                 correlationID = supplied.lowercased()
             } else { correlationID = UUID().uuidString.lowercased() }
-            let relayRequest = try RelayRequestAdapter.makeRelayRequest(from: request.httpBody ?? Data(), requestID: UUID(),
+            let body = try Self.bodyData(from: request)
+            let relayRequest = try RelayRequestAdapter.makeRelayRequest(from: body, requestID: UUID(),
                 sessionID: snapshot.sessionID, modelProfile: request.value(forHTTPHeaderField: "x-rmp-model-profile") ?? "general")
             var outbound = URLRequest(url: snapshot.relayURL)
             outbound.httpMethod = "POST"; outbound.timeoutInterval = request.timeoutInterval
@@ -53,6 +55,34 @@ final class RelayURLProtocol: URLProtocol, @unchecked Sendable {
             }
             relayTask?.resume()
         } catch { client?.urlProtocol(self, didFailWithError: error) }
+    }
+
+    static func bodyData(from request: URLRequest) throws -> Data {
+        if let body = request.httpBody {
+            guard !body.isEmpty, body.count <= maximumRequestBodyBytes else {
+                throw RelayURLProtocolError.invalidRequestBody
+            }
+            return body
+        }
+        guard let stream = request.httpBodyStream else {
+            throw RelayURLProtocolError.invalidRequestBody
+        }
+
+        stream.open()
+        defer { stream.close() }
+        var body = Data()
+        var buffer = [UInt8](repeating: 0, count: 4_096)
+        while true {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            if count < 0 { throw RelayURLProtocolError.invalidRequestBody }
+            if count == 0 { break }
+            guard body.count + count <= maximumRequestBodyBytes else {
+                throw RelayURLProtocolError.invalidRequestBody
+            }
+            body.append(buffer, count: count)
+        }
+        guard !body.isEmpty else { throw RelayURLProtocolError.invalidRequestBody }
+        return body
     }
 
     private func finishRelayLoading(
@@ -103,6 +133,16 @@ final class RelayURLProtocol: URLProtocol, @unchecked Sendable {
 
 enum RelayURLProtocolError: LocalizedError {
     case invalidCorrelationID
+    case invalidRequestBody
     case invalidResponse
-    var errorDescription: String? { self == .invalidCorrelationID ? "Correlation ID 必须是 UUID。" : "Relay 返回无效响应。" }
+    var errorDescription: String? {
+        switch self {
+        case .invalidCorrelationID:
+            return "Correlation ID 必须是 UUID。"
+        case .invalidRequestBody:
+            return "Relay 请求内容无效。"
+        case .invalidResponse:
+            return "Relay 返回无效响应。"
+        }
+    }
 }

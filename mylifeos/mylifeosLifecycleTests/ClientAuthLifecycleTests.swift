@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import mylifeos
 
@@ -290,6 +291,19 @@ final class ClientAuthLifecycleTests: XCTestCase {
 
         XCTAssertEqual(controller.state, .failClosed("revoked"))
         await assertNotConfigured(authority)
+    }
+
+    func testRelayURLProtocolReadsStreamedRequestBody() throws {
+        let body = try XCTUnwrap(
+            """
+            {"model":"general","messages":[{"role":"user","content":"Synthetic staging boundary check"}]}
+            """.data(using: .utf8)
+        )
+        var request = URLRequest(url: APIConfig.relayInterceptURL)
+        request.httpMethod = "POST"
+        request.httpBodyStream = InputStream(data: body)
+
+        XCTAssertEqual(try RelayURLProtocol.bodyData(from: request), body)
     }
 
     private func makeController(
