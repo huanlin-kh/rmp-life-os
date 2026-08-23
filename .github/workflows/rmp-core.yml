@@ -1,6 +1,7 @@
 name: RMP Core
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "rmp-core/**"
@@ -46,6 +47,16 @@ on:
       - "scripts/run-rmp-core-*.sh"
       - "scripts/rmp-core-bridge-test-main.swift"
       - "package.json"
+      - "mylifeos/mylifeos/Infrastructure/Relay/**"
+      - "mylifeos/mylifeos/Infrastructure/Auth/**"
+      - "mylifeos/mylifeos/Application/ApplicationCompositionRoot.swift"
+      - "mylifeos/mylifeos/Views/ClientAuthenticationGateView.swift"
+      - "mylifeos/mylifeos/mylifeosApp.swift"
+      - "mylifeos/mylifeos.xcodeproj/**"
+      - "mylifeos/mylifeosLifecycleTests/**"
+      - "mylifeos/mylifeosStagingE2ETests/**"
+      - "mylifeos/mylifeos/Models/APIConfig.swift"
+      - "tests/kernel/phase-0-closure-client-relay/**"
   pull_request:
     paths:
       - "rmp-core/**"
@@ -91,6 +102,16 @@ on:
       - "scripts/run-rmp-core-*.sh"
       - "scripts/rmp-core-bridge-test-main.swift"
       - "package.json"
+      - "mylifeos/mylifeos/Infrastructure/Relay/**"
+      - "mylifeos/mylifeos/Infrastructure/Auth/**"
+      - "mylifeos/mylifeos/Application/ApplicationCompositionRoot.swift"
+      - "mylifeos/mylifeos/Views/ClientAuthenticationGateView.swift"
+      - "mylifeos/mylifeos/mylifeosApp.swift"
+      - "mylifeos/mylifeos.xcodeproj/**"
+      - "mylifeos/mylifeosLifecycleTests/**"
+      - "mylifeos/mylifeosStagingE2ETests/**"
+      - "mylifeos/mylifeos/Models/APIConfig.swift"
+      - "tests/kernel/phase-0-closure-client-relay/**"
 
 jobs:
   rmp-core:
@@ -119,3 +140,38 @@ jobs:
 
       - name: M6 Freeze regression
         run: npm run test:m6
+
+      - name: Resolve pinned Supabase Swift dependency
+        run: >-
+          xcodebuild -project mylifeos/mylifeos.xcodeproj
+          -scheme mylifeos
+          -resolvePackageDependencies
+
+      - name: Client Auth lifecycle tests
+        run: >-
+          xcodebuild -quiet
+          -project mylifeos/mylifeos.xcodeproj
+          -scheme mylifeos
+          -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+          CODE_SIGNING_ALLOWED=NO
+          test
+          -only-testing:mylifeosLifecycleTests
+
+      - name: Staging E2E target compiles without credentials
+        run: >-
+          xcodebuild -quiet
+          -project mylifeos/mylifeos.xcodeproj
+          -scheme mylifeosStagingE2E
+          -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+          CODE_SIGNING_ALLOWED=NO
+          build-for-testing
+
+      - name: Client Release build
+        run: >-
+          xcodebuild -quiet
+          -project mylifeos/mylifeos.xcodeproj
+          -scheme mylifeos
+          -configuration Release
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          build

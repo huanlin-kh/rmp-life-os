@@ -1,6 +1,20 @@
 import Combine
 import Foundation
 
+#if !canImport(Supabase)
+/// Compatibility-only lifecycle seam for the inherited standalone MVP-T11
+/// Swift compiler harness, which intentionally compiles this file without the
+/// iOS app target or its pinned Supabase dependency. Production builds always
+/// resolve the real ClientAuthLifecycleController from Infrastructure/Auth.
+@MainActor
+final class ClientAuthLifecycleController {
+    static func live() -> ClientAuthLifecycleController { ClientAuthLifecycleController() }
+    func restoreClientAuthSession() async {}
+    func suspendClientAuthSession() async {}
+    func destroyClientAuthSession() async {}
+}
+#endif
+
 @MainActor
 final class ApplicationCompositionRoot: ObservableObject {
     enum LifecycleState: String, Equatable {
@@ -24,6 +38,7 @@ final class ApplicationCompositionRoot: ObservableObject {
     let problemArchiveStore: ProblemArchiveWorkspaceStore
     let gameState: GameState
     let preferences: UserDefaults
+    let clientAuthLifecycle: ClientAuthLifecycleController
 
     /// The single production-flow projection owned by the existing Composition Root.
     /// SwiftUI receives the router through the environment and never constructs a
@@ -46,6 +61,7 @@ final class ApplicationCompositionRoot: ObservableObject {
         intentRouter: ApplicationIntentRouter = ApplicationAIComposition.intentRouter,
         gameState: GameState? = nil,
         preferences: UserDefaults = .standard,
+        clientAuthLifecycle: ClientAuthLifecycleController? = nil,
         problemArchiveStore: ProblemArchiveWorkspaceStore = ProblemArchiveWorkspaceStore(
             repository: UserDefaultsProblemArchiveRepository()
         )
@@ -55,6 +71,7 @@ final class ApplicationCompositionRoot: ObservableObject {
         self.intentRouter = intentRouter
         self.gameState = gameState ?? GameState()
         self.preferences = preferences
+        self.clientAuthLifecycle = clientAuthLifecycle ?? .live()
         self.problemArchiveStore = problemArchiveStore
         intentRouter.attach(preferences: preferences)
         intentRouter.attach(gameState: self.gameState)
@@ -135,6 +152,18 @@ final class ApplicationCompositionRoot: ObservableObject {
         await start()
     }
 
+    func restoreClientAuthSession() async {
+        await clientAuthLifecycle.restoreClientAuthSession()
+    }
+
+    func suspendClientAuthSession() async {
+        await clientAuthLifecycle.suspendClientAuthSession()
+    }
+
+    func destroyClientAuthSession() async {
+        await clientAuthLifecycle.destroyClientAuthSession()
+    }
+
     func destroy() {
         startupTask?.cancel()
         startupTask = nil
@@ -142,6 +171,7 @@ final class ApplicationCompositionRoot: ObservableObject {
         planningContext = nil
         failureReason = nil
         state = .destroyed
+        Task { await destroyClientAuthSession() }
     }
 
     private func apply(_ outcome: (PlanningCompositionContext?, Bool)) {

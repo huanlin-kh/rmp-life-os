@@ -21,6 +21,8 @@ const registryPath =
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 const canonicalAllowedStep = () =>
+  JSON.parse(read(registryPath)).governanceSynchronization.allowedStep as string;
+const historicalFoundationStep = () =>
   JSON.parse(read(registryPath)).phase0Closure.allowedStep as string;
 
 describe("EF0-A4-B Human Freeze Decision", () => {
@@ -86,7 +88,7 @@ describe("EF0-A4-B Human Freeze Decision", () => {
     expect(result.foundationFreezeCriteria).toBe("PASS");
     expect(result.foundationHumanFreezeDecision).toBe("OPTION A — APPROVED");
     expect(result.foundationNextAction).toBe(
-      canonicalAllowedStep(),
+      historicalFoundationStep(),
     );
     expect(dashboard).toContain(
       "- Current Foundation: EF0-A4-B Runtime Coordination Authority Foundation — FROZEN",

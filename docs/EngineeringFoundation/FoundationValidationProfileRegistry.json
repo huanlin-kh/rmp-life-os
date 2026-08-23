@@ -4,8 +4,8 @@
   "authorityDecision": "docs/EngineeringFoundation/Phase-0-Closure-Gate-1-Baseline-Test-Authority-Matrix-Human-Decision-Record.md",
   "canonicalTestUniverse": {
     "command": "npx vitest list --filesOnly",
-    "count": 237,
-    "sha256": "82cfde7c01ba14a7b3e3443c05e2973eb0da9cd124ed3f795a10123d3c16e605"
+    "count": 246,
+    "sha256": "707a0b58e9b724eb713c6570b926695d39f48c11016c9ee9d2d3925f9228eb62"
   },
   "unclassifiedFilePolicy": "UNRESOLVED_FOUNDATION_BLOCKING",
   "profiles": {

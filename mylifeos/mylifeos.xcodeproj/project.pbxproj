@@ -7,10 +7,26 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CA0000000000000000000001 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = CA0000000000000000000004 /* Supabase */; };
+		CA0000000000000000000002 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = CA0000000000000000000005 /* Supabase */; };
 		DF0000000000000000000001 /* DeepFocusMonitor.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DF0000000000000000000002 /* DeepFocusMonitor.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		AB1000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A6947242F9E182400FBBB7A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9A69472B2F9E182400FBBB7A;
+			remoteInfo = mylifeos;
+		};
+		AA1000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9A6947242F9E182400FBBB7A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9A69472B2F9E182400FBBB7A;
+			remoteInfo = mylifeos;
+		};
 		DF0000000000000000000003 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9A6947242F9E182400FBBB7A /* Project object */;
@@ -35,6 +51,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AB1000000000000000000001 /* mylifeosStagingE2ETests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = mylifeosStagingE2ETests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA1000000000000000000001 /* mylifeosLifecycleTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = mylifeosLifecycleTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9A69472C2F9E182400FBBB7A /* mylifeos.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = mylifeos.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF0000000000000000000002 /* DeepFocusMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DeepFocusMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		PF0000000000000000000001 /* mylifeosPersonal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = mylifeosPersonal.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -59,6 +77,16 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		AB1000000000000000000004 /* mylifeosStagingE2ETests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = mylifeosStagingE2ETests;
+			sourceTree = "<group>";
+		};
+		AA1000000000000000000004 /* mylifeosLifecycleTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = mylifeosLifecycleTests;
+			sourceTree = "<group>";
+		};
 		9A69472E2F9E182400FBBB7A /* mylifeos */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -78,10 +106,25 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		AB1000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA1000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9A6947292F9E182400FBBB7A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA0000000000000000000001 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -96,6 +139,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA0000000000000000000002 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -106,6 +150,8 @@
 			isa = PBXGroup;
 			children = (
 				9A69472E2F9E182400FBBB7A /* mylifeos */,
+				AA1000000000000000000004 /* mylifeosLifecycleTests */,
+				AB1000000000000000000004 /* mylifeosStagingE2ETests */,
 				DF0000000000000000000006 /* DeepFocusMonitor */,
 				9A69472D2F9E182400FBBB7A /* Products */,
 			);
@@ -115,6 +161,8 @@
 			isa = PBXGroup;
 			children = (
 				9A69472C2F9E182400FBBB7A /* mylifeos.app */,
+				AA1000000000000000000001 /* mylifeosLifecycleTests.xctest */,
+				AB1000000000000000000001 /* mylifeosStagingE2ETests.xctest */,
 				PF0000000000000000000001 /* mylifeosPersonal.app */,
 				DF0000000000000000000002 /* DeepFocusMonitor.appex */,
 			);
@@ -124,6 +172,52 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		AB1000000000000000000008 /* mylifeosStagingE2ETests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB100000000000000000000B /* Build configuration list for PBXNativeTarget "mylifeosStagingE2ETests" */;
+			buildPhases = (
+				AB1000000000000000000006 /* Sources */,
+				AB1000000000000000000005 /* Frameworks */,
+				AB1000000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AB1000000000000000000003 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AB1000000000000000000004 /* mylifeosStagingE2ETests */,
+			);
+			name = mylifeosStagingE2ETests;
+			packageProductDependencies = (
+			);
+			productName = mylifeosStagingE2ETests;
+			productReference = AB1000000000000000000001 /* mylifeosStagingE2ETests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AA1000000000000000000008 /* mylifeosLifecycleTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA100000000000000000000B /* Build configuration list for PBXNativeTarget "mylifeosLifecycleTests" */;
+			buildPhases = (
+				AA1000000000000000000006 /* Sources */,
+				AA1000000000000000000005 /* Frameworks */,
+				AA1000000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AA1000000000000000000003 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AA1000000000000000000004 /* mylifeosLifecycleTests */,
+			);
+			name = mylifeosLifecycleTests;
+			packageProductDependencies = (
+			);
+			productName = mylifeosLifecycleTests;
+			productReference = AA1000000000000000000001 /* mylifeosLifecycleTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		9A69472B2F9E182400FBBB7A /* mylifeos */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9A6947372F9E182500FBBB7A /* Build configuration list for PBXNativeTarget "mylifeos" */;
@@ -143,6 +237,7 @@
 			);
 			name = mylifeos;
 			packageProductDependencies = (
+				CA0000000000000000000004 /* Supabase */,
 			);
 			productName = mylifeos;
 			productReference = 9A69472C2F9E182400FBBB7A /* mylifeos.app */;
@@ -187,6 +282,7 @@
 			);
 			name = mylifeosPersonal;
 			packageProductDependencies = (
+				CA0000000000000000000005 /* Supabase */,
 			);
 			productName = mylifeosPersonal;
 			productReference = PF0000000000000000000001 /* mylifeosPersonal.app */;
@@ -202,6 +298,12 @@
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
+					AB1000000000000000000008 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					AA1000000000000000000008 = {
+						CreatedOnToolsVersion = 26.3;
+					};
 					9A69472B2F9E182400FBBB7A = {
 						CreatedOnToolsVersion = 26.3;
 						ProvisioningStyle = Automatic;
@@ -227,10 +329,15 @@
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9A69472D2F9E182400FBBB7A /* Products */;
+			packageReferences = (
+				CA0000000000000000000003 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				9A69472B2F9E182400FBBB7A /* mylifeos */,
+				AA1000000000000000000008 /* mylifeosLifecycleTests */,
+				AB1000000000000000000008 /* mylifeosStagingE2ETests */,
 				PF0000000000000000000002 /* mylifeosPersonal */,
 				DF0000000000000000000004 /* DeepFocusMonitor */,
 			);
@@ -238,6 +345,20 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		AB1000000000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA1000000000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9A69472A2F9E182400FBBB7A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -262,6 +383,20 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		AB1000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA1000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9A6947282F9E182400FBBB7A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -286,6 +421,16 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		AB1000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9A69472B2F9E182400FBBB7A /* mylifeos */;
+			targetProxy = AB1000000000000000000002 /* PBXContainerItemProxy */;
+		};
+		AA1000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9A69472B2F9E182400FBBB7A /* mylifeos */;
+			targetProxy = AA1000000000000000000002 /* PBXContainerItemProxy */;
+		};
 		DF0000000000000000000008 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = DF0000000000000000000004 /* DeepFocusMonitor */;
@@ -294,6 +439,94 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		AB1000000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = UNN3YH7GFV;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.hl.mylifeos.staging-e2e-tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/mylifeos.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/mylifeos";
+			};
+			name = Debug;
+		};
+		AB100000000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = UNN3YH7GFV;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.hl.mylifeos.staging-e2e-tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/mylifeos.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/mylifeos";
+			};
+			name = Release;
+		};
+		AA1000000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = UNN3YH7GFV;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hl.mylifeos.lifecycle-tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/mylifeos.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/mylifeos";
+			};
+			name = Debug;
+		};
+		AA100000000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = UNN3YH7GFV;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hl.mylifeos.lifecycle-tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/mylifeos.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/mylifeos";
+			};
+			name = Release;
+		};
 		9A6947352F9E182500FBBB7A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -426,6 +659,9 @@
 				DEVELOPMENT_TEAM = UNN3YH7GFV;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_RMP_RELAY_URL = "$(RMP_RELAY_URL)";
+				INFOPLIST_KEY_RMP_SUPABASE_PUBLISHABLE_KEY = "$(RMP_SUPABASE_PUBLISHABLE_KEY)";
+				INFOPLIST_KEY_RMP_SUPABASE_URL = "$(RMP_SUPABASE_URL)";
 				INFOPLIST_KEY_NSCameraUsageDescription = "里程碑防伪凭证需使用相机拍摄，并完成水印与时间戳核验。倾诉聊天可在对话中附带照片。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于语音转文字与实况照片环境音频录制。";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "用于在倾诉聊天中选择图片，便于描述问题并获得支持。";
@@ -463,6 +699,9 @@
 				DEVELOPMENT_TEAM = UNN3YH7GFV;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_RMP_RELAY_URL = "$(RMP_RELAY_URL)";
+				INFOPLIST_KEY_RMP_SUPABASE_PUBLISHABLE_KEY = "$(RMP_SUPABASE_PUBLISHABLE_KEY)";
+				INFOPLIST_KEY_RMP_SUPABASE_URL = "$(RMP_SUPABASE_URL)";
 				INFOPLIST_KEY_NSCameraUsageDescription = "里程碑防伪凭证需使用相机拍摄，并完成水印与时间戳核验。倾诉聊天可在对话中附带照片。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于语音转文字与实况照片环境音频录制。";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "用于在倾诉聊天中选择图片，便于描述问题并获得支持。";
@@ -548,6 +787,9 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "人生OS Personal";
+				INFOPLIST_KEY_RMP_RELAY_URL = "$(RMP_RELAY_URL)";
+				INFOPLIST_KEY_RMP_SUPABASE_PUBLISHABLE_KEY = "$(RMP_SUPABASE_PUBLISHABLE_KEY)";
+				INFOPLIST_KEY_RMP_SUPABASE_URL = "$(RMP_SUPABASE_URL)";
 				INFOPLIST_KEY_NSCameraUsageDescription = "里程碑防伪凭证需使用相机拍摄，并完成水印与时间戳核验。倾诉聊天可在对话中附带照片。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于语音转文字与实况照片环境音频录制。";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "用于在倾诉聊天中选择图片，便于描述问题并获得支持。";
@@ -586,6 +828,9 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "人生OS Personal";
+				INFOPLIST_KEY_RMP_RELAY_URL = "$(RMP_RELAY_URL)";
+				INFOPLIST_KEY_RMP_SUPABASE_PUBLISHABLE_KEY = "$(RMP_SUPABASE_PUBLISHABLE_KEY)";
+				INFOPLIST_KEY_RMP_SUPABASE_URL = "$(RMP_SUPABASE_URL)";
 				INFOPLIST_KEY_NSCameraUsageDescription = "里程碑防伪凭证需使用相机拍摄，并完成水印与时间戳核验。倾诉聊天可在对话中附带照片。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于语音转文字与实况照片环境音频录制。";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "用于在倾诉聊天中选择图片，便于描述问题并获得支持。";
@@ -616,6 +861,24 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		AB100000000000000000000B /* Build configuration list for PBXNativeTarget "mylifeosStagingE2ETests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB1000000000000000000009 /* Debug */,
+				AB100000000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA100000000000000000000B /* Build configuration list for PBXNativeTarget "mylifeosLifecycleTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA1000000000000000000009 /* Debug */,
+				AA100000000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		9A6947272F9E182400FBBB7A /* Build configuration list for PBXProject "mylifeos" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -653,6 +916,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-	};
-	rootObject = 9A6947242F9E182400FBBB7A /* Project object */;
+
+/* Begin XCRemoteSwiftPackageReference section */
+		CA0000000000000000000003 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 2.55.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CA0000000000000000000004 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CA0000000000000000000003 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+		CA0000000000000000000005 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CA0000000000000000000003 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
+};
+rootObject = 9A6947242F9E182400FBBB7A /* Project object */;
 }

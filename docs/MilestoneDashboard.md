@@ -92,7 +92,7 @@
 
 ## Allowed Next Step
 
-- Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only
+- Phase 0–0.5 Canonical Exact 73 Client Authentication、Client↔Relay E2E and Release Closure Consolidated Construction and Validation only
 
 ## Forbidden
 
