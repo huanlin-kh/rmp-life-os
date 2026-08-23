@@ -1,0 +1,15 @@
+{
+  "cases": [
+    { "name": "cold_start_valid_session", "expected": "relay_configured" },
+    { "name": "cold_start_missing_session", "expected": "fail_closed" },
+    { "name": "refresh_valid_session", "expected": "relay_atomically_replaced" },
+    { "name": "refresh_invalid_session", "expected": "relay_cleared" },
+    { "name": "sign_out", "expected": "relay_cleared" },
+    { "name": "revocation", "expected": "relay_cleared" },
+    { "name": "expiry", "expected": "relay_cleared" },
+    { "name": "background", "expected": "no_token_persistence" },
+    { "name": "restart", "expected": "restore_from_supabase_auth_only" }
+  ],
+  "forbiddenStores": ["UserDefaults", "SwiftData", "Evidence", "snapshot"],
+  "providerSecretLocation": "server_only"
+}

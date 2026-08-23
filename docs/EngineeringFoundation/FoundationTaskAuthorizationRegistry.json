@@ -15,7 +15,7 @@
     },
     "authorizationRequestSourceSha256": "59fb21da6bfd8d7b72d7cae038515921494d45a5a18a13919188224224f6f4ac",
     "gate1": "complete_frozen_human_accepted_not_reexecuted",
-    "allowedStep": "Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only",
+    "allowedStep": "Phase 0–0.5 Canonical Exact 73 Client Authentication、Client↔Relay E2E and Release Closure Consolidated Construction and Validation only",
     "records": {
       "stateLineage": "docs/EngineeringFoundation/Dashboard-Gate-1-State-Lineage-Report.md",
       "changeAttribution": "docs/EngineeringFoundation/1587-Change-Attribution-Report.md",
@@ -24,6 +24,22 @@
       "exactManifest": "docs/EngineeringFoundation/Governance-Reconciliation-Exact-Manifest.md",
       "humanDecision": "docs/EngineeringFoundation/Governance-Synchronization-Human-Authorization-Request.md"
     }
+  },
+  "canonicalClientRelayClosure": {
+    "status": "construction_in_validation",
+    "authority": "human_conditionally_accepted_identity",
+    "parent": "3c0d8886894f7af010b3f52131663eb074a9f7a0",
+    "parentTree": "1d3673e212e2c70c9c2d4af1da8ab439f27b1abd",
+    "exact": {
+      "pathCount": 73,
+      "add": 49,
+      "modify": 24,
+      "delete": 0,
+      "pathSha256": "072284c1d119eb866dd3b18914eeaaf1d0f24fbe12d52bb7cf5fb73deb5cf8ac"
+    },
+    "path74": "prohibited",
+    "production": "not_authorized",
+    "closedBeta": "not_authorized"
   },
   "productIntegrationClosure": {
     "status": "pass_human_accepted",

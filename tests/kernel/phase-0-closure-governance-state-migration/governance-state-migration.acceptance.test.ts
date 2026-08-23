@@ -13,7 +13,7 @@ const dashboardPath = "docs/MilestoneDashboard.md";
 const allowedStep =
   "Product Integration and Necessary UI Closure — Consolidated Read-Only Admission Audit and Single Construction Package only";
 const synchronizedAllowedStep =
-  "Phase 0–0.5 Exact 80、Client↔Relay E2E、Necessary UI/Accessibility and Release Operations Consolidated Read-Only Admission Audit only";
+  "Phase 0–0.5 Canonical Exact 73 Client Authentication、Client↔Relay E2E and Release Closure Consolidated Construction and Validation only";
 const taskPackage =
   "docs/TaskPackages/GATE1-EVIDENCE-REACHABILITY-CLOSURE.md";
 const candidateSha = "45f3d7da2ab1e3370cddfc73e4b695bcc264829e";

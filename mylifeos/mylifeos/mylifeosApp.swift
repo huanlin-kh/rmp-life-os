@@ -27,23 +27,42 @@ struct mylifeosApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ClientAuthenticationGateView(controller: applicationCompositionRoot.clientAuthLifecycle) {
+                ContentView()
+            }
                 .environmentObject(applicationCompositionRoot.gameState)
                 .environmentObject(applicationCompositionRoot)
                 .environmentObject(applicationCompositionRoot.problemArchiveStore)
                 .environment(\.applicationIntent, applicationCompositionRoot.intentRouter)
-                .task { await applicationCompositionRoot.start() }
+                .task {
+                    await applicationCompositionRoot.restoreClientAuthSession()
+                    await applicationCompositionRoot.start()
+                }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .active:
-                        Task { await applicationCompositionRoot.start() }
+                        Task {
+                            await applicationCompositionRoot.restoreClientAuthSession()
+                            await applicationCompositionRoot.start()
+                        }
                     case .background:
-                        applicationCompositionRoot.suspend()
+                        Task {
+                            await applicationCompositionRoot.suspendClientAuthSession()
+                            applicationCompositionRoot.suspend()
+                        }
                     case .inactive:
                         break
                     @unknown default:
-                        applicationCompositionRoot.suspend()
+                        Task {
+                            await applicationCompositionRoot.suspendClientAuthSession()
+                            applicationCompositionRoot.suspend()
+                        }
                     }
+                }
+                .onReceive(NotificationCenter.default.publisher(
+                    for: UIApplication.willTerminateNotification
+                )) { _ in
+                    applicationCompositionRoot.destroy()
                 }
         }
     }
