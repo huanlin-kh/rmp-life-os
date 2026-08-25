@@ -34,6 +34,7 @@ final class ClientAuthLifecycleController: ObservableObject {
     private var eventTask: Task<Void, Never>?
     private var relayInvalidationTask: Task<Void, Never>?
     private var generation = 0
+    private var explicitAuthorityGeneration: Int?
     private var operationGeneration: UInt64 = 0
 
     private struct Operation: Equatable {
@@ -106,6 +107,7 @@ final class ClientAuthLifecycleController: ObservableObject {
             let session = try await provider.signIn(email: email, password: password)
             try await configure(session, boundary: .cold_start_valid_session, operation: operation)
             guard isCurrent(operation), state == .authenticated else { return }
+            explicitAuthorityGeneration = currentGeneration
             startObservingEvents(for: currentGeneration)
         } catch let error as ClientAuthSessionError {
             await clear(
@@ -161,7 +163,7 @@ final class ClientAuthLifecycleController: ObservableObject {
         eventTask = Task { @MainActor [weak self] in
             for await event in events {
                 guard let self, self.generation == observedGeneration else { return }
-                await self.consume(event)
+                await self.consume(event, observedGeneration: observedGeneration)
             }
         }
         relayInvalidationTask?.cancel()
@@ -193,7 +195,12 @@ final class ClientAuthLifecycleController: ObservableObject {
         }
     }
 
-    private func consume(_ event: ClientAuthEvent) async {
+    private func consume(_ event: ClientAuthEvent, observedGeneration: Int) async {
+        if case .initialSession = event,
+           explicitAuthorityGeneration == observedGeneration
+        {
+            return
+        }
         switch event {
         case .initialSession(nil), .signedOut, .userDeleted, .invalidSession:
             endObservationEpoch()
