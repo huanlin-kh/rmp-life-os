@@ -6,7 +6,7 @@
     "operation": "generate",
     "modelProfile": "general",
     "input": { "text": "synthetic input" },
-    "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   },
   "safeErrors": [
     ["UNAUTHORIZED", 401],

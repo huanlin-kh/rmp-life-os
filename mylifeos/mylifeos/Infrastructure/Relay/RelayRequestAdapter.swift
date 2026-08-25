@@ -15,7 +15,7 @@ enum RelayRequestAdapter {
         let digest = SHA256.hash(data: Data((modelProfile + "\n" + text).utf8)).map { String(format: "%02x", $0) }.joined()
         return RelayRequest(version: RelayContract.version, requestId: requestID.uuidString.lowercased(),
                             sessionId: sessionID.uuidString.lowercased(), operation: .generate,
-                            modelProfile: modelProfile, input: RelayInput(text: text), fingerprint: "sha256:\(digest)")
+                            modelProfile: modelProfile, input: RelayInput(text: text), fingerprint: digest)
     }
 
     static func makeLegacyResponse(from body: Data) throws -> Data {
