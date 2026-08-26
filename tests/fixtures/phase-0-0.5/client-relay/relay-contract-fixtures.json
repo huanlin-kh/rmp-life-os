@@ -4,9 +4,9 @@
     "requestId": "11111111-1111-4111-8111-111111111111",
     "sessionId": "22222222-2222-4222-8222-222222222222",
     "operation": "generate",
-    "modelProfile": "general",
+    "modelProfile": "deepseek-chat-v1",
     "input": { "text": "synthetic input" },
-    "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    "fingerprint": "30e663a3f77179a0fc266026ce7354f13df609b5b6d3227765e421b350c9c66a"
   },
   "safeErrors": [
     ["UNAUTHORIZED", 401],
